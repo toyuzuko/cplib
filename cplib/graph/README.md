@@ -186,6 +186,12 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | `dominator_tree` | function | `dominator_tree(graph: Graph, root: Node) -> list[Node]` | Compute immediate dominators from one root. | Time: Near-linear, typically ``O((n + m) alpha(n))`` |
 | `complement_connected_components` | function | `complement_connected_components(graph: Graph) -> NodeGroupingResult` | Compute connected components of the complement of an undirected graph. | Time: O(n^2) in the size of the processed input or stored data |
 
+### `report_and_run.py`
+
+| API | Kind | Signature | Summary | Complexity |
+| --- | --- | --- | --- | --- |
+| `report_and_run` | function | `report_and_run(graph: Graph) -> list[list[Weight]]` | Return all-pairs shortest distances; raises ValueError for a negative cycle. | O((n + m)^2) |
+
 ### `scheduling.py`
 
 | API | Kind | Signature | Summary | Complexity |

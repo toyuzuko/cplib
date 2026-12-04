@@ -100,6 +100,7 @@ from cplib.graph.reachability import (
     strongly_connected_components_csr,
     topological_sort,
 )
+from cplib.graph.report_and_run import report_and_run
 from cplib.graph.scheduling import optimal_scheduling_on_dag, optimal_scheduling_on_tree
 from cplib.graph.shortest import (
     ShortestPathResult,
@@ -183,6 +184,7 @@ __all__ = [
     'ShortestPathResult',
     'shortest_path',
     'warshall_floyd',
+    'report_and_run',
     'update_dist_matrix',
     'MinimumDiameterSpanningTreeResult',
     'minimum_diameter_spanning_tree',
