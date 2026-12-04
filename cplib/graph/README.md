@@ -186,12 +186,6 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | `dominator_tree` | function | `dominator_tree(graph: Graph, root: Node) -> list[Node]` | Compute immediate dominators from one root. | Time: Near-linear, typically ``O((n + m) alpha(n))`` |
 | `complement_connected_components` | function | `complement_connected_components(graph: Graph) -> NodeGroupingResult` | Compute connected components of the complement of an undirected graph. | Time: O(n^2) in the size of the processed input or stored data |
 
-### `report_and_run.py`
-
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `report_and_run` | function | `report_and_run(graph: Graph) -> list[list[Weight]]` | Return all-pairs shortest distances; raises ValueError for a negative cycle. | O((n + m)^2) |
-
 ### `scheduling.py`
 
 | API | Kind | Signature | Summary | Complexity |
@@ -213,6 +207,7 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | `ShortestPathResult` | class | `ShortestPathResult(...)` | Result of shortest path computation. | Space: ``O(k)``, where ``k`` is the path length. |
 | `shortest_path` | function | `shortest_path(graph: Graph, source: Node, target: Node) -> ShortestPathResult` | Return one shortest path from ``source`` to ``target``. | Time: Dominated by the selected single-source shortest-path algorithm; O(n + m) for BFS on unweighted graphs; O((n + m) log n) for Dijkstra on graphs with non-negative weights; O(n m) for Bellman-Ford on graphs with negative weights |
 | `warshall_floyd` | function | `warshall_floyd(graph: Graph) -> list[list[Weight]]` | Return all-pairs shortest-path distances. | Time: O(n^3) |
+| `report_and_run` | function | `report_and_run(graph: Graph) -> list[list[Weight]]` | Return all-pairs shortest distances; raises ValueError for a negative cycle. | O((n + m)^2) |
 | `update_dist_matrix` | function | `update_dist_matrix(dist_matrix: list[list[Weight]], u: Node, v: Node, w: Weight, is_directed: b…` | Update an all-pairs distance matrix after inserting one edge. | Time: O(n^2) in the size of the processed input or stored data |
 
 ### `spanning.py`

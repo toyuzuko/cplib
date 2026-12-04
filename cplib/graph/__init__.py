@@ -100,7 +100,6 @@ from cplib.graph.reachability import (
     strongly_connected_components_csr,
     topological_sort,
 )
-from cplib.graph.report_and_run import report_and_run
 from cplib.graph.scheduling import optimal_scheduling_on_dag, optimal_scheduling_on_tree
 from cplib.graph.shortest import (
     ShortestPathResult,
@@ -110,6 +109,7 @@ from cplib.graph.shortest import (
     dijkstra_with_prev,
     radix_dijkstra,
     radix_dijkstra_with_prev,
+    report_and_run,
     simplify_graph,
     shortest_path,
     update_dist_matrix,
