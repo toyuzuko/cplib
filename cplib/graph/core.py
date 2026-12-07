@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator
 
 from cplib.datastructure.dsu import DisjointSetUnion
 from cplib.graph.base import Edge, EdgeNum, Node, Weight
@@ -176,7 +176,7 @@ class CSRGraph:
     """
     Static graph representation using Compressed Sparse Row layout.
 
-    The graph is built from a fixed edge list. After construction, outgoing
+    The graph is built from an iterable of edges. After construction, outgoing
     arcs of vertex ``v`` are stored contiguously in
     ``to[start[v]:start[v + 1]]``. For undirected graphs, each logical edge is
     stored as two arcs with the same edge id.
@@ -200,15 +200,16 @@ class CSRGraph:
     def __init__(
         self,
         n: int,
-        edges: Sequence[tuple[Node, Node] | tuple[Node, Node, Weight]],
+        edges: Iterable[tuple[Node, Node] | tuple[Node, Node, Weight]],
         is_directed: bool = False,
     ) -> None:
         """
-        Build a CSR graph from a fixed edge list.
+        Build a CSR graph from an iterable of edges.
 
         Args:
             n: Number of vertices.
-            edges: Logical edges. Each edge is ``(u, v)`` or ``(u, v, w)``.
+            edges: Logical edges in input order, consumed once. Each edge is
+                ``(u, v)`` or ``(u, v, w)``, with a default weight of 1.
             is_directed: Whether the graph is directed.
 
         Returns:
@@ -224,7 +225,6 @@ class CSRGraph:
         if n < 0:
             raise ValueError('n must be non-negative')
         self.n = n
-        self.m = len(edges)
         self.is_directed = is_directed
         self.edges: list[Edge] = []
         self.edge_weight: list[Weight] = []
@@ -232,7 +232,6 @@ class CSRGraph:
         self.has_negative_edge = False
 
         degree = [0] * n
-        normalized: list[tuple[int, int, Weight]] = []
         for edge in edges:
             if len(edge) == 2:
                 u, v = edge
@@ -244,7 +243,6 @@ class CSRGraph:
             if not 0 <= u < n or not 0 <= v < n:
                 raise IndexError('edge endpoint must be within [0, n)')
             w = Weight(w)
-            normalized.append((u, v, w))
             self.edges.append(Edge((Node(u), Node(v))))
             self.edge_weight.append(w)
             degree[u] += 1
@@ -255,6 +253,7 @@ class CSRGraph:
             if w < Weight(0):
                 self.has_negative_edge = True
 
+        self.m = len(self.edges)
         self.start = [0] * (n + 1)
         for i in range(n):
             self.start[i + 1] = self.start[i] + degree[i]
@@ -264,15 +263,16 @@ class CSRGraph:
         self.edge_id = [EdgeNum(0)] * arc_count
         self.weight = [Weight(1)] * arc_count
         cursor = self.start[:]
-        for i, (u, v, w) in enumerate(normalized):
+        for i, (u, v) in enumerate(self.edges):
+            w = self.edge_weight[i]
             p = cursor[u]
-            self.to[p] = Node(v)
+            self.to[p] = v
             self.edge_id[p] = EdgeNum(i)
             self.weight[p] = w
             cursor[u] += 1
             if not is_directed:
                 p = cursor[v]
-                self.to[p] = Node(u)
+                self.to[p] = u
                 self.edge_id[p] = EdgeNum(i)
                 self.weight[p] = w
                 cursor[v] += 1
@@ -291,7 +291,7 @@ class CSRGraph:
         Time Complexity:
             O(n + m)
         """
-        edges = [(u, v, graph.wt[i]) for i, (u, v) in enumerate(graph.edges)]
+        edges = ((u, v, graph.wt[i]) for i, (u, v) in enumerate(graph.edges))
         return cls(graph.n, edges, is_directed=graph.is_directed)
 
     def adjacent_range(self, v: Node) -> range:

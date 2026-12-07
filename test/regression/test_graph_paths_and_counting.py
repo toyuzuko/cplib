@@ -4,10 +4,10 @@ import random
 import unittest
 
 from cplib.graph.base import Node, Weight
-from cplib.graph.core import Graph
+from cplib.graph.core import CSRGraph, Graph
 from cplib.graph.counting import chromatic_polynomial, count_spanning_trees, induced_subgraph
 from cplib.graph.optimization import traveling_salesman_problem
-from cplib.graph.shortest import bellman_ford, dijkstra, dijkstra_with_prev, radix_dijkstra, simplify_graph, update_dist_matrix, warshall_floyd
+from cplib.graph.shortest import bellman_ford, dijkstra, dijkstra_with_prev, radix_dijkstra, shortest_path, simplify_graph, update_dist_matrix, warshall_floyd
 from cplib.mathematics.convolution import ConvolutionMod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod
 
@@ -116,6 +116,39 @@ class GraphPathsAndCountingTest(unittest.TestCase):
                 update_dist_matrix(matrix, Node(u), Node(v), Weight(w), directed)
             self.assertEqual(matrix, before)
 
+    def test_dijkstra_csr_matches_distances_and_predecessors(self) -> None:
+        for directed in (False, True):
+            graph = Graph(6, is_directed=directed)
+            for u, v, w in [(3, 4, 0), (0, 2, 2), (0, 1, 8), (1, 3, 1), (2, 3, 1), (0, 1, 2), (1, 1, 0)]:
+                graph.add_edge(Node(u), Node(v), Weight(w))
+            csr = CSRGraph.from_graph(graph)
+            for s in map(Node, range(graph.n)):
+                distances, prev = dijkstra_with_prev(graph, s)
+                self.assertEqual(dijkstra_with_prev(csr, s), (distances, prev))
+                self.assertEqual(dijkstra(csr, s), distances)
+
+    def test_shortest_path_target_with_both_representations(self) -> None:
+        for cost in (1, 1 << 40, -2):
+            graph = Graph(4, is_directed=True)
+            if cost != 1:
+                graph.add_edge(Node(0), Node(2), Weight(abs(cost) + 2))
+            graph.add_edge(Node(0), Node(1))
+            graph.add_edge(Node(1), Node(2), Weight(cost))
+            for g in (graph, CSRGraph.from_graph(graph)):
+                self.assertEqual(shortest_path(g, Node(0), Node(2)), (1 + cost, [0, 1, 2]))
+                self.assertEqual(shortest_path(g, Node(0), Node(0)), (0, [0]))
+                with self.assertRaisesRegex(ValueError, 'No path'):
+                    shortest_path(g, Node(0), Node(3))
+
+        graph = Graph(3, is_directed=True)
+        graph.add_edge(Node(0), Node(1))
+        graph.add_edge(Node(1), Node(0), Weight(-2))
+        graph.add_edge(Node(0), Node(2))
+        for g in (graph, CSRGraph.from_graph(graph)):
+            for target in (Node(0), Node(2)):
+                with self.assertRaisesRegex(ValueError, 'negative cycle'):
+                    shortest_path(g, Node(0), target)
+
     def test_simplification_large_weights_and_dijkstra_validation(self) -> None:
         for directed in (False, True):
             graph = Graph(3, is_directed=directed)
@@ -131,6 +164,8 @@ class GraphPathsAndCountingTest(unittest.TestCase):
         for solve in (dijkstra, dijkstra_with_prev):
             with self.assertRaisesRegex(ValueError, 'negative'):
                 solve(graph, Node(0))
+            with self.assertRaisesRegex(ValueError, 'negative'):
+                solve(CSRGraph.from_graph(graph), Node(0))
         graph = Graph(3, is_directed=True)
         graph.add_edge(Node(0), Node(1), Weight(Graph.dst_inf - 2))
         graph.add_edge(Node(1), Node(2), Weight(1))

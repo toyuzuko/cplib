@@ -9,6 +9,19 @@ from cplib.graph.tree import TreeHashContext, tree_diameter
 
 
 class GraphContractsTest(unittest.TestCase):
+    def test_csr_from_single_pass_edges(self) -> None:
+        edges = [(Node(1), Node(0)), (Node(1), Node(1), Weight(-2)), (Node(1), Node(0), Weight(4))]
+        for directed in (False, True):
+            expected = CSRGraph(3, edges, is_directed=directed)
+            graph = CSRGraph(3, iter(edges), is_directed=directed)
+            self.assertEqual(graph.m, len(edges))
+            self.assertEqual(graph.edges, expected.edges)
+            self.assertEqual(graph.edge_weight, [1, -2, 4])
+            for v in map(Node, range(3)):
+                self.assertEqual(list(graph.weighted_neighbor_edges(v)), list(expected.weighted_neighbor_edges(v)))
+        empty = CSRGraph(2, iter(()))
+        self.assertEqual((empty.m, empty.start), (0, [0, 0, 0]))
+
     def test_vertex_validation_before_mutation(self) -> None:
         with self.assertRaises(ValueError):
             MinimumCostBFlow(-1)

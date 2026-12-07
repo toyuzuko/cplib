@@ -1,17 +1,16 @@
 # verification-helper: PROBLEM https://onlinejudge.u-aizu.ac.jp/courses/library/5/GRL/1/GRL_1_A
 
-from cplib.graph import Graph, Node, Weight
-from cplib.graph import dijkstra
+from cplib.graph import CSRGraph, Graph, Node, Weight, dijkstra
 from cplib.tools.fastio import FastIO
 
 
 V, E, r = FastIO.read_ints(3)
-graph = Graph(V, is_directed=True)
-
+edges: list[tuple[Node, Node, Weight]] = []
 for _ in range(E):
     s, t, d = FastIO.read_ints(3)
-    graph.add_edge(Node(s), Node(t), Weight(d))
+    edges.append((Node(s), Node(t), Weight(d)))
 
+graph = CSRGraph(V, edges, is_directed=True)
 dist = dijkstra(graph, Node(r))
 
 for d in dist:

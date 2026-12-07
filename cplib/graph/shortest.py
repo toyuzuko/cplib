@@ -16,15 +16,15 @@ from typing import NamedTuple, cast
 
 from cplib.datastructure.queue import RadixHeap
 from cplib.graph.base import Node, Weight
-from cplib.graph.core import Graph
+from cplib.graph.core import CSRGraph, Graph
 
 
-def dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]:
+def dijkstra_with_prev(graph: Graph | CSRGraph, source: Node) -> tuple[list[Weight], list[Node]]:
     """
     Run Dijkstra's algorithm and keep predecessor information.
 
     Args:
-        graph: Weighted graph with non-negative edge weights.
+        graph: Adjacency-list or CSR graph with non-negative edge weights.
         source: Source vertex.
 
     Returns:
@@ -39,22 +39,39 @@ def dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[N
     Space Complexity:
         - ``O(n + m)`` auxiliary space, including queued distance candidates.
     """
+    return _dijkstra_with_prev(graph, source, None)
+
+
+def _dijkstra_with_prev(graph: Graph | CSRGraph, source: Node, target: Node | None) -> tuple[list[Weight], list[Node]]:
     if graph.has_negative_edge:
         raise ValueError('Dijkstra does not work with negative edge weights')
-    dst = [Graph.dst_inf] * graph.n
-    prev = [Node(-1)] * graph.n
+    n = graph.n
+    dst = [Graph.dst_inf] * n
+    prev = [Node(-1)] * n
     dst[source] = Weight(0)
     heap: list[int] = [int(source)]
     while heap:
-        d, u = divmod(heappop(heap), graph.n)
-        d, u = Weight(d), Node(u)
+        d, vertex = divmod(heappop(heap), n)
+        u = Node(vertex)
         if d > dst[u]:
             continue
-        for v, i in graph.graph[u]:
-            if dst[u] + graph.wt[i] < dst[v]:
-                dst[v] = Weight(dst[u] + graph.wt[i])
-                prev[v] = u
-                heappush(heap, int(dst[v] * graph.n + v))
+        if u == target:
+            break
+        if isinstance(graph, CSRGraph):
+            for arc in range(graph.start[u], graph.start[u + 1]):
+                v = graph.to[arc]
+                nd = d + graph.weight[arc]
+                if nd < dst[v]:
+                    dst[v] = Weight(nd)
+                    prev[v] = u
+                    heappush(heap, nd * n + v)
+        else:
+            for v, edge in graph.graph[u]:
+                nd = d + graph.wt[edge]
+                if nd < dst[v]:
+                    dst[v] = Weight(nd)
+                    prev[v] = u
+                    heappush(heap, nd * n + v)
     return dst, prev
 
 
@@ -102,7 +119,7 @@ def radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], 
     return dst, prev
 
 
-def _bfs(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]:
+def _bfs(graph: Graph | CSRGraph, source: Node, target: Node | None = None) -> tuple[list[Weight], list[Node]]:
     """
     Run BFS treating every edge as cost ``1``.
 
@@ -111,9 +128,10 @@ def _bfs(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]:
     Args:
         graph: Input graph.
         source: Source vertex.
+        target: Stop when this vertex is dequeued, or exhaust the queue if omitted.
 
     Returns:
-        Distances in number of edges and predecessor tree.
+        Distances in number of edges and predecessor tree up to the stopping point.
 
     Time Complexity:
         - ``O(n + m)``
@@ -122,9 +140,12 @@ def _bfs(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]:
     prev = [Node(-1)] * graph.n
     dst[source] = Weight(0)
     q = deque([source])
+    neighbors = graph.neighbor_edges if isinstance(graph, CSRGraph) else graph.graph.__getitem__
     while q:
         u = q.popleft()
-        for v, _ in graph.graph[u]:
+        if u == target:
+            break
+        for v, _ in neighbors(u):
             if dst[u] + 1 < dst[v]:
                 dst[v] = Weight(dst[u] + 1)
                 prev[v] = u
@@ -132,19 +153,23 @@ def _bfs(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]:
     return dst, prev
 
 
-def _bellman_ford(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]:
+def _bellman_ford(graph: Graph | CSRGraph, source: Node) -> tuple[list[Weight], list[Node]]:
     dst = [Graph.dst_inf] * graph.n
     prev = [Node(-1)] * graph.n
     dst[source] = Weight(0)
+    if isinstance(graph, CSRGraph):
+        neighbors, weights = graph.neighbor_edges, graph.edge_weight
+    else:
+        neighbors, weights = graph.graph.__getitem__, graph.wt
 
     for _ in range(graph.n - 1):
         updated = False
         for u in range(graph.n):
             if dst[u] == Graph.dst_inf:
                 continue
-            for v, i in graph.graph[u]:
-                if dst[u] + graph.wt[i] < dst[v]:
-                    dst[v] = Weight(dst[u] + graph.wt[i])
+            for v, i in neighbors(Node(u)):
+                if dst[u] + weights[i] < dst[v]:
+                    dst[v] = Weight(dst[u] + weights[i])
                     prev[v] = Node(u)
                     updated = True
         if not updated:
@@ -153,8 +178,8 @@ def _bellman_ford(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]
     for u in range(graph.n):
         if dst[u] == Graph.dst_inf:
             continue
-        for v, i in graph.graph[u]:
-            if dst[u] + graph.wt[i] < dst[v]:
+        for v, i in neighbors(Node(u)):
+            if dst[u] + weights[i] < dst[v]:
                 visited = [False] * graph.n
                 q = deque([v])
                 while q:
@@ -163,7 +188,7 @@ def _bellman_ford(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]
                         continue
                     visited[w] = True
                     dst[w] = Weight(-Graph.dst_inf)
-                    for x, _ in graph.graph[w]:
+                    for x, _ in neighbors(w):
                         if not visited[x]:
                             q.append(x)
 
@@ -206,12 +231,12 @@ def simplify_graph(graph: Graph) -> Graph:
     return new_graph
 
 
-def dijkstra(graph: Graph, source: Node) -> list[Weight]:
+def dijkstra(graph: Graph | CSRGraph, source: Node) -> list[Weight]:
     """
     Return shortest distances from ``source`` using Dijkstra's algorithm.
 
     Args:
-        graph: Graph with non-negative edge weights.
+        graph: Adjacency-list or CSR graph with non-negative edge weights.
         source: Source vertex.
 
     Returns:
@@ -317,15 +342,15 @@ class ShortestPathResult(NamedTuple):
     path: list[Node]
 
 
-def shortest_path(graph: Graph, source: Node, target: Node) -> ShortestPathResult:
+def shortest_path(graph: Graph | CSRGraph, source: Node, target: Node) -> ShortestPathResult:
     """
     Return one shortest path from ``source`` to ``target``.
 
     The function automatically chooses BFS, Dijkstra, or Bellman-Ford based on
-    the graph flags.
+    the graph flags. BFS and Dijkstra stop when the target is settled.
 
     Args:
-        graph: Input graph.
+        graph: Adjacency-list or CSR graph.
         source: Start vertex.
         target: Goal vertex.
 
@@ -346,11 +371,11 @@ def shortest_path(graph: Graph, source: Node, target: Node) -> ShortestPathResul
     """
 
     if not graph.is_weighted:
-        dst, par = _bfs(graph, source)
+        dst, par = _bfs(graph, source, target)
     elif graph.has_negative_edge:
         dst, par = _bellman_ford(graph, source)
     else:
-        dst, par = dijkstra_with_prev(graph, source)
+        dst, par = _dijkstra_with_prev(graph, source, target)
 
     if dst[target] == Graph.dst_inf:
         raise ValueError('No path exists from the source to the target')
@@ -483,18 +508,23 @@ def _rr_blocked(outgoing: list[list[tuple[int, int]]], infinity: int, vertex_mas
     active = [True] * n
     # Until the first branch, every path must follow the same edges. These
     # vertices are already in settlement order, including across zero-cost arcs.
+    successor = [-1] * n
+    sole_step = [0] * n
+    for v, edges in enumerate(outgoing):
+        if len(edges) == 1:
+            successor[v], sole_step[v] = edges[0]
     for s in range(n):
         visited = seen[s]
+        settled = order[s]
         visited[s] = 1
         v = s
         key = s
-        while len(outgoing[v]) == 1:
-            u, step = outgoing[v][0]
+        while (u := successor[v]) >= 0:
             if visited[u]:
                 active[s] = False
                 break
-            key = key - v + step + u
-            order[s].append(key)
+            key = key - v + sole_step[v] + u
+            settled.append(key)
             visited[u] = 1
             v = u
         if not outgoing[v]:
@@ -509,25 +539,27 @@ def _rr_blocked(outgoing: list[list[tuple[int, int]]], infinity: int, vertex_mas
     def scan(s: int, waiting: list[list[tuple[int, int]]] | None) -> tuple[int, int]:
         best = lower = infinity
         visited = seen[s]
+        cached = cache[s]
+        cursor = cursors[s]
         for i, (u, step) in enumerate(outgoing[s]):
-            candidate = cache[s][i]
+            candidate = cached[i]
             if candidate == infinity or visited[candidate & vertex_mask]:
                 neighbors = order[u]
-                j = cursors[s][i]
+                j = cursor[i]
                 while j < len(neighbors) and visited[neighbors[j] & vertex_mask]:
                     j += 1
-                cursors[s][i] = j
+                cursor[i] = j
                 if j < len(neighbors):
                     candidate = neighbors[j] + step
                 else:
-                    cache[s][i] = infinity
+                    cached[i] = infinity
                     if active[u]:
                         if waiting is None:
                             lower = min(lower, neighbors[-1] + step)
                         else:
                             waiting[u].append((s, step))
                     continue
-                cache[s][i] = candidate
+                cached[i] = candidate
             if candidate < best:
                 best = candidate
         return best, lower
@@ -538,7 +570,9 @@ def _rr_blocked(outgoing: list[list[tuple[int, int]]], infinity: int, vertex_mas
         end = min(n, begin + 32)
         stalled: list[int] = []
         for s in sources:
-            while active[s] and len(order[s]) < end:
+            settled = order[s]
+            visited = seen[s]
+            while active[s] and len(settled) < end:
                 best, lower = scan(s, None)
                 if lower < best:
                     stalled.append(s)
@@ -546,8 +580,8 @@ def _rr_blocked(outgoing: list[list[tuple[int, int]]], infinity: int, vertex_mas
                 if best == infinity:
                     active[s] = False
                     break
-                order[s].append(best)
-                seen[s][best & vertex_mask] = 1
+                settled.append(best)
+                visited[best & vertex_mask] = 1
 
         if not stalled:
             continue

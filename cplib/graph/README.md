@@ -52,7 +52,7 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | API | Kind | Signature | Summary | Complexity |
 | --- | --- | --- | --- | --- |
 | `Graph` | class | `Graph(n: int, is_directed: bool = False, connectivity_check: bool = False)` | Graph data structure for competitive programming. | Space: ``O(n + m)`` |
-| `CSRGraph` | class | `CSRGraph(n: int, edges: Sequence[tuple[Node, Node] \| tuple[Node, Node, Weight]], is_directed: b…` | Static graph representation using Compressed Sparse Row layout. | Space: O(n + m) |
+| `CSRGraph` | class | `CSRGraph(n: int, edges: Iterable[tuple[Node, Node] \| tuple[Node, Node, Weight]], is_directed: b…` | Static graph representation using Compressed Sparse Row layout. | Space: O(n + m) |
 | `Tree` | class | `Tree(n: int, connectivity_check: bool = False)` | Rooted tree container with parent, depth, and subtree metadata. | Space: ``O(n)`` |
 
 ### `counting.py`
@@ -197,15 +197,15 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 
 | API | Kind | Signature | Summary | Complexity |
 | --- | --- | --- | --- | --- |
-| `dijkstra_with_prev` | function | `dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]` | Run Dijkstra's algorithm and keep predecessor information. | Time: ``O((n + m) log n)`` |
+| `dijkstra_with_prev` | function | `dijkstra_with_prev(graph: Graph \| CSRGraph, source: Node) -> tuple[list[Weight], list[Node]]` | Run Dijkstra's algorithm and keep predecessor information. | Time: ``O((n + m) log n)`` |
 | `radix_dijkstra_with_prev` | function | `radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]` | Run Dijkstra's algorithm with a radix heap. | Time: O((n + m) log C), where ``C`` is the maximum shortest-path distance. |
 | `simplify_graph` | function | `simplify_graph(graph: Graph) -> Graph` | Remove self-loops and merge parallel edges by minimum weight. | Time: ``O(n + m)`` |
-| `dijkstra` | function | `dijkstra(graph: Graph, source: Node) -> list[Weight]` | Return shortest distances from ``source`` using Dijkstra's algorithm. | Time: O((n + m) log n) |
+| `dijkstra` | function | `dijkstra(graph: Graph \| CSRGraph, source: Node) -> list[Weight]` | Return shortest distances from ``source`` using Dijkstra's algorithm. | Time: O((n + m) log n) |
 | `radix_dijkstra` | function | `radix_dijkstra(graph: Graph, source: Node) -> list[Weight]` | Return shortest distances from ``source`` using radix-heap Dijkstra. | Time: O((n + m) log C), where ``C`` is the maximum shortest-path distance. |
 | `bfs` | function | `bfs(graph: Graph, source: Node) -> list[Weight]` | Return shortest distances from ``source`` in an unweighted graph. | Time: O(n + m) |
 | `bellman_ford` | function | `bellman_ford(graph: Graph, source: Node) -> list[Weight]` | Return shortest distances from ``source`` using Bellman-Ford. | Time: O(n m) |
 | `ShortestPathResult` | class | `ShortestPathResult(...)` | Result of shortest path computation. | Space: ``O(k)``, where ``k`` is the path length. |
-| `shortest_path` | function | `shortest_path(graph: Graph, source: Node, target: Node) -> ShortestPathResult` | Return one shortest path from ``source`` to ``target``. | Time: Dominated by the selected single-source shortest-path algorithm; O(n + m) for BFS on unweighted graphs; O((n + m) log n) for Dijkstra on graphs with non-negative weights; O(n m) for Bellman-Ford on graphs with negative weights |
+| `shortest_path` | function | `shortest_path(graph: Graph \| CSRGraph, source: Node, target: Node) -> ShortestPathResult` | Return one shortest path from ``source`` to ``target``. | Time: Dominated by the selected single-source shortest-path algorithm; O(n + m) for BFS on unweighted graphs; O((n + m) log n) for Dijkstra on graphs with non-negative weights; O(n m) for Bellman-Ford on graphs with negative weights |
 | `warshall_floyd` | function | `warshall_floyd(graph: Graph) -> list[list[Weight]]` | Return all-pairs shortest-path distances. | Time: O(n^3) |
 | `report_and_run` | function | `report_and_run(graph: Graph) -> list[list[Weight]]` | Return all-pairs shortest distances; raises ValueError for a negative cycle. | O((n + m)^2) |
 | `update_dist_matrix` | function | `update_dist_matrix(dist_matrix: list[list[Weight]], u: Node, v: Node, w: Weight, is_directed: b…` | Update an all-pairs distance matrix after inserting one edge. | Time: O(n^2) in the size of the processed input or stored data |
