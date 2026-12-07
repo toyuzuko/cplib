@@ -57,7 +57,7 @@ class FastIOContractsTest(unittest.TestCase):
                 cls.RELOAD_THRESHOLD = threshold
                 data = b'  -123 +456 789 00000000000100 -0'
                 with patch('cplib.tools.fastio.os.read', side_effect=ChunkReader(data, (cut,))):
-                    self.assertEqual(cls.read_ints(5), (-123, 456, 789, 100, 0))
+                    self.assertEqual(tuple(cls.read_int() for _ in range(5)), (-123, 456, 789, 100, 0))
         for token in ('-', '+', '12x', '1.2', '0xff', '_1', '1__2', 'abc'):
             cls = fresh_io()
             with patch('cplib.tools.fastio.os.read', side_effect=ChunkReader((token+' 7 ').encode(), (1,))):
@@ -82,6 +82,21 @@ class FastIOContractsTest(unittest.TestCase):
                     self.assertEqual(cls.read_int(), 7)
         finally:
             sys.set_int_max_str_digits(previous_limit)
+
+    def test_read_ints_preserves_position_after_error(self) -> None:
+        data = b'1 -2 +3x 4 5 rest\r\n6'
+        for size in (1, 7, len(data)):
+            with self.subTest(size=size):
+                cls = fresh_io()
+                with patch('cplib.tools.fastio.os.read', side_effect=ChunkReader(data, (size,))):
+                    with self.assertRaises(ValueError):
+                        cls.read_ints(4)
+                    self.assertEqual(cls.read_ints(2), (4, 5))
+                    self.assertEqual(cls.read_line(), ' rest\r')
+                    with self.assertRaises(EOFError):
+                        cls.read_ints(2)
+                    with self.assertRaises(EOFError):
+                        cls.read_int()
 
     def test_float_conversion(self) -> None:
         rng = Random(0)

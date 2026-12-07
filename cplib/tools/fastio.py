@@ -137,14 +137,38 @@ class FastIO:
             EOFError: If fewer than n tokens remain. Earlier reads are consumed.
 
         Time Complexity:
-            O(n) plus the total cost of read_int() calls.
+            O(n + bytes scanned), plus conversion of large integers.
 
         Space Complexity:
             O(n) references plus the integers and input buffer.
         """
         if n < 0:
             raise ValueError('n must be non-negative')
-        return tuple(cls.read_int() for _ in range(n))
+        result: list[int] = []
+        buffer, pos, end = cls.ibuf, cls.pil, cls.pir
+        for _ in range(n):
+            while pos < end and buffer[pos] <= 32:
+                pos += 1
+            start = pos
+            negative = pos < end and buffer[pos] == 45
+            if pos < end and buffer[pos] in (43, 45):
+                pos += 1
+            digit_start = pos
+            value = 0
+            # Every value with at most 18 digits fits in a signed 64-bit integer.
+            limit = min(end, digit_start + 18)
+            while pos < limit and 48 <= buffer[pos] <= 57:
+                value = value * 10 + (buffer[pos] - 48)
+                pos += 1
+            if pos > digit_start and pos < end and buffer[pos] <= 32:
+                result.append(-value if negative else value)
+            else:
+                # Restart at the sign for split, long, or nonstandard tokens.
+                cls.pil = start
+                result.append(int(cls._read_token()))
+                buffer, pos, end = cls.ibuf, cls.pil, cls.pir
+        cls.pil = pos
+        return tuple(result)
 
     @classmethod
     def read_float(cls) -> float:
