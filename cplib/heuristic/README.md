@@ -24,6 +24,7 @@
 | --- | --- | --- | --- | --- |
 | `SplitMix64` | class | `SplitMix64(seed: int = 0)` | 64-bit SplitMix64 pseudo-random number generator. | Space: ``O(1)`` |
 | `XorShift` | class | `XorShift(seed: int = 0)` | xorshift128+ pseudo-random number generator. | Space: ``O(1)`` |
+| `XorShift32` | class | `XorShift32(seed: int = 1)` | Single-word xorshift32 with a period of `2**32 - 1`. | Space: ``O(1)`` |
 
 ### `simulated_annealing.py`
 

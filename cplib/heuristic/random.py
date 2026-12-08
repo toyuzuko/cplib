@@ -1,11 +1,12 @@
 """Deterministic pseudo-random number generators for heuristic search.
 
-This module provides two small contest-friendly generators:
+This module provides three contest-friendly generators:
 
 * :class:`SplitMix64` for fast seeding and simple 64-bit generation.
 * :class:`XorShift` for a fast xorshift128+ style generator.
+* :class:`XorShift32` for integer sampling with a single 32-bit state.
 
-Both generators expose a tiny utility surface that is convenient in
+All three generators expose a tiny utility surface that is convenient in
 competitive programming code: ``next_uint64()``, ``randbits()``,
 ``randrange()``, ``randint()``, ``choice()``, and ``shuffle()``.
 
@@ -28,6 +29,7 @@ from typing import overload
 from cplib.tools.type import T
 
 _UINT64_MASK = (1 << 64) - 1
+_UINT32_MASK = (1 << 32) - 1
 _FLOAT_DENOMINATOR = 1 << 53
 
 
@@ -149,11 +151,13 @@ class _RandomMixin:
             step: Step size. May be negative, but must not be zero.
 
         Returns:
-            A uniformly chosen integer from the specified range. Arbitrarily
-            large integer endpoints and ranges are supported.
+            A uniformly chosen integer from the specified range. Endpoints
+            can be arbitrarily large. XorShift32 supports up to 2**32 - 1
+            possible values.
 
         Raises:
-            ValueError: If the range is empty or ``step`` is zero.
+            ValueError: If the range is empty, ``step`` is zero, or the range
+                exceeds the generator's supported size.
 
         Time Complexity:
             - ``O(1)`` expected for fixed-width integers
@@ -194,7 +198,8 @@ class _RandomMixin:
             A uniformly chosen integer in the inclusive interval ``[a, b]``.
 
         Raises:
-            ValueError: If ``a > b``.
+            ValueError: If ``a > b`` or the range exceeds the generator's
+                supported size.
 
         Time Complexity:
             - ``O(1)`` expected for fixed-width integers
@@ -375,4 +380,48 @@ class XorShift(_RandomMixin):
         return (self._state1 + s0) & _UINT64_MASK
 
 
-__all__ = ["SplitMix64", "XorShift"]
+class XorShift32(_RandomMixin):
+    """Marsaglia xorshift32 with a period of 2**32 - 1.
+
+    The low 32 bits of the integer seed set the initial state. A zero state
+    maps to 1. For a different seed each run, callers can pass
+    ``int.from_bytes(os.urandom(4), "little")``.
+
+    ``randint`` and ``randrange`` support ranges with up to 2**32 - 1 values.
+    Wider bit strings concatenate outputs from the same 32-bit state.
+
+    Examples:
+        >>> XorShift32(1).next_uint32()
+        270369
+    """
+
+    __slots__ = ("_state",)
+
+    def __init__(self, seed: int = 1) -> None:
+        self._state = (seed & _UINT32_MASK) or 1
+
+    def next_uint32(self) -> int:
+        """Advance one step and return the new state in [1, 2**32 - 1]."""
+        x = self._state
+        x ^= (x << 13) & _UINT32_MASK
+        x ^= x >> 17
+        x ^= (x << 5) & _UINT32_MASK
+        self._state = x
+        return x
+
+    def _next_uint64(self) -> int:
+        low = self.next_uint32()
+        return low | (self.next_uint32() << 32)
+
+    def _randbelow(self, upper: int) -> int:
+        if not 1 <= upper <= _UINT32_MASK:
+            raise ValueError("XorShift32 range must contain between 1 and 2**32 - 1 values")
+        mask = (1 << upper.bit_length()) - 1
+        while True:
+            candidate = self.next_uint32() & mask
+            # The all-zero state is absent. Each nonzero masked value occurs equally often.
+            if 1 <= candidate <= upper:
+                return candidate - 1
+
+
+__all__ = ["SplitMix64", "XorShift", "XorShift32"]
