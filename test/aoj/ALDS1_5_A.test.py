@@ -5,7 +5,7 @@ from cplib.tools.fastio import FastIO
 
 
 N = FastIO.read_int()
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 Q = FastIO.read_int()
 M = FastIO.read_ints(Q)
 

@@ -8,7 +8,7 @@ MOD = 998244353
 
 N = FastIO.read_int()
 Q = FastIO.read_int()
-X = list(FastIO.read_ints(N))
+X = FastIO.read_ints(N)
 
 
 def add_mod(a: int, b: int) -> int:

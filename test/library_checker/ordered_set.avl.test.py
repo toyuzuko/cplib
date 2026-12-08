@@ -6,7 +6,7 @@ from cplib.tools.fastio import FastIO
 N, Q = FastIO.read_ints(2)
 A = FastIO.read_ints(N)
 S = AVLTree[int]()
-S.build(list(A), is_sorted=True)
+S.build(A, is_sorted=True)
 
 for _ in range(Q):
     t, x = FastIO.read_ints(2)

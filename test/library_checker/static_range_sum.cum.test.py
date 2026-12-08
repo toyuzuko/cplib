@@ -7,7 +7,7 @@ from operator import add, sub
 
 
 N, Q = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 C = Cumulative(N, 0, add, sub)
 C.build(A)

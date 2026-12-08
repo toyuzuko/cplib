@@ -3,7 +3,7 @@
 from cplib.tools.fastio import FastIO
 
 
-dice = list(FastIO.read_ints(6))
+dice = FastIO.read_ints(6)
 for op in FastIO.read():
     if op == 'N':
         dice[0], dice[1], dice[5], dice[4] = dice[1], dice[5], dice[4], dice[0]

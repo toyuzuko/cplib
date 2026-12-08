@@ -123,14 +123,14 @@ class FastIO:
         return int(cls._read_token())
 
     @classmethod
-    def read_ints(cls, n: int) -> tuple[int, ...]:
+    def read_ints(cls, n: int) -> list[int]:
         """Read n integer tokens.
 
         Args:
             n: Non-negative number of integers to read.
 
         Returns:
-            A tuple of n integers. Zero returns () without consuming input.
+            A list of n integers. Zero returns an empty list without consuming input.
 
         Raises:
             ValueError: If n is negative or a token is not a valid integer.
@@ -168,7 +168,7 @@ class FastIO:
                 result.append(int(cls._read_token()))
                 buffer, pos, end = cls.ibuf, cls.pil, cls.pir
         cls.pil = pos
-        return tuple(result)
+        return result
 
     @classmethod
     def read_float(cls) -> float:

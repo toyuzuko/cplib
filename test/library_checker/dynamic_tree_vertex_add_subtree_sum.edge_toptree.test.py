@@ -6,7 +6,7 @@ from cplib.tools.fastio import FastIO
 from operator import add
 
 N, Q = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 edges = [(FastIO.read_int(), FastIO.read_int()) for _ in range(N - 1)]
 edge_ids = {(min(u, v), max(u, v)): edge_id for edge_id, (u, v) in enumerate(edges)}
 tree = TopTreeWithEdges(A, edges, [0] * (N - 1), 0, add, add, lambda path: path, add, add)

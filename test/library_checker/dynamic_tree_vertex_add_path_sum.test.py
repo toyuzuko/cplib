@@ -7,7 +7,7 @@ from operator import add
 
 
 N, Q = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 lct = LinkCutTree(N, 0, add)
 lct.build(A)

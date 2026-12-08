@@ -6,7 +6,7 @@ from cplib.tools.fastio import FastIO
 
 
 N, Q = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 comp = {value: index for index, value in enumerate(sorted(set(A)))}
 arr = [comp[value] for value in A]

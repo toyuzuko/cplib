@@ -5,7 +5,7 @@ from cplib.tools.fastio import FastIO
 
 
 N = FastIO.read_int()
-A = [list(FastIO.read_ints(N)) for _ in range(N)]
+A = [FastIO.read_ints(N) for _ in range(N)]
 
 matching_solver = BipartiteMinimumWeightMaximumMatching(N, N)
 

@@ -52,7 +52,7 @@ def make_transform(_vertex_value: int, light_value: tuple[int, int], _vertex: in
 
 
 N, Q = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 edge_values = [(0, 0)] * (N - 1)
 
 tree = Tree(N)

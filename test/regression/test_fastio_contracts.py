@@ -47,7 +47,7 @@ class FastIOContractsTest(unittest.TestCase):
                 data = text.encode() if trailing else text.rstrip('\n\t\r\v\f\x00 ').encode()
                 cls = fresh_io()
                 with patch('cplib.tools.fastio.os.read', side_effect=ChunkReader(data, sizes)):
-                    self.assertEqual(cls.read_ints(len(tokens)), tuple(map(int, tokens)))
+                    self.assertEqual(cls.read_ints(len(tokens)), list(map(int, tokens)))
                     for _ in range(2):
                         with self.assertRaises(EOFError):
                             cls.read_int()
@@ -66,7 +66,7 @@ class FastIOContractsTest(unittest.TestCase):
                 self.assertEqual(cls.read_int(), 7)
         cls = fresh_io()
         with patch('cplib.tools.fastio.os.read') as read:
-            self.assertEqual(cls.read_ints(0), ())
+            self.assertEqual(cls.read_ints(0), [])
             with self.assertRaises(ValueError):
                 cls.read_ints(-1)
             read.assert_not_called()
@@ -91,7 +91,7 @@ class FastIOContractsTest(unittest.TestCase):
                 with patch('cplib.tools.fastio.os.read', side_effect=ChunkReader(data, (size,))):
                     with self.assertRaises(ValueError):
                         cls.read_ints(4)
-                    self.assertEqual(cls.read_ints(2), (4, 5))
+                    self.assertEqual(cls.read_ints(2), [4, 5])
                     self.assertEqual(cls.read_line(), ' rest\r')
                     with self.assertRaises(EOFError):
                         cls.read_ints(2)

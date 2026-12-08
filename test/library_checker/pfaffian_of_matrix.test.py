@@ -5,6 +5,6 @@ from cplib.tools.fastio import FastIO
 
 
 N = FastIO.read_int()
-A = LinearAlgebraFp(2 * N, 2 * N, [list(FastIO.read_ints(2 * N)) for _ in range(2 * N)])
+A = LinearAlgebraFp(2 * N, 2 * N, [FastIO.read_ints(2 * N) for _ in range(2 * N)])
 
 FastIO.writeln(f'{A.pfaffian()}')

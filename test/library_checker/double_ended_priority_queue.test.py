@@ -5,7 +5,7 @@ from cplib.tools.fastio import FastIO
 
 
 N, Q = FastIO.read_ints(2)
-S = list(FastIO.read_ints(N))
+S = FastIO.read_ints(N)
 
 dq = DoubleEndedPriorityQueue[int]()
 dq.build(S)

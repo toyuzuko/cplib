@@ -5,6 +5,6 @@ from cplib.tools.fastio import FastIO
 
 
 N, M = FastIO.read_ints(2)
-A = LinearAlgebraFp(N, M, [list(FastIO.read_ints(M)) for _ in range(N)])
+A = LinearAlgebraFp(N, M, [FastIO.read_ints(M) for _ in range(N)])
 
 FastIO.writeln(f'{A.rank()}')

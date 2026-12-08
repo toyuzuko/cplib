@@ -5,7 +5,7 @@ from cplib.tools.fastio import FastIO
 
 
 N = FastIO.read_int()
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 indices = longest_increasing_subsequence(A, return_idx=True)
 
