@@ -4,7 +4,7 @@ from bisect import bisect_left, bisect_right
 from collections import Counter
 from math import comb
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import set_convolution_mod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod, polynomial_shift
 
 
@@ -12,8 +12,7 @@ def _prepare_fps(transform_size: int, mod: int) -> bool:
     # Newton iterations and polynomial shifts need transforms beyond the output length.
     if ((mod - 1) & -(mod - 1)) < transform_size:
         return False
-    if ConvolutionMod.get_mod() != mod:
-        ConvolutionMod.set_mod(mod)
+    set_convolution_mod(mod)
     return True
 
 
@@ -72,7 +71,7 @@ def enumerate_partition_number(n: int) -> list[int]:
     """
     if n < 0:
         raise ValueError('n must be nonnegative')
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     coef = [0] * (n + 1)
     coef[0] = 1
     i = 1
@@ -150,7 +149,7 @@ def enumerate_stirling_number_first(n: int, fixed_k: int | None) -> list[int]:
     """
     if n < 0:
         raise ValueError('n must be nonnegative')
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     if fixed_k is not None:
         if fixed_k < 0 or fixed_k > n:
             return [0] * (n + 1)
@@ -243,7 +242,7 @@ def enumerate_stirling_number_second(n: int, fixed_k: int | None) -> list[int]:
     """
     if n < 0:
         raise ValueError('n must be nonnegative')
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     if fixed_k is not None:
         if fixed_k < 0 or fixed_k > n:
             return [0] * (n + 1)
@@ -316,7 +315,7 @@ def enumerate_bell_number(n: int) -> list[int]:
     """
     if n < 0:
         raise ValueError('n must be nonnegative')
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     if not _prepare_fps(2 << n.bit_length(), mod):
         row = [1 % mod]
         result = row.copy()
@@ -387,7 +386,7 @@ def enumerate_bernoulli_number(n: int) -> list[int]:
     """
     if n < 0:
         raise ValueError('n must be nonnegative')
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     if n + 1 >= mod:
         raise ValueError('Bernoulli enumeration requires n + 1 < the prime modulus')
     if not _prepare_fps(2 << n.bit_length(), mod):
@@ -767,7 +766,7 @@ def count_all_subset_sums(arr: list[int], target: int) -> list[int]:
     """
     if target < 0 or any(x < 0 for x in arr):
         raise ValueError('target and elements must be nonnegative')
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     cnt = [0] * (target + 1)
     for x in arr:
         if x <= target:

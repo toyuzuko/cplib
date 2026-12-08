@@ -9,7 +9,7 @@ from cplib.graph.base import Node
 from cplib.graph.core import Graph
 from cplib.graph.counting import best_theorem
 from cplib.graph.matching import MinimumWeightPerfectMatching
-from cplib.mathematics.convolution import Convolution64bit, ConvolutionLargeIntegers, ConvolutionMod
+from cplib.mathematics.convolution import Convolution64bit, ConvolutionLargeIntegers, ConvolutionMod, set_convolution_mod
 from cplib.mathematics.factorial import FactorialMod
 from cplib.mathematics.matrix import BitSet, MatrixMod
 from cplib.string.hashing import DynamicRollingHashMersenneMod, RollingHashMersenneMod
@@ -307,7 +307,7 @@ class DocumentationAuditBugTest(unittest.TestCase):
         original_mod = ConvolutionMod.get_mod()
         try:
             for mod in (17, 998244353):
-                ConvolutionMod.set_mod(mod)
+                set_convolution_mod(mod)
                 for n in range(9):
                     values = [rng.randrange(-10, 11) for _ in range(n)]
                     original = values[:]
@@ -317,11 +317,11 @@ class DocumentationAuditBugTest(unittest.TestCase):
                             expected[i + j] = (expected[i + j] + x * y) % mod
                     self.assertEqual(ConvolutionMod.autoconvolution(values), expected)
                     self.assertEqual(values, original)
-            ConvolutionMod.set_mod(17)
+            ConvolutionMod.set_mod(17, 3)
             with self.assertRaises(ValueError):
                 ConvolutionMod.autoconvolution([1] * 9)
         finally:
-            ConvolutionMod.set_mod(original_mod)
+            set_convolution_mod(original_mod)
 
     def test_self_convolution_crt_variants(self) -> None:
         for values in ([], [3], [1, 2], [10 ** 12, 7, 10 ** 12 + 1]):

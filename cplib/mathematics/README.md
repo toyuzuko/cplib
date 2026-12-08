@@ -59,6 +59,7 @@
 | API | Kind | Signature | Summary | Complexity |
 | --- | --- | --- | --- | --- |
 | `ConvolutionMod` | class | `ConvolutionMod(...)` | Convolution over a prime modulus using an NTT-style FFT. | Space: ``O(n + m)`` for the padded working arrays. |
+| `set_convolution_mod` | function | `set_convolution_mod(mod: int) -> None` | Check the modulus and find a primitive root for `ConvolutionMod`. Use `ConvolutionMod.set_mod(mod, primitive_root)` for a known prime and root. | O(1) if the modulus is unchanged. Otherwise includes root-table setup and any prime testing and root search. |
 | `ConvolutionLargeIntegers` | class | `ConvolutionLargeIntegers(...)` | Convolution for large integers via multi-modulus CRT reconstruction. | Space: ``O(k * n)`` for the temporary transformed arrays. |
 | `Convolution64bit` | class | `Convolution64bit(...)` | Convolution modulo ``2**64`` using Garner-style reconstruction. | Space: ``O(n)``. |
 | `BinaryField64` | class | `BinaryField64(...)` | Arithmetic in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. | Space: O(1) per value, plus fixed-size module tables after initialization. |
@@ -121,6 +122,20 @@
 | `kth_root_mod` | function | `kth_root_mod(k: int, y: int, mod: int) -> int` | Compute a kth root modulo a prime. | Time: Factorization time for ``gcd(k, mod - 1)`` plus generalized Tonelli-Shanks steps. |
 
 ### `polynomial.py`
+
+`FormalPowerSeriesMod.set_mod(m)` accepts any integer `m >= 2`. Addition,
+subtraction, multiplication, differentiation and nonnegative integer powers work
+for composite moduli. Series division (`/`) and inversion (`~f`) require the
+divisor's constant coefficient to be coprime to `m`. Polynomial quotient and
+remainder (`//`, `%`, `divmod_poly`) require its leading coefficient to be
+coprime to `m`. A zero divisor polynomial or a zero coefficient used as a
+series denominator raises `ZeroDivisionError`. A nonzero coefficient without
+an inverse raises `ValueError`. Composition also works for composite moduli.
+For a nonempty series, compositional inversion requires a zero constant term
+and a linear coefficient coprime to `m`. For odd composite `m`, `sqrt`
+accepts a constant coefficient congruent to 1 and returns the root with
+constant coefficient 1. Integral, `log`, `exp` and polynomial GCD currently
+require a prime modulus.
 
 | API | Kind | Signature | Summary | Complexity |
 | --- | --- | --- | --- | --- |

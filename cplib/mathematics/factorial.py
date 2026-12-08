@@ -6,7 +6,7 @@ from collections import Counter
 from math import isqrt
 from cplib.mathematics.factorization import PrimeFactor
 from cplib.mathematics.modular import batch_inverse_mod, chinese_remainder_theorem
-from cplib.mathematics.convolution import ConvolutionMod, ConvolutionLargeIntegers
+from cplib.mathematics.convolution import ConvolutionMod, ConvolutionLargeIntegers, set_convolution_mod
 
 
 class FactorialMod:
@@ -320,8 +320,7 @@ class LargeFactorialMod:
     @classmethod
     def _convolution(cls, a: list[int], b: list[int]) -> list[int]:
         mod = cls._mod
-        if ConvolutionMod.get_mod() != mod:
-            ConvolutionMod.set_mod(mod)
+        set_convolution_mod(mod)
         try:
             return ConvolutionMod.convolution(a, b)
         except ValueError:

@@ -7,7 +7,7 @@ from cplib.graph import LowLinkAnalysisResult, analyze_lowlink
 from cplib.graph.base import Node
 from cplib.graph.core import Graph
 from cplib.mathematics import batch_inverse_mod
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 
 
 class HilbertOrderTest(unittest.TestCase):
@@ -55,12 +55,12 @@ class ConvolutionHelpersTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         if ConvolutionMod.get_mod() != self.original_mod:
-            ConvolutionMod.set_mod(self.original_mod)
+            set_convolution_mod(self.original_mod)
 
     def test_two_dimensional_against_direct_product(self) -> None:
         rng = random.Random(0)
         for mod in (998244353, 97):
-            ConvolutionMod.set_mod(mod)
+            set_convolution_mod(mod)
             for _ in range(30):
                 h1, w1, h2, w2 = [rng.randrange(1, 4) for _ in range(4)]
                 left = [[rng.randrange(-mod, mod) for _ in range(w1)] for _ in range(h1)]
@@ -89,7 +89,7 @@ class ConvolutionHelpersTest(unittest.TestCase):
         for left, right in invalid_shapes:
             with self.assertRaises(ValueError):
                 ConvolutionMod.convolution2d(left, right)
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         self.assertEqual(ConvolutionMod.convolution2d([[1] * 3] * 2, [[1] * 3] * 2), [[1, 2, 3, 2, 1], [2, 4, 6, 4, 2], [1, 2, 3, 2, 1]])
         with self.assertRaises(ValueError):
             ConvolutionMod.convolution2d([[1] * 3] * 3, [[1] * 3] * 3)
@@ -97,7 +97,7 @@ class ConvolutionHelpersTest(unittest.TestCase):
     def test_middle_product_against_sliding_dot_products(self) -> None:
         rng = random.Random(0)
         for mod in (998244353, 97):
-            ConvolutionMod.set_mod(mod)
+            set_convolution_mod(mod)
             for _ in range(50):
                 n = rng.randrange(16)
                 m = rng.randrange(n + 1)
@@ -110,7 +110,7 @@ class ConvolutionHelpersTest(unittest.TestCase):
                 self.assertEqual(right, saved_right)
         with self.assertRaises(ValueError):
             ConvolutionMod.middle_product([], [1])
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         with self.assertRaises(ValueError):
             ConvolutionMod.middle_product([1] * 16, [1, 1])
 

@@ -3,7 +3,7 @@ import itertools
 import random
 import unittest
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.string.hashing import DynamicRollingHashMersenneMod, RollingHashMersenneMod, find_2d_pattern
 from cplib.string.matching import AhoCorasick, knuth_morris_pratt, wildcard_pattern_matching, z_algorithm
 from cplib.string.palindrome import PalindromicTree, manacher
@@ -85,7 +85,7 @@ class StringBoundariesTest(unittest.TestCase):
         original_mod = ConvolutionMod.get_mod()
         try:
             for mod in (2, 3, 998244353):
-                ConvolutionMod.set_mod(mod)
+                set_convolution_mod(mod)
                 for _ in range(65):
                     text = ''.join(rng.choice('ab*\0あ') for _ in range(rng.randrange(18)))
                     pattern = ''.join(rng.choice('ab*\0あ') for _ in range(rng.randrange(len(text) + 1)))
@@ -101,7 +101,7 @@ class StringBoundariesTest(unittest.TestCase):
                         z.append(length)
                     self.assertEqual(z_algorithm(text), z)
         finally:
-            ConvolutionMod.set_mod(original_mod)
+            set_convolution_mod(original_mod)
 
     def test_aho_and_trie_duplicate_empty_and_large_counts(self) -> None:
         rng = random.Random(0)

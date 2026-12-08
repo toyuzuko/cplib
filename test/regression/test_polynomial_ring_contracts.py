@@ -1,7 +1,7 @@
 from random import Random
 import unittest
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod as FPS, polynomial_product
 
 
@@ -63,7 +63,7 @@ class PolynomialRingContractsTest(unittest.TestCase):
         if FPS.get_mod() != self.mod:
             FPS.set_mod(self.mod)
         if ConvolutionMod.get_mod() != self.transform:
-            ConvolutionMod.set_mod(self.transform)
+            set_convolution_mod(self.transform)
         FPS.set_sparse_threshold(self.threshold)
 
     def test_gcd_and_bezout_matrix(self) -> None:

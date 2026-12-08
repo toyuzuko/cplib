@@ -1,9 +1,9 @@
-from math import factorial
+from math import factorial, gcd
 from random import Random
 import unittest
 from unittest.mock import patch
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.polynomial import (
     FormalPowerSeriesMod as FPS, polynomial_add, polynomial_sub, polynomial_mul_naive,
     polynomial_divmod_naive, polynomial_trim, polynomial_normalize_monic, polynomial_is_zero,
@@ -44,7 +44,7 @@ class FPSContractsTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         if FPS.get_mod() != self.mod: FPS.set_mod(self.mod)
-        if ConvolutionMod.get_mod() != self.transform: ConvolutionMod.set_mod(self.transform)
+        if ConvolutionMod.get_mod() != self.transform: set_convolution_mod(self.transform)
         FPS.set_sparse_threshold(self.threshold)
 
     def test_arithmetic_and_division(self) -> None:
@@ -113,6 +113,56 @@ class FPSContractsTest(unittest.TestCase):
                 for a in ([],[0],[mod],[-mod,1]):
                     with self.assertRaises(ZeroDivisionError): ~FPS(a)
                     with self.assertRaises(ZeroDivisionError): FPS([1])/FPS(a)
+
+    def test_composite_modulus(self) -> None:
+        rng = Random(42)
+        for mod in (4, 8, 15, 25, 1_000_000_006, 1 << 128):
+            FPS.set_mod(mod)
+            for threshold in (None, 100):
+                FPS.set_sparse_threshold(threshold)
+                for n in (1, 2, 7, 16, 31):
+                    a = [rng.randrange(-3*mod, 3*mod) for _ in range(n)]
+                    unit = rng.randrange(1, mod)
+                    while gcd(unit, mod) != 1:
+                        unit = rng.randrange(1, mod)
+                    b = [unit] + a[:n//2] + [unit]
+                    f, g = FPS(a), FPS(b)
+                    product = multiply(a, b, mod)
+                    self.assertEqual((f*g).coef, product)
+                    self.assertEqual((f/unit).coef, [x*pow(unit, -1, mod) % mod for x in a])
+                    self.assertEqual((f+g-g).coef, [x % mod for x in a] + [0]*max(0, len(b)-n))
+                    self.assertEqual(f.derivative().coef, [i*a[i] % mod for i in range(1, n)] + [0])
+                    self.assertEqual((f**3).coef, multiply(multiply(a, a, mod, n), a, mod, n))
+                    self.assertEqual(multiply(g.inv().coef, b, mod, len(b)), [1] + [0]*(len(b)-1))
+                    size = max(n, len(b))
+                    self.assertEqual(multiply((f/g).coef, b, mod, size), [x % mod for x in a] + [0]*(size-n))
+                    q, r = f.divmod_poly(g)
+                    self.assertEqual((q.coef, r.coef), divide(a, b, mod))
+                    self.assertEqual((f//g).coef, q.coef)
+                    self.assertEqual((f%g).coef, r.coef)
+                    self.assertEqual((f.coef, g.coef), (a, b))
+
+    def test_composite_units_and_modulus_switch(self) -> None:
+        FPS.set_mod(998244353)
+        f = FPS([1, 2, 0])
+        for threshold in (None, 10):
+            FPS.set_sparse_threshold(threshold)
+            FPS.set_mod(8)
+            self.assertEqual((~f).coef, [1, 6, 4])
+            g = FPS([2, 1])
+            q, r = FPS([0, 0, 1]).divmod_poly(g)
+            self.assertEqual((q.coef, r.coef), ([6, 1], [4]))
+            for op in (lambda: ~g, lambda: f/g, lambda: 1/g, lambda: f/2,
+                       lambda: f//2, lambda: f%2, lambda: g//f, lambda: g%f,
+                       lambda: FPS([])//f):
+                with self.assertRaises(ValueError): op()
+            for op in (lambda: f/8, lambda: ~FPS([]), lambda: f%FPS([8])):
+                with self.assertRaises(ZeroDivisionError): op()
+            for op in (f.integral, f.exp, f.log, lambda: f.gcd(g), lambda: f.inv_mod_poly(g)):
+                with self.assertRaisesRegex(ValueError, 'prime FPS modulus'): op()
+            self.assertEqual(ConvolutionMod.get_mod(), 998244353)
+            FPS.set_mod(998244353)
+            self.assertEqual((~f).coef, [1, 998244351, 4])
 
     def test_log_exp_integral(self) -> None:
         rng=Random(2)
@@ -183,6 +233,26 @@ class FPSContractsTest(unittest.TestCase):
                 if mod>2:
                     nonresidue=next(x for x in range(2,mod) if pow(x,(mod-1)//2,mod)==mod-1)
                     with self.assertRaises(ValueError):FPS([nonresidue]).sqrt()
+
+    def test_composite_square_root(self) -> None:
+        rng = Random(5)
+        for mod in (9, 15, 25, 65, 1_000_000_005):
+            FPS.set_mod(mod)
+            for threshold in (None, 100):
+                FPS.set_sparse_threshold(threshold)
+                for n in (1, 2, 3, 8, 19):
+                    root = [1] + [rng.randrange(mod) for _ in range(n-1)]
+                    square = [v - 2*mod for v in multiply(root, root, mod, n)]
+                    f = FPS(square)
+                    self.assertEqual(f.sqrt().coef, root)
+                    self.assertEqual(f.coef, square)
+            for values in ([], [0], [4, 0], [0, 0, 1]):
+                with self.assertRaises(ValueError):
+                    FPS(values).sqrt()
+        for mod in (4, 8, 10):
+            FPS.set_mod(mod)
+            with self.assertRaises(ValueError):
+                FPS([1, 2, 1]).sqrt()
 
     def test_representation_and_bounds(self) -> None:
         FPS.set_mod(17)

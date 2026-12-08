@@ -188,7 +188,7 @@ def berlekamp_massey(sequence: list[int]) -> list[int]:
     Complexity Notation:
         ``n = len(sequence)``.
     """
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     prev_coeffs = [1]
     curr_coeffs = [1]
     degree = 0

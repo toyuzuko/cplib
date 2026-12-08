@@ -8,7 +8,7 @@ from cplib.graph.core import CSRGraph, Graph
 from cplib.graph.counting import chromatic_polynomial, count_spanning_trees, induced_subgraph
 from cplib.graph.optimization import traveling_salesman_problem
 from cplib.graph.shortest import bellman_ford, dijkstra, dijkstra_with_prev, radix_dijkstra, shortest_path, simplify_graph, update_dist_matrix, warshall_floyd
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod
 
 
@@ -204,7 +204,7 @@ class GraphPathsAndCountingTest(unittest.TestCase):
         original = ConvolutionMod.get_mod()
         try:
             for mod in (2, 3, 5, 7, 17, 998244353):
-                ConvolutionMod.set_mod(mod)
+                set_convolution_mod(mod)
                 limit = min(8, (mod - 1) & -(mod - 1))
                 for n in range(1, limit + 1):
                     for m in range(1, limit + 2 - n):
@@ -214,11 +214,11 @@ class GraphPathsAndCountingTest(unittest.TestCase):
                             for j, b in enumerate(right):
                                 expected[i + j] = (expected[i + j] + a * b) % mod
                         self.assertEqual(ConvolutionMod.convolution(left, right), expected)
-            ConvolutionMod.set_mod(3)
+            ConvolutionMod.set_mod(3, 2)
             with self.assertRaises(ValueError):
                 ConvolutionMod.convolution([1, 1], [1, 1])
         finally:
-            ConvolutionMod.set_mod(original)
+            set_convolution_mod(original)
 
 
 if __name__ == '__main__':

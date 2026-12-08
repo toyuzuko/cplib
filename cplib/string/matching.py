@@ -166,7 +166,7 @@ def wildcard_pattern_matching(text: str, pattern: str) -> list[bool]:
     if n + m - 1 > 1 << 23:
         raise ValueError('convolution length must be at most 2**23')
     if _WildcardConvolution.get_mod() != 998244353:
-        _WildcardConvolution.set_mod(998244353)
+        _WildcardConvolution.set_mod(998244353, 3)
 
     non_ast_t = [1 if c != '*' else 0 for c in text]
     non_ast_p = [1 if c != '*' else 0 for c in pattern]

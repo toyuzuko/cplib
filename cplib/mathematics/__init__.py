@@ -40,6 +40,7 @@ from cplib.mathematics.convolution import (
     ConvolutionBinaryField64,
     ConvolutionLargeIntegers,
     ConvolutionMod,
+    set_convolution_mod,
 )
 from cplib.mathematics.factorial import BinomialCoefficient, FactorialMod, LargeFactorialMod, PowMod
 from cplib.mathematics.factorization import PrimeFactor
@@ -217,6 +218,7 @@ __all__ = [
     'popcount',
     'range_mod',
     'rmbit',
+    'set_convolution_mod',
     'sign',
     'sqrt_mod',
     'sum_of_all_pairs_of_xor',

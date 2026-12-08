@@ -1,7 +1,7 @@
 from random import Random
 import unittest
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod as FPS, sum_of_exponential_times_polynomial
 
 
@@ -20,7 +20,7 @@ class PolynomialSumContractsTest(unittest.TestCase):
         if FPS.get_mod() != self.mod:
             FPS.set_mod(self.mod)
         if ConvolutionMod.get_mod() != self.transform:
-            ConvolutionMod.set_mod(self.transform)
+            set_convolution_mod(self.transform)
 
     def test_finite_sum_exhaustive_small_fields(self) -> None:
         for mod in (2, 3, 5, 7, 17):

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from array import array
 
-from cplib.mathematics.factorization import PrimeFactor
 from cplib.mathematics.modular import chinese_remainder_theorem
 
 
@@ -49,40 +48,43 @@ class ConvolutionMod:
     _irate3 = (509520358, 929031873, 170256584, 839780419, 282974284, 395914482, 444904435, 72135471, 638914820, 66769500, 771127074, 985925487, 262319669, 262341272, 625870173, 768022760, 859816005, 914661783, 430819711, 272774365, 530924681)
 
     @classmethod
-    def set_mod(cls, mod: int) -> None:
+    def set_mod(cls, mod: int, primitive_root: int) -> None:
         """
         Set the modulus used by all subsequent transforms.
 
         Args:
-            mod: Prime modulus. The supported transform length is the largest
-                power of two dividing mod - 1.
+            mod: Known prime modulus. The supported transform length is the
+                largest power of two dividing mod - 1.
+            primitive_root: Primitive root modulo mod. Use
+                set_convolution_mod(mod) to check primality and find a root.
 
         Returns:
             None.
 
         Raises:
-            ValueError: If mod is not prime. Above 64 bits, the primality test
-                is probabilistic.
+            ValueError: If mod is below two or even and greater than two, or
+                the root does not generate the required power-of-two roots.
 
         Time Complexity:
-            Primality testing and primitive-root search, plus O(log mod)
-            modular operations to build transform tables. O(1) if unchanged.
+            O(log mod) modular operations. O(1) for an unchanged pair.
         """
-        if mod == cls._mod:
+        if mod == cls._mod and primitive_root == cls._root:
             return
-        if not PrimeFactor.is_prime(mod):
+        if mod < 2 or (mod != 2 and mod % 2 == 0):
             raise ValueError('mod must be prime')
-        primitive_root = PrimeFactor.primitive_root(mod)
-        cls._mod = mod
-        cls._root = primitive_root
-        cls._rank2 = ((mod - 1) & -(mod - 1)).bit_length() - 1
-        root = [0] * (cls._rank2 + 1)
-        iroot = [0] * (cls._rank2 + 1)
-        root[cls._rank2] = pow(cls._root, (mod - 1) >> cls._rank2, mod)
-        iroot[cls._rank2] = pow(root[cls._rank2], mod - 2, mod)
-        for i in range(cls._rank2 - 1, -1, -1):
+        rank2 = ((mod - 1) & -(mod - 1)).bit_length() - 1
+        root = [0] * (rank2 + 1)
+        iroot = [0] * (rank2 + 1)
+        root[rank2] = pow(primitive_root, (mod - 1) >> rank2, mod)
+        iroot[rank2] = pow(root[rank2], mod - 2, mod)
+        for i in range(rank2 - 1, -1, -1):
             root[i] = root[i + 1] * root[i + 1] % mod
             iroot[i] = iroot[i + 1] * iroot[i + 1] % mod
+        if (rank2 and root[1] != mod - 1) or root[0] != 1:
+            raise ValueError('primitive_root does not support the required transform length')
+        cls._mod = mod
+        cls._root = primitive_root
+        cls._rank2 = rank2
         cls._imag = root[2] if cls._rank2 >= 2 else 1
         cls._iimag = iroot[2] if cls._rank2 >= 2 else 1
         cls._rate2, cls._irate2 = cls._calculate_rates(root, iroot, 2)
@@ -158,16 +160,29 @@ class ConvolutionMod:
                 rot2 = rot * rot % cls._mod
                 rot3 = rot2 * rot % cls._mod
                 offset = s << (h - len_)
-                for i in range(p):
-                    a0 = a[i + offset]
-                    a1 = a[i + offset + p] * rot % cls._mod
-                    a2 = a[i + offset + p * 2] * rot2 % cls._mod
-                    a3 = a[i + offset + p * 3] * rot3 % cls._mod
+                if p == 1:
+                    # This is the final forward stage, so normalize its four outputs.
+                    a0 = a[offset]
+                    a1 = a[offset + 1] * rot % cls._mod
+                    a2 = a[offset + 2] * rot2 % cls._mod
+                    a3 = a[offset + 3] * rot3 % cls._mod
                     a1na3imag = (a1 - a3) * cls._imag % cls._mod
-                    a[i + offset] = (a0 + a2 + a1 + a3) % cls._mod
-                    a[i + offset + p] = (a0 + a2 - a1 - a3) % cls._mod
-                    a[i + offset + p * 2] = (a0 - a2 + a1na3imag) % cls._mod
-                    a[i + offset + p * 3] = (a0 - a2 - a1na3imag) % cls._mod
+                    a[offset] = (a0 + a2 + a1 + a3) % cls._mod
+                    a[offset + 1] = (a0 + a2 - a1 - a3) % cls._mod
+                    a[offset + 2] = (a0 - a2 + a1na3imag) % cls._mod
+                    a[offset + 3] = (a0 - a2 - a1na3imag) % cls._mod
+                else:
+                    # Reducing all four inputs keeps the unreduced sums below 4 * mod in magnitude.
+                    for i in range(p):
+                        a0 = a[i + offset] % cls._mod
+                        a1 = a[i + offset + p] * rot % cls._mod
+                        a2 = a[i + offset + p * 2] * rot2 % cls._mod
+                        a3 = a[i + offset + p * 3] * rot3 % cls._mod
+                        a1na3imag = (a1 - a3) * cls._imag % cls._mod
+                        a[i + offset] = a0 + a2 + a1 + a3
+                        a[i + offset + p] = a0 + a2 - a1 - a3
+                        a[i + offset + p * 2] = a0 - a2 + a1na3imag
+                        a[i + offset + p * 3] = a0 - a2 - a1na3imag
                 if s + 1 != 1 << len_:
                     rot *= cls._rate3[(~s & -~s).bit_length() - 1]
                     rot %= cls._mod
@@ -226,16 +241,27 @@ class ConvolutionMod:
                 irot2 = irot * irot % cls._mod
                 irot3 = irot2 * irot % cls._mod
                 offset = s << (h - len_ + 2)
-                for i in range(p):
-                    a0 = a[i + offset]
-                    a1 = a[i + offset + p]
-                    a2 = a[i + offset + p * 2]
-                    a3 = a[i + offset + p * 3]
+                if p == 1:
+                    a0 = a[offset]
+                    a1 = a[offset + 1]
+                    a2 = a[offset + 2]
+                    a3 = a[offset + 3]
                     a2na3iimag = (a2 - a3) * cls._iimag % cls._mod
-                    a[i + offset] = (a0 + a1 + a2 + a3) % cls._mod
-                    a[i + offset + p] = (a0 - a1 + a2na3iimag) * irot % cls._mod
-                    a[i + offset + p * 2] = (a0 + a1 - a2 - a3) * irot2 % cls._mod
-                    a[i + offset + p * 3] = (a0 - a1 - a2na3iimag) * irot3 % cls._mod
+                    a[offset] = (a0 + a1 + a2 + a3) % cls._mod
+                    a[offset + 1] = (a0 - a1 + a2na3iimag) * irot % cls._mod
+                    a[offset + 2] = (a0 + a1 - a2 - a3) * irot2 % cls._mod
+                    a[offset + 3] = (a0 - a1 - a2na3iimag) * irot3 % cls._mod
+                else:
+                    for i in range(p):
+                        a0 = a[i + offset]
+                        a1 = a[i + offset + p]
+                        a2 = a[i + offset + p * 2]
+                        a3 = a[i + offset + p * 3]
+                        a2na3iimag = (a2 - a3) * cls._iimag % cls._mod
+                        a[i + offset] = (a0 + a1 + a2 + a3) % cls._mod
+                        a[i + offset + p] = (a0 - a1 + a2na3iimag) * irot % cls._mod
+                        a[i + offset + p * 2] = (a0 + a1 - a2 - a3) * irot2 % cls._mod
+                        a[i + offset + p * 3] = (a0 - a1 - a2na3iimag) * irot3 % cls._mod
                 if s + 1 != (1 << (len_ - 2)):
                     irot *= cls._irate3[(~s & -~s).bit_length() - 1]
                     irot %= cls._mod
@@ -247,6 +273,20 @@ class ConvolutionMod:
                 a[i] = (l + r) % cls._mod
                 a[i + p] = (l - r) % cls._mod
 
+
+    @classmethod
+    def _cyclic_product(cls, a: list[int], b: list[int], z: int, start: int, stop: int) -> list[int]:
+        """Return coefficients [start, stop) of the product modulo x^z - 1, with both inputs fitting in z."""
+        a = a + [0] * (z - len(a))
+        b = b + [0] * (z - len(b))
+        mod = cls._mod
+        cls.butterfly(a)
+        cls.butterfly(b)
+        for i in range(z):
+            a[i] = a[i] * b[i] % mod
+        cls.butterfly_inv(a)
+        iz = pow(z, -1, mod)
+        return [a[i] * iz % mod for i in range(start, stop)]
 
     @classmethod
     def convolution(cls, a: list[int], b: list[int]) -> list[int]:
@@ -271,23 +311,24 @@ class ConvolutionMod:
         n, m = len(a), len(b)
         if not n or not m:
             return []
-        if n + m - 1 > (1 << cls._rank2):
+        length = n + m - 1
+        if length > (1 << cls._rank2):
             raise ValueError('rank2 of given mod is too small.')
-        z = 1 << (n + m - 2).bit_length()
-        a = a + [0] * (z - n)
-        b = b + [0] * (z - m)
-        cls.butterfly(a)
-        cls.butterfly(b)
-        for i in range(z):
-            a[i] *= b[i]
-            a[i] %= cls._mod
-        cls.butterfly_inv(a)
-        a = a[:n + m - 1]
-        iz = pow(z, -1, cls._mod)
-        for i in range(n + m - 1):
-            a[i] *= iz
-            a[i] %= cls._mod
-        return a
+        z = 1 << (length - 1).bit_length()
+        half = z // 2
+        tail = length - half
+        # On PyPy the second NTT pays off for large products with a short tail.
+        if half >= 1 << 16 and max(n, m) <= half and tail <= half // 4:
+            # Only the last tail coefficients wrap. They depend solely on the input suffixes.
+            high_length = 2 * tail - 1
+            high_z = 1 << (high_length - 1).bit_length()
+            high = cls._cyclic_product(a[-tail:], b[-tail:], high_z, tail - 1, high_length)
+            product = cls._cyclic_product(a, b, half, 0, half)
+            for i, value in enumerate(high):
+                product[i] = (product[i] - value) % cls._mod
+            product.extend(high)
+            return product
+        return cls._cyclic_product(a, b, z, 0, length)
 
     @classmethod
     def convolution2d(cls, left: list[list[int]], right: list[list[int]]) -> list[list[int]]:
@@ -353,14 +394,14 @@ class ConvolutionMod:
             returns n + 1 zeros. Neither input is modified.
 
         Raises:
-            ValueError: If left is shorter than right, or the underlying
-                convolution exceeds the supported transform size.
+            ValueError: If left is shorter than right, or right is nonempty
+                and n + m - 1 exceeds the modulus's transform capacity.
 
         Time Complexity:
-            O((n + m) log(n + m)) for nonempty right; O(n + 1) otherwise.
+            O(n log(n + 1)) for nonempty right, O(n + 1) otherwise.
 
         Space Complexity:
-            O(n + m + 1).
+            O(n + 1).
 
         Examples:
             >>> ConvolutionMod.middle_product([1, 2, 3, 4], [2, 1])
@@ -368,12 +409,16 @@ class ConvolutionMod:
             >>> ConvolutionMod.middle_product([1, 2], [])
             [0, 0, 0]
         """
-        if len(left) < len(right):
+        n, m = len(left), len(right)
+        if n < m:
             raise ValueError('middle_product requires len(left) >= len(right)')
-        if not right:
-            return [0] * (len(left) + 1)
-        flat = cls.convolution(left, right[::-1])
-        return flat[len(right) - 1:len(left)]
+        if not m:
+            return [0] * (n + 1)
+        if n + m - 1 > 1 << cls._rank2:
+            raise ValueError('rank2 of given mod is too small.')
+        z = 1 << (n - 1).bit_length()
+        # The highest degree n + m - 2 wraps to at most m - 2 since z >= n.
+        return cls._cyclic_product(left, right[::-1], z, m - 1, n)
 
     @classmethod
     def autoconvolution(cls, a: list[int]) -> list[int]:
@@ -418,6 +463,24 @@ class ConvolutionMod:
             a[i] *= iz
             a[i] %= cls._mod
         return a[:length]
+
+
+def set_convolution_mod(mod: int) -> None:
+    """Configure ConvolutionMod from a prime modulus, finding its primitive root.
+
+    Raises ValueError for a nonprime modulus. Above 64 bits the primality
+    test is probabilistic. Reusing the active modulus takes O(1) time.
+    """
+    if mod == ConvolutionMod.get_mod():
+        return
+    if mod == 998244353:
+        ConvolutionMod.set_mod(mod, 3)
+        return
+    from cplib.mathematics.factorization import PrimeFactor
+
+    if not PrimeFactor.is_prime(mod):
+        raise ValueError('mod must be prime')
+    ConvolutionMod.set_mod(mod, PrimeFactor.primitive_root(mod))
 
 
 class _ConvolutionMod0(ConvolutionMod):
@@ -469,15 +532,15 @@ class _ConvolutionMod3(ConvolutionMod):
 
 
 class _ConvolutionMod4(ConvolutionMod):
-    _mod = 924844033
-    _rank2 = 21
-    _root = 5
-    _imag = 502955833
-    _iimag = 421888200
-    _rate2 = (502955833, 488711599, 801442818, 157266355, 711173591, 295422887, 648823206, 475842151, 571426099, 612742011, 256538483, 560361625, 890270718, 30533833, 251691139, 887364890, 236917564, 818770855, 346731822, 804593178)
-    _irate2 = (421888200, 488754607, 395044753, 407100045, 92817111, 457487221, 719862406, 404246757, 854742170, 367570384, 241303542, 509956364, 330538969, 561535662, 328101217, 505704979, 879334380, 309864919, 473569592, 12282549)
-    _rate3 = (488754607, 101592004, 160127150, 104736910, 595245657, 595586882, 748595602, 438496620, 181426929, 372496886, 621478322, 474299229, 140848104, 285411294, 612033415, 482349559, 160059414, 370339186, 225572535)
-    _irate3 = (488711599, 835495420, 735613250, 24102664, 134171761, 305923422, 866968153, 157518758, 635520105, 9000928, 95138417, 113352337, 415183532, 244263092, 153196429, 350541386, 783438994, 737631038, 215572186)
+    _mod = 935329793
+    _rank2 = 22
+    _root = 3
+    _imag = 148466132
+    _iimag = 786863661
+    _rate2 = (148466132, 935180463, 626826959, 412805007, 132705663, 270674439, 783228934, 421278482, 32497708, 892199196, 315281398, 115921717, 304624838, 412729842, 59358337, 806045073, 463542814, 185136303, 647878495, 811180905, 461232800)
+    _irate2 = (786863661, 609921712, 7626888, 738638049, 60364222, 684575015, 663390138, 523216746, 309452144, 743733314, 473197445, 490602120, 408918601, 808415771, 48726753, 749598490, 885979654, 708396415, 142465436, 884259357, 656641905)
+    _rate3 = (609921712, 148846078, 340825105, 900946124, 744953518, 924186215, 215110047, 60095084, 408810557, 231374160, 67362893, 392501530, 303773608, 132792073, 778489215, 380319182, 580714299, 225583196, 206941165, 782732230)
+    _irate3 = (935180463, 5423202, 14590188, 378750245, 679444348, 188289840, 599270333, 870265156, 823177955, 259687475, 236958306, 923383338, 137065514, 198596970, 706954414, 626548632, 446570734, 367254959, 638104291, 119883888)
 
 
 class ConvolutionLargeIntegers:
@@ -494,7 +557,7 @@ class ConvolutionLargeIntegers:
         >>> ConvolutionLargeIntegers.convolution([1, 2], [3, 4])
         [3, 10, 8]
     """
-    _mods = (998244353, 943718401, 918552577, 985661441, 924844033)
+    _mods = (998244353, 943718401, 918552577, 985661441, 935329793)
     _convolution_classes = (_ConvolutionMod0, _ConvolutionMod1, _ConvolutionMod2, _ConvolutionMod3, _ConvolutionMod4)
 
     @classmethod
@@ -646,12 +709,16 @@ class Convolution64bit:
     This is intended for exact 64-bit wraparound semantics rather than modular
     arithmetic over an arbitrary prime.
     """
-    _mods = (998244353, 943718401, 918552577, 985661441, 924844033)
+    _mods = (998244353, 943718401, 918552577, 985661441, 935329793)
     _convolution_classes = (_ConvolutionMod0, _ConvolutionMod1, _ConvolutionMod2, _ConvolutionMod3, _ConvolutionMod4)
+
+    # At this length each coefficient sums at most 2**21 unsigned 64-bit products.
+    # Their maximum sum is strictly below the product of the five moduli.
+    _max_length = 1 << 22
 
     # Precomputed constants for CRT reconstruction mod 2^64
     # inv[i] = inverse of previous product mod mods[i+1]
-    _invs = (145187429, 846035689, 564674830, 846925072)
+    _invs = (145187429, 846035689, 564674830, 165213044)
 
     # Precomputed products for efficient reconstruction
     # _prod01 = _mods[0] * _mods[1]
@@ -675,7 +742,7 @@ class Convolution64bit:
             empty. Neither input is modified.
 
         Raises:
-            ValueError: If the nonempty result length exceeds 2**21, the
+            ValueError: If the nonempty result length exceeds 2**22, the
                 capacity of the smallest transform used for reconstruction.
 
         Time Complexity:
@@ -685,7 +752,7 @@ class Convolution64bit:
         if not n or not m:
             return []
 
-        if n + m - 1 > 1 << 21:
+        if n + m - 1 > cls._max_length:
             raise ValueError('result length exceeds the transform capacity')
         mask = (1 << 64) - 1
         a = [x & mask for x in a]
@@ -736,7 +803,7 @@ class Convolution64bit:
             Coefficients of a * a, with length 2 * len(a) - 1, or [] for empty a.
 
         Raises:
-            ValueError: If the nonempty result length exceeds 2**21.
+            ValueError: If the nonempty result length exceeds 2**22.
 
         Time Complexity:
             ``O(n log n)``
@@ -747,7 +814,7 @@ class Convolution64bit:
         if n == 0:
             return []
 
-        if 2 * n - 1 > 1 << 21:
+        if 2 * n - 1 > cls._max_length:
             raise ValueError('result length exceeds the transform capacity')
         a = [x & ((1 << 64) - 1) for x in a]
 
