@@ -2,7 +2,8 @@
 
 import heapq
 from collections.abc import Sequence
-from functools import cmp_to_key
+
+from cplib.optimization.knapsack import fractional_knapsack as fractional_knapsack
 
 
 def maximum_profit(prices: Sequence[int]) -> int:
@@ -72,54 +73,6 @@ def greedy_coin_count(coins: Sequence[int], amount: int) -> int:
         used, remaining = divmod(remaining, coin)
         count += used
     return count if remaining == 0 else -1
-
-
-def fractional_knapsack(items: Sequence[tuple[int, int]], capacity: int) -> float:
-    """
-    Return the maximum value obtainable when items can be split.
-
-    Args:
-        items: Pairs ``(value, weight)`` for each item. Non-positive values
-            need not be selected; all weights must be positive.
-        capacity: Maximum total weight.
-
-    Returns:
-        Maximum obtainable value.
-
-    Raises:
-        ValueError: If ``capacity`` is negative or an item weight is not
-            positive.
-
-    Time Complexity:
-        O(n log n), where ``n = len(items)``.
-
-    Space Complexity:
-        O(n)
-    """
-    if capacity < 0:
-        raise ValueError('capacity must be non-negative')
-    for _, weight in items:
-        if weight <= 0:
-            raise ValueError('item weights must be positive')
-
-    def compare(a: tuple[int, int], b: tuple[int, int]) -> int:
-        av, aw = a
-        bv, bw = b
-        left = av * bw
-        right = bv * aw
-        if left == right:
-            return 0
-        return -1 if left > right else 1
-
-    total = 0.0
-    remaining = capacity
-    for value, weight in sorted(items, key=cmp_to_key(compare)):
-        if remaining == 0 or value <= 0:
-            break
-        take = weight if weight <= remaining else remaining
-        total += value * take / weight
-        remaining -= take
-    return total
 
 
 def max_non_overlapping_intervals(intervals: Sequence[tuple[int, int]], *, allow_touch: bool = True) -> int:

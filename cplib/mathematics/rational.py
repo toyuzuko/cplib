@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from math import gcd
+from math import gcd, isfinite
 
 
 
@@ -225,11 +225,11 @@ class Rational:
         _, ceil = self._bounded_nonnegative(bound, self.num, self.den)
         return ceil
 
-    def __add__(self, other: 'Rational') -> 'Rational':
+    def __add__(self, other: Rational | int) -> 'Rational':
         """Return the exact sum.
 
         Args:
-            other: Rational operand.
+            other: Rational or integer operand.
 
         Returns:
             A new Rational, possibly signed infinity.
@@ -241,6 +241,8 @@ class Rational:
             O(1) integer operations, plus one gcd if the intermediate numerator
             or denominator exceeds the size threshold.
         """
+        if isinstance(other, int):
+            other = Rational(other, 1, _should_normalize=False)
         if self.den == 0 and other.den == 0 and self.num * other.num < 0:
             raise ValueError("inf + (-inf) is undefined")
         if self.den == 0:
@@ -256,11 +258,11 @@ class Rational:
         result._check_overflow()
         return result
 
-    def __sub__(self, other: 'Rational') -> 'Rational':
+    def __sub__(self, other: Rational | int) -> 'Rational':
         """Return the exact difference.
 
         Args:
-            other: Rational operand.
+            other: Rational or integer operand.
 
         Returns:
             A new Rational, possibly signed infinity.
@@ -272,6 +274,8 @@ class Rational:
             O(1) integer operations, plus one gcd if the intermediate numerator
             or denominator exceeds the size threshold.
         """
+        if isinstance(other, int):
+            other = Rational(other, 1, _should_normalize=False)
         if self.den == 0 and other.den == 0 and self.num * other.num > 0:
             raise ValueError("inf - inf is undefined")
         if self.den == 0:
@@ -287,11 +291,11 @@ class Rational:
         result._check_overflow()
         return result
 
-    def __mul__(self, other: 'Rational') -> 'Rational':
+    def __mul__(self, other: Rational | int) -> 'Rational':
         """Return the exact product.
 
         Args:
-            other: Rational operand.
+            other: Rational or integer operand.
 
         Returns:
             A new Rational, possibly signed infinity.
@@ -303,6 +307,8 @@ class Rational:
             O(1) integer operations, plus one gcd if the intermediate numerator
             or denominator exceeds the size threshold.
         """
+        if isinstance(other, int):
+            other = Rational(other, 1, _should_normalize=False)
         if (self.num == 0 and other.den == 0) or (self.den == 0 and other.num == 0):
             raise ValueError("0 * inf is undefined")
         new_num = self.num * other.num
@@ -311,11 +317,11 @@ class Rational:
         result._check_overflow()
         return result
 
-    def __truediv__(self, other: 'Rational') -> 'Rational':
+    def __truediv__(self, other: Rational | int) -> 'Rational':
         """Return the exact quotient.
 
         Args:
-            other: Rational operand.
+            other: Rational or integer operand.
 
         Returns:
             A new Rational, possibly signed infinity. Finite nonzero division by
@@ -328,6 +334,8 @@ class Rational:
             O(1) integer operations, plus one gcd if the intermediate numerator
             or denominator exceeds the size threshold.
         """
+        if isinstance(other, int):
+            other = Rational(other, 1, _should_normalize=False)
         if other.num == 0:
             if self.num == 0:
                 raise ValueError("0/0 is undefined")
@@ -347,6 +355,48 @@ class Rational:
         result._check_overflow()
         return result
 
+    __radd__ = __add__
+    __rmul__ = __mul__
+
+    def __rsub__(self, other: int) -> Rational:
+        return Rational(other, 1) - self
+
+    def __rtruediv__(self, other: int) -> Rational:
+        return Rational(other, 1) / self
+
+    def __bool__(self) -> bool:
+        return self.num != 0
+
+    def __abs__(self) -> Rational:
+        return -self if self.num < 0 else self
+
+    def __float__(self) -> float:
+        if self.den == 0:
+            return float('inf') if self.num > 0 else float('-inf')
+        return self.num / self.den
+
+    @staticmethod
+    def from_finite(value: int | float | Rational) -> Rational:
+        """Convert a finite number exactly, including the binary value of a float.
+
+        Time Complexity:
+            O(1) for an existing Rational, otherwise one integer ratio conversion and gcd.
+        """
+        if isinstance(value, Rational):
+            if value.is_inf():
+                raise ValueError('expected a finite number')
+            return value
+        if isinstance(value, float) and not isfinite(value):
+            raise ValueError('expected a finite number')
+        return Rational(*value.as_integer_ratio())
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        """Return the reduced numerator and positive denominator of a finite value."""
+        if self.den == 0:
+            raise OverflowError('infinity has no finite integer ratio')
+        self.ensure_normalized()
+        return self.num, self.den
+
     def __eq__(self, other: object) -> bool:
         """Compare two values using ==.
 
@@ -359,13 +409,15 @@ class Rational:
         Time Complexity:
             O(1) integer operations, plus gcd normalization when needed.
         """
+        if isinstance(other, int):
+            return self.den != 0 and self.num == other * self.den
         if not isinstance(other, Rational):
             return NotImplemented
         self.ensure_normalized()
         other.ensure_normalized()
         return self.num == other.num and self.den == other.den
 
-    def __lt__(self, other: 'Rational') -> bool:
+    def __lt__(self, other: Rational | int) -> bool:
         """Compare two values using <.
 
         Args:
@@ -377,6 +429,8 @@ class Rational:
         Time Complexity:
             O(1) integer operations.
         """
+        if isinstance(other, int):
+            return self.num < other * self.den
         if self.den == 0 and other.den == 0:
             return self.num < other.num
         if self.den == 0:
@@ -385,7 +439,7 @@ class Rational:
             return other.num > 0
         return self.num * other.den < other.num * self.den
 
-    def __le__(self, other: 'Rational') -> bool:
+    def __le__(self, other: Rational | int) -> bool:
         """Compare two values using <=.
 
         Args:
@@ -399,7 +453,7 @@ class Rational:
         """
         return self == other or self < other
 
-    def __gt__(self, other: 'Rational') -> bool:
+    def __gt__(self, other: Rational | int) -> bool:
         """Compare two values using >.
 
         Args:
@@ -411,9 +465,11 @@ class Rational:
         Time Complexity:
             O(1) integer operations.
         """
+        if isinstance(other, int):
+            return self.num > other * self.den
         return other < self
 
-    def __ge__(self, other: 'Rational') -> bool:
+    def __ge__(self, other: Rational | int) -> bool:
         """Compare two values using >=.
 
         Args:
@@ -425,6 +481,8 @@ class Rational:
         Time Complexity:
             O(1) integer operations, plus gcd normalization when needed.
         """
+        if isinstance(other, int):
+            return self.num >= other * self.den
         return other <= self
 
     def __ne__(self, other: object) -> bool:
@@ -516,6 +574,8 @@ class Rational:
             O(1) integer operations, plus gcd normalization when needed.
         """
         self.ensure_normalized()
+        if self.den == 1:
+            return hash(self.num)
         u = self.num * 2 if self.num >= 0 else -self.num * 2 - 1
         v = self.den * 2 if self.den >= 0 else -self.den * 2 - 1
         s = u + v

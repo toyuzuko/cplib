@@ -1,6 +1,6 @@
 # cplib.algorithm
 
-`cplib.algorithm` contains common competitive-programming algorithms.
+`cplib.algorithm` contains common competitive-programming algorithms. Knapsack and SAT solvers now live in [optimization](../optimization/README.md). Their original import paths remain available.
 
 ## Modules
 
@@ -29,21 +29,8 @@
 | --- | --- | --- | --- | --- |
 | `maximum_profit` | function | `maximum_profit(prices: Sequence[int]) -> int` | Return the maximum difference ``prices[j] - prices[i]`` for ``i < j``. | Time: O(n), where ``n = len(prices)``. |
 | `greedy_coin_count` | function | `greedy_coin_count(coins: Sequence[int], amount: int) -> int` | Return the number of coins chosen by the standard greedy algorithm. | Time: O(n log n), where ``n = len(coins)``. |
-| `fractional_knapsack` | function | `fractional_knapsack(items: Sequence[tuple[int, int]], capacity: int) -> float` | Return the maximum value obtainable when items can be split. | Time: O(n log n), where ``n = len(items)``. |
 | `max_non_overlapping_intervals` | function | `max_non_overlapping_intervals(intervals: Sequence[tuple[int, int]], *, allow_touch: bool = True…` | Return the maximum number of non-overlapping intervals. | Time: O(n log n), where ``n = len(intervals)``. |
 | `huffman_encoded_length` | function | `huffman_encoded_length(frequencies: Sequence[int]) -> int` | Return the minimum encoded length for Huffman coding. | Time: O(n log n), where ``n = len(frequencies)``. |
-
-### `knapsack.py`
-
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SubsetSumResult` | class | `SubsetSumResult(...)` | Result of a subset-sum style meet-in-the-middle query. | Space: O(k), where ``k`` is the number of selected values. |
-| `subset_sum_meet_in_the_middle` | function | `subset_sum_meet_in_the_middle(values: Sequence[int], target: int) -> SubsetSumResult \| None` | Find one subset whose sum is exactly ``target``. | Time: O(n 2^(n/2)) |
-| `maximum_subset_sum_at_most_meet_in_the_middle` | function | `maximum_subset_sum_at_most_meet_in_the_middle(values: Sequence[int], limit: int) -> SubsetSumRe…` | Find a maximum-sum subset whose sum is at most ``limit``. | Time: O(n 2^(n/2)) |
-| `KnapsackItem` | class | `KnapsackItem(...)` | One item description for unified knapsack solving. | Space: ``O(1)`` |
-| `KnapsackResult` | class | `KnapsackResult(...)` | Result of a knapsack query with reconstruction. | Space: ``O(n)``, where ``n`` is the number of original items. |
-| `bounded_knapsack_small_values` | function | `bounded_knapsack_small_values(items: Sequence[KnapsackItem], capacity: int, *, window: int \| No…` | Return the bounded-knapsack optimum for small item values. | Time: O(n log n + n * (window + 1) + sum(item.value)) for retained items, where ``n`` is ``len(items)``. Integer arithmetic is treated as O(1). |
-| `knapsack` | function | `knapsack(items: Sequence[KnapsackItem], capacity: int, *, restore: bool = False, mitm_threshold…` | Return the maximum obtainable value under a weight limit. | Time: Meet-in-the-middle branch: ``O(m 2^(m/2))`` where ``m`` is the expanded 0/1 item count. DP branches take ``O(m * min(capacity, total_value))``. |
 
 ### `mo.py`
 
@@ -53,17 +40,6 @@
 | `Mo` | class | `Mo(n: int, block_size: int \| None = None)` | Standard Mo's algorithm scheduler for half-open range queries. | Space: ``O(q)`` |
 | `HilbertMo` | class | `HilbertMo(n: int)` | Mo's algorithm variant that sorts queries by Hilbert order. | Space: ``O(q)`` |
 | `RollbackMo` | class | `RollbackMo(n: int, block_size: int \| None = None)` | Rollback Mo's algorithm for data structures without deletions. | Space: ``O(q)`` plus the underlying rollback structure |
-
-### `sat.py`
-
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `TwoSatResult` | class | `TwoSatResult(...)` | Result of 2-SAT solving. | Space: ``O(n)`` when an assignment is present. |
-| `TwoSatSolver` | class | `TwoSatSolver(n: int)` | 2-SAT solver based on strongly connected components. | Space: ``O(n + m)`` |
-| `ThreeSatResult` | class | `ThreeSatResult(...)` | Result of 3-SAT solving. | Space: ``O(n)`` when an assignment is present. |
-| `CnfSatResult` | class | `CnfSatResult(...)` | Result of general CNF-SAT solving via reduction to 3-SAT. | Space: ``O(n)`` when an assignment is present. |
-| `ThreeSatSolver` | class | `ThreeSatSolver(n: int)` | 3-SAT solver using iterative backtracking with propagation. | Space: ``O(n + m)`` |
-| `CnfSatSolver` | class | `CnfSatSolver(n: int)` | General CNF-SAT solver via Tseitin-style reduction to 3-SAT. | Space: ``O(n + L)``, where ``L`` is the total number of stored literals. |
 
 ### `search.py`
 

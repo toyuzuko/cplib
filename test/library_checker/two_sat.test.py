@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://judge.yosupo.jp/problem/two_sat
 
-from cplib.algorithm.sat import TwoSatSolver
+from cplib.optimization.sat import TwoSatSolver
 from cplib.tools.fastio import FastIO
 
 

@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://onlinejudge.u-aizu.ac.jp/problems/2574
 
-from cplib.algorithm.sat import ThreeSatSolver
+from cplib.optimization.sat import ThreeSatSolver
 from cplib.tools.fastio import FastIO
 
 while True:

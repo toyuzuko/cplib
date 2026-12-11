@@ -45,6 +45,17 @@ class RationalContractTests(unittest.TestCase):
         self.assertEqual(as_fraction(Rational(huge, 3) / Rational(-huge, 7)), Fraction(-7, 3))
         self.assertFalse(Rational(1, 2) == object())
 
+    def test_integer_interoperability(self):
+        half = Rational(2, 4, _should_normalize=False)
+        self.assertEqual(half.as_integer_ratio(), (1, 2))
+        self.assertEqual(2 - half, Rational(3, 2))
+        self.assertEqual(2 / half, 4)
+        self.assertEqual({Rational(8, 2): 'four'}[4], 'four')
+        self.assertFalse(Rational(0, 3))
+        self.assertEqual(Rational.from_finite(0.1).as_integer_ratio(), (0.1).as_integer_ratio())
+        self.assertLess(Rational(-1, 0), -10**100)
+        self.assertGreater(Rational(1, 0), 10**100)
+
     def test_infinities_and_zero(self):
         for normalize in [False, True]:
             with self.assertRaises(ValueError):

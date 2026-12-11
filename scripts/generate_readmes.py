@@ -15,12 +15,115 @@ CPLIB = ROOT / 'cplib'
 SIGNATURE_LIMIT = 96
 
 PACKAGES: dict[str, str] = {
-    'algorithm': '`cplib.algorithm` contains common competitive-programming algorithms.',
+    'algorithm': '`cplib.algorithm` contains common competitive-programming algorithms. Knapsack and SAT solvers now live in [optimization](../optimization/README.md). Their original import paths remain available.',
     'datastructure': '`cplib.datastructure` contains data structure implementations.',
     'geometry': '`cplib.geometry` contains integer, rational, and floating-point geometry algorithms.',
     'graph': '`cplib.graph` contains graph and tree algorithms.\n\nUse `cplib.graph` as the common import entry point for graph and tree APIs. Direct imports from individual modules are also supported.\n\n- `core`: graph and tree containers; `base`: shared types.\n- `walk`: DFS, cycles, and walks; `reachability`: SCC, DAG order, reachability, and dominators.\n- `lowlink`: undirected decompositions and compressed forests.\n- `planarity`: planarity tests, clockwise embeddings, face boundaries, and weighted dual graphs.\n- `tree`: static tree algorithms; `treedecomp`: decompositions and LCA; `treequery`: queries; `treedp`: rerooting and fixed-root tree DP.\n- `linkcut` and `eulertourtree`: dynamic forests; `toptree`: static and dynamic top-tree DP; `connectivity`: dynamic graph connectivity.\n\n`Namori` and its alias `Pseudotree` require a connected undirected graph with exactly one cycle. `Pseudoforest` also accepts disconnected graphs and tree components; it is the former `Pseudotree` class.\n\n`planar_embedding(graph)` returns a snapshot or `None` for a nonplanar graph. Pass the result to `planar_faces` or `planar_dual`. Half-edge `2*e` follows the original edge endpoints; `2*e+1` reverses them. Face zero is the chosen outer face, shared by disconnected components. Face boundaries can therefore have multiple walks. Dual edges retain original edge IDs and weights. All four planarity operations, including `is_planar`, take `O(n + m)` time and space.\n\n`TopTree` supports dynamic tree DP with a commutative rake monoid, without inverses. `RerootingLinkCutTree` is an alternative when inverses are available. All top-tree variants live in `toptree`:\n\n| Payloads | Fixed topology and root | Dynamic forest |\n| --- | --- | --- |\n| Vertices | `StaticTopTree` | `TopTree` |\n| Vertices and edges | `StaticTopTreeWithEdges` | `TopTreeWithEdges` |\n\nThe vertex variants share `point_identity`, `add_vertex(point, value)`, `add_edge(path)`, `rake`, `compress`, and `set`/`get`. The edge variants instead share `vertex_cluster(point, vertex_value)`, `edge_cluster(point, edge_value)`, and `set_vertex`/`get_vertex`/`set_edge`/`get_edge`. Both static constructors take a built `Tree`; the dynamic edge constructor takes endpoint pairs in edge-ID order. Dynamic edge slots are detached with `cut_edge(edge_id)` and reused with `link_edge(edge_id, child, parent)`.\n\nStatic `tree_value()` uses the fixed root; dynamic `tree_value(vertex)` changes the represented root. Subtree results exclude the incoming parent edge. Dynamic `path_cluster_value(u, v)` includes off-path branches. Callbacks must define a consistent DP across decompositions; only the static versions permit noncommutative rake with fixed light-child order.\n\n```python\nfrom cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, StaticTopTree, TopTree\n```',
     'heuristic': '`cplib.heuristic` contains utilities for heuristic and optimization problems.',
     'mathematics': '`cplib.mathematics` contains number-theoretic and algebraic algorithms.',
+    'optimization': """`cplib.optimization` provides mathematical programming, combinatorial search and convex optimization.
+
+```python
+from cplib.optimization import IntegerProgramming, LinearProgramming
+
+for model in (LinearProgramming(2, exact=True), IntegerProgramming(2)):
+    model.add_leq([2, 1], 4)
+    model.add_leq([1, 2], 4)
+    result = model.maximize([3, 2])
+    print(result.status, result.value, result.solution)
+    # LP gives 20/3 at (4/3, 4/3). ILP gives 6 at (2, 0).
+```
+
+- Variables start nonnegative. Use `set_bounds(i, lower, upper)` with `None` for an absent bound.
+  Add rows with `add_leq`, `add_geq` or `add_eq`. Reuse the model with `maximize(c)` or `minimize(c)`.
+- Dense LP defaults to floating-point arithmetic with an absolute tolerance of 1e-9.
+  Use `exact=True` with integers or `cplib.mathematics.rational.Rational` for ill-scaled or exact problems.
+- For a small MILP use `IntegerProgramming(n, integer_variables=[...])`. By default all variables
+  are integral. `set_binary(i)` sets both integrality and bounds. Branch and bound uses exact
+  rational arithmetic. The default limit is 10,000 visited nodes. Use `node_limit=None` only
+  if termination is assured, for example with finite integer domains.
+- Check `result.status` before using `value` and `solution`. Only `OPTIMAL` certifies an optimum
+  within the chosen arithmetic. `INFEASIBLE` and `UNBOUNDED` have no solution attached.
+  `LIMIT` may include the best feasible solution found so far.
+- `linear_programming_2d(rows, (p, q))` takes integer triples `(a, b, c)` representing
+  `a*x + b*y <= c`. Both coordinates are unrestricted by default.
+- `linear_programming_3d(rows, (p, q, r))` similarly takes quadruples `(a, b, c, d)` for
+  `a*x + b*y + c*z <= d`. It eliminates a coordinate on each violated plane.
+  Use `minimize=True` to minimize and `seed=0` for reproducible shuffling. Float inputs
+  are converted to exact binary fractions, which may increase arithmetic costs.
+
+## Project selection
+
+`ProjectSelection(n)` maximizes the sum of the selected projects' integer profits
+minus disagreement costs. `add_profit(i, value)` adds a profit or a negative cost,
+`imply(i, j)` requires j when i is selected, and `add_disagreement_cost(i, j, cost)`
+charges a nonnegative integer when exactly one is selected. Repeated calls accumulate.
+`solve()` returns the maximum net profit in `value` and a Boolean list in `selected`.
+Projects selected in this list belong to every optimum.
+
+## Combinatorial search
+
+```python
+from cplib.optimization import ExactCover, MaxSatSolver
+
+cover = ExactCover(2, secondary=1)
+for row in ([0, 2], [1, 2], [0, 1]):
+    cover.add_row(row)
+assert cover.solve() == [2]
+
+sat = MaxSatSolver(2)
+sat.add_hard_clause([(0, False), (1, False)])
+sat.add_soft_clause([(0, True)], weight=10)
+sat.add_soft_clause([(1, True)], weight=7)
+assert sat.solve().value == 10
+```
+
+`ExactCover(primary, secondary=0)` numbers primary columns first. They must be covered
+once, secondary columns at most once. `solve()` returns row IDs or `None`, `solutions()`
+yields every cover and `count()` counts them. Rows are distinguished by insertion order.
+
+`WeightedSetCover(n)` covers each of n elements at least once. Call
+`add_set(elements, cost)` for each available set. With the default cost of 1,
+`solve()` gives a minimum-cardinality cover. The result contains the total
+`cost` and the chosen set IDs in `selected`, or is `None` if coverage is
+impossible. The bitmask DP is intended for small n and permits overlapping sets.
+
+`MaxSatSolver` accepts literals as `(variable, desired_value)` pairs. All hard clauses
+must hold. The score is the sum of satisfied soft weights, each a nonnegative integer.
+If the hard clauses conflict, both `value` and `assignment` are `None`. Both solvers
+have exponential worst-case running time.
+
+## Isotonic regression, matrix row minima and difference constraints
+
+- `isotonic_regression(values, weights=None)` minimizes weighted squared error
+  over nondecreasing fits. It accepts integer or finite Rational observations
+  and positive integer weights, and returns exact Rational values in linear
+  arithmetic time. Use `increasing=False` for a nonincreasing fit.
+  `IsotonicRegression.append(value, weight=1)` returns the current fitted
+  endpoint in amortized constant time. `fitted()` expands the current blocks.
+- `smawk(rows, columns, value)` returns the leftmost minimum column of every
+  row of a totally monotone matrix in O(rows + columns) evaluations.
+  `min_plus_convolution_convex(a, b)` computes the min-plus convolution of
+  an arbitrary integer sequence a with a discrete convex sequence b in linear time.
+- `DifferenceConstraints(n).add_leq(i, j, c)` models `x[i] - x[j] <= c`.
+  Use `add_geq` and `add_eq` for lower bounds and equalities. `solve()`
+  returns a feasible integer assignment or None. `upper_bounds(s)` returns
+  the tight upper bounds on each `x[i] - x[s]`, with None for an unbounded
+  difference. It raises ValueError if any component is infeasible.
+
+## Unimodal search and geometric median
+
+Searches take `(f, left, right)` on a closed interval and return a minimizing coordinate.
+Use `maximize=True` with `ternary_search`, `golden_section_search` or `fibonacci_search`
+for a maximum. Assume strict monotonicity outside the optimal plateau.
+
+- Real intervals support `ternary_search` and `golden_section_search`. Golden section
+  reuses a function value at each step.
+- Integer intervals support `fibonacci_search` and `discrete_convex_minimize`. Both return
+  the leftmost optimum. The latter uses adjacent values of a discrete convex function.
+- `geometric_median(points, weights=None)` returns an approximate planar point
+  minimizing the weighted sum of Euclidean distances. Adjust `eps` and `iterations`
+  for the step tolerance and iteration limit. The last iterate may be approximate.""",
     'sequence': '`cplib.sequence` contains sequence, range-query, and permutation algorithms.',
     'string': '`cplib.string` contains string algorithms and data structures.',
     'tools': '`cplib.tools` contains utility code for I/O, testing, and shared types.',
@@ -227,6 +330,8 @@ def render_package(package: str, modules: dict[str, list[Api]]) -> str:
 
     for module_name in sorted(modules):
         apis = modules[module_name]
+        if not apis:
+            continue
         lines += [
             f'### `{module_name}`',
             '',
