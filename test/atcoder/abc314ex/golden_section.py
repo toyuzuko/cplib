@@ -2,7 +2,7 @@
 # verification-helper: ERROR 1e-5
 
 from cplib.geometry.floating import Point, Segment, distance_sp
-from cplib.optimization.convex import golden_section_search
+from cplib.optimization import golden_section_search
 from cplib.tools.fastio import FastIO
 
 

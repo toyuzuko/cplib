@@ -2,8 +2,7 @@
 # verification-helper: ERROR 1e-6
 
 from cplib.mathematics.rational import Rational
-from cplib.optimization.linear import LPNumber
-from cplib.optimization.lowdim import linear_programming_2d, linear_programming_3d
+from cplib.optimization import LPNumber, linear_programming_2d, linear_programming_3d
 from cplib.tools.fastio import FastIO
 
 

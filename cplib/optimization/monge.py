@@ -1,4 +1,4 @@
-"""Row minima of totally monotone matrices and discrete convex convolution."""
+"""SMAWK for totally monotone matrices and discrete convex convolution."""
 
 from collections.abc import Callable, Sequence
 

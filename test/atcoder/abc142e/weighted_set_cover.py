@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc142/tasks/abc142_e
 
-from cplib.optimization.setcover import WeightedSetCover
+from cplib.optimization import WeightedSetCover
 from cplib.tools.fastio import FastIO
 
 

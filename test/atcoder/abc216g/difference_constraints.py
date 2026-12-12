@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc216/tasks/abc216_g
 
-from cplib.optimization.difference_constraints import DifferenceConstraints
+from cplib.optimization import DifferenceConstraints
 from cplib.tools.fastio import FastIO
 
 

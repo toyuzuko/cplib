@@ -23,6 +23,13 @@ PACKAGES: dict[str, str] = {
     'mathematics': '`cplib.mathematics` contains number-theoretic and algebraic algorithms.',
     'optimization': """`cplib.optimization` provides mathematical programming, combinatorial search and convex optimization.
 
+Import solvers and result types directly from `cplib.optimization`. To migrate
+an older import such as `from cplib.optimization.exactcover import ExactCover`,
+use `from cplib.optimization import ExactCover`. The same change applies to
+imports from `integer`, `lowdim`, `isotonic`, `maxsat`, `setcover` and `smawk`.
+
+## Linear and integer programming
+
 ```python
 from cplib.optimization import IntegerProgramming, LinearProgramming
 

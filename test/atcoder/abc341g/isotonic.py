@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc341/tasks/abc341_g
 
-from cplib.optimization.isotonic import IsotonicRegression
+from cplib.optimization import IsotonicRegression
 from cplib.tools.fastio import FastIO
 
 

@@ -1,7 +1,7 @@
 # verification-helper: PROBLEM https://onlinejudge.u-aizu.ac.jp/courses/lesson/1/ALDS1/15/ALDS1_15_B
 # verification-helper: ERROR 1e-6
 
-from cplib.optimization.knapsack import fractional_knapsack
+from cplib.optimization import fractional_knapsack
 from cplib.tools.fastio import FastIO
 
 

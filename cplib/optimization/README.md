@@ -2,6 +2,13 @@
 
 `cplib.optimization` provides mathematical programming, combinatorial search and convex optimization.
 
+Import solvers and result types directly from `cplib.optimization`. To migrate
+an older import such as `from cplib.optimization.exactcover import ExactCover`,
+use `from cplib.optimization import ExactCover`. The same change applies to
+imports from `integer`, `lowdim`, `isotonic`, `maxsat`, `setcover` and `smawk`.
+
+## Linear and integer programming
+
 ```python
 from cplib.optimization import IntegerProgramming, LinearProgramming
 
@@ -115,31 +122,22 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 | `discrete_convex_minimize` | function | `discrete_convex_minimize(f: Callable[[int], float], left: int, right: int) -> int` | Return the leftmost minimizer of a discrete convex function on [left, right]. | Time: O(log(right - left + 2)) function evaluations. |
 | `fibonacci_search` | function | `fibonacci_search(f: Callable[[int], float], left: int, right: int, *, maximize: bool = False) -…` | Return the leftmost integer optimum on [left, right] using Fibonacci search. | Time: O(log(right - left + 2)) evaluations, reusing one probe per step. |
 | `geometric_median` | function | `geometric_median(points: Iterable[tuple[float, float]], *, weights: Iterable[float] \| None = No…` | Approximate a point minimizing the weighted sum of Euclidean distances. | Time: O(n * (iterations + 1)), or O(n log n) for collinear points. |
+| `IsotonicRegression` | class | `IsotonicRegression(*, increasing: bool = True)` | Fit successive observations by pooling adjacent blocks with unordered means. | Space: O(n) blocks for n observations. |
+| `isotonic_regression` | function | `isotonic_regression(values: Sequence[int \| Rational], weights: Sequence[int] \| None = None, *,…` | Return the weighted least-squares monotone fit, with unit weights by default. | Time: O(n) arithmetic operations. |
+
+### `cover.py`
+
+| API | Kind | Signature | Summary | Complexity |
+| --- | --- | --- | --- | --- |
+| `ExactCover` | class | `ExactCover(primary: int, secondary: int = 0)` | Cover primary columns exactly once and secondary columns at most once. | Space: O(n*m) bits for n columns and m rows, plus the search stack. |
+| `SetCoverResult` | class | `SetCoverResult(...)` | Minimum total cost and the chosen set IDs in insertion order. | Space: O(m) for m sets. |
+| `WeightedSetCover` | class | `WeightedSetCover(n: int)` | Cover every element at least once at minimum total integer cost. | Space: O(m) stored masks and costs for m sets. Each mask uses up to n bits. |
 
 ### `difference_constraints.py`
 
 | API | Kind | Signature | Summary | Complexity |
 | --- | --- | --- | --- | --- |
 | `DifferenceConstraints` | class | `DifferenceConstraints(n: int)` | Model inequalities x[i] - x[j] <= bound on unrestricted integer variables. | Space: O(n + m) for n variables and m inequalities. |
-
-### `exactcover.py`
-
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `ExactCover` | class | `ExactCover(primary: int, secondary: int = 0)` | Cover primary columns exactly once and secondary columns at most once. | Space: O(n*m) bits for n columns and m rows, plus the search stack. |
-
-### `integer.py`
-
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `IntegerProgramming` | class | `IntegerProgramming(n: int, *, integer_variables: Iterable[int] \| None = None, node_limit: int \|…` | Solve a rational MILP with exact LP bounds and dual simplex warm starts. | Space: O((d+1)(m+d+1)(n+1)) for depth-first search to depth d. |
-
-### `isotonic.py`
-
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `IsotonicRegression` | class | `IsotonicRegression(*, increasing: bool = True)` | Fit successive observations by pooling adjacent blocks with unordered means. | Space: O(n) blocks for n observations. |
-| `isotonic_regression` | function | `isotonic_regression(values: Sequence[int \| Rational], weights: Sequence[int] \| None = None, *,…` | Return the weighted least-squares monotone fit, with unit weights by default. | Time: O(n) arithmetic operations. |
 
 ### `knapsack.py`
 
@@ -160,20 +158,16 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 | --- | --- | --- | --- | --- |
 | `OptimizationResult` | class | `OptimizationResult(...)` | Objective and a primal optimizer, or a status explaining their absence. | Space: O(n) for n variables. |
 | `LinearProgramming` | class | `LinearProgramming(n: int, *, exact: bool = False, eps: float = 1e-09)` | Solve a dense linear program by two-phase simplex. | Space: O((m+1)(n+1)). |
-
-### `lowdim.py`
-
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
+| `IntegerProgramming` | class | `IntegerProgramming(n: int, *, integer_variables: Iterable[int] \| None = None, node_limit: int \|…` | Solve a rational MILP with exact LP bounds and dual simplex warm starts. | Space: O((d+1)(m+d+1)(n+1)) for depth-first search to depth d. |
 | `linear_programming_2d` | function | `linear_programming_2d(constraints: Iterable[tuple[int, int, int]], objective: tuple[int, int],…` | Optimize p*x + q*y over unrestricted reals with integer half-planes a*x + b*y <= c. | Time: Expected O(m) integer operations for m constraints, worst case O(m^2). |
 | `linear_programming_3d` | function | `linear_programming_3d(constraints: Iterable[tuple[LPNumber, LPNumber, LPNumber, LPNumber]], obj…` | Optimize a linear form over unrestricted x,y,z subject to a*x + b*y + c*z <= d. | Time: Expected O(m) integer operations for m constraints, worst case O(m^3). |
 
-### `maxsat.py`
+### `monge.py`
 
 | API | Kind | Signature | Summary | Complexity |
 | --- | --- | --- | --- | --- |
-| `MaxSatResult` | class | `MaxSatResult(...)` | Maximum satisfied soft weight and a witness, both None for infeasible hard clauses. | Space: O(n) for n variables. |
-| `MaxSatSolver` | class | `MaxSatSolver(n: int)` | Maximize satisfied soft weight subject to all hard clauses. | Space: O(m*n + n^2) bits for m clauses and the depth-first stack, excluding weights. |
+| `smawk` | function | `smawk(rows: int, columns: int, value: Callable[[int, int], Comparable]) -> list[int]` | Return each row's leftmost minimizing column in an implicit matrix. | Time: O(rows + columns) evaluations and comparisons. |
+| `min_plus_convolution_convex` | function | `min_plus_convolution_convex(a: Sequence[int], b: Sequence[int]) -> list[int]` | Return c[k] = min(a[j] + b[k-j]) over valid indices, with convex b. | Time: O(len(a) + len(b)) integer operations. |
 
 ### `project_selection.py`
 
@@ -192,17 +186,5 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 | `CnfSatResult` | class | `CnfSatResult(...)` | Result of general CNF-SAT solving via reduction to 3-SAT. | Space: ``O(n)`` when an assignment is present. |
 | `ThreeSatSolver` | class | `ThreeSatSolver(n: int)` | 3-SAT solver using iterative backtracking with propagation. | Space: ``O(n + m)`` |
 | `CnfSatSolver` | class | `CnfSatSolver(n: int)` | General CNF-SAT solver via Tseitin-style reduction to 3-SAT. | Space: ``O(n + L)``, where ``L`` is the total number of stored literals. |
-
-### `setcover.py`
-
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SetCoverResult` | class | `SetCoverResult(...)` | Minimum total cost and the chosen set IDs in insertion order. | Space: O(m) for m sets. |
-| `WeightedSetCover` | class | `WeightedSetCover(n: int)` | Cover every element at least once at minimum total integer cost. | Space: O(m) stored masks and costs for m sets. Each mask uses up to n bits. |
-
-### `smawk.py`
-
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `smawk` | function | `smawk(rows: int, columns: int, value: Callable[[int, int], Comparable]) -> list[int]` | Return each row's leftmost minimizing column in an implicit matrix. | Time: O(rows + columns) evaluations and comparisons. |
-| `min_plus_convolution_convex` | function | `min_plus_convolution_convex(a: Sequence[int], b: Sequence[int]) -> list[int]` | Return c[k] = min(a[j] + b[k-j]) over valid indices, with convex b. | Time: O(len(a) + len(b)) integer operations. |
+| `MaxSatResult` | class | `MaxSatResult(...)` | Maximum satisfied soft weight and a witness, both None for infeasible hard clauses. | Space: O(n) for n variables. |
+| `MaxSatSolver` | class | `MaxSatSolver(n: int)` | Maximize satisfied soft weight subject to all hard clauses. | Space: O(m*n + n^2) bits for m clauses and the depth-first stack, excluding weights. |

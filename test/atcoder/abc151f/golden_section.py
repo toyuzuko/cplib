@@ -3,7 +3,7 @@
 
 from math import sqrt
 
-from cplib.optimization.convex import golden_section_search
+from cplib.optimization import golden_section_search
 from cplib.tools.fastio import FastIO
 
 

@@ -1,19 +1,16 @@
 """Mathematical programming, knapsack and satisfiability solvers."""
 
 from cplib.optimization.convex import (
+    IsotonicRegression,
     discrete_convex_minimize,
     fibonacci_search,
     geometric_median,
     golden_section_search,
+    isotonic_regression,
     ternary_search,
 )
+from cplib.optimization.cover import ExactCover, SetCoverResult, WeightedSetCover
 from cplib.optimization.difference_constraints import DifferenceConstraints
-from cplib.optimization.exactcover import ExactCover
-from cplib.optimization.isotonic import IsotonicRegression, isotonic_regression
-from cplib.optimization.maxsat import MaxSatResult, MaxSatSolver
-from cplib.optimization.integer import IntegerProgramming
-from cplib.optimization.linear import LinearProgramming, OptimizationResult
-from cplib.optimization.lowdim import linear_programming_2d, linear_programming_3d
 from cplib.optimization.knapsack import (
     KnapsackItem,
     KnapsackResult,
@@ -24,30 +21,39 @@ from cplib.optimization.knapsack import (
     maximum_subset_sum_at_most_meet_in_the_middle,
     subset_sum_meet_in_the_middle,
 )
+from cplib.optimization.linear import (
+    IntegerProgramming,
+    LinearProgramming,
+    LPNumber,
+    OptimizationResult,
+    linear_programming_2d,
+    linear_programming_3d,
+)
+from cplib.optimization.monge import min_plus_convolution_convex, smawk
 from cplib.optimization.project_selection import ProjectSelection, ProjectSelectionResult
 from cplib.optimization.sat import (
     CnfSatResult,
     CnfSatSolver,
+    MaxSatResult,
+    MaxSatSolver,
     ThreeSatResult,
     ThreeSatSolver,
     TwoSatResult,
     TwoSatSolver,
 )
-from cplib.optimization.setcover import SetCoverResult, WeightedSetCover
-from cplib.optimization.smawk import min_plus_convolution_convex, smawk
 
 __all__ = [
-    'DifferenceConstraints', 'IsotonicRegression', 'isotonic_regression',
-    'min_plus_convolution_convex', 'smawk',
-    'SetCoverResult', 'WeightedSetCover',
-    'discrete_convex_minimize', 'fibonacci_search', 'geometric_median',
-    'golden_section_search', 'ternary_search', 'ExactCover',
-    'ProjectSelection', 'ProjectSelectionResult',
-    'MaxSatResult', 'MaxSatSolver', 'linear_programming_3d',
-    'IntegerProgramming', 'LinearProgramming', 'OptimizationResult', 'linear_programming_2d',
+    'IsotonicRegression', 'discrete_convex_minimize', 'fibonacci_search',
+    'geometric_median', 'golden_section_search', 'isotonic_regression', 'ternary_search',
+    'ExactCover', 'SetCoverResult', 'WeightedSetCover',
+    'DifferenceConstraints',
     'KnapsackItem', 'KnapsackResult', 'SubsetSumResult',
     'bounded_knapsack_small_values', 'fractional_knapsack', 'knapsack',
     'maximum_subset_sum_at_most_meet_in_the_middle', 'subset_sum_meet_in_the_middle',
-    'CnfSatResult', 'CnfSatSolver', 'ThreeSatResult', 'ThreeSatSolver',
-    'TwoSatResult', 'TwoSatSolver',
+    'IntegerProgramming', 'LinearProgramming', 'LPNumber', 'OptimizationResult',
+    'linear_programming_2d', 'linear_programming_3d',
+    'min_plus_convolution_convex', 'smawk',
+    'ProjectSelection', 'ProjectSelectionResult',
+    'CnfSatResult', 'CnfSatSolver', 'MaxSatResult', 'MaxSatSolver',
+    'ThreeSatResult', 'ThreeSatSolver', 'TwoSatResult', 'TwoSatSolver',
 ]

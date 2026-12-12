@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc352/tasks/abc352_f
 
-from cplib.optimization.exactcover import ExactCover
+from cplib.optimization import ExactCover
 from cplib.tools.fastio import FastIO
 
 

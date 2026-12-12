@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc193/tasks/abc193_f
 
-from cplib.optimization.project_selection import ProjectSelection
+from cplib.optimization import ProjectSelection
 from cplib.tools.fastio import FastIO
 
 

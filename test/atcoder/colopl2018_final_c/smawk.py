@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/colopl2018-final/tasks/colopl2018_final_c
 
-from cplib.optimization.smawk import smawk
+from cplib.optimization import smawk
 from cplib.tools.fastio import FastIO
 
 

@@ -3,7 +3,7 @@
 
 from math import cos, pi, sin
 
-from cplib.optimization.convex import golden_section_search
+from cplib.optimization import golden_section_search
 from cplib.tools.fastio import FastIO
 
 

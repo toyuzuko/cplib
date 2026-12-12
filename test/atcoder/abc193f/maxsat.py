@@ -1,7 +1,7 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc193/tasks/abc193_f
 """Max-SAT formulation for small boards. See min_cut.py for the full constraints."""
 
-from cplib.optimization.maxsat import MaxSatSolver
+from cplib.optimization import MaxSatSolver
 from cplib.tools.fastio import FastIO
 
 
