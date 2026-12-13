@@ -363,6 +363,13 @@ class ImplicitTreap(Generic[ValueT, ActionT]):
         self.root = self._merge(self._merge(t1, t3), t2)
         return res
 
+    def _split_range(self, l: int, r: int) -> tuple[int, int, int]:
+        # The first merge may read aggregates before the outer merge
+        # revisits the split paths. Keep both paths valid for callbacks.
+        prefix, right = self._split(self.root, r, True)
+        left, middle = self._split(prefix, l, True)
+        return left, middle, right
+
     def reverse(self, l: int, r: int) -> None:
         """
         Reverse subsequence [l, r).
@@ -384,8 +391,7 @@ class ImplicitTreap(Generic[ValueT, ActionT]):
             raise IndexError('range out of bounds')
         if l == r:
             return
-        t2, t3 = self._split(self.root, r)
-        t1, t2 = self._split(t2, l)
+        t1, t2, t3 = self._split_range(l, r)
         self.ptr[t2 * 3 + 2] ^= 1
         if not self._commutative:
             self.acc[t2], self._racc[t2] = self._racc[t2], self.acc[t2]
@@ -413,18 +419,18 @@ class ImplicitTreap(Generic[ValueT, ActionT]):
             raise IndexError('range out of bounds')
         if l == r:
             return
-        t2, t3 = self._split(self.root, r)
-        t1, t2 = self._split(t2, l)
+        t1, t2, t3 = self._split_range(l, r)
         self.laz[t2] = self.composition(x, self.laz[t2])
         self.root = self._merge(self._merge(t1, t2, False, True), t3, True, False)
 
-    def prod(self, l: int, r: int) -> ValueT:
+    def prod(self, l: int, r: int, *, reverse: bool = False) -> ValueT:
         """
         Get product of range [l, r) using monoid operation.
 
         Args:
             l: Left boundary (inclusive)
             r: Right boundary (exclusive)
+            reverse: Fold elements right-to-left without changing their order.
 
         Returns:
             Product of elements in range
@@ -439,9 +445,8 @@ class ImplicitTreap(Generic[ValueT, ActionT]):
             raise IndexError('range out of bounds')
         if l == r:
             return self.e
-        t2, t3 = self._split(self.root, r, True)
-        t1, t2 = self._split(t2, l, True)
-        res = self.acc[t2]
+        t1, t2, t3 = self._split_range(l, r)
+        res = self._racc[t2] if reverse and not self._commutative else self.acc[t2]
         self.root = self._merge(self._merge(t1, t2), t3)
         return res
 

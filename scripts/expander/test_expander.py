@@ -948,8 +948,9 @@ if __name__ == '__main__':
         )
 
         self.assertEqual(stdout.strip(), "2 2")
-        self.assertEqual(sum(isinstance(node, ast.FunctionDef) and node.name.endswith('z_algorithm') for node in ast.parse(expanded_code).body), 1)
-        self.assertIn("def knuth_morris_pratt(text: str, pattern: str) -> list[int]:", expanded_code)
+        functions = [node.name for node in ast.parse(expanded_code).body if isinstance(node, ast.FunctionDef)]
+        for name in ('z_algorithm', 'knuth_morris_pratt'):
+            self.assertEqual(sum(fn.endswith(name) for fn in functions), 1, name)
 
     def test_module_import_without_alias(self) -> None:
         expanded_code, stdout = self.run_expander(
