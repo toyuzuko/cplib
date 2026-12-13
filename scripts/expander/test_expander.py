@@ -507,7 +507,7 @@ print(read(), right(), Item.value, Alias.value, current.value)
     def test_library_method_with_local_cplib_import(self) -> None:
         code, stdout = self.run_expander(
             """
-            from cplib.sequence.rangestat import OfflineStaticRangeInversionsQuery
+            from cplib.sequence.rangeoffline import OfflineStaticRangeInversionsQuery
 
             solver = OfflineStaticRangeInversionsQuery([3, 1, 2, 0])
             print(solver.solve([(0, 4), (0, 2), (1, 3), (2, 2)]))

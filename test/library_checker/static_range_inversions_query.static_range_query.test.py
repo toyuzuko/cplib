@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://judge.yosupo.jp/problem/static_range_inversions_query
 
-from cplib.sequence.rangestat import OfflineStaticRangeInversionsQuery
+from cplib.sequence.rangeoffline import OfflineStaticRangeInversionsQuery
 from cplib.tools.fastio import FastIO
 
 

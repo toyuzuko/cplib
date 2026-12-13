@@ -888,23 +888,6 @@ def _bf64_mul(a: int, b: int) -> int:
 _BF64_MOD = (1 << 64) | 0b11011
 
 
-def _bf64_clmul(a: int, b: int) -> int:
-    """Carry-less (polynomial) multiplication over ``F_2``."""
-    res = 0
-    while b:
-        lsb = b & -b
-        res ^= a << (lsb.bit_length() - 1)
-        b ^= lsb
-    return res
-
-
-def _bf64_reduce(x: int) -> int:
-    """Reduce ``x`` modulo ``x^64 + x^4 + x^3 + x + 1``."""
-    while x.bit_length() > 64:
-        x ^= _BF64_MOD << (x.bit_length() - 65)
-    return x
-
-
 def _bf64_prepare() -> None:
     """
     Build the byte-pair multiplication tables once.
@@ -928,9 +911,12 @@ def _bf64_prepare() -> None:
                 lsb = x & -x
                 prev = (x ^ lsb) << 8
                 cur = x << 8
-                p = lsb.bit_length() - 1
+                # The removed bit is a monomial, so multiplying by it is a shift.
+                degree = shift + lsb.bit_length() - 1
                 for y in range(256):
-                    r = _bf64_reduce(_bf64_clmul(1 << p, y) << shift)
+                    r = y << degree
+                    while r.bit_length() > 64:
+                        r ^= _BF64_MOD << (r.bit_length() - 65)
                     table[cur | y] = table[prev | y] ^ (r - full if r >= sign else r)
             subtables.append(table)
     _BF64_SUBTABLES.extend(subtables)

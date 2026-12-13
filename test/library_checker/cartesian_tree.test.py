@@ -1,13 +1,13 @@
 # verification-helper: PROBLEM https://judge.yosupo.jp/problem/cartesian_tree
 
-from cplib.sequence.cartesian import cartesian_tree
+from cplib.sequence.stack import cartesian_parents
 
 
 N = int(input())
 A = list(map(int, input().split()))
 
-tree = cartesian_tree(A)
-par = tree.par_v.copy()
-par[tree.root] = tree.root
+par = cartesian_parents(A)
+root = par.index(-1)
+par[root] = root
 
 print(' '.join(map(str, par)))

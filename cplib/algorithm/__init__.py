@@ -1,10 +1,10 @@
 from cplib.algorithm.dp import fibonacci_number, matrix_chain_multiplication_cost, minimum_coin_count, optimal_binary_search_tree_cost
 from cplib.algorithm.greedy import fractional_knapsack, greedy_coin_count, huffman_encoded_length, max_non_overlapping_intervals, maximum_profit
 from cplib.algorithm.knapsack import KnapsackItem, KnapsackResult, SubsetSumResult, bounded_knapsack_small_values, knapsack, maximum_subset_sum_at_most_meet_in_the_middle, subset_sum_meet_in_the_middle
-from cplib.sequence.alignment import edit_distance, longest_common_subsequence_length
-from cplib.sequence.grid import count_rectangles_in_grid, count_squares_in_grid, largest_rectangle_area_in_grid, largest_square_area_in_grid
-from cplib.sequence.histogram import largest_rectangle_area
-from cplib.sequence.subseq import longest_increasing_subsequence, number_of_subsequences
+from cplib.sequence.alignment import edit_distance, lcs_length
+from cplib.sequence.grid import count_rectangles_in_grid, count_squares_in_grid, grid_rectangle_area, grid_square_area
+from cplib.sequence.stack import largest_rectangle_area
+from cplib.sequence.subseq import lis, number_of_subsequences
 from cplib.algorithm.bisearch import ParallelBinarySearch, binary_search, float_binary_search, bisect_left, bisect_right
 from cplib.algorithm.mo import HilbertMo, Mo, RollbackMo, hilbert_order
 from cplib.algorithm.sat import (
@@ -37,9 +37,9 @@ from cplib.algorithm.sort import (
 )
 from cplib.sequence.window import (
     count_subarrays_with_sum,
-    count_subarrays_with_sum_at_most_nonnegative,
-    minimum_subarray_length_with_sum_at_least_nonnegative,
-    minimum_window_covering_multiset,
+    count_sum_at_most,
+    shortest_sum_at_least,
+    min_cover_length,
 )
 
 __all__ = [
@@ -59,10 +59,10 @@ __all__ = [
     "count_rectangles_in_grid",
     "count_squares_in_grid",
     "largest_rectangle_area",
-    "largest_rectangle_area_in_grid",
-    "largest_square_area_in_grid",
-    "longest_common_subsequence_length",
-    "longest_increasing_subsequence",
+    "grid_rectangle_area",
+    "grid_square_area",
+    "lcs_length",
+    "lis",
     "matrix_chain_multiplication_cost",
     "max_non_overlapping_intervals",
     "maximum_profit",
@@ -103,7 +103,7 @@ __all__ = [
     "partition",
     "quick_sort",
     "count_subarrays_with_sum",
-    "count_subarrays_with_sum_at_most_nonnegative",
-    "minimum_subarray_length_with_sum_at_least_nonnegative",
-    "minimum_window_covering_multiset",
+    "count_sum_at_most",
+    "shortest_sum_at_least",
+    "min_cover_length",
 ]

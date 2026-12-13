@@ -1628,10 +1628,6 @@ def circle_circle_intersection_area(circle1: Circle, circle2: Circle) -> float:
     return 0.5 * r1 * r1 * (theta1 - sin(theta1)) + 0.5 * r2 * r2 * (theta2 - sin(theta2))
 
 
-def _circle_sector_area(a: Point, b: Point, radius: float) -> float:
-    return 0.5 * radius * radius * atan2(cross(a, b), dot(a, b))
-
-
 def _circle_triangle_intersection_area(a: Point, b: Point, radius: float) -> float:
     direction = b - a
     acoef = norm2(direction)
@@ -1657,7 +1653,8 @@ def _circle_triangle_intersection_area(a: Point, b: Point, radius: float) -> flo
         if mid.norm2() < radius * radius:
             area += cross(p, q) * 0.5
         else:
-            area += _circle_sector_area(p, q, radius)
+            # Outside the disk, use the signed area of the circular sector.
+            area += 0.5 * radius * radius * atan2(cross(p, q), dot(p, q))
     return area
 
 

@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from cplib.sequence.rangestat import OfflineStaticRangeMexQuery
+from cplib.sequence.rangeoffline import OfflineStaticRangeMexQuery
 
 
 def solve(inp: str) -> str:

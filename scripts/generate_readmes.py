@@ -131,7 +131,67 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 - `geometric_median(points, weights=None)` returns an approximate planar point
   minimizing the weighted sum of Euclidean distances. Adjust `eps` and `iterations`
   for the step tolerance and iteration limit. The last iterate may be approximate.""",
-    'sequence': '`cplib.sequence` contains sequence, range-query, and permutation algorithms.',
+    'sequence': """`cplib.sequence` contains sequence, range-query, and permutation algorithms.
+
+Import public APIs directly from `cplib.sequence` or from the modules below.
+Each public function, class, and method includes a runnable example in its docstring.
+
+```python
+from cplib.sequence import SuffixMaxSum, bit_lcs_length, lcs, shortest_sum_at_least
+
+sums = SuffixMaxSum()
+assert [sums.push(x) for x in [3, 1, 4]] == [3, 4, 12]
+assert shortest_sum_at_least([2, -1, 2], 3) == 3
+assert lcs("abcde", "ace") == ["a", "c", "e"]
+assert bit_lcs_length("abcde", "ace") == 3
+```
+
+- `alignment` provides edit distance and LCS. Use `lcs` to recover a subsequence,
+  `lcs_length` for equality-only inputs, or `bit_lcs_length` for small hashable alphabets.
+- `stack` finds nearest smaller or greater elements and sums subarray extrema.
+  Use `strict=False` to allow equal neighbors. Missing left and right neighbors
+  have indices `-1` and `n`. In the sums by length, index `k - 1` represents length `k`.
+  `SuffixMinSum` and `SuffixMaxSum` update the sum over all suffixes on each push.
+  The optional weight belongs to the suffix starting at that position.
+- `window` includes fixed-width sliding extrema and variable-length windows.
+  Sliding argmin and argmax return absolute indices and break ties to the left.
+  `shortest_sum_at_least` supports negative values and requires a nonempty window.
+  It returns 0 if no such window exists. `count_sum_at_most` requires nonnegative inputs.
+- `subseq` handles LIS on integer sequences. Use `strict=False` for nondecreasing
+  subsequences. In `offline_prefix_lis`, a query `(r, x)` uses values at most `x`
+  in `arr[:r]`.
+- `permutation` uses zero-based permutations for composition, inversion, cycles,
+  and powers. `compose_permutations(p, q)` applies `q` first. Lexicographic ranks
+  start at zero and range up to n! - 1.
+- `rangestat` answers order, distinct-count, majority, and mode queries.
+  On nonnegative arrays, `StaticRangeOrderQuery.sum_k_smallest(l, r, k)` and
+  `sum_k_largest(l, r, k)` sum exactly `k` elements of `arr[l:r]` in O(log V).
+- `rangeoffline` answers batches of inversion-count and mex queries.
+- `rangelis` answers LIS queries on subranges of a permutation.
+
+## Migrating older solutions
+
+Import `cartesian_tree` and `largest_rectangle_area` from
+`cplib.sequence` or `cplib.sequence.stack`. The former LIS and offline queries
+in `rangestat` now live in `rangelis` and `rangeoffline`, respectively.
+For a nonpositive lower bound the old shortest-sum function allowed the empty
+window. The new function returns 1 if a single element meets the bound and 0 otherwise.
+
+| Previous name | Current name |
+| --- | --- |
+| `longest_common_subsequence_length` | `lcs_length` |
+| `longest_increasing_subsequence` | `lis` |
+| `count_subarrays_with_sum_at_most_nonnegative` | `count_sum_at_most` |
+| `minimum_subarray_length_with_sum_at_least_nonnegative` | `shortest_sum_at_least` |
+| `minimum_window_covering_multiset` | `min_cover_length` |
+| `largest_rectangle_area_in_grid` | `grid_rectangle_area` |
+| `largest_square_area_in_grid` | `grid_square_area` |
+| `sum_subarray_maximums_by_length` | `max_sums_by_length` |
+| `sum_subarray_minimums_by_length` | `min_sums_by_length` |
+| `offline_static_range_inversions` | `range_inversions` |
+| `offline_static_range_mex` | `range_mex` |
+| `static_range_count_distinct` | `range_distinct` |
+| `static_range_lis` | `range_lis` |""",
     'string': '`cplib.string` contains string algorithms and data structures.',
     'tools': '`cplib.tools` contains utility code for I/O, testing, and shared types.',
 }

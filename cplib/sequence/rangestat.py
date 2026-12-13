@@ -5,13 +5,9 @@ from __future__ import annotations
 import bisect
 import math
 from collections import defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 
-from cplib.datastructure.fenwicktree import FenwickTree
 from cplib.datastructure.wavelet import WaveletMatrix
-
-
-_NONE = -1
 
 
 class StaticRangeOrderQuery:
@@ -19,7 +15,8 @@ class StaticRangeOrderQuery:
     Static order-statistics queries on a non-negative integer array.
 
     The structure is a thin range-query wrapper around :class:`WaveletMatrix`.
-    It supports frequency, rank/count, quantile, and thresholded sum queries.
+    It supports frequency, rank/count, quantile, thresholded sums, and sums
+    of the k smallest or largest elements.
 
     Args:
         arr: Input array of non-negative integers.
@@ -28,6 +25,11 @@ class StaticRangeOrderQuery:
 
     Space Complexity:
         O(n log V)
+
+    Examples:
+        >>> order = StaticRangeOrderQuery([4, 1, 1, 3])
+        >>> order.sum_k_largest(0, 4, 2)
+        7
     """
 
     def __init__(self, arr: Sequence[int], log: int | None = None) -> None:
@@ -84,6 +86,10 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(1)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).range_sum(1, 4)
+            5
         """
         self._validate_range(l, r)
         return self.prefix_sum[r] - self.prefix_sum[l]
@@ -102,6 +108,10 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).freq(0, 4, 1)
+            2
         """
         self._validate_range(l, r)
         if not 0 <= x < self.universe:
@@ -122,6 +132,10 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).count_lt(0, 4, 3)
+            2
         """
         self._validate_range(l, r)
         if x <= 0:
@@ -144,6 +158,10 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).count_le(0, 4, 3)
+            3
         """
         return self.count_lt(l, r, x + 1)
 
@@ -162,6 +180,10 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).count_between(0, 4, 1, 3)
+            2
         """
         if lower >= upper:
             self._validate_range(l, r)
@@ -182,6 +204,10 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).sum_lt(0, 4, 3)
+            2
         """
         self._validate_range(l, r)
         if x <= 0:
@@ -204,6 +230,10 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).sum_le(0, 4, 3)
+            5
         """
         return self.sum_lt(l, r, x + 1)
 
@@ -222,6 +252,10 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).sum_between(0, 4, 1, 4)
+            5
         """
         if lower >= upper:
             self._validate_range(l, r)
@@ -245,11 +279,51 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).kth_smallest(0, 4, 2)
+            3
         """
         self._validate_range(l, r)
         if not 0 <= k < r - l:
             raise ValueError('k must satisfy 0 <= k < r - l')
         return self.wm.quantile(l, r, k)
+
+    def sum_k_smallest(self, l: int, r: int, k: int) -> int:
+        """Sum the k smallest elements of ``arr[l:r]``, counting duplicates.
+
+        Raises:
+            ValueError: If the interval is invalid or k is outside [0, r - l].
+
+        Time Complexity: O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).sum_k_smallest(0, 4, 2)
+            2
+        """
+        self._validate_range(l, r)
+        if not 0 <= k <= r - l:
+            raise ValueError('k must satisfy 0 <= k <= r - l')
+        if k == 0:
+            return 0
+        if k == r - l:
+            return self.range_sum(l, r)
+        cutoff = self.kth_smallest(l, r, k - 1)
+        return self.sum_lt(l, r, cutoff) + (k - self.count_lt(l, r, cutoff)) * cutoff
+
+    def sum_k_largest(self, l: int, r: int, k: int) -> int:
+        """Sum the k largest elements of ``arr[l:r]``, counting duplicates.
+
+        Raises:
+            ValueError: If the interval is invalid or k is outside [0, r - l].
+
+        Time Complexity: O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).sum_k_largest(0, 4, 2)
+            7
+        """
+        return self.range_sum(l, r) - self.sum_k_smallest(l, r, r - l - k)
 
     def quantile(self, l: int, r: int, k: int) -> int:
         """
@@ -265,6 +339,10 @@ class StaticRangeOrderQuery:
 
         Time Complexity:
             O(log V)
+
+        Examples:
+            >>> StaticRangeOrderQuery([4, 1, 1, 3]).quantile(0, 4, 0)
+            1
         """
         return self.kth_smallest(l, r, k)
 
@@ -283,6 +361,11 @@ class StaticRangeCountDistinctQuery:
 
     Space Complexity:
         O(n log n)
+
+    Examples:
+        >>> counts = StaticRangeCountDistinctQuery([3, 3, 1])
+        >>> counts.count_distinct(0, 3)
+        2
     """
 
     def __init__(self, arr: Sequence[int]) -> None:
@@ -325,12 +408,16 @@ class StaticRangeCountDistinctQuery:
 
         Time Complexity:
             O(log n)
+
+        Examples:
+            >>> StaticRangeCountDistinctQuery([3, 3, 1]).count_distinct(0, 2)
+            1
         """
         if not 0 <= l <= r <= self.n:
             raise ValueError('query interval must satisfy 0 <= l <= r <= n')
         return self.wm.range_freq_lt(l, r, l + 1)
 
-def static_range_count_distinct(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]:
+def range_distinct(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]:
     """
     Answer static range distinct-count queries.
 
@@ -346,6 +433,10 @@ def static_range_count_distinct(arr: Sequence[int], queries: Sequence[tuple[int,
 
     Space Complexity:
         O(n log n + q)
+
+    Examples:
+        >>> range_distinct([3, 3, 1], [(0, 3), (0, 2), (1, 1)])
+        [2, 1, 0]
     """
     solver = StaticRangeCountDistinctQuery(arr)
     return [solver.count_distinct(l, r) for l, r in queries]
@@ -365,6 +456,11 @@ class StaticRangeMajorityQuery:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> majority = StaticRangeMajorityQuery([1, 2, 2])
+        >>> majority.range_majority(0, 3)
+        2
     """
 
     def __init__(self, arr: Sequence[int]) -> None:
@@ -407,22 +503,6 @@ class StaticRangeMajorityQuery:
             return (value1, count1 - count2)
         return (value2, count2 - count1)
 
-    def _candidate(self, l: int, r: int) -> int:
-        sml = (0, 0)
-        smr = (0, 0)
-        l += self.size
-        r += self.size
-        while l < r:
-            if l & 1:
-                sml = self._op(sml, self.data[l])
-                l += 1
-            if r & 1:
-                r -= 1
-                smr = self._op(self.data[r], smr)
-            l >>= 1
-            r >>= 1
-        return self._op(sml, smr)[0]
-
     def range_majority(self, l: int, r: int) -> int | None:
         """
         Return the strict majority value of ``arr[l:r]`` if it exists.
@@ -439,13 +519,31 @@ class StaticRangeMajorityQuery:
 
         Time Complexity:
             O(log n)
+
+        Examples:
+            >>> StaticRangeMajorityQuery([1, 2]).range_majority(0, 2) is None
+            True
         """
         if not 0 <= l < r <= self.n:
             raise ValueError('query interval must satisfy 0 <= l < r <= n')
-        candidate = self._candidate(l, r)
+        start, stop = l, r
+        sml = (0, 0)
+        smr = (0, 0)
+        l += self.size
+        r += self.size
+        while l < r:
+            if l & 1:
+                sml = self._op(sml, self.data[l])
+                l += 1
+            if r & 1:
+                r -= 1
+                smr = self._op(self.data[r], smr)
+            l >>= 1
+            r >>= 1
+        candidate = self._op(sml, smr)[0]
         positions = self.positions[candidate]
-        count = bisect.bisect_left(positions, r) - bisect.bisect_left(positions, l)
-        return candidate if count > (r - l) // 2 else None
+        count = bisect.bisect_left(positions, stop) - bisect.bisect_left(positions, start)
+        return candidate if count > (stop - start) // 2 else None
 
     def majority_or(self, l: int, r: int, default: int = -1) -> int:
         """
@@ -461,6 +559,10 @@ class StaticRangeMajorityQuery:
 
         Time Complexity:
             O(log n)
+
+        Examples:
+            >>> StaticRangeMajorityQuery([1, 2]).majority_or(0, 2, default=99)
+            99
         """
         value = self.range_majority(l, r)
         return default if value is None else value
@@ -549,6 +651,10 @@ class StaticRangeModeQuery:
 
         Time Complexity:
             O(B log n) in the worst case, where ``B`` is the block size
+
+        Examples:
+            >>> StaticRangeModeQuery(4, [2, 1, 1, 3]).range_mode(0, 4)
+            (1, 2)
         """
         if not 0 <= l < r <= self.n:
             raise ValueError('query interval must satisfy 0 <= l < r <= n')
@@ -604,514 +710,3 @@ class StaticRangeModeQuery:
                 mode_value = value
 
         return (mode_value, mode_count)
-
-
-class StaticRangeLISQuery:
-    """
-    Static range LIS queries on a permutation.
-
-    The input must be a permutation of ``0, 1, ..., n - 1``. The structure
-    builds the seaweed representation for semi-local LIS and stores it in a
-    wavelet matrix.
-
-    Args:
-        p: Input permutation.
-
-    Space Complexity:
-        O(n log n)
-    """
-
-    def __init__(self, p: Sequence[int]) -> None:
-        """
-        Initialize the static range LIS structure.
-
-        Args:
-            p: Input permutation of ``0, 1, ..., n - 1``.
-
-        Returns:
-            None.
-
-        Raises:
-            ValueError: If ``p`` is not a permutation.
-
-        Time Complexity:
-            O(n log^2 n)
-        """
-        self.n = len(p)
-        self.p = list(p)
-        if not _is_permutation(self.p):
-            raise ValueError('p must be a permutation of 0, 1, ..., n - 1')
-
-        row = _seaweed_doubling(self.p) if self.n else []
-        row = [self.n if x == _NONE else x for x in row]
-        self.wm = WaveletMatrix(max(1, self.n.bit_length()))
-        self.wm.build(row)
-
-    def range_lis(self, l: int, r: int) -> int:
-        """
-        Return the LIS length of ``p[l:r]``.
-
-        Args:
-            l: Left endpoint of the query interval, inclusive.
-            r: Right endpoint of the query interval, exclusive.
-
-        Returns:
-            Length of the longest increasing subsequence in ``p[l:r]``.
-
-        Raises:
-            ValueError: If the query interval is outside ``[0, n]`` or ``l > r``.
-
-        Time Complexity:
-            O(log n)
-        """
-        if not 0 <= l <= r <= self.n:
-            raise ValueError('query interval must satisfy 0 <= l <= r <= n')
-        return (r - l) - self.wm.range_freq_lt(l, self.n, r)
-
-def static_range_lis(p: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]:
-    """
-    Answer static range LIS queries on a permutation.
-
-    Args:
-        p: Input permutation of ``0, 1, ..., n - 1``.
-        queries: Query intervals ``(l, r)`` representing ``p[l:r]``.
-
-    Returns:
-        LIS lengths in the same order as ``queries``.
-
-    Time Complexity:
-        O(n log^2 n + q log n)
-
-    Space Complexity:
-        O(n log n + q)
-    """
-    solver = StaticRangeLISQuery(p)
-    return [solver.range_lis(l, r) for l, r in queries]
-
-
-class OfflineStaticRangeInversionsQuery:
-    """
-    Offline static range inversion-count queries.
-
-    All queries are answered with Mo's algorithm and a Fenwick tree over
-    coordinate-compressed values.
-
-    Args:
-        arr: Input array.
-        block_size: Optional block size passed to :class:`Mo`.
-
-    Space Complexity:
-        O(n + q)
-    """
-
-    def __init__(self, arr: Sequence[int], block_size: int | None = None) -> None:
-        """
-        Initialize the offline static range inversion solver.
-
-        Args:
-            arr: Input array.
-            block_size: Optional Mo block size.
-
-        Returns:
-            None.
-
-        Time Complexity:
-            O(n log n)
-        """
-        self.arr = list(arr)
-        self.n = len(self.arr)
-        values = sorted(set(self.arr))
-        comp = {value: i for i, value in enumerate(values)}
-        self.compressed = [comp[value] for value in self.arr]
-        self.value_count = len(values)
-        self.block_size = block_size
-
-    def solve(self, queries: Sequence[tuple[int, int]]) -> list[int]:
-        """
-        Answer inversion-count queries for half-open intervals.
-
-        Args:
-            queries: Query intervals ``(l, r)`` representing ``arr[l:r]``.
-
-        Returns:
-            Inversion counts in the same order as ``queries``.
-
-        Raises:
-            ValueError: If a query interval is outside ``[0, n]`` or ``l > r``.
-
-        Time Complexity:
-            O((n + q) sqrt(n) log n) with the standard Mo ordering
-
-        Space Complexity:
-            O(n + q)
-        """
-        from cplib.algorithm.mo import Mo
-
-        mo = Mo[int](self.n, block_size=self.block_size)
-        for l, r in queries:
-            mo.add_query(l, r)
-
-        fenwick = FenwickTree(max(1, self.value_count))
-        active_count = 0
-        inversions = 0
-
-        def add_left(index: int) -> None:
-            nonlocal active_count, inversions
-            value = self.compressed[index]
-            inversions += fenwick.sum(value)
-            active_count += 1
-            fenwick.add(value, 1)
-
-        def add_right(index: int) -> None:
-            nonlocal active_count, inversions
-            value = self.compressed[index]
-            inversions += active_count - fenwick.sum(value + 1)
-            active_count += 1
-            fenwick.add(value, 1)
-
-        def remove_left(index: int) -> None:
-            nonlocal active_count, inversions
-            value = self.compressed[index]
-            inversions -= fenwick.sum(value)
-            active_count -= 1
-            fenwick.add(value, -1)
-
-        def remove_right(index: int) -> None:
-            nonlocal active_count, inversions
-            value = self.compressed[index]
-            inversions -= active_count - fenwick.sum(value + 1)
-            active_count -= 1
-            fenwick.add(value, -1)
-
-        return mo.run(add_left, add_right, remove_left, remove_right, lambda _: inversions)
-
-
-def offline_static_range_inversions(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]:
-    """
-    Answer static range inversion-count queries offline.
-
-    Args:
-        arr: Input array.
-        queries: Query intervals ``(l, r)`` representing ``arr[l:r]``.
-
-    Returns:
-        Inversion counts in the same order as ``queries``.
-
-    Time Complexity:
-        O((n + q) sqrt(n) log n) with the standard Mo ordering
-
-    Space Complexity:
-        O(n + q)
-    """
-    return OfflineStaticRangeInversionsQuery(arr).solve(queries)
-
-
-class OfflineStaticRangeMexQuery:
-    """
-    Offline static range mex queries on an immutable integer array.
-
-    All queries are answered offline. For each right endpoint, the structure
-    keeps the latest occurrence of every value in ``[0, n]``. The mex of
-    ``arr[l:r]`` is the smallest value whose latest occurrence is smaller than
-    ``l``.
-
-    Args:
-        n: Length of the array.
-        arr: Initial array of length ``n``.
-
-    Space Complexity:
-        O(n + q)
-    """
-
-    def __init__(self, n: int, arr: Sequence[int]) -> None:
-        """
-        Initialize the offline static range mex solver.
-
-        Args:
-            n: Array length.
-            arr: Initial array.
-
-        Returns:
-            None.
-
-        Raises:
-            ValueError: If ``len(arr) != n``.
-
-        Time Complexity:
-            O(n)
-        """
-        if len(arr) != n:
-            raise ValueError('Length of arr must be equal to n.')
-        self.n = n
-        self.arr = list(arr)
-
-    def solve(self, queries: Sequence[tuple[int, int]]) -> list[int]:
-        """
-        Answer mex queries for half-open intervals.
-
-        Args:
-            queries: Query intervals ``(l, r)`` representing ``arr[l:r]``.
-
-        Returns:
-            Mex values in the same order as ``queries``.
-
-        Raises:
-            ValueError: If a query interval is outside ``[0, n]`` or ``l > r``.
-
-        Time Complexity:
-            O((n + q) log n)
-
-        Space Complexity:
-            O(n + q)
-        """
-        buckets: list[list[tuple[int, int]]] = [[] for _ in range(self.n + 1)]
-        for i, (l, r) in enumerate(queries):
-            if not 0 <= l <= r <= self.n:
-                raise ValueError('query interval must satisfy 0 <= l <= r <= n')
-            buckets[r].append((i, l))
-
-        tree = _RangeMinPointSet(self.n + 1, -1, self.n + 1)
-        answers = [0] * len(queries)
-
-        for i, l in buckets[0]:
-            answers[i] = tree.first_less_than(l)
-        for r, value in enumerate(self.arr, 1):
-            if 0 <= value <= self.n:
-                tree.set(value, r - 1)
-            for i, l in buckets[r]:
-                answers[i] = tree.first_less_than(l)
-        return answers
-
-
-def offline_static_range_mex(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]:
-    """
-    Answer static range mex queries offline on an immutable integer array.
-
-    Args:
-        arr: Input array.
-        queries: Query intervals ``(l, r)`` representing ``arr[l:r]``.
-
-    Returns:
-        Mex values in the same order as ``queries``.
-
-    Time Complexity:
-        O((n + q) log n)
-
-    Space Complexity:
-        O(n + q)
-    """
-    return OfflineStaticRangeMexQuery(len(arr), arr).solve(queries)
-
-
-class _RangeMinPointSet:
-    """Minimum tree for offline mex queries, avoiding predicate callbacks."""
-
-    def __init__(self, n: int, initial: int, inf: int) -> None:
-        self.n = n
-        self.size = 1 << (n - 1).bit_length()
-        self.inf = inf
-        self.data = [inf] * (2 * self.size)
-        for i in range(n):
-            self.data[self.size + i] = initial
-        for i in range(self.size - 1, 0, -1):
-            self.data[i] = min(self.data[2 * i], self.data[2 * i + 1])
-
-    def set(self, p: int, value: int) -> None:
-        p += self.size
-        self.data[p] = value
-        p >>= 1
-        while p:
-            self.data[p] = min(self.data[2 * p], self.data[2 * p + 1])
-            p >>= 1
-
-    def first_less_than(self, threshold: int) -> int:
-        if self.data[1] >= threshold:
-            return self.n
-        k = 1
-        while k < self.size:
-            if self.data[2 * k] < threshold:
-                k = 2 * k
-            else:
-                k = 2 * k + 1
-        return k - self.size
-
-
-def _is_permutation(p: Sequence[int]) -> bool:
-    n = len(p)
-    used = [False] * n
-    for x in p:
-        if not 0 <= x < n or used[x]:
-            return False
-        used[x] = True
-    return True
-
-
-def _inverse_permutation_with_none(p: Sequence[int]) -> list[int]:
-    q = [_NONE] * len(p)
-    for i, x in enumerate(p):
-        if x != _NONE:
-            q[x] = i
-    return q
-
-
-def _unit_monge_dmul(a: Sequence[int], b: Sequence[int]) -> list[int]:
-    n = len(a)
-    if n == 1:
-        return [0]
-
-    c_row = [0] * n
-    c_col = [0] * n
-    mid = n // 2
-
-    def map_half(length: int, is_in_half: Callable[[int], bool], shift: Callable[[int], int]) -> None:
-        a_half: list[int] = []
-        b_half: list[int] = []
-        a_map: list[int] = []
-        b_map: list[int] = []
-        for i in range(n):
-            if is_in_half(a[i]):
-                a_half.append(shift(a[i]))
-                a_map.append(i)
-            if is_in_half(b[i]):
-                b_half.append(shift(b[i]))
-                b_map.append(i)
-
-        c_half = _unit_monge_dmul(a_half, b_half)
-        for i in range(length):
-            row = a_map[i]
-            col = b_map[c_half[i]]
-            c_row[row] = col
-            c_col[col] = row
-
-    def is_in_lower_half(x: int) -> bool:
-        return x < mid
-
-    def lower_half_shift(x: int) -> int:
-        return x
-
-    def is_in_upper_half(x: int) -> bool:
-        return x >= mid
-
-    def upper_half_shift(x: int) -> int:
-        return x - mid
-
-    map_half(mid, is_in_lower_half, lower_half_shift)
-    map_half(n - mid, is_in_upper_half, upper_half_shift)
-
-    neg_delta = 0
-    neg_col = 0
-    pos_delta = 0
-    pos_col = 0
-    row = n
-
-    def right(delta: int, col: int) -> tuple[int, int]:
-        if b[col] < mid:
-            if c_col[col] >= row:
-                delta += 1
-        else:
-            if c_col[col] < row:
-                delta += 1
-        return delta, col + 1
-
-    def up(delta: int, col: int) -> int:
-        if a[row] < mid:
-            if c_row[row] >= col:
-                delta -= 1
-        else:
-            if c_row[row] < col:
-                delta -= 1
-        return delta
-
-    while row:
-        while pos_col != n:
-            next_delta, next_col = right(pos_delta, pos_col)
-            if next_delta != 0:
-                break
-            pos_delta, pos_col = next_delta, next_col
-        row -= 1
-        neg_delta = up(neg_delta, neg_col)
-        pos_delta = up(pos_delta, pos_col)
-        while neg_delta != 0:
-            neg_delta, neg_col = right(neg_delta, neg_col)
-        if neg_col > pos_col:
-            c_row[row] = pos_col
-
-    return c_row
-
-
-def _subunit_monge_dmul(a: list[int], b: list[int]) -> list[int]:
-    n = len(a)
-    a_inv = _inverse_permutation_with_none(a)
-    b_inv = _inverse_permutation_with_none(b)
-    b, b_inv = b_inv, b
-
-    a_map: list[int] = []
-    for i in range(n - 1, -1, -1):
-        if a[i] != _NONE:
-            a_map.append(i)
-            a[n - len(a_map)] = a[i]
-    a_map.reverse()
-
-    cnt = 0
-    for i in range(n):
-        if a_inv[i] == _NONE:
-            a[cnt] = i
-            cnt += 1
-
-    b_map: list[int] = []
-    for i in range(n):
-        if b[i] != _NONE:
-            b[len(b_map)] = b[i]
-            b_map.append(i)
-
-    cnt = len(b_map)
-    for i in range(n):
-        if b_inv[i] == _NONE:
-            b[cnt] = i
-            cnt += 1
-
-    c = _unit_monge_dmul(a, b)
-    result = [_NONE] * n
-    offset = n - len(a_map)
-    for i, row in enumerate(a_map):
-        t = c[offset + i]
-        if t < len(b_map):
-            result[row] = b_map[t]
-    return result
-
-
-def _seaweed_doubling(p: Sequence[int]) -> list[int]:
-    n = len(p)
-    if n == 1:
-        return [_NONE]
-
-    mid = n // 2
-    lo: list[int] = []
-    hi: list[int] = []
-    lo_map: list[int] = []
-    hi_map: list[int] = []
-    for i, x in enumerate(p):
-        if x < mid:
-            lo.append(x)
-            lo_map.append(i)
-        else:
-            hi.append(x - mid)
-            hi_map.append(i)
-
-    lo = _seaweed_doubling(lo)
-    hi = _seaweed_doubling(hi)
-
-    lo_pad = list(range(n))
-    hi_pad = list(range(n))
-    for i in range(mid):
-        if lo[i] == _NONE:
-            lo_pad[lo_map[i]] = _NONE
-        else:
-            lo_pad[lo_map[i]] = lo_map[lo[i]]
-    for i in range(n - mid):
-        if hi[i] == _NONE:
-            hi_pad[hi_map[i]] = _NONE
-        else:
-            hi_pad[hi_map[i]] = hi_map[hi[i]]
-
-    return _subunit_monge_dmul(lo_pad, hi_pad)

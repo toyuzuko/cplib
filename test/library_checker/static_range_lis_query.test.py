@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://judge.yosupo.jp/problem/static_range_lis_query
 
-from cplib.sequence.rangestat import StaticRangeLISQuery
+from cplib.sequence.rangelis import StaticRangeLISQuery
 from cplib.tools.fastio import FastIO
 
 
