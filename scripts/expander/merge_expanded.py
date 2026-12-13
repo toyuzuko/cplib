@@ -86,7 +86,9 @@ def _extract_script_header(lines: list[str]) -> tuple[str, int]:
     return "".join(header_lines), index
 
 
-def _extract_non_cplib_imports(code: str) -> tuple[list[str], list[str]]:
+def _extract_non_cplib_imports(
+    code: str, bindings: dict[str, tuple[int, str | None, str]]
+) -> tuple[list[str], list[str]]:
     tree = ast.parse(code)
     import_block, _ = split_initial_import_block(tree.body)
 
@@ -102,11 +104,28 @@ def _extract_non_cplib_imports(code: str) -> tuple[list[str], list[str]]:
             if node.module == "__future__":
                 future_imports.append(ast.unparse(node))
             elif not is_cplib_module(node.module):
-                regular_imports.append(unparse_with_comments(node, comments))
+                # The formatter groups library imports. A separate import in
+                # main can otherwise rebind a Final such as math.pi.
+                kept: list[ast.alias] = []
+                for alias in node.names:
+                    name = alias.asname or alias.name
+                    source = (node.level, node.module, alias.name)
+                    if name == '*':
+                        bindings.clear()
+                    elif bindings.get(name) == source:
+                        continue
+                    else:
+                        bindings[name] = source
+                    kept.append(alias)
+                if kept:
+                    node.names = kept
+                    regular_imports.append(unparse_with_comments(node, comments))
             continue
 
         kept_aliases = [alias for alias in node.names if not is_cplib_module(alias.name)]
         if kept_aliases:
+            for alias in kept_aliases:
+                bindings.pop(alias.asname or alias.name.split('.')[0], None)
             regular_imports.append(unparse_with_comments(ast.copy_location(ast.Import(names=kept_aliases), node), comments))
 
     return future_imports, regular_imports
@@ -133,8 +152,9 @@ def merge_library_with_original_main(original_file: str, library_file: str, expa
     library_import_block_end = find_initial_import_block_end_line(library_code)
     library_body = ''.join(library_lines[library_import_block_end:])
 
-    original_future_imports, original_regular_imports = _extract_non_cplib_imports(original_code)
-    library_future_imports, library_regular_imports = _extract_non_cplib_imports(library_code)
+    bindings: dict[str, tuple[int, str | None, str]] = {}
+    library_future_imports, library_regular_imports = _extract_non_cplib_imports(library_code, bindings)
+    original_future_imports, original_regular_imports = _extract_non_cplib_imports(original_code, bindings)
 
     merged_imports = _render_import_block(
         library_future_imports + original_future_imports,

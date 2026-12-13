@@ -905,6 +905,17 @@ if __name__ == '__main__':
         self.assertEqual(expanded_code.count("from collections import deque\n"), 1)
         self.assertEqual(expanded_code.count("from math import gcd\n"), 1)
 
+    def test_circle_union_and_main_share_math_constants(self) -> None:
+        code, stdout = self.run_expander("""
+            from math import pi, pi as half_turn, tau
+            from cplib.geometry.floating import Circle, Point, circle_union_area
+
+            area = circle_union_area([Circle(Point(0, 0), 1)])
+            print(area == pi == half_turn == tau / 2)
+        """)
+        self.assertEqual(stdout, 'True\n')
+        self.assert_strict_types(code)
+
     def test_stdlib_import_used_only_in_main_is_preserved(self) -> None:
         expanded_code, stdout = self.run_expander(
             """

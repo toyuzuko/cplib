@@ -160,7 +160,7 @@ require a prime modulus.
 
 | API | Kind | Signature | Summary | Complexity |
 | --- | --- | --- | --- | --- |
-| `Rational` | class | `Rational(num: int, den: int, _should_normalize: bool = True)` | Exact rational number with lazy normalization. | Space: ``O(1)`` |
+| `Rational` | class | `Rational(num: int, den: int = 1, _should_normalize: bool = True)` | Exact rational number with lazy normalization. | Space: ``O(1)`` |
 | `SternBrocotTree` | class | `SternBrocotTree(num: int \| Rational = 1, den: int = 1)` | Node on the Stern-Brocot tree of positive rational numbers. | Space: ``O(k)`` where ``k`` is the number of direction runs in the path. |
 
 ### `recurrence.py`

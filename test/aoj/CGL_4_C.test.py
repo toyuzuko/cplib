@@ -1,4 +1,5 @@
 # verification-helper: PROBLEM https://onlinejudge.u-aizu.ac.jp/courses/library/4/CGL/4/CGL_4_C
+# verification-helper: ERROR 1e-14
 
 from cplib.geometry.floating import Line, Point, convex_cut, polygon_area
 from cplib.tools.fastio import FastIO

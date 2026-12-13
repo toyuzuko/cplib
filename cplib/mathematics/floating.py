@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from decimal import Decimal, localcontext
 from math import copysign, frexp, isfinite, isnan, ldexp, sqrt
 from operator import index
 from types import NotImplementedType
@@ -30,6 +31,11 @@ def _two_prod(a: float, b: float) -> tuple[float, float]:
     p = a * b
     if not isfinite(p) or p == 0.0:
         return p, 0.0
+    # Avoid exponent decomposition when all partial products are normal.
+    if 1e-120 <= abs(a) <= 1e120 and 1e-120 <= abs(b) <= 1e120:
+        ah, al = _split(a)
+        bh, bl = _split(b)
+        return p, ((ah * bh - p) + ah * bl + al * bh) + al * bl
     # Split bounded mantissas so the splitter and partial products cannot overflow.
     am, ae = frexp(a)
     bm, be = frexp(b)
@@ -119,6 +125,41 @@ class FloatDouble:
             O(1)
         """
         return cls(hi, lo)
+
+    @classmethod
+    def from_string(cls, text: str) -> FloatDouble:
+        """Parse a finite decimal and round its exact residual into the low part."""
+        value = Decimal(text)
+        if not value.is_finite():
+            raise ValueError("expected a finite decimal")
+        hi = float(value)
+        if not isfinite(hi):
+            raise OverflowError("decimal outside float range")
+        n, d = value.as_integer_ratio()
+        h, k = hi.as_integer_ratio()
+        return cls(hi, (n * k - h * d) / (d * k))
+
+    def as_integer_ratio(self) -> tuple[int, int]:
+        """Return the exact reduced fraction for the sum of the two components."""
+        hn, hd = self.hi.as_integer_ratio()
+        ln, ld = self.lo.as_integer_ratio()
+        den = max(hd, ld)
+        num = hn * (den // hd) + ln * (den // ld)
+        # Both denominators are powers of two.
+        factor = min(num & -num, den) if num else den
+        return num // factor, den // factor
+
+    def __format__(self, spec: str) -> str:
+        """Format both parts for decimal specifications such as .18f or .30g."""
+        if not spec:
+            return str(self)
+        if not self.lo:
+            return format(self.hi, spec)
+        # Addition must be exact before formatting, even for widely separated parts.
+        with localcontext() as ctx:
+            ctx.prec = 1400
+            value = Decimal.from_float(self.hi) + Decimal.from_float(self.lo)
+            return format(value, spec)
 
     def __float__(self) -> float:
         """Return the nearest Python float value.
@@ -293,6 +334,11 @@ class FloatDouble:
             raise ZeroDivisionError('division by zero')
         if not isfinite(self.hi) or not isfinite(value.hi) or self.hi == 0.0:
             return FloatDouble(self.hi / value.hi)
+        if 1e-60 <= abs(self.hi) <= 1e60 and 1e-60 <= abs(value.hi) <= 1e60:
+            q = self.hi / value.hi
+            product, error = _two_prod(q, value.hi)
+            residual = ((self.hi - product) - error) + (self.lo - q * value.lo)
+            return FloatDouble.from_parts(q, residual / value.hi)
         ah, ae = frexp(self.hi)
         bh, be = frexp(value.hi)
         left = FloatDouble.from_parts(ah, ldexp(self.lo, -ae))
@@ -361,6 +407,11 @@ class FloatDouble:
             raise ValueError('cannot take square root of a negative value')
         if not isfinite(self.hi) or self.hi == 0.0:
             return FloatDouble(self)
+        if 1e-120 <= self.hi <= 1e120:
+            y = sqrt(self.hi)
+            square, error = _two_prod(y, y)
+            residual = ((self.hi - square) - error) + self.lo
+            return FloatDouble.from_parts(y, residual / (2.0 * y))
         hi, exponent = frexp(self.hi)
         if exponent & 1:
             hi *= 2.0

@@ -11,4 +11,4 @@ for _ in range(N):
     y = FastIO.read_float()
     points.append(Point(x, y))
 
-FastIO.writeln('1' if is_convex_polygon(points) else '0')
+FastIO.writeln('1' if is_convex_polygon(points, allow_degenerate=True) else '0')

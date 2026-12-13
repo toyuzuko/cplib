@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from decimal import Decimal, localcontext
 from math import gcd, isfinite
-
+from operator import index
 
 
 class Rational:
@@ -12,7 +13,7 @@ class Rational:
     Exact rational number with lazy normalization.
 
     The class stores a numerator and denominator and delays normalization until
-    it is required for comparison, hashing, or display. A zero denominator is
+    needed for hashing, display or limiting intermediate growth. A zero denominator is
     used to represent signed infinity. Denominator signs and infinities are
     normalized immediately; gcd reduction may be deferred. Treat num and den
     as read-only attributes to preserve normalization and hash invariants.
@@ -39,9 +40,12 @@ class Rational:
 
     """
 
+    __slots__ = ('num', 'den', '_normalized')
+
+    # Keep small intermediates in PyPy's signed machine-word range.
     _MAX_SAFE_INT = (1 << 63) - 1
 
-    def __init__(self, num: int, den: int, _should_normalize: bool = True) -> None:
+    def __init__(self, num: int, den: int = 1, _should_normalize: bool = True) -> None:
         """
         Initialize a rational number.
 
@@ -81,7 +85,11 @@ class Rational:
         if self.den < 0:
             self.num, self.den = -self.num, -self.den
 
-        g = gcd(abs(self.num), abs(self.den))
+        if self.den == 1:
+            self._normalized = True
+            return
+
+        g = gcd(abs(self.num), self.den)
         self.num //= g
         self.den //= g
         self._normalized = True
@@ -225,7 +233,7 @@ class Rational:
         _, ceil = self._bounded_nonnegative(bound, self.num, self.den)
         return ceil
 
-    def __add__(self, other: Rational | int) -> 'Rational':
+    def __add__(self, other: object) -> 'Rational':
         """Return the exact sum.
 
         Args:
@@ -243,6 +251,8 @@ class Rational:
         """
         if isinstance(other, int):
             other = Rational(other, 1, _should_normalize=False)
+        elif not isinstance(other, Rational):
+            return NotImplemented
         if self.den == 0 and other.den == 0 and self.num * other.num < 0:
             raise ValueError("inf + (-inf) is undefined")
         if self.den == 0:
@@ -258,7 +268,7 @@ class Rational:
         result._check_overflow()
         return result
 
-    def __sub__(self, other: Rational | int) -> 'Rational':
+    def __sub__(self, other: object) -> 'Rational':
         """Return the exact difference.
 
         Args:
@@ -276,6 +286,8 @@ class Rational:
         """
         if isinstance(other, int):
             other = Rational(other, 1, _should_normalize=False)
+        elif not isinstance(other, Rational):
+            return NotImplemented
         if self.den == 0 and other.den == 0 and self.num * other.num > 0:
             raise ValueError("inf - inf is undefined")
         if self.den == 0:
@@ -291,7 +303,7 @@ class Rational:
         result._check_overflow()
         return result
 
-    def __mul__(self, other: Rational | int) -> 'Rational':
+    def __mul__(self, other: object) -> 'Rational':
         """Return the exact product.
 
         Args:
@@ -309,6 +321,8 @@ class Rational:
         """
         if isinstance(other, int):
             other = Rational(other, 1, _should_normalize=False)
+        elif not isinstance(other, Rational):
+            return NotImplemented
         if (self.num == 0 and other.den == 0) or (self.den == 0 and other.num == 0):
             raise ValueError("0 * inf is undefined")
         new_num = self.num * other.num
@@ -317,7 +331,7 @@ class Rational:
         result._check_overflow()
         return result
 
-    def __truediv__(self, other: Rational | int) -> 'Rational':
+    def __truediv__(self, other: object) -> 'Rational':
         """Return the exact quotient.
 
         Args:
@@ -336,6 +350,8 @@ class Rational:
         """
         if isinstance(other, int):
             other = Rational(other, 1, _should_normalize=False)
+        elif not isinstance(other, Rational):
+            return NotImplemented
         if other.num == 0:
             if self.num == 0:
                 raise ValueError("0/0 is undefined")
@@ -358,11 +374,64 @@ class Rational:
     __radd__ = __add__
     __rmul__ = __mul__
 
-    def __rsub__(self, other: int) -> Rational:
-        return Rational(other, 1) - self
+    def __rsub__(self, other: object) -> Rational:
+        if not isinstance(other, int):
+            return NotImplemented
+        return Rational(other) - self
 
-    def __rtruediv__(self, other: int) -> Rational:
-        return Rational(other, 1) / self
+    def __rtruediv__(self, other: object) -> Rational:
+        if not isinstance(other, int):
+            return NotImplemented
+        return Rational(other) / self
+
+    def __floor__(self) -> int:
+        if not self.den:
+            raise OverflowError("cannot round infinity")
+        return self.num // self.den
+
+    def __ceil__(self) -> int:
+        if not self.den:
+            raise OverflowError("cannot round infinity")
+        return -(-self.num // self.den)
+
+    def __int__(self) -> int:
+        return self.__ceil__() if self.num < 0 else self.__floor__()
+
+    def reciprocal(self) -> Rational:
+        """Return 1/self, including positive infinity for zero and zero for infinity."""
+        return Rational(self.den, self.num)
+
+    def __pow__(self, exponent: int) -> Rational:
+        """Raise to an integer power, using the reciprocal for negative powers."""
+        exponent = index(exponent)
+        if exponent < 0:
+            return self.reciprocal() ** -exponent
+        self.ensure_normalized()
+        return Rational(self.num ** exponent, self.den ** exponent)
+
+    def is_integer(self) -> bool:
+        """Return whether the value is a finite integer."""
+        return self.den != 0 and self.num % self.den == 0
+
+    def is_finite(self) -> bool:
+        """Return whether the denominator is nonzero."""
+        return self.den != 0
+
+    @staticmethod
+    def from_string(text: str) -> Rational:
+        """Parse a finite decimal, including scientific notation, without float rounding."""
+        value = Decimal(text)
+        if not value.is_finite():
+            raise ValueError("expected a finite decimal")
+        return Rational(*value.as_integer_ratio())
+
+    def to_decimal(self, precision: int = 28) -> Decimal:
+        """Round to the given number of significant decimal digits."""
+        with localcontext() as ctx:
+            ctx.prec = precision
+            if not self.den:
+                return Decimal("Infinity" if self.num > 0 else "-Infinity")
+            return Decimal(self.num) / Decimal(self.den)
 
     def __bool__(self) -> bool:
         return self.num != 0
@@ -398,106 +467,49 @@ class Rational:
         return self.num, self.den
 
     def __eq__(self, other: object) -> bool:
-        """Compare two values using ==.
-
-        Args:
-            other: Other operand.
-
-        Returns:
-            The comparison result. Signed infinities are ordered outside finite values.
-
-        Time Complexity:
-            O(1) integer operations, plus gcd normalization when needed.
-        """
         if isinstance(other, int):
             return self.den != 0 and self.num == other * self.den
         if not isinstance(other, Rational):
             return NotImplemented
-        self.ensure_normalized()
-        other.ensure_normalized()
-        return self.num == other.num and self.den == other.den
+        if self.den == other.den:
+            return self.num == other.num
+        return self.num * other.den == other.num * self.den
 
-    def __lt__(self, other: Rational | int) -> bool:
-        """Compare two values using <.
-
-        Args:
-            other: Other operand.
-
-        Returns:
-            The comparison result. Signed infinities are ordered outside finite values.
-
-        Time Complexity:
-            O(1) integer operations.
-        """
+    def __lt__(self, other: object) -> bool:
         if isinstance(other, int):
             return self.num < other * self.den
-        if self.den == 0 and other.den == 0:
+        if not isinstance(other, Rational):
+            return NotImplemented
+        if self.den == other.den:
             return self.num < other.num
-        if self.den == 0:
-            return self.num < 0
-        if other.den == 0:
-            return other.num > 0
         return self.num * other.den < other.num * self.den
 
-    def __le__(self, other: Rational | int) -> bool:
-        """Compare two values using <=.
+    def __le__(self, other: object) -> bool:
+        if isinstance(other, int):
+            return self.num <= other * self.den
+        if not isinstance(other, Rational):
+            return NotImplemented
+        if self.den == other.den:
+            return self.num <= other.num
+        return self.num * other.den <= other.num * self.den
 
-        Args:
-            other: Other operand.
-
-        Returns:
-            The comparison result. Signed infinities are ordered outside finite values.
-
-        Time Complexity:
-            O(1) integer operations, plus gcd normalization when needed.
-        """
-        return self == other or self < other
-
-    def __gt__(self, other: Rational | int) -> bool:
-        """Compare two values using >.
-
-        Args:
-            other: Other operand.
-
-        Returns:
-            The comparison result. Signed infinities are ordered outside finite values.
-
-        Time Complexity:
-            O(1) integer operations.
-        """
+    def __gt__(self, other: object) -> bool:
         if isinstance(other, int):
             return self.num > other * self.den
-        return other < self
+        if not isinstance(other, Rational):
+            return NotImplemented
+        if self.den == other.den:
+            return self.num > other.num
+        return self.num * other.den > other.num * self.den
 
-    def __ge__(self, other: Rational | int) -> bool:
-        """Compare two values using >=.
-
-        Args:
-            other: Other operand.
-
-        Returns:
-            The comparison result. Signed infinities are ordered outside finite values.
-
-        Time Complexity:
-            O(1) integer operations, plus gcd normalization when needed.
-        """
+    def __ge__(self, other: object) -> bool:
         if isinstance(other, int):
             return self.num >= other * self.den
-        return other <= self
-
-    def __ne__(self, other: object) -> bool:
-        """Compare two values using !=.
-
-        Args:
-            other: Other operand.
-
-        Returns:
-            The comparison result. Signed infinities are ordered outside finite values.
-
-        Time Complexity:
-            O(1) integer operations, plus gcd normalization when needed.
-        """
-        return not self == other
+        if not isinstance(other, Rational):
+            return NotImplemented
+        if self.den == other.den:
+            return self.num >= other.num
+        return self.num * other.den >= other.num * self.den
 
     def __neg__(self) -> 'Rational':
         """Negate this value.

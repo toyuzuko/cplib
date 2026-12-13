@@ -17,7 +17,109 @@ SIGNATURE_LIMIT = 96
 PACKAGES: dict[str, str] = {
     'algorithm': '`cplib.algorithm` contains common competitive-programming algorithms. Knapsack and SAT solvers now live in [optimization](../optimization/README.md). Their original import paths remain available.',
     'datastructure': '`cplib.datastructure` contains data structure implementations.',
-    'geometry': '`cplib.geometry` contains integer, rational, and floating-point geometry algorithms.',
+    'geometry': """`cplib.geometry` contains integer, rational, and floating-point geometry algorithms.
+
+Import one of the modules explicitly. Use `integer` for lattice geometry, `rational`
+for exact intersections and squared distances, and `floating` for angles, lengths
+and approximate constructions. Use `Rational.from_string` to parse decimal coordinates
+exactly. Rational complexity bounds count arithmetic operations.
+
+```python
+from cplib.geometry import integer as g
+
+points = [g.Point(0, 0), g.Point(3, 0), g.Point(0, 3)]
+vertices = [points[i] for i in g.convex_hull(points)]
+assert g.contains_point_in_convex_polygon(vertices, g.Point(1, 1)) == g.POINT_INSIDE_POLYGON
+circle = g.minimum_enclosing_circle(points)
+boundary = [circle.on_circle(p) for p in points]
+```
+
+- All three `convex_hull` functions return original indices, including the floating version.
+  Use the default strict hull for logarithmic point queries. Set `keep_collinear=True` to retain every boundary point.
+- All three `minimum_enclosing_circle` functions return a circle and reject empty input.
+  Integer circles store scaled coordinates. Rational circles store the squared radius.
+- Use `segment.direction()` for the vector from start to end. A rational segment may be
+  a single point, in which case accessing `slope` raises `ValueError`.
+- Floating `orient` tests the represented binary coordinates, recovering ambiguous signs
+  with integer arithmetic. Boundary tests use `EPS` (default 1e-10). Adjust it with
+  `set_eps` for small-scale inputs. Converting large integers to float can already lose information.
+
+## Affine transformations
+
+All three modules provide `AffineTransform(a, b, c, d, tx, ty)`. The identity
+is the default. The linear rows are `(a, b)` and `(c, d)`. The translation
+is `(tx, ty)`. Use `apply_vector` for displacements. The constructors
+`translation(dx, dy)`, `scaling(sx, sy)` and `rotation90(turns)` are available
+in each module. The floating version also accepts `rotation(angle)` in radians.
+
+```python
+A = g.AffineTransform
+f = A.translation(4, 0) @ A.rotation90()  # rotate, then translate
+assert f(g.Point(1, 2)) == g.Point(2, 1)
+assert f.apply_vector(g.Point(1, 2)) == g.Point(-2, 1)
+assert A.scaling(2).inverse()(g.Point(1, 0)).x.as_integer_ratio() == (1, 2)
+```
+
+Composition, application and inversion take O(1) arithmetic operations.
+Integer transforms have rational inverses. Singular maps raise `ValueError`
+on inversion.
+
+## Convex polygons and half-planes
+
+Pass vertices in clockwise or counterclockwise order. For an unordered point
+set, first extract the hull as in the example above.
+
+| Operation | `integer` and `rational` | `floating` | Time |
+| --- | --- | --- | --- |
+| Minimum distance | `squared_convex_polygon_distance` | `convex_polygon_distance` | O(n + m) |
+| Minimum width | `squared_convex_polygon_width` | `convex_polygon_width` | O(n) |
+| Minimum-area rectangle | `minimum_bounding_rectangle` | `minimum_bounding_rectangle` | O(n) |
+| Closed left half-planes | `half_plane_intersection` | `half_plane_intersection` | O(n log n) |
+
+The squared quantities are `Rational`. Intersecting or nested polygons have
+distance zero. Rectangles and half-plane intersections use rational vertices
+for both exact modules. The floating half-plane algorithm converts binary
+coordinates to exact fractions and rounds the output.
+
+- Direct each line so the allowed side is on its left. The intersection is
+  `[]` if empty and `None` if unbounded. To clip to a box, include its four
+  sides in counterclockwise order. A point or segment gives one or two vertices.
+- Build `ConvexPolygon(vertices)` on a nonempty strict hull in O(n) time.
+  Its `max_dot(d)`, `max_dot_index(d)` and `tangents(p)` queries take O(log n).
+  Indices refer to the supplied vertices. For an exterior point p the first
+  tangent ray keeps the polygon on its left, the second on its right.
+- On the same index, `line_intersection(line)` returns zero, one or two
+  points in the direction of the line in O(log n) time. An overlapping edge
+  gives both endpoints. Integer input yields rational coordinates.
+- `rational.convex_polygon_intersection` and `floating.convex_polygon_intersection`
+  sweep two cyclic polygons in O(n + m) arithmetic operations. The strict
+  boundary starts at the lexicographic minimum and follows the first polygon's
+  orientation. Empty sets, points and segments are supported. The floating
+  version uses exact binary inputs and rounds the resulting vertices.
+
+## Integer point sets and floating disks
+
+- `integer.delaunay_triangles(points)` returns counterclockwise index triples.
+  `integer.voronoi_diagram(points)` returns exact vertices, edges and unordered
+  incident edge indices per site. Each edge begins at `origin` and follows
+  `direction`. A finite edge has an `end`. The other edges are rays or full
+  bisectors (`is_line`). Duplicate sites share a cell.
+- `floating.circle_union_area(circles)` integrates exposed arcs in O(n² log n)
+  time with O(n) extra space. Contained and duplicate disks contribute once.
+- `integer.DynamicConvexHull(points)` supports `add(p)` and `discard(p)` in
+  O(log² n), and `max_dot(d)`, `max_dot_point(d)` and `locate(p)` in O(log n).
+  Each removal consumes one copy. `hull()` returns strict CCW vertices.
+  For a known initial set, use the O(n log n) bulk constructor. Keep stored
+  coordinates unchanged.
+
+```python
+dynamic = g.DynamicConvexHull(points)
+dynamic.add(g.Point(3, 3))
+assert dynamic.max_dot(g.Point(1, 1)) == 6
+assert dynamic.locate(g.Point(2, 2)) == g.POINT_INSIDE_POLYGON
+dynamic.discard(g.Point(3, 3))
+assert dynamic.hull() == vertices
+```""",
     'graph': '`cplib.graph` contains graph and tree algorithms.\n\nUse `cplib.graph` as the common import entry point for graph and tree APIs. Direct imports from individual modules are also supported.\n\n- `core`: graph and tree containers; `base`: shared types.\n- `walk`: DFS, cycles, and walks; `reachability`: SCC, DAG order, reachability, and dominators.\n- `lowlink`: undirected decompositions and compressed forests.\n- `planarity`: planarity tests, clockwise embeddings, face boundaries, and weighted dual graphs.\n- `tree`: static tree algorithms; `treedecomp`: decompositions and LCA; `treequery`: queries; `treedp`: rerooting and fixed-root tree DP.\n- `linkcut` and `eulertourtree`: dynamic forests; `toptree`: static and dynamic top-tree DP; `connectivity`: dynamic graph connectivity.\n\n`Namori` and its alias `Pseudotree` require a connected undirected graph with exactly one cycle. `Pseudoforest` also accepts disconnected graphs and tree components; it is the former `Pseudotree` class.\n\n`planar_embedding(graph)` returns a snapshot or `None` for a nonplanar graph. Pass the result to `planar_faces` or `planar_dual`. Half-edge `2*e` follows the original edge endpoints; `2*e+1` reverses them. Face zero is the chosen outer face, shared by disconnected components. Face boundaries can therefore have multiple walks. Dual edges retain original edge IDs and weights. All four planarity operations, including `is_planar`, take `O(n + m)` time and space.\n\n`TopTree` supports dynamic tree DP with a commutative rake monoid, without inverses. `RerootingLinkCutTree` is an alternative when inverses are available. All top-tree variants live in `toptree`:\n\n| Payloads | Fixed topology and root | Dynamic forest |\n| --- | --- | --- |\n| Vertices | `StaticTopTree` | `TopTree` |\n| Vertices and edges | `StaticTopTreeWithEdges` | `TopTreeWithEdges` |\n\nThe vertex variants share `point_identity`, `add_vertex(point, value)`, `add_edge(path)`, `rake`, `compress`, and `set`/`get`. The edge variants instead share `vertex_cluster(point, vertex_value)`, `edge_cluster(point, edge_value)`, and `set_vertex`/`get_vertex`/`set_edge`/`get_edge`. Both static constructors take a built `Tree`; the dynamic edge constructor takes endpoint pairs in edge-ID order. Dynamic edge slots are detached with `cut_edge(edge_id)` and reused with `link_edge(edge_id, child, parent)`.\n\nStatic `tree_value()` uses the fixed root; dynamic `tree_value(vertex)` changes the represented root. Subtree results exclude the incoming parent edge. Dynamic `path_cluster_value(u, v)` includes off-path branches. Callbacks must define a consistent DP across decompositions; only the static versions permit noncommutative rake with fixed light-child order.\n\n```python\nfrom cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, StaticTopTree, TopTree\n```',
     'heuristic': '`cplib.heuristic` contains utilities for heuristic and optimization problems.',
     'mathematics': '`cplib.mathematics` contains number-theoretic and algebraic algorithms.',
@@ -216,7 +318,7 @@ class Api:
 def public_modules(package_dir: Path) -> list[Path]:
     modules = []
     for path in sorted(package_dir.glob('*.py')):
-        if path.name == '__init__.py':
+        if path.name.startswith('_'):
             continue
         modules.append(path)
     return modules

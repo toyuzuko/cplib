@@ -1,3 +1,6 @@
+import math
+import operator
+from decimal import Decimal
 from fractions import Fraction
 from itertools import product
 import random
@@ -44,6 +47,30 @@ class RationalContractTests(unittest.TestCase):
         huge = 1 << 1000
         self.assertEqual(as_fraction(Rational(huge, 3) / Rational(-huge, 7)), Fraction(-7, 3))
         self.assertFalse(Rational(1, 2) == object())
+
+    def test_conversions_powers_and_reflection(self):
+        for a, b in product(range(-9, 10), range(1, 8)):
+            r, f = Rational(a, b, False), Fraction(a, b)
+            self.assertEqual((int(r), math.floor(r), math.ceil(r)), (int(f), math.floor(f), math.ceil(f)))
+            self.assertEqual(r.is_integer(), f.denominator == 1)
+            for exp in range(-3 if a else 0, 4):
+                self.assertEqual(as_fraction(r**exp), f**exp)
+        self.assertEqual(Rational.from_string('1.25e-18'), Rational(125, 10**20))
+        self.assertEqual(Rational(-1, 3).to_decimal(5), Decimal('-0.33333'))
+        self.assertEqual(Rational(0).reciprocal(), Rational(1, 0))
+        self.assertEqual(Rational(1, 0)**-1, 0)
+        self.assertFalse(Rational(1, 0).is_finite())
+        with self.assertRaises(OverflowError):
+            int(Rational(-1, 0))
+        with self.assertRaises(ValueError):
+            Rational.from_string("inf")
+        for value in (0.5, object()):
+            for op in (operator.lt, operator.gt, operator.ge, operator.le,
+                       operator.add, operator.sub, operator.mul, operator.truediv):
+                with self.assertRaises(TypeError):
+                    op(Rational(1), value)
+                with self.assertRaises(TypeError):
+                    op(value, Rational(1))
 
     def test_integer_interoperability(self):
         half = Rational(2, 4, _should_normalize=False)
