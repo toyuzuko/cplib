@@ -2,9 +2,181 @@
 
 from __future__ import annotations
 
-from array import array
+from bisect import bisect_left, bisect_right
+from collections import deque
+from collections.abc import Sequence
 
 from cplib.datastructure.sparsetable import SparseTable
+from cplib.sequence.stack import SuffixMinSum
+from cplib.sequence.window import sliding_minimum
+from cplib.string.suffixautomaton import (
+    CompactSuffixAutomaton as CompactSuffixAutomaton,
+    SuffixAutomaton as SuffixAutomaton,
+    count_distinct_substrings as count_distinct_substrings,
+)
+
+
+def _suffix_order(values: list[int]) -> list[int]:
+    def sa_naive(s: list[int]) -> list[int]:
+        """Sort suffix copies; used only for fewer than ten characters."""
+        n = len(s)
+        sa = list(range(n))
+        sa.sort(key=lambda x: s[x:])
+        return sa
+
+    def sa_doubling(s: list[int]) -> list[int]:
+        """Rank doubling with O(n log^2 n) time and O(n) space."""
+        n = len(s)
+        sa = list(range(n))
+        rnk = s
+        tmp = [0] * n
+        k = 1
+        while k < n:
+            sa.sort(key=lambda x: (rnk[x], rnk[x + k]) if x + k < n else (rnk[x], -1))
+            tmp[sa[0]] = 0
+            for i in range(1, n):
+                tmp[sa[i]] = tmp[sa[i - 1]]
+                x = (rnk[sa[i - 1]], rnk[sa[i - 1] + k]) if sa[i - 1] + k < n else (rnk[sa[i - 1]], -1)
+                y = (rnk[sa[i]], rnk[sa[i] + k]) if sa[i] + k < n else (rnk[sa[i]], -1)
+                if x < y: tmp[sa[i]] += 1
+            k *= 2
+            tmp, rnk = rnk, tmp
+        return sa
+
+    def sa_is(s: list[int], upper: int) -> list[int]:
+        """Induced sorting in O(n + upper) time and space."""
+        n = len(s)
+        if n == 0: return []
+        if n == 1: return [0]
+        if n == 2:
+            if s[0] < s[1]: return [0, 1]
+            else: return [1, 0]
+        if n < 10:
+            return sa_naive(s)
+        if n < 100:
+            return sa_doubling(s)
+        ls = [0] * n
+        for i in range(n - 1)[::-1]:
+            ls[i] = ls[i + 1] if s[i] == s[i + 1] else s[i] < s[i + 1]
+        sum_l = [0] * (upper + 1)
+        sum_s = [0] * (upper + 1)
+        for i in range(n):
+            if ls[i]:
+                sum_l[s[i] + 1] += 1
+            else:
+                sum_s[s[i]] += 1
+        for i in range(upper):
+            sum_s[i] += sum_l[i]
+            if i < upper:
+                sum_l[i + 1] += sum_s[i]
+        lms_map = [-1] * (n + 1)
+        m = 0
+        for i in range(1, n):
+            if not ls[i - 1] and ls[i]:
+                lms_map[i] = m
+                m += 1
+        lms: list[int] = []
+        for i in range(1, n):
+            if not ls[i - 1] and ls[i]:
+                lms.append(i)
+        sa = [-1] * n
+        buf = sum_s.copy()
+        for d in lms:
+            if d == n: continue
+            sa[buf[s[d]]] = d
+            buf[s[d]] += 1
+        buf = sum_l.copy()
+        sa[buf[s[n - 1]]] = n - 1
+        buf[s[n - 1]] += 1
+        for i in range(n):
+            v = sa[i]
+            if v >= 1 and not ls[v - 1]:
+                sa[buf[s[v - 1]]] = v - 1
+                buf[s[v - 1]] += 1
+        buf = sum_l.copy()
+        for i in range(n)[::-1]:
+            v = sa[i]
+            if v >= 1 and ls[v - 1]:
+                buf[s[v - 1] + 1] -= 1
+                sa[buf[s[v - 1] + 1]] = v - 1
+        if m == 0: return sa
+        sorted_lms: list[int] = []
+        for v in sa:
+            if lms_map[v] != -1: sorted_lms.append(v)
+        rec_s = [0] * m
+        rec_upper = 0
+        rec_s[lms_map[sorted_lms[0]]] = 0
+        for i in range(1, m):
+            l = sorted_lms[i - 1]
+            r = sorted_lms[i]
+            end_l = lms[lms_map[l] + 1] if lms_map[l] + 1 < m else n
+            end_r = lms[lms_map[r] + 1] if lms_map[r] + 1 < m else n
+            same = True
+            if end_l - l != end_r - r:
+                same = False
+            else:
+                while l < end_l:
+                    if s[l] != s[r]:
+                        break
+                    l += 1
+                    r += 1
+                if l == n or s[l] != s[r]:
+                    same = False
+            if not same:
+                rec_upper += 1
+            rec_s[lms_map[sorted_lms[i]]] = rec_upper
+        rec_sa = sa_is(rec_s, rec_upper) #recursive call
+        for i in range(m):
+            sorted_lms[i] = lms[rec_sa[i]]
+        sa = [-1] * n
+        buf = sum_s.copy()
+        for d in sorted_lms:
+            if d == n: continue
+            sa[buf[s[d]]] = d
+            buf[s[d]] += 1
+        buf = sum_l.copy()
+        sa[buf[s[n - 1]]] = n - 1
+        buf[s[n - 1]] += 1
+        for i in range(n):
+            v = sa[i]
+            if v >= 1 and not ls[v - 1]:
+                sa[buf[s[v - 1]]] = v - 1
+                buf[s[v - 1]] += 1
+        buf = sum_l.copy()
+        for i in range(n)[::-1]:
+            v = sa[i]
+            if v >= 1 and ls[v - 1]:
+                buf[s[v - 1] + 1] -= 1
+                sa[buf[s[v - 1] + 1]] = v - 1
+        return sa
+
+    upper = max(values, default=0)
+    if upper <= max(255, len(values)):
+        return sa_is(values.copy(), upper)
+    alphabet = sorted(set(values))
+    rank = {value: i for i, value in enumerate(alphabet)}
+    return sa_is([rank[value] for value in values], len(alphabet) - 1)
+
+
+def _adjacent_lcp(values: list[int], arr: list[int]) -> tuple[list[int], list[int]]:
+    n = len(arr)
+    rnk = [0] * n
+    for i in range(n):
+        rnk[arr[i]] = i
+    lcp = [0] * (n - 1)
+    h = 0
+    for i in range(n):
+        if h > 0:
+            h -= 1
+        if rnk[i] == 0:
+            continue
+        j = arr[rnk[i] - 1]
+        while j + h < n and i + h < n:
+            if values[j + h] != values[i + h]:
+                break
+            h += 1
+        lcp[rnk[i] - 1] = h
+    return lcp, rnk
 
 
 class SuffixArray:
@@ -49,10 +221,12 @@ class SuffixArray:
             where sigma is the number of distinct characters.
         '''
         self.n = len(string)
+        self._text = string
         self.str = [ord(c) for c in string]
         self.arr = self.build_sa()
         self.lcp, self.rnk = self.build_lcp()
         self.rmq: SparseTable[int] | None = None
+        self._offsets: list[int] | None = None
 
     def build_sa(self) -> list[int]:
         """
@@ -73,145 +247,12 @@ class SuffixArray:
 
         Time Complexity:
             O(n) for byte-range characters; O(n + sigma log sigma) otherwise.
+
+        Examples:
+            >>> SuffixArray('aba').build_sa()
+            [2, 0, 1]
         """
-        def sa_naive(s: list[int]) -> list[int]:
-            """Sort suffix copies; used only for fewer than ten characters."""
-            n = len(s)
-            sa = list(range(n))
-            sa.sort(key=lambda x: s[x:])
-            return sa
-
-        def sa_doubling(s: list[int]) -> list[int]:
-            """Rank doubling with O(n log^2 n) time and O(n) space."""
-            n = len(s)
-            sa = list(range(n))
-            rnk = s
-            tmp = [0] * n
-            k = 1
-            while k < n:
-                sa.sort(key=lambda x: (rnk[x], rnk[x + k]) if x + k < n else (rnk[x], -1))
-                tmp[sa[0]] = 0
-                for i in range(1, n):
-                    tmp[sa[i]] = tmp[sa[i - 1]]
-                    x = (rnk[sa[i - 1]], rnk[sa[i - 1] + k]) if sa[i - 1] + k < n else (rnk[sa[i - 1]], -1)
-                    y = (rnk[sa[i]], rnk[sa[i] + k]) if sa[i] + k < n else (rnk[sa[i]], -1)
-                    if x < y: tmp[sa[i]] += 1
-                k *= 2
-                tmp, rnk = rnk, tmp
-            return sa
-
-        def sa_is(s: list[int], upper: int) -> list[int]:
-            """Induced sorting in O(n + upper) time and space."""
-            n = len(s)
-            if n == 0: return []
-            if n == 1: return [0]
-            if n == 2:
-                if s[0] < s[1]: return [0, 1]
-                else: return [1, 0]
-            if n < 10:
-                return sa_naive(s)
-            if n < 100:
-                return sa_doubling(s)
-            ls = [0] * n
-            for i in range(n - 1)[::-1]:
-                ls[i] = ls[i + 1] if s[i] == s[i + 1] else s[i] < s[i + 1]
-            sum_l = [0] * (upper + 1)
-            sum_s = [0] * (upper + 1)
-            for i in range(n):
-                if ls[i]:
-                    sum_l[s[i] + 1] += 1
-                else:
-                    sum_s[s[i]] += 1
-            for i in range(upper):
-                sum_s[i] += sum_l[i]
-                if i < upper:
-                    sum_l[i + 1] += sum_s[i]
-            lms_map = [-1] * (n + 1)
-            m = 0
-            for i in range(1, n):
-                if not ls[i - 1] and ls[i]:
-                    lms_map[i] = m
-                    m += 1
-            lms: list[int] = []
-            for i in range(1, n):
-                if not ls[i - 1] and ls[i]:
-                    lms.append(i)
-            sa = [-1] * n
-            buf = sum_s.copy()
-            for d in lms:
-                if d == n: continue
-                sa[buf[s[d]]] = d
-                buf[s[d]] += 1
-            buf = sum_l.copy()
-            sa[buf[s[n - 1]]] = n - 1
-            buf[s[n - 1]] += 1
-            for i in range(n):
-                v = sa[i]
-                if v >= 1 and not ls[v - 1]:
-                    sa[buf[s[v - 1]]] = v - 1
-                    buf[s[v - 1]] += 1
-            buf = sum_l.copy()
-            for i in range(n)[::-1]:
-                v = sa[i]
-                if v >= 1 and ls[v - 1]:
-                    buf[s[v - 1] + 1] -= 1
-                    sa[buf[s[v - 1] + 1]] = v - 1
-            if m == 0: return sa
-            sorted_lms: list[int] = []
-            for v in sa:
-                if lms_map[v] != -1: sorted_lms.append(v)
-            rec_s = [0] * m
-            rec_upper = 0
-            rec_s[lms_map[sorted_lms[0]]] = 0
-            for i in range(1, m):
-                l = sorted_lms[i - 1]
-                r = sorted_lms[i]
-                end_l = lms[lms_map[l] + 1] if lms_map[l] + 1 < m else n
-                end_r = lms[lms_map[r] + 1] if lms_map[r] + 1 < m else n
-                same = True
-                if end_l - l != end_r - r:
-                    same = False
-                else:
-                    while l < end_l:
-                        if s[l] != s[r]:
-                            break
-                        l += 1
-                        r += 1
-                    if l == n or s[l] != s[r]:
-                        same = False
-                if not same:
-                    rec_upper += 1
-                rec_s[lms_map[sorted_lms[i]]] = rec_upper
-            rec_sa = sa_is(rec_s, rec_upper) #recursive call
-            for i in range(m):
-                sorted_lms[i] = lms[rec_sa[i]]
-            sa = [-1] * n
-            buf = sum_s.copy()
-            for d in sorted_lms:
-                if d == n: continue
-                sa[buf[s[d]]] = d
-                buf[s[d]] += 1
-            buf = sum_l.copy()
-            sa[buf[s[n - 1]]] = n - 1
-            buf[s[n - 1]] += 1
-            for i in range(n):
-                v = sa[i]
-                if v >= 1 and not ls[v - 1]:
-                    sa[buf[s[v - 1]]] = v - 1
-                    buf[s[v - 1]] += 1
-            buf = sum_l.copy()
-            for i in range(n)[::-1]:
-                v = sa[i]
-                if v >= 1 and ls[v - 1]:
-                    buf[s[v - 1] + 1] -= 1
-                    sa[buf[s[v - 1] + 1]] = v - 1
-            return sa
-
-        if max(self.str, default=0) <= 255:
-            return sa_is(self.str.copy(), 255)
-        alphabet = sorted(set(self.str))
-        rank = {value: i for i, value in enumerate(alphabet)}
-        return sa_is([rank[value] for value in self.str], len(alphabet) - 1)
+        return _suffix_order(self.str)
 
     def build_lcp(self) -> tuple[list[int], list[int]]:
         """
@@ -234,23 +275,7 @@ class SuffixArray:
         Time Complexity:
             O(n)
         """
-        rnk = [0] * self.n
-        for i in range(self.n):
-            rnk[self.arr[i]] = i
-        lcp = [0] * (self.n - 1)
-        h = 0
-        for i in range(self.n):
-            if h > 0:
-                h -= 1
-            if rnk[i] == 0:
-                continue
-            j = self.arr[rnk[i] - 1]
-            while j + h < self.n and i + h < self.n:
-                if self.str[j + h] != self.str[i + h]:
-                    break
-                h += 1
-            lcp[rnk[i] - 1] = h
-        return lcp, rnk
+        return _adjacent_lcp(self.str, self.arr)
 
     def get_lcp(self, l: int, r: int) -> int:
         """
@@ -284,6 +309,258 @@ class SuffixArray:
         l, r = self.rnk[l], self.rnk[r]
         if l > r: l, r = r, l
         return self.rmq.prod(l, r)
+
+    def equal_range(self, pattern: str) -> tuple[int, int]:
+        """Return the half-open rank interval of suffixes starting with pattern.
+
+        For (l, r), arr[l:r] holds the match starts in suffix order. The
+        empty pattern covers all n stored suffixes, excluding position n.
+        No LCP sparse table is needed.
+
+        Time Complexity: O((len(pattern) + 1) log(n + 1))
+        Space Complexity: O(len(pattern)) temporary space
+
+        Examples:
+            >>> sa = SuffixArray('banana')
+            >>> l, r = sa.equal_range('ana')
+            >>> sa.arr[l:r]
+            [3, 1]
+        """
+        m = len(pattern)
+
+        def prefix(i: int) -> str:
+            return self._text[i:i + m]
+
+        l = bisect_left(self.arr, pattern, key=prefix)
+        return l, bisect_right(self.arr, pattern, lo=l, key=prefix)
+
+    def compare_substrings(self, l1: int, r1: int, l2: int, r2: int) -> int:
+        """Compare two half-open slices, returning -1, 0 or 1 in lexical order.
+
+        Empty slices are allowed. Invalid ranges raise IndexError.
+
+        Time Complexity: O(1) after the first O(n log n) LCP preprocessing
+
+        Examples:
+            >>> sa = SuffixArray('banana')
+            >>> sa.compare_substrings(1, 4, 3, 6)
+            0
+            >>> sa.compare_substrings(1, 3, 3, 6)
+            -1
+        """
+        if not (0 <= l1 <= r1 <= self.n and 0 <= l2 <= r2 <= self.n):
+            raise IndexError('invalid substring range')
+        a, b = r1 - l1, r2 - l2
+        if self.get_lcp(l1, l2) >= min(a, b):
+            return (a > b) - (a < b)
+        return -1 if self.rnk[l1] < self.rnk[l2] else 1
+
+    def lcp_sums(self, weights: Sequence[int] | None = None) -> list[int]:
+        """Sum LCPs with all suffixes, including the suffix itself.
+
+        Entry i is sum(weights[j] * get_lcp(i, j) for j in range(n)).
+        Weights default to one and are indexed by text position.
+
+        Time Complexity: O(n) without building an RMQ table
+        Space Complexity: O(n)
+
+        Examples:
+            >>> SuffixArray('aaa').lcp_sums()
+            [6, 5, 3]
+            >>> SuffixArray('aaa').lcp_sums([1, 0, 0])
+            [3, 2, 1]
+        """
+        n = self.n
+        if weights is None:
+            weights = [1] * n
+        elif len(weights) != n:
+            raise ValueError('expected one weight per suffix')
+        result = [(n - i) * weights[i] for i in range(n)]
+        # LCP between ranks a < b is the minimum of lcp[a:b].
+        left = SuffixMinSum()
+        right = SuffixMinSum()
+        for i in range(n - 1):
+            result[self.arr[i + 1]] += left.push(self.lcp[i], weights[self.arr[i]])
+            j = n - 2 - i
+            result[self.arr[j]] += right.push(self.lcp[j], weights[self.arr[j + 1]])
+        return result
+
+    def _substring_offsets(self) -> list[int]:
+        if self._offsets is None:
+            # Suffix i introduces the prefixes longer than its LCP with i-1.
+            offsets = [0]
+            for i, start in enumerate(self.arr):
+                common = self.lcp[i - 1] if i else 0
+                offsets.append(offsets[-1] + self.n - start - common)
+            self._offsets = offsets
+        return self._offsets
+
+    def count_distinct_substrings(self) -> int:
+        """Count distinct nonempty substrings.
+
+        Time Complexity: O(1) after lazy O(n) preprocessing shared by rank and selection
+
+        Examples:
+            >>> SuffixArray('aba').count_distinct_substrings()
+            5
+        """
+        return self._substring_offsets()[-1]
+
+    def kth_substring_range(self, k: int) -> tuple[int, int]:
+        """Return a half-open occurrence of distinct nonempty substring k.
+
+        Ranks start at zero in lexicographic order. Out-of-range ranks
+        raise IndexError. The occurrence has the smallest suffix rank.
+
+        Time Complexity: O(log(n + 1)) after lazy O(n) preprocessing
+
+        Examples:
+            >>> SuffixArray('banana').kth_substring_range(2)
+            (3, 6)
+        """
+        offsets = self._substring_offsets()
+        if not 0 <= k < offsets[-1]:
+            raise IndexError('substring rank out of range')
+        i = bisect_right(offsets, k) - 1
+        # The last new prefix in each block is the whole suffix.
+        return self.arr[i], self.n - (offsets[i + 1] - 1 - k)
+
+    def kth_substring(self, k: int) -> str:
+        """Select the zero-based kth distinct nonempty substring in lexical order.
+
+        Time Complexity: O(log(n + 1) + output length) after lazy O(n) preprocessing
+
+        Examples:
+            >>> sa = SuffixArray('aba')
+            >>> [sa.kth_substring(i) for i in range(sa.count_distinct_substrings())]
+            ['a', 'ab', 'aba', 'b', 'ba']
+        """
+        l, r = self.kth_substring_range(k)
+        return self._text[l:r]
+
+    def substring_rank(self, pattern: str) -> int:
+        """Return the zero-based distinct substring rank, or -1 if absent or empty.
+
+        Time Complexity: O((len(pattern) + 1) log(n + 1)) after lazy O(n) preprocessing
+
+        Examples:
+            >>> SuffixArray('banana').substring_rank('ana')
+            2
+        """
+        l, r = self.equal_range(pattern)
+        if not pattern or l == r:
+            return -1
+        common = self.lcp[l - 1] if l else 0
+        return self._substring_offsets()[l] + len(pattern) - common - 1
+
+    def longest_repeated_substring(self, k: int = 2) -> str:
+        """Return the longest substring occurring at least k times, allowing overlaps.
+
+        Ties favor the lexicographically smallest string. Return '' if no
+        nonempty substring qualifies. Nonpositive k raises ValueError.
+
+        Time Complexity: O(n)
+        Space Complexity: O(n)
+
+        Examples:
+            >>> SuffixArray('banana').longest_repeated_substring()
+            'ana'
+            >>> SuffixArray('aaaa').longest_repeated_substring(3)
+            'aa'
+        """
+        if k <= 0:
+            raise ValueError('k must be positive')
+        if k == 1:
+            return self._text
+        if k > self.n:
+            return ''
+        # Any k consecutive suffixes share the minimum of k-1 adjacent LCPs.
+        lengths = sliding_minimum(self.lcp, k - 1)
+        best = max(lengths)
+        start = self.arr[lengths.index(best)]
+        return self._text[start:start + best]
+
+
+class LCPIntervalTree:
+    """Build a compact suffix tree from an existing suffix array.
+
+    Node 0 is the root, with parent -1. For each node v, the suffixes
+    sa.arr[left[v]:right[v]] share a prefix of length depth[v]. Children
+    are in suffix order, materialized only when requested. leaf[i] is the
+    leaf for text position i. A leaf has the same depth as its parent
+    if its suffix ends at that parent.
+    Iterate postorder for bottom-up DP. No empty suffix or sentinel is added.
+
+    Time Complexity: O(n)
+    Space Complexity: O(n)
+
+    Examples:
+        >>> tree = LCPIntervalTree(SuffixArray('banana'))
+        >>> v = tree.parent[tree.leaf[3]]  # 'ana' is a prefix of 'anana'
+        >>> tree.depth[v], tree.left[v], tree.right[v]
+        (3, 1, 3)
+        >>> sum(tree.depth[v] - tree.depth[tree.parent[v]] for v in tree.postorder if v)
+        15
+    """
+
+    def __init__(self, sa: SuffixArray) -> None:
+        self.parent = [-1]
+        self.depth = [0]
+        self.left = [0]
+        self.right = [sa.n]
+        self._children: list[list[int]] | None = None
+        self.leaf = [0] * sa.n
+        self.postorder: list[int] = []
+        stack = [0]
+        for i, start in enumerate(sa.arr):
+            common = sa.lcp[i - 1] if i else 0
+            while self.depth[stack[-1]] > common:
+                v = stack.pop()
+                self.right[v] = i
+                self.postorder.append(v)
+            parent = stack[-1]
+            if self.depth[parent] < common:
+                # Split the edge to the previous suffix's subtree.
+                # Its root is the most recently finished node in postorder.
+                child = self.postorder[-1]
+                v = self._add_node(parent, common, self.left[child], sa.n)
+                self.parent[child] = v
+                stack.append(v)
+                parent = v
+            leaf = self._add_node(parent, sa.n - start, i, i + 1)
+            self.leaf[start] = leaf
+            self.postorder.append(leaf)
+        self.postorder.extend(reversed(stack))
+
+    def _add_node(self, parent: int, depth: int, left: int, right: int) -> int:
+        v = len(self.parent)
+        self.parent.append(parent)
+        self.depth.append(depth)
+        self.left.append(left)
+        self.right.append(right)
+        return v
+
+    def __len__(self) -> int:
+        return len(self.parent)
+
+    @property
+    def children(self) -> list[list[int]]:
+        """Return child lists in suffix order, built on first access.
+
+        Time Complexity: O(n) on first access, O(1) thereafter
+
+        Examples:
+            >>> tree = LCPIntervalTree(SuffixArray('ba'))
+            >>> tree.children[0] == [tree.leaf[1], tree.leaf[0]]
+            True
+        """
+        if self._children is None:
+            children: list[list[int]] = [[] for _ in self.parent]
+            for v in self.postorder:
+                if v:
+                    children[self.parent[v]].append(v)
+            self._children = children
+        return self._children
 
 
 def count_distinct_substrings_by_sa(input_string: str) -> int:
@@ -395,502 +672,110 @@ def longest_common_substring(input_string_0: str, input_string_1: str) -> tuple[
     return (input_string_0[best_s_pos:best_s_pos + best_len], best_s_pos, best_s_pos + best_len, best_t_pos, best_t_pos + best_len)
 
 
-class SuffixAutomaton:
-    """
-    A class implementing suffix automaton for a single string.
-    Provides efficient string processing capabilities including substring queries,
-    distinct substring counting, and longest common substring computation.
+class GeneralizedSuffixArray:
+    """Index the nonempty suffixes of several Unicode strings.
 
-    Attributes:
-        next (list[dict[str, int]]): Transition table for each automaton state
-        link (list[int]): Suffix link of each state
-        length (list[int]): Maximum length represented by each state
-        occurrence_count (list[int]): Online terminal counts, before suffix-link
-            propagation. Use build_occurrence_counts() for total occurrences.
-        last (int): Index of the current terminal state
+    arr holds (document, offset) pairs, with ties ordered by document.
+    lcp compares adjacent suffixes. rnk[d][i] gives the rank of strings[d][i:].
+    Empty documents retain their IDs and contribute no suffixes.
 
-    Args:
-        string: Initial string used to build the automaton.
-
-    Space Complexity:
-        - O(n)
+    Time Complexity: O(N + sigma log sigma) for N characters plus separators
+        and sigma distinct symbols including separators
+    Space Complexity: O(N)
 
     Examples:
-        >>> sam = SuffixAutomaton("banana")
-        >>> sam.contains("ana")
-        True
-        >>> sam.count_distinct_substrings()
-        15
+        >>> index = GeneralizedSuffixArray(['ab', 'b'])
+        >>> index.arr, index.lcp
+        ([(0, 0), (0, 1), (1, 0)], [0, 1])
     """
-    def __init__(self, string: str = "") -> None:
-        '''
-        Initialize SuffixAutomaton with a string.
 
-        Args:
-            string (str): Input string to build suffix automaton for
+    def __init__(self, strings: Sequence[str]) -> None:
+        self.strings = list(strings)
+        k = len(strings)
+        # Unique terminators precede every real symbol, so the first k
+        # suffixes are exactly the terminators and no LCP crosses a boundary.
+        values: list[int] = []
+        owner: list[int] = []
+        start: list[int] = []
+        for d, s in enumerate(strings):
+            start.append(len(values))
+            values.extend(ord(c) + k for c in s)
+            values.append(d)
+            owner.extend([d] * (len(s) + 1))
+        order = _suffix_order(values)
+        lcp, ranks = _adjacent_lcp(values, order)
+        self.arr = [(owner[i], i - start[owner[i]]) for i in order[k:]]
+        self.lcp = lcp[k:]
+        self.rnk = [[ranks[start[d] + i] - k for i in range(len(s))] for d, s in enumerate(strings)]
 
-        Returns:
-            None.
+    def equal_range(self, pattern: str) -> tuple[int, int]:
+        """Return the rank interval of suffixes beginning with pattern.
 
-        Time Complexity:
-            - O(len(string)) amortized
-
-        Examples:
-            >>> sam = SuffixAutomaton("aba")
-            >>> len(sam)
-            4
-        '''
-        self.next: list[dict[str, int]] = [{}]
-        self.link: list[int] = [-1]
-        self.length: list[int] = [0]
-        self.occurrence_count: list[int] = [0]
-        self._first_pos: list[int] = [-1]
-        self.last = 0
-        for char in string:
-            self.extend(char)
-
-    def __len__(self) -> int:
-        '''
-        Return the number of states in the automaton.
-
-        Returns:
-            int: Number of states
-
-        Time Complexity:
-            - O(1)
-        '''
-        return len(self.next)
-
-    def extend(self, char: str) -> int:
-        """
-        Extend the automaton by appending one character.
-
-        Args:
-            char (str): A string containing exactly one character.
-
-        Returns:
-            int: Index of the new terminal state
-
-        Raises:
-            ValueError: If char does not contain exactly one character.
-
-        Time Complexity:
-            - O(1) amortized
+        Time Complexity: O((len(pattern) + 1) log(N + 1))
 
         Examples:
-            >>> sam = SuffixAutomaton()
-            >>> sam.extend("a")
-            1
+            >>> index = GeneralizedSuffixArray(['cab', 'ab'])
+            >>> l, r = index.equal_range('ab')
+            >>> index.arr[l:r]
+            [(0, 1), (1, 0)]
         """
-        if len(char) != 1:
-            raise ValueError('char must contain exactly one character')
-        cur = len(self.next)
-        self.next.append({})
-        self.link.append(0)
-        self.length.append(self.length[self.last] + 1)
-        self.occurrence_count.append(1)
-        self._first_pos.append(self.length[cur] - 1)
+        m = len(pattern)
 
-        p = self.last
-        while p != -1 and char not in self.next[p]:
-            self.next[p][char] = cur
-            p = self.link[p]
+        def prefix(pos: tuple[int, int]) -> str:
+            d, i = pos
+            return self.strings[d][i:i + m]
 
-        if p == -1:
-            self.link[cur] = 0
-        else:
-            q = self.next[p][char]
-            if self.length[p] + 1 == self.length[q]:
-                self.link[cur] = q
-            else:
-                clone = len(self.next)
-                self.next.append(self.next[q].copy())
-                self.link.append(self.link[q])
-                self.length.append(self.length[p] + 1)
-                self.occurrence_count.append(0)
-                self._first_pos.append(self._first_pos[q])
-                while p != -1 and self.next[p].get(char) == q:
-                    self.next[p][char] = clone
-                    p = self.link[p]
-                self.link[q] = clone
-                self.link[cur] = clone
+        l = bisect_left(self.arr, pattern, key=prefix)
+        return l, bisect_right(self.arr, pattern, lo=l, key=prefix)
 
-        self.last = cur
-        return cur
+    def longest_common_substring(self, k: int | None = None) -> str:
+        """Find the longest substring present in at least k distinct documents.
 
-    def transition(self, state: int, char: str) -> int:
-        """
-        Get the transition destination from a state by one character.
+        Default to all documents. Return '' for no match, including an empty
+        collection. Ties favor the lexicographically smallest substring.
 
-        Args:
-            state (int): Source state
-            char (str): Transition character
-
-        Returns:
-            int: Destination state, or -1 if the transition does not exist
-
-        Raises:
-            IndexError: If state is outside the allocated state range.
-            ValueError: If char does not contain exactly one character.
-
-        Time Complexity:
-            - O(1) average
+        Time Complexity: O(N)
+        Space Complexity: O(N)
 
         Examples:
-            >>> sam = SuffixAutomaton("ab")
-            >>> sam.transition(0, "a")
-            1
+            >>> index = GeneralizedSuffixArray(['banana', 'band', 'ananas'])
+            >>> index.longest_common_substring(), index.longest_common_substring(2)
+            ('an', 'anana')
         """
-        if not 0 <= state < len(self.next):
-            raise IndexError('state index out of range')
-        if len(char) != 1:
-            raise ValueError('char must contain exactly one character')
-        return self.next[state].get(char, -1)
-
-    def contains(self, substring: str) -> bool:
-        """
-        Check whether a substring appears in the built string.
-
-        Args:
-            substring (str): Query substring
-
-        Returns:
-            bool: True if substring appears, otherwise False
-
-        Time Complexity:
-            - O(len(substring)) average
-
-        Examples:
-            >>> sam = SuffixAutomaton("banana")
-            >>> sam.contains("nan")
-            True
-        """
-        state = 0
-        for char in substring:
-            state = self.transition(state, char)
-            if state == -1:
-                return False
-        return True
-
-    def count_distinct_substrings(self) -> int:
-        """
-        Count the number of distinct substrings.
-
-        Returns:
-            int: Number of distinct substrings
-
-        Time Complexity:
-            - O(|states|)
-
-        Examples:
-            >>> sam = SuffixAutomaton("aba")
-            >>> sam.count_distinct_substrings()
-            5
-        """
-        total = 0
-        for state in range(1, len(self.next)):
-            total += self.length[state] - self.length[self.link[state]]
-        return total
-
-    def build_occurrence_counts(self) -> list[int]:
-        """
-        Compute end-position counts for each state without changing online counts.
-
-        Repeated calls and further extensions are supported. The root count
-        is the source length, counting the non-empty processed prefixes.
-
-        Returns:
-            list[int]: End-position count of each state
-
-        Time Complexity:
-            - O(|states| log |states|)
-
-        Examples:
-            >>> sam = SuffixAutomaton("aaa")
-            >>> counts = sam.build_occurrence_counts()
-            >>> counts[sam.transition(0, "a")]
-            3
-        """
-        order = sorted(range(len(self.next)), key=self.length.__getitem__, reverse=True)
-        counts = self.occurrence_count[:]
-        for state in order:
-            parent = self.link[state]
-            if parent != -1:
-                counts[parent] += counts[state]
-        return counts
-
-    def longest_common_substring(self, other: str) -> tuple[str, int, int, int, int]:
-        """
-        Find the longest common substring with another string.
-
-        Args:
-            other (str): String to compare against
-
-        Returns:
-            tuple[str, int, int, int, int]: A tuple containing:
-                - The longest common substring
-                - Start position in the source string
-                - End position in the source string
-                - Start position in the other string
-                - End position in the other string
-
-        Time Complexity:
-            - O(len(other)) average
-
-        Examples:
-            >>> sam = SuffixAutomaton("banana")
-            >>> sam.longest_common_substring("ananas")
-            ('anana', 1, 6, 0, 5)
-        """
-        state = 0
-        length = 0
-        best_len = 0
-        best_other_r = 0
-        best_state = 0
-
-        for i, char in enumerate(other):
-            while state != 0 and char not in self.next[state]:
-                state = self.link[state]
-                length = self.length[state]
-            nxt = self.next[state].get(char)
-            if nxt is None:
-                state = 0
-                length = 0
-                continue
-            state = nxt
-            length += 1
-            if length > best_len:
-                best_len = length
-                best_other_r = i + 1
-                best_state = state
-
-        if best_len == 0:
-            return ("", 0, 0, 0, 0)
-
-        other_l = best_other_r - best_len
-        self_r = self.first_pos(best_state) + 1
-        self_l = self_r - best_len
-        return (other[other_l:best_other_r], self_l, self_r, other_l, best_other_r)
-
-    def first_pos(self, state: int) -> int:
-        """
-        Return one end position of substrings represented by a state.
-
-        Args:
-            state (int): Target state
-
-        Returns:
-            int: One end position in the source string, or -1 for the root.
-
-        Raises:
-            IndexError: If state is outside the allocated state range.
-
-        Time Complexity:
-            - O(1)
-
-        Examples:
-            >>> sam = SuffixAutomaton("banana")
-            >>> sam.first_pos(sam.transition(0, "b"))
-            0
-        """
-        if not 0 <= state < len(self.next):
-            raise IndexError('state index out of range')
-        return self._first_pos[state]
-
-
-def count_distinct_substrings(input_string: str) -> int:
-    """
-    Calculate the number of distinct substrings in a given string.
-
-    Args:
-        input_string (str): Input string
-
-    Returns:
-        int: Number of distinct substrings
-
-    Time Complexity:
-        - O(len(input_string)) amortized
-
-    Space Complexity:
-        - O(len(input_string))
-
-    Examples:
-        >>> count_distinct_substrings("banana")
-        15
-    """
-    return SuffixAutomaton(input_string).count_distinct_substrings()
-
-
-class CompactSuffixAutomaton:
-    """
-    Memory-efficient suffix automaton for substring queries.
-
-    Transitions are stored as linked arrays instead of one dictionary per state.
-    This is useful when the source string is large and the main operation is
-    ``contains`` rather than enumerating transitions.
-
-    Args:
-        string: Initial string used to build the automaton.
-
-    Space Complexity:
-        O(number of states + number of transitions).
-    """
-    def __init__(self, string: str = '') -> None:
-        """
-        Initialize the automaton.
-
-        Args:
-            string: Input string to build from.
-
-        Returns:
-            None.
-
-        Time Complexity:
-            O(len(string) * A) in the worst case, where ``A`` is the maximum
-            out-degree scanned by a transition lookup.
-        """
-        self.length = array('i', [0])
-        self.link = array('i', [-1])
-        self.head = array('i', [-1])
-        self.to = array('i')
-        self.char = array('i')
-        self.next = array('i')
-        self.last = 0
-        for ch in string:
-            self.extend(ch)
-
-    def __len__(self) -> int:
-        """
-        Return the number of states.
-
-        Returns:
-            Number of states.
-
-        Time Complexity:
-            O(1)
-        """
-        return len(self.length)
-
-    def _new_state(self, length: int, link: int = 0) -> int:
-        state = len(self.length)
-        self.length.append(length)
-        self.link.append(link)
-        self.head.append(-1)
-        return state
-
-    def _find_edge(self, state: int, c: int) -> int:
-        edge = self.head[state]
-        while edge != -1:
-            if self.char[edge] == c:
-                return edge
-            edge = self.next[edge]
-        return -1
-
-    def _add_edge(self, state: int, c: int, dest: int) -> None:
-        self.char.append(c)
-        self.to.append(dest)
-        self.next.append(self.head[state])
-        self.head[state] = len(self.to) - 1
-
-    def _copy_transitions(self, src: int, dst: int) -> None:
-        edge = self.head[src]
-        while edge != -1:
-            self._add_edge(dst, self.char[edge], self.to[edge])
-            edge = self.next[edge]
-
-    def transition(self, state: int, char: str | int) -> int:
-        """
-        Get the transition destination from a state by one character.
-
-        Args:
-            state: Source state.
-            char: A single character or its Unicode code point in [0, 0x10ffff].
-
-        Returns:
-            Destination state, or ``-1`` if the transition does not exist.
-
-        Raises:
-            IndexError: If state is outside the allocated state range.
-            ValueError: If char is not one character or a valid code point.
-
-        Time Complexity:
-            O(out-degree of ``state``).
-        """
-        if not 0 <= state < len(self.length):
-            raise IndexError('state index out of range')
-        if isinstance(char, str) and len(char) != 1:
-            raise ValueError('char must contain exactly one character')
-        c = ord(char) if isinstance(char, str) else char
-        if not 0 <= c <= 0x10ffff:
-            raise ValueError('code point must be within [0, 0x10ffff]')
-        edge = self._find_edge(state, c)
-        return -1 if edge == -1 else self.to[edge]
-
-    def extend(self, char: str | int) -> int:
-        """
-        Extend the automaton by appending one character.
-
-        Args:
-            char: A single character or its Unicode code point in [0, 0x10ffff].
-
-        Returns:
-            Index of the new terminal state.
-
-        Raises:
-            ValueError: If char is not one character or a valid code point.
-
-        Time Complexity:
-            O(A) amortized in typical small-alphabet use, where ``A`` is the
-            maximum scanned out-degree.
-        """
-        if isinstance(char, str) and len(char) != 1:
-            raise ValueError('char must contain exactly one character')
-        c = ord(char) if isinstance(char, str) else char
-        if not 0 <= c <= 0x10ffff:
-            raise ValueError('code point must be within [0, 0x10ffff]')
-        cur = self._new_state(self.length[self.last] + 1)
-        p = self.last
-        while p != -1 and self._find_edge(p, c) == -1:
-            self._add_edge(p, c, cur)
-            p = self.link[p]
-
-        if p == -1:
-            self.link[cur] = 0
-        else:
-            q = self.to[self._find_edge(p, c)]
-            if self.length[p] + 1 == self.length[q]:
-                self.link[cur] = q
-            else:
-                clone = self._new_state(self.length[p] + 1, self.link[q])
-                self._copy_transitions(q, clone)
-                while p != -1:
-                    edge = self._find_edge(p, c)
-                    if edge == -1 or self.to[edge] != q:
-                        break
-                    self.to[edge] = clone
-                    p = self.link[p]
-                self.link[q] = clone
-                self.link[cur] = clone
-
-        self.last = cur
-        return cur
-
-    def contains(self, substring: str) -> bool:
-        """
-        Check whether a substring appears in the built string.
-
-        Args:
-            substring: Query substring.
-
-        Returns:
-            True if ``substring`` appears, otherwise False.
-
-        Time Complexity:
-            O(len(substring) * A), where ``A`` is the maximum scanned out-degree.
-        """
-        state = 0
-        for ch in substring:
-            state = self.transition(state, ch)
-            if state == -1:
-                return False
-        return True
+        size = len(self.strings)
+        if k is None:
+            if not size:
+                return ''
+            k = size
+        if k <= 0:
+            raise ValueError('k must be positive')
+        if k > size:
+            return ''
+        if k == 1:
+            return min(self.strings, key=lambda s: (-len(s), s))
+        counts = [0] * size
+        minima: deque[int] = deque()
+        left = distinct = best = best_rank = 0
+        for right, (d, _) in enumerate(self.arr):
+            if right:
+                while minima and self.lcp[minima[-1]] >= self.lcp[right - 1]:
+                    minima.pop()
+                minima.append(right - 1)
+            if not counts[d]:
+                distinct += 1
+            counts[d] += 1
+            while distinct >= k:
+                length = self.lcp[minima[0]]
+                if length > best:
+                    best, best_rank = length, left
+                old = self.arr[left][0]
+                counts[old] -= 1
+                if not counts[old]:
+                    distinct -= 1
+                if minima[0] == left:
+                    minima.popleft()
+                left += 1
+        if not best:
+            return ''
+        d, i = self.arr[best_rank]
+        return self.strings[d][i:i + best]
