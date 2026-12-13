@@ -193,11 +193,11 @@ class ExactGeometryContractsTest(unittest.TestCase):
             s = gr.Segment(start=start, end=end)
             self.assertIs(s.start, start)
             self.assertIs(s.end, end)
-            self.assertEqual(s.dir, end - start)
+            self.assertEqual(s.direction(), end - start)
             self.assertEqual(s.slope, Rational(1 if dy > 0 else -1, 0))
         self.assertEqual(gr.Segment(gr.Point(1, 2), gr.Point(4, 4)).slope, Rational(2, 3))
         with self.assertRaises(ValueError):
-            gr.Segment(gr.Point(1, 2), gr.Point(1, 2))
+            _ = gr.Segment(gr.Point(1, 2), gr.Point(1, 2)).slope
 
     def test_circle_construction_and_containment(self) -> None:
         rng = Random(0)
@@ -272,7 +272,15 @@ class ExactGeometryContractsTest(unittest.TestCase):
                 if rng.randrange(4) == 0:
                     raw = [(x, 2*x+1) for x, _ in raw]
                 center, radius2 = enclosing_circle(raw)
-                flags = gi.minimum_enclosing_circle([gi.Point(int(x), int(y)) for x, y in raw])
+                if not raw:
+                    for module in (gi, gr):
+                        with self.assertRaises(ValueError):
+                            module.minimum_enclosing_circle([])
+                    continue
+                integers = [gi.Point(int(x), int(y)) for x, y in raw]
+                circle = gi.minimum_enclosing_circle(integers)
+                self.assertEqual(integer_circle(circle), (center, radius2))
+                flags = [circle.on_circle(p) for p in integers]
                 self.assertEqual(flags, [squared(p, center) == radius2 for p in raw])
                 raw = [(x/Fraction(3)+Fraction(1, 7), y/Fraction(3)-Fraction(2, 9)) for x, y in raw]
                 points = [gr.Point(Rational(x.numerator, x.denominator), Rational(y.numerator, y.denominator)) for x, y in raw]

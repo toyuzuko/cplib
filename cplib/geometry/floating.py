@@ -2,9 +2,33 @@
 
 from __future__ import annotations
 
-from math import acos, atan2, hypot, isfinite, pi, sin, sqrt
+from fractions import Fraction
+from math import acos, atan2, cos, fabs, fsum, hypot, isfinite, pi, sin, sqrt
 from random import Random
 from typing import TypeAlias
+
+from cplib.datastructure.dsu import DisjointSetUnion
+from cplib.geometry.rational import (
+    Line as RationalLine,
+    Point as RationalPoint,
+    convex_polygon_intersection as rational_polygon_intersection,
+    cross_point as rational_cross_point,
+    half_plane_intersection as rational_half_planes,
+)
+from cplib.mathematics.rational import Rational
+from cplib.geometry._planar import (
+    AffineMap,
+    ConvexQueries,
+    Coordinates,
+    box_supports,
+    build_hull_indices,
+    canonical_polygon,
+    caliper_pairs,
+    consistent_turns,
+    incremental_circle,
+    locate_convex,
+    merge_convex_edges,
+)
 
 
 EPS = 1e-10
@@ -25,9 +49,8 @@ def set_eps(eps: float) -> None:
 
     Args:
         eps: Finite, non-negative absolute tolerance. Zero requests exact
-            scalar comparisons. Geometric predicates apply this tolerance
-            to their scalar expressions (including dot/cross products), not
-            uniformly to Euclidean distances.
+            scalar comparisons. Point and boundary checks use distances.
+            Orientation and ray-crossing signs use the represented coordinates.
 
     Returns:
         None.
@@ -234,6 +257,31 @@ class Point:
         """
         return self.x * other.y - self.y * other.x
 
+    def __repr__(self) -> str:
+        return f"Point({self.x!r}, {self.y!r})"
+
+    def rotate(self, theta: float) -> Point:
+        """Rotate counterclockwise by theta radians."""
+        c, s = cos(theta), sin(theta)
+        return Point(c * self.x - s * self.y, s * self.x + c * self.y)
+
+    def rotate90(self) -> Point:
+        """Rotate counterclockwise by a quarter turn."""
+        return Point(-self.y, self.x)
+
+    def normalized(self) -> Point:
+        """Return a unit vector. Zero has no direction."""
+        length = self.abs()
+        if not length:
+            raise ValueError('expected a nonzero vector')
+        return Point(self.x / length, self.y / length)
+
+    def arg(self) -> float:
+        """Return the polar angle in (-pi, pi], assigning zero to the origin."""
+        if self.y == 0.0:
+            return pi if self.x < 0.0 else 0.0
+        return atan2(self.y, self.x)
+
     def scale(self, k: float) -> 'Point':
         """Return this vector multiplied by a scalar.
 
@@ -343,6 +391,54 @@ class Point:
         return (p1 - p2).norm2()
 
 
+class AffineTransform(AffineMap[float]):
+    """Map (x, y) to (a*x + b*y + tx, c*x + d*y + ty).
+
+    Defaults to the identity. Compose with @, applying the right operand first.
+    Time Complexity: O(1)
+    Space Complexity: O(1)
+    """
+
+    __slots__ = ()
+    _scalar = staticmethod(float)
+
+    def __call__(self, p: Coordinates[float]) -> Point:
+        """Transform a point, including the translation."""
+        return Point(self.a * p.x + self.b * p.y + self.tx, self.c * p.x + self.d * p.y + self.ty)
+
+    def apply_vector(self, v: Coordinates[float]) -> Point:
+        """Transform a displacement, omitting the translation."""
+        return Point(self.a * v.x + self.b * v.y, self.c * v.x + self.d * v.y)
+
+    def determinant(self) -> float:
+        """Return the area multiplier, recovering cancellation in the two products."""
+        left, right = self.a * self.d, self.b * self.c
+        det = left - right
+        if fabs(det) > 1e-15 * (fabs(left) + fabs(right)):
+            return det
+        return float(Fraction(self.a) * Fraction(self.d) - Fraction(self.b) * Fraction(self.c))
+
+    def inverse(self) -> AffineTransform:
+        """Return the inverse. Singular maps raise ValueError."""
+        det = self.determinant()
+        if not det:
+            raise ValueError('singular affine transform')
+        return AffineTransform(
+            self.d / det,
+            -self.b / det,
+            -self.c / det,
+            self.a / det,
+            (self.b * self.ty - self.d * self.tx) / det,
+            (self.c * self.tx - self.a * self.ty) / det,
+        )
+
+    @classmethod
+    def rotation(cls, angle: float) -> AffineTransform:
+        """Rotate counterclockwise about the origin by angle radians."""
+        x, y = cos(angle), sin(angle)
+        return cls(x, -y, y, x)
+
+
 class Line:
     """Directed line represented by two points.
 
@@ -406,6 +502,10 @@ class Segment(Line):
         O(1)
     """
 
+    def intersects(self, other: Segment) -> bool:
+        """Test for contact or crossing with another closed segment."""
+        return intersect(self, other)
+
     def contains(self, point: Point) -> bool:
         """Return whether a point lies on this segment.
 
@@ -424,7 +524,7 @@ class Segment(Line):
         """
         if self.start.x == self.end.x and self.start.y == self.end.y:
             return point == self.start
-        return ccw(self.start, self.end, point) == ON_SEGMENT
+        return _on_segment(self.start, self.end, point)
 
 
 class Circle:
@@ -460,6 +560,14 @@ class Circle:
             raise ValueError('radius must be finite and non-negative')
         self.center = center
         self.radius = float(radius)
+
+    def contains(self, point: Point) -> bool:
+        """Return whether the closed disk contains the point under EPS."""
+        return distance_pp(self.center, point) <= self.radius + EPS
+
+    def on_circle(self, point: Point) -> bool:
+        """Return whether the point is on the circumference under EPS."""
+        return equals(distance_pp(self.center, point), self.radius)
 
 
 LineLike: TypeAlias = Line | Segment
@@ -539,6 +647,37 @@ def abs(p: Point) -> float:
     return p.abs()
 
 
+def orient(a: Point, b: Point, c: Point) -> int:
+    """Return the orientation sign of finite binary coordinates, independent of EPS.
+
+    Time Complexity: O(1) for fixed-width float inputs
+    """
+    left = (b.x - a.x) * (c.y - a.y)
+    right = (b.y - a.y) * (c.x - a.x)
+    det = left - right
+    if fabs(det) > 1e-15 * (fabs(left) + fabs(right)) and fabs(det) > 1e-300:
+        return (det > 0) - (det < 0)
+    if a.x == b.x == c.x or a.y == b.y == c.y:
+        return 0
+    # Cancellation or underflow. All binary denominators divide the largest.
+    ratios = [x.as_integer_ratio() for x in (a.x, a.y, b.x, b.y, c.x, c.y)]
+    scale = max(d for _, d in ratios)
+    ax, ay, bx, by, cx, cy = (n * (scale // d) for n, d in ratios)
+    exact = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax)
+    return (exact > 0) - (exact < 0)
+
+
+def _on_segment(a: Point, b: Point, p: Point) -> bool:
+    if not (min(a.x, b.x) - EPS <= p.x <= max(a.x, b.x) + EPS
+            and min(a.y, b.y) - EPS <= p.y <= max(a.y, b.y) + EPS):
+        return False
+    if a.x == b.x and a.y == b.y:
+        return p == a
+    if b < a:
+        a, b = b, a
+    return orient(a, b, p) == 0 or distance_sp(Segment(a, b), p) <= EPS
+
+
 def ccw(a: Point, b: Point, c: Point) -> int:
     """Classify the position of ``c`` against directed segment ``a-b``.
 
@@ -557,19 +696,12 @@ def ccw(a: Point, b: Point, c: Point) -> int:
     Space Complexity:
         O(1)
     """
-    ab = b - a
-    ac = c - a
-    cr = cross(ab, ac)
-    cr_sign = sgn(cr)
-    if cr_sign > 0:
-        return COUNTER_CLOCKWISE
-    if cr_sign < 0:
-        return CLOCKWISE
-    if sgn(dot(ab, ac)) < 0:
-        return ONLINE_BACK
-    if sgn(norm2(ab) - norm2(ac)) < 0:
-        return ONLINE_FRONT
-    return ON_SEGMENT
+    if _on_segment(a, b, c):
+        return ON_SEGMENT
+    turn = orient(a, b, c)
+    if turn and fabs(cross(b - a, c - a)) > EPS * distance_pp(a, b):
+        return turn
+    return ONLINE_BACK if dot(b - a, c - a) < 0 else ONLINE_FRONT
 
 
 def is_parallel(line1: LineLike, line2: LineLike) -> bool:
@@ -590,7 +722,8 @@ def is_parallel(line1: LineLike, line2: LineLike) -> bool:
     Space Complexity:
         O(1)
     """
-    return sgn(cross(line1.direction(), line2.direction())) == 0
+    u, v = line1.direction(), line2.direction()
+    return fabs(cross(u, v)) <= EPS * u.abs() * v.abs()
 
 
 def is_orthogonal(line1: LineLike, line2: LineLike) -> bool:
@@ -611,7 +744,8 @@ def is_orthogonal(line1: LineLike, line2: LineLike) -> bool:
     Space Complexity:
         O(1)
     """
-    return sgn(dot(line1.direction(), line2.direction())) == 0
+    u, v = line1.direction(), line2.direction()
+    return fabs(dot(u, v)) <= EPS * u.abs() * v.abs()
 
 
 def projection(line: LineLike, point: Point) -> Point:
@@ -635,8 +769,9 @@ def projection(line: LineLike, point: Point) -> Point:
     """
     base = line.direction()
     denom = norm2(base)
-    if denom == 0.0:
-        raise ValueError('line endpoints must be distinct')
+    if not denom or not isfinite(denom):
+        unit = base.normalized()
+        return line.start + unit.scale(dot(point - line.start, unit))
     return line.start + base.scale(dot(point - line.start, base) / denom)
 
 
@@ -684,11 +819,11 @@ def intersect(segment1: Segment, segment2: Segment) -> bool:
         return segment2.contains(segment1.start)
     if segment2.start.x == segment2.end.x and segment2.start.y == segment2.end.y:
         return segment1.contains(segment2.start)
-    c1 = ccw(segment1.start, segment1.end, segment2.start)
-    c2 = ccw(segment1.start, segment1.end, segment2.end)
-    c3 = ccw(segment2.start, segment2.end, segment1.start)
-    c4 = ccw(segment2.start, segment2.end, segment1.end)
-    return c1 * c2 <= 0 and c3 * c4 <= 0
+    a, b, c, d = segment1.start, segment1.end, segment2.start, segment2.end
+    if orient(a, b, c) * orient(a, b, d) < 0 and orient(c, d, a) * orient(c, d, b) < 0:
+        return True
+    return (segment1.contains(c) or segment1.contains(d)
+            or segment2.contains(a) or segment2.contains(b))
 
 
 def cross_point(line1: LineLike, line2: LineLike) -> Point:
@@ -713,7 +848,7 @@ def cross_point(line1: LineLike, line2: LineLike) -> Point:
     base1 = line1.direction()
     base2 = line2.direction()
     denom = cross(base1, base2)
-    if sgn(denom) == 0:
+    if fabs(denom) <= EPS * base1.abs() * base2.abs():
         raise ValueError('lines must not be parallel')
     ratio = cross(line2.start - line1.start, base2) / denom
     return line1.start + base1.scale(ratio)
@@ -757,7 +892,11 @@ def distance_lp(line: LineLike, point: Point) -> float:
     Space Complexity:
         O(1)
     """
-    return distance_pp(point, projection(line, point))
+    u = line.direction()
+    length = u.abs()
+    if not length:
+        raise ValueError('line endpoints must be distinct')
+    return fabs(cross(u, point - line.start)) / length
 
 
 def distance_sp(segment: Segment, point: Point) -> float:
@@ -780,12 +919,22 @@ def distance_sp(segment: Segment, point: Point) -> float:
     """
     direction = segment.direction()
     length_squared = direction.norm2()
+    if not length_squared or not isfinite(length_squared):
+        if not direction.abs():
+            return distance_pp(segment.start, point)
+        unit = direction.normalized()
+        t = dot(unit, point - segment.start)
+        if t <= 0:
+            return distance_pp(segment.start, point)
+        if t >= direction.abs():
+            return distance_pp(segment.end, point)
+        return fabs(cross(unit, point - segment.start))
     along = dot(direction, point - segment.start)
-    if length_squared == 0.0 or along <= 0.0:
+    if along <= 0.0:
         return distance_pp(segment.start, point)
     if along >= length_squared:
         return distance_pp(segment.end, point)
-    return distance_pp(segment.start + direction.scale(along / length_squared), point)
+    return fabs(cross(direction, point - segment.start)) / direction.abs()
 
 
 def distance_ss(segment1: Segment, segment2: Segment) -> float:
@@ -823,10 +972,9 @@ def distance(obj1: Point | LineLike, obj2: Point | LineLike) -> float:
         obj2: A point, line, or segment.
 
     Returns:
-        Euclidean distance. Lines are only supported with points.
+        Euclidean distance for either argument order.
 
     Raises:
-        TypeError: If the argument combination is unsupported.
         ValueError: If a Line argument has coincident endpoints. Zero-length
             Segment arguments are supported as points.
 
@@ -848,6 +996,12 @@ def distance(obj1: Point | LineLike, obj2: Point | LineLike) -> float:
         return distance_lp(obj1, obj2)
     if isinstance(obj1, Point) and isinstance(obj2, Line):
         return distance_lp(obj2, obj1)
+    if isinstance(obj1, Segment) and isinstance(obj2, Line):
+        return distance_ls(obj2, obj1)
+    if isinstance(obj1, Line) and isinstance(obj2, Segment):
+        return distance_ls(obj1, obj2)
+    if isinstance(obj1, Line) and isinstance(obj2, Line):
+        return distance_ll(obj1, obj2)
     raise TypeError('unsupported geometry object combination')
 
 
@@ -874,19 +1028,23 @@ def circle_relation(circle1: Circle, circle2: Circle) -> int:
     d = distance_pp(circle1.center, circle2.center)
     if d == 0.0:
         return 0
-    rsum = circle1.radius + circle2.radius
-    rdiff = circle1.radius - circle2.radius
-    if rdiff < 0.0:
-        rdiff = -rdiff
-    if sgn(d - rsum) > 0:
+    r, big = sorted((circle1.radius, circle2.radius))
+    return _circle_position(d, r, big)
+
+
+def _circle_position(d: float, r: float, big: float) -> int:
+    # Subtract nearby values first. Both d and big can dwarf the small radius.
+    outer = (d - big) - r
+    inner = d - (big - r) if d < big * 0.5 else (d - big) + r
+    if outer > EPS:
         return 4
-    if sgn(d - rsum) == 0:
+    if outer >= -min(EPS, EPS * r):
         return 3
-    if sgn(d - rdiff) > 0:
-        return 2
-    if sgn(d - rdiff) == 0:
+    if inner < -EPS:
+        return 0
+    if inner <= min(EPS, EPS * min(r, d)):
         return 1
-    return 0
+    return 2
 
 
 def triangle_incircle(a: Point, b: Point, c: Point) -> Circle:
@@ -901,8 +1059,7 @@ def triangle_incircle(a: Point, b: Point, c: Point) -> Circle:
         The incircle.
 
     Raises:
-        ValueError: If the vertices are collinear under EPS on their cross
-            product, including repeated vertices.
+        ValueError: If the triangle has zero computed area.
 
     Time Complexity:
         O(1)
@@ -913,7 +1070,7 @@ def triangle_incircle(a: Point, b: Point, c: Point) -> Circle:
     ab = b - a
     ac = c - a
     twice_area = cross(ab, ac)
-    if sgn(twice_area) == 0:
+    if twice_area == 0.0:
         raise ValueError('triangle must be non-degenerate')
     la = distance_pp(b, c)
     lb = ac.abs()
@@ -939,8 +1096,7 @@ def triangle_circumcircle(a: Point, b: Point, c: Point) -> Circle:
         cancellation after a large translation.
 
     Raises:
-        ValueError: If the vertices are collinear under EPS on their cross
-            product, including repeated vertices.
+        ValueError: If the triangle has zero computed area.
 
     Time Complexity:
         O(1)
@@ -951,7 +1107,7 @@ def triangle_circumcircle(a: Point, b: Point, c: Point) -> Circle:
     ab = b - a
     ac = c - a
     twice_area = cross(ab, ac)
-    if sgn(twice_area) == 0:
+    if twice_area == 0.0:
         raise ValueError('triangle must be non-degenerate')
     d = 2.0 * twice_area
     bb = ab.norm2()
@@ -1037,9 +1193,11 @@ def circle_line_cross_points(circle: Circle, line: LineLike) -> tuple[Point, Poi
     length = direction.abs()
     if length == 0.0:
         raise ValueError('line direction must be non-zero')
-    distance = distance_pp(foot, circle.center)
+    distance = distance_lp(line, circle.center)
     if sgn(distance - circle.radius) > 0:
         raise ValueError('line does not intersect circle')
+    if circle.radius - distance <= min(EPS, EPS * circle.radius):
+        return foot, foot
     h2 = (circle.radius - distance) * (circle.radius + distance)
     h = sqrt(max(0.0, h2))
     unit = direction.scale(1.0 / length)
@@ -1070,25 +1228,32 @@ def circle_circle_cross_points(circle1: Circle, circle2: Circle) -> tuple[Point,
     Space Complexity:
         O(1)
     """
+    # Measure the chord from the smaller disk to retain its height when
+    # the larger radius and the center distance are nearly equal.
+    if circle1.radius > circle2.radius:
+        circle1, circle2 = circle2, circle1
     vector = circle2.center - circle1.center
     d = vector.abs()
-    r1, r2 = circle1.radius, circle2.radius
+    r, big = circle1.radius, circle2.radius
     if d == 0.0:
-        if r1 == r2 == 0.0:
+        if big == 0.0:
             return circle1.center, circle1.center
-        raise ValueError('concentric circles do not have one or two intersection points')
-    difference = r1 - r2
-    radius_gap = difference if difference >= 0.0 else -difference
-    if sgn(d - (r1 + r2)) > 0 or sgn(d - radius_gap) < 0:
+        raise ValueError('concentric circles have no isolated intersections')
+    gap = d - big
+    relation = _circle_position(d, r, big)
+    if relation in (0, 4):
         raise ValueError('circle circumferences do not intersect')
-    unit = vector.scale(1.0 / d)
-    a = (difference * (r1 + r2) + d * d) / (2.0 * d)
-    h2 = (r1 - a) * (r1 + a)
-    h = sqrt(max(0.0, h2))
+    unit = vector.normalized()
+    if d < big * 0.5:
+        a = 0.5 * (d + ((r - big) / d) * (r + big))
+    else:
+        a = 0.5 * (gap * (1.0 + big / d) + r * (r / d))
+    if relation in (1, 3):
+        a = r if relation == 3 else -r
     base = circle1.center + unit.scale(a)
-    normal = Point(-unit.y, unit.x).scale(h)
-    p1 = base - normal
-    p2 = base + normal
+    h = sqrt(max(0.0, (r - a) * (r + a)))
+    normal = unit.rotate90().scale(h)
+    p1, p2 = base - normal, base + normal
     return (p1, p2) if p1 < p2 else (p2, p1)
 
 
@@ -1162,10 +1327,10 @@ def common_tangent_points(circle1: Circle, circle2: Circle) -> list[Point]:
     for sign in (-1.0, 1.0):
         r = circle1.radius - sign * circle2.radius
         radius_gap = r if r >= 0.0 else -r
-        relation = sgn(d - radius_gap)
+        relation = 1 if radius_gap == 0.0 else sgn(d - radius_gap)
         if relation < 0:
             continue
-        cosine = r / d
+        cosine = (1.0 if r >= 0 else -1.0) if relation == 0 else r / d
         sine = sqrt(max(0.0, (1.0 - cosine) * (1.0 + cosine)))
         roots = [0.0] if relation == 0 else [-sine, sine]
         for h in roots:
@@ -1230,41 +1395,16 @@ def polygon_area(points: list[Point]) -> float:
     return area if area >= 0.0 else -area
 
 
-def is_convex_polygon(points: list[Point], allow_collinear: bool = True) -> bool:
-    """Return whether a polygon is convex.
+def is_convex_polygon(points: list[Point], allow_collinear: bool = True, *,
+                      allow_degenerate: bool = False) -> bool:
+    """Test a simple cyclic polygon for convexity in either orientation.
 
-    Args:
-        points: Vertices of a simple polygon in cyclic order, without repeating
-            the first vertex at the end or consecutive duplicate vertices.
-            Self-intersections are not checked.
-        allow_collinear: Whether 180-degree angles are allowed.
-
-    Returns:
-        True if all nonzero turns have a consistent orientation under EPS,
-        and at least one turn is nonzero. Empty, singleton, two-vertex, and
-        entirely collinear inputs return False.
-
-    Time Complexity:
-        O(n)
-
-    Space Complexity:
-        O(1)
+    Supply at least three vertices without a closing duplicate. Collinear
+    turns are allowed by default. An entirely collinear polygon also needs
+    allow_degenerate=True. Self-intersections are not checked.
+    Time Complexity: O(n)
     """
-    n = len(points)
-    if n < 3:
-        return False
-    direction = 0
-    for i in range(n):
-        turn = sgn(cross(points[(i + 1) % n] - points[i], points[(i + 2) % n] - points[(i + 1) % n]))
-        if turn == 0:
-            if not allow_collinear:
-                return False
-            continue
-        if direction == 0:
-            direction = turn
-        elif direction != turn:
-            return False
-    return direction != 0
+    return consistent_turns(points, orient, allow_collinear, allow_degenerate)
 
 
 def contains_point_in_polygon(points: list[Point], point: Point) -> int:
@@ -1286,70 +1426,38 @@ def contains_point_in_polygon(points: list[Point], point: Point) -> int:
     Space Complexity:
         O(1)
     """
-    n = len(points)
     inside = False
-    for i in range(n):
-        if points[i].x == points[(i + 1) % n].x and points[i].y == points[(i + 1) % n].y:
-            if points[i] == point:
-                return POINT_ON_POLYGON
-            continue
-        a = points[i] - point
-        b = points[(i + 1) % n] - point
-        if sgn(cross(a, b)) == 0 and sgn(dot(a, b)) <= 0:
+    for i, b in enumerate(points):
+        a = points[i - 1]
+        if _on_segment(a, b, point):
             return POINT_ON_POLYGON
-        if a.y > b.y:
-            a, b = b, a
-        if sgn(a.y) <= 0 and sgn(b.y) > 0 and sgn(cross(a, b)) > 0:
-            inside = not inside
+        if (a.y > point.y) != (b.y > point.y):
+            if (orient(a, b, point) > 0) == (b.y > a.y):
+                inside = not inside
     return POINT_INSIDE_POLYGON if inside else POINT_OUTSIDE_POLYGON
 
 
-def convex_hull(points: list[Point], keep_collinear: bool = False) -> list[Point]:
-    """Return the convex hull of a point set.
+def contains_point_in_convex_polygon(points: list[Point], point: Point) -> int:
+    """Classify a point as outside (0), boundary (1), or inside (2).
 
-    Args:
-        points: Input points; the list is not reordered.
-        keep_collinear: Whether to keep collinear boundary points.
-
-    Returns:
-        Convex hull vertices in counter-clockwise order, starting from the
-        lexicographically smallest point, without repeating it at the end.
-        Empty input gives []. A collinear set gives its extremes, or all
-        sorted points when keep_collinear is True. Consecutive points in
-        lexicographic order are deduplicated using coordinate-wise EPS;
-        turns use EPS on cross products. Returned points are input objects.
-
-    Time Complexity:
-        O(n log n)
-
-    Space Complexity:
-        O(n)
+    Supply strictly convex vertices in either cyclic order, without a closing
+    duplicate. Empty, singleton and two-point hulls are also supported.
+    Time Complexity: O(log n)
     """
-    points = sorted(points)
-    unique: list[Point] = []
-    for point in points:
-        if not unique or point != unique[-1]:
-            unique.append(point)
-    if len(unique) <= 1:
-        return unique
-    if keep_collinear and all(sgn(cross(point - unique[0], unique[-1] - unique[0])) == 0 for point in unique):
-        return unique
+    return locate_convex(points, point, orient, _on_segment)
 
-    def bad_turn(a: Point, b: Point, c: Point) -> bool:
-        turn = sgn(cross(b - a, c - b))
-        return turn < 0 if keep_collinear else turn <= 0
 
-    lower: list[Point] = []
-    for point in unique:
-        while len(lower) >= 2 and bad_turn(lower[-2], lower[-1], point):
-            lower.pop()
-        lower.append(point)
-    upper: list[Point] = []
-    for point in reversed(unique):
-        while len(upper) >= 2 and bad_turn(upper[-2], upper[-1], point):
-            upper.pop()
-        upper.append(point)
-    return lower[:-1] + upper[:-1]
+def convex_hull(points: list[Point], keep_collinear: bool = False) -> list[int]:
+    """Return CCW hull indices from the lexicographic minimum.
+
+    Deduplicate exact coordinates by first occurrence. Collinear input yields
+    the extremes, or all distinct points in sorted order with keep_collinear.
+    Time Complexity: O(n log n)
+    Space Complexity: O(n)
+    """
+    order = sorted(range(len(points)), key=points.__getitem__)
+    return build_hull_indices(points, order, orient, keep_collinear,
+                              lambda a, b: a.x == b.x and a.y == b.y)
 
 
 def convex_polygon_diameter(points: list[Point]) -> tuple[int, int, float]:
@@ -1394,24 +1502,12 @@ def convex_polygon_diameter(points: list[Point]) -> tuple[int, int, float]:
 
     i = min(range(n), key=lambda k: (points[k].y, points[k].x))
     j = max(range(n), key=lambda k: (points[k].y, points[k].x))
-    best_i, best_j = i, j
-    best_dist = Point.squared_distance(points[i], points[j])
-    steps_i = steps_j = 0
-    # Bound each sweep independently: rounding on almost-collinear edges
-    # need not bring the pair back to its exact starting state.
-    while steps_i < n or steps_j < n:
-        ni = (i + 1) % n
-        nj = (j + 1) % n
-        if steps_i == n or (steps_j < n and cross(points[ni] - points[i], points[nj] - points[j]) >= 0.0):
-            j = nj
-            steps_j += 1
-        else:
-            i = ni
-            steps_i += 1
-        dist = Point.squared_distance(points[i], points[j])
-        if dist > best_dist:
-            best_i, best_j, best_dist = i, j, dist
-    return index[best_i], index[best_j], best_dist
+    def advance(a: int, b: int, c: int, d: int) -> bool:
+        return (points[b] - points[a]) @ (points[d] - points[c]) >= 0.0
+
+    pairs = caliper_pairs(n, i, j, advance)
+    u, v = max(pairs, key=lambda pair: Point.squared_distance(points[pair[0]], points[pair[1]]))
+    return index[u], index[v], Point.squared_distance(points[u], points[v])
 
 
 def convex_cut(points: list[Point], line: LineLike) -> list[Point]:
@@ -1423,7 +1519,7 @@ def convex_cut(points: list[Point], line: LineLike) -> list[Point]:
 
     Returns:
         Vertices of the cut polygon in the input's cyclic orientation, or [].
-        Boundary points are retained under EPS on cross products. Original
+        Boundary points are retained under EPS on distances. Original
         retained vertices are shared; intersections are new Point objects.
 
     Raises:
@@ -1441,6 +1537,7 @@ def convex_cut(points: list[Point], line: LineLike) -> list[Point]:
         raise ValueError('line endpoints must be distinct')
     if n == 0:
         return []
+    direction = direction.normalized()
     result: list[Point] = []
     for i in range(n):
         cur = points[i]
@@ -1450,8 +1547,14 @@ def convex_cut(points: list[Point], line: LineLike) -> list[Point]:
         if cur_side >= 0:
             result.append(cur)
         if cur_side * nxt_side < 0:
-            result.append(cross_point(Line(cur, nxt), line))
-    return result
+            d1 = cross(direction, cur - line.start)
+            d2 = cross(direction, nxt - line.start)
+            result.append(cur + (nxt - cur).scale(d1 / (d1 - d2)))
+    # A segment is traversed twice when used as a degenerate polygon.
+    vertices = [p for i, p in enumerate(result) if i == 0 or p != result[i - 1]]
+    if len(vertices) > 1 and vertices[0] == vertices[-1]:
+        vertices.pop()
+    return vertices
 
 
 def closest_pair_distance(points: list[Point]) -> float:
@@ -1546,7 +1649,7 @@ def _circle_from_three_points(a: Point, b: Point, c: Point) -> Circle:
 
 
 def _circle_contains(circle: Circle, point: Point) -> bool:
-    return sgn(distance_pp(circle.center, point) - circle.radius) <= 0
+    return distance_pp(circle.center, point) <= circle.radius + min(EPS, circle.radius * EPS)
 
 
 def minimum_enclosing_circle(points: list[Point]) -> Circle:
@@ -1558,7 +1661,7 @@ def minimum_enclosing_circle(points: list[Point]) -> Circle:
 
     Returns:
         The minimum enclosing circle, up to floating-point rounding and EPS
-        in containment/collinearity predicates.
+        as a relative allowance capped at absolute EPS in containment tests.
 
     Raises:
         ValueError: If no point is given.
@@ -1569,24 +1672,12 @@ def minimum_enclosing_circle(points: list[Point]) -> Circle:
     Space Complexity:
         O(n)
     """
-    if not points:
-        raise ValueError('at least one point is required')
     pts = points.copy()
     Random().shuffle(pts)
-    circle = Circle(pts[0], 0.0)
-    for i, p in enumerate(pts):
-        if _circle_contains(circle, p):
-            continue
-        circle = Circle(p, 0.0)
-        for j in range(i):
-            q = pts[j]
-            if _circle_contains(circle, q):
-                continue
-            circle = _circle_from_two_points(p, q)
-            for k in range(j):
-                r = pts[k]
-                if not _circle_contains(circle, r):
-                    circle = _circle_from_three_points(p, q, r)
+    circle = incremental_circle(pts, lambda p: Circle(p, 0.0), _circle_from_two_points,
+                                _circle_from_three_points, _circle_contains)
+    # A rounded center may shift slightly after a large translation.
+    circle.radius = max(distance_pp(circle.center, p) for p in pts)
     return circle
 
 
@@ -1727,59 +1818,421 @@ def koch_curve_points(start: Point, end: Point, depth: int) -> list[Point]:
     return points
 
 
+def argsort(points: list[Point]) -> list[Point]:
+    """Sort stably by polar angle in (-pi, pi], giving the origin angle zero.
+
+    Time Complexity: O(n log n)
+    """
+    return sorted(points, key=Point.arg)
+
+
+def signed_angle(a: Point, b: Point) -> float:
+    """Return the signed rotation in radians from a to b, both nonzero.
+
+    Time Complexity: O(1)
+    """
+    if not a.abs() or not b.abs():
+        raise ValueError('expected nonzero vectors')
+    return atan2(cross(a, b), dot(a, b))
+
+
+def angle(a: Point, b: Point) -> float:
+    """Return the smaller angle between two nonzero vectors in radians.
+
+    Time Complexity: O(1)
+    """
+    return fabs(signed_angle(a, b))
+
+
+def segment_intersection(first: Segment, second: Segment) -> Point | Segment | None:
+    """Return a single point, a closed overlap, or None, including endpoint contact.
+
+    Time Complexity: O(1)
+    """
+    a, b, c, d = first.start, first.end, second.start, second.end
+    if orient(a, b, c) * orient(a, b, d) < 0 and orient(c, d, a) * orient(c, d, b) < 0:
+        u, v = b - a, d - c
+        det = cross(u, v)
+        if fabs(det) > 1e-14 * u.abs() * v.abs():
+            return a + u.scale(cross(c - a, v) / det)
+        # An exact sign can establish a crossing even when det rounded to zero.
+        ax, ay, bx, by, cx, cy, dx, dy = map(Fraction, (a.x, a.y, b.x, b.y, c.x, c.y, d.x, d.y))
+        ux, uy, vx, vy = bx - ax, by - ay, dx - cx, dy - cy
+        t = ((cx - ax) * vy - (cy - ay) * vx) / (ux * vy - uy * vx)
+        return Point(float(ax + t * ux), float(ay + t * uy))
+    common = [p for p in (a, b) if second.contains(p)]
+    common.extend(p for p in (c, d) if first.contains(p))
+    if common:
+        lo, hi = min(common), max(common)
+        return lo if lo == hi else Segment(lo, hi)
+    return None
+
+
+def distance_ll(first: Line, second: Line) -> float:
+    """Return the distance between two nondegenerate infinite lines.
+
+    Time Complexity: O(1)
+    """
+    if not first.direction().abs() or not second.direction().abs():
+        raise ValueError('line endpoints must be distinct')
+    return distance_lp(first, second.start) if is_parallel(first, second) else 0.0
+
+
+def distance_ls(line: Line, segment: Segment) -> float:
+    """Return the distance between an infinite line and a closed segment.
+
+    Time Complexity: O(1)
+    """
+    u = line.direction().normalized()
+    a = cross(u, segment.start - line.start)
+    b = cross(u, segment.end - line.start)
+    return 0.0 if (a < 0) != (b < 0) else min(fabs(a), fabs(b))
+
+
+def circle_segment_cross_points(circle: Circle, segment: Segment) -> list[Point]:
+    """Return zero, one or two circumference intersections in lexical order.
+
+    Time Complexity: O(1)
+    """
+    if not segment.direction().abs():
+        return [segment.start] if circle.on_circle(segment.start) else []
+    if not intersect_circle_line(circle, segment):
+        return []
+    a, b = circle_line_cross_points(circle, segment)
+    result = [a] if segment.contains(a) else []
+    if a != b and segment.contains(b):
+        result.append(b)
+    return result
+
+
+def polygon_perimeter(points: list[Point]) -> float:
+    """Return the length of the closed walk along the polygon.
+
+    Time Complexity: O(n)
+    """
+    return sum((distance_pp(points[i - 1], p) for i, p in enumerate(points)), 0.0)
+
+
+def polygon_centroid(points: list[Point]) -> Point:
+    """Return the area centroid of a simple polygon of nonzero area.
+
+    Time Complexity: O(n)
+    """
+    if len(points) < 3:
+        raise ValueError('zero area')
+    origin = points[0]
+    area2 = 0.0
+    moment = Point(0, 0)
+    for i in range(2, len(points)):
+        a, b = points[i - 1] - origin, points[i] - origin
+        w = cross(a, b)
+        area2 += w
+        moment += (a + b).scale(w)
+    if not area2:
+        raise ValueError('zero area')
+    return origin + moment.scale(1 / (3 * area2))
+
+
+def minkowski_sum(first: list[Point], second: list[Point]) -> list[Point]:
+    """Return the convex Minkowski sum in CCW order from its lexicographic minimum.
+
+    Both operands must be convex in cyclic order. Either orientation, boundary
+    points, singletons, segments and empty sets are supported.
+    Time Complexity: O(n + m)
+    Space Complexity: O(n + m)
+    """
+    return merge_convex_edges(first, second, orient, Point(0, 0))
+
+
+def convex_polygon_intersection(first: list[Point], second: list[Point]) -> list[Point]:
+    """Intersect two closed convex polygons in linear time.
+
+    The result follows the first polygon's orientation. Empty and degenerate
+    operands are valid. Use exact binary coordinates and round only the result.
+    Time Complexity: O(n + m) rational operations
+    Space Complexity: O(n + m)
+    """
+    if not first or not second:
+        return []
+    result = rational_polygon_intersection(
+        [_exact_point(p) for p in first], [_exact_point(p) for p in second]
+    )
+    return [Point(float(p.x), float(p.y)) for p in result]
+
+
+def half_plane_intersection(lines: list[Line]) -> list[Point] | None:
+    """Intersect closed left half-planes, returning floating vertices in CCW order.
+
+    An empty intersection gives [], a point or segment gives one or two
+    vertices, and any unbounded intersection gives None. Computation uses
+    the exact binary inputs and rounds only the result.
+    Time Complexity: O(n log n) rational operations
+    Space Complexity: O(n)
+    """
+    exact: list[RationalLine] = []
+    for line in lines:
+        exact.append(RationalLine(_exact_point(line.start), _exact_point(line.end)))
+    result = rational_half_planes(exact)
+    return None if result is None else [Point(float(p.x), float(p.y)) for p in result]
+
+
+def convex_polygon_distance(first: list[Point], second: list[Point]) -> float:
+    """Return the minimum distance between two closed convex polygons.
+
+    Supply vertices in cyclic order. Points and segments are valid. Empty
+    operands raise ValueError. Intersections and containment give zero.
+    Time Complexity: O(n + m)
+    Space Complexity: O(n + m)
+    """
+    diff = minkowski_sum(first, [-p for p in second])
+    if not diff:
+        raise ValueError("expected two nonempty polygons")
+    origin = Point(0, 0)
+    # A metric query must preserve positive distances smaller than EPS.
+    if len(diff) >= 3 and all(orient(diff[i - 1], p, origin) >= 0 for i, p in enumerate(diff)):
+        return 0.0
+    return min(distance_sp(Segment(diff[i - 1], p), origin) for i, p in enumerate(diff))
+
+
+def _edge_direction_turn(p: Point, q: Point, a: Point, b: Point) -> int:
+    # Near parallelism, subtracting first can round a true crossing to zero.
+    left = (q.x - p.x) * (b.y - a.y)
+    right = (q.y - p.y) * (b.x - a.x)
+    det = left - right
+    if fabs(det) > 1e-15 * (fabs(left) + fabs(right)) and fabs(det) > 1e-300:
+        return (det > 0) - (det < 0)
+    exact = (Fraction(q.x) - Fraction(p.x)) * (Fraction(b.y) - Fraction(a.y)) - (
+        Fraction(q.y) - Fraction(p.y)
+    ) * (Fraction(b.x) - Fraction(a.x))
+    return (exact > 0) - (exact < 0)
+
+
+def _exact_point(p: Point) -> RationalPoint:
+    return RationalPoint(Rational.from_finite(p.x), Rational.from_finite(p.y))
+
+
+class ConvexPolygon(ConvexQueries[Point]):
+    """Index a strict convex polygon for tangent and maximum dot product queries.
+
+    Supply nonempty vertices in either cyclic order without a closing duplicate.
+    Indices refer to the input. Construction takes O(n), queries O(log n).
+    Space Complexity: O(n)
+    """
+
+    __slots__ = ('_original',)
+
+    def __init__(self, points: list[Point]):
+        super().__init__(points, orient, Point(0, 0))
+        self._original = points.copy()
+
+    def max_dot_index(self, direction: Point) -> int:
+        """Return one index maximizing the dot product with direction."""
+        return self._support(direction.rotate90())
+
+    def max_dot(self, direction: Point) -> float:
+        """Return the maximum dot product with direction."""
+        return self._original[self.max_dot_index(direction)] * direction
+
+    def line_intersection(self, line: Line) -> list[Point]:
+        """Return the endpoints of the intersection in directed line order.
+
+        A miss gives [], a point contact one point, and an overlapping
+        edge both endpoints. The line must have distinct endpoints.
+        Time Complexity: O(log n)
+        """
+        a, b = line.start, line.end
+        contacts = self._line_contacts(a, b, lambda p, q: _edge_direction_turn(p, q, a, b))
+        if not contacts:
+            return []
+        axis = RationalLine(_exact_point(a), _exact_point(b))
+        hits = [
+            (
+                _exact_point(p)
+                if p is q
+                else rational_cross_point(axis, RationalLine(_exact_point(p), _exact_point(q)))
+            )
+            for p, q in contacts
+        ]
+        return [Point(float(r.x), float(r.y)) for r in sorted(hits, reverse=b < a)]
+
+
+def convex_polygon_width(points: list[Point]) -> float:
+    """Return the minimum width of a nonempty convex polygon in cyclic order.
+
+    Points and segments have width zero.
+    Time Complexity: O(n)
+    """
+    poly = canonical_polygon(points, orient)
+    if not poly:
+        raise ValueError("empty polygon")
+    if len(poly) < 3:
+        return 0.0
+    return min(height / d.abs() for _, d, _, _, height in box_supports(poly, Point.dot, Point.cross))
+
+
+def minimum_bounding_rectangle(points: list[Point]) -> list[Point]:
+    """Return the CCW corners of a minimum-area rectangle enclosing a convex polygon.
+
+    Supply vertices in either cyclic order. For an empty, singleton or
+    collinear input return its distinct extreme points in lexicographic order.
+    Time Complexity: O(n)
+    Space Complexity: O(n)
+    """
+    poly = canonical_polygon(points, orient)
+    if len(poly) < 3:
+        return poly
+    a, d, left, right, height = min(
+        box_supports(poly, Point.dot, Point.cross),
+        key=lambda t: (t[3] - t[2]) * t[4] / t[1].norm2(),
+    )
+    scale = d.norm2()
+    p = a + d.scale(left / scale)
+    q = a + d.scale(right / scale)
+    offset = d.rotate90().scale(height / scale)
+    return [p, q, q + offset, p + offset]
+
+
+def circle_union_area(circles: list[Circle]) -> float:
+    """Return the union area of closed disks, ignoring duplicates and point disks.
+
+    Sweep covered angles and integrate the exposed arcs counterclockwise.
+    Each connected component uses its own origin to limit cancellation.
+    Overlap and containment use the represented distances without EPS.
+
+    Time Complexity: O(n^2 log n)
+    Space Complexity: O(n)
+    """
+    disks: list[Circle] = []
+    for disk in sorted(circles, key=lambda c: -c.radius):
+        if disk.radius and not any(
+            distance_pp(disk.center, c.center) <= c.radius - disk.radius for c in disks
+        ):
+            disks.append(disk)
+
+    components = DisjointSetUnion(len(disks))
+    for i, disk in enumerate(disks):
+        for j in range(i):
+            other = disks[j]
+            if distance_pp(disk.center, other.center) < disk.radius + other.radius:
+                components.merge(i, j)
+
+    contributions: list[float] = []
+    tau = 2.0 * pi
+    for group in components.groups():
+        origin = disks[group[0]].center
+        for i in group:
+            center, r = disks[i].center, disks[i].radius
+            covered: list[tuple[float, float]] = []
+            for j in group:
+                if i == j:
+                    continue
+                offset = disks[j].center - center
+                d, s = offset.abs(), disks[j].radius
+                if d >= r + s:
+                    continue
+                # Half-angle formula in the triangle of sides d, r, s.
+                # acos loses precision when a tiny disk covers a short arc.
+                numerator = fsum((s, r, -d)) * fsum((s, d, -r))
+                denominator = (d + r + s) * fsum((d, r, -s))
+                half = 2 * atan2(sqrt(numerator), sqrt(denominator))
+                start = (atan2(offset.y, offset.x) - half) % tau
+                end = start + 2 * half
+                if end > tau:
+                    covered.append((0.0, end - tau))
+                    end = tau
+                covered.append((start, end))
+
+            if not covered:
+                contributions.append(pi * r * r)
+                continue
+            covered.sort()
+            covered.append((tau, tau))
+            local = center - origin
+            angle = 0.0
+            arcs: list[float] = []
+            for start, end in covered:
+                if angle < start:
+                    # Green's theorem on the gap [angle, start].
+                    mid, half = (angle + start) * 0.5, (start - angle) * 0.5
+                    arcs.append(r * (r * half + sin(half) * (local.x * cos(mid) + local.y * sin(mid))))
+                angle = max(angle, end)
+            contributions.append(fsum(arcs))
+    return fsum(contributions)
+
+
 __all__ = [
-    'EPS',
-    'COUNTER_CLOCKWISE',
+    'AffineTransform',
     'CLOCKWISE',
+    'COUNTER_CLOCKWISE',
+    'Circle',
+    'ConvexPolygon',
+    'EPS',
+    'Line',
+    'LineLike',
     'ONLINE_BACK',
     'ONLINE_FRONT',
     'ON_SEGMENT',
     'POINT_INSIDE_POLYGON',
     'POINT_ON_POLYGON',
     'POINT_OUTSIDE_POLYGON',
-    'Line',
-    'LineLike',
     'Point',
     'Segment',
-    'Circle',
     'abs',
+    'angle',
+    'argsort',
     'ccw',
     'circle_circle_cross_points',
     'circle_circle_intersection_area',
     'circle_line_cross_points',
     'circle_polygon_intersection_area',
     'circle_relation',
-    'common_tangent_points',
-    'cross',
-    'cross_point',
+    'circle_segment_cross_points',
+    'circle_union_area',
     'closest_pair_distance',
+    'common_tangent_points',
+    'contains_point_in_convex_polygon',
+    'contains_point_in_polygon',
     'convex_cut',
     'convex_hull',
     'convex_polygon_diameter',
+    'convex_polygon_distance',
+    'convex_polygon_intersection',
+    'convex_polygon_width',
+    'cross',
+    'cross_point',
     'distance',
+    'distance_ll',
     'distance_lp',
+    'distance_ls',
     'distance_pp',
     'distance_sp',
     'distance_ss',
     'dot',
     'equals',
     'get_eps',
+    'half_plane_intersection',
     'intersect',
     'intersect_circle_line',
     'intersect_circle_segment',
+    'is_convex_polygon',
     'is_orthogonal',
     'is_parallel',
-    'is_convex_polygon',
     'koch_curve_points',
+    'minimum_bounding_rectangle',
     'minimum_enclosing_circle',
+    'minkowski_sum',
     'norm2',
-    'contains_point_in_polygon',
+    'orient',
     'polygon_area',
+    'polygon_centroid',
+    'polygon_perimeter',
     'polygon_signed_area',
     'projection',
     'reflection',
+    'segment_intersection',
     'set_eps',
     'sgn',
+    'signed_angle',
     'tangent_points_from_point',
     'triangle_circumcircle',
     'triangle_incircle',

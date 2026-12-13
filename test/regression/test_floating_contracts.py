@@ -40,6 +40,21 @@ class FloatingContractsTest(unittest.TestCase):
         for hi, lo in ((1e100, -1e100), (1e-100, 1e100), (1, 2**-54), (-0.0, 0.0), (0.0, -1.0)):
             self.assert_close(FloatDouble.from_parts(hi, lo), Fraction(hi) + Fraction(lo))
 
+    def test_decimal_input_and_output(self):
+        for text in ("0.1", "-4.5e-18", "1000000000000000001", "1.12345678901234567890123456789"):
+            x = FloatDouble.from_string(text)
+            self.assert_close(x, Fraction(text))
+            self.assertEqual(x.as_integer_ratio(), exact(x).as_integer_ratio())
+            # Rounding a halfway case depends on the actual binary value.
+            with localcontext() as ctx:
+                ctx.prec = 180
+                stored = Decimal(exact(x).numerator) / Decimal(exact(x).denominator)
+                self.assertEqual(format(x, ".18f"), format(stored, ".18f"))
+        with self.assertRaises(ValueError):
+            FloatDouble.from_string("NaN")
+        with self.assertRaises(OverflowError):
+            FloatDouble.from_string("1e400")
+
     def test_arithmetic_and_cancellation(self) -> None:
         rng = random.Random(0)
         for _ in range(1500):

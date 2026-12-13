@@ -13,4 +13,4 @@ r2 = FastIO.read_float()
 
 points = common_tangent_points(Circle(Point(x1, y1), r1), Circle(Point(x2, y2), r2))
 for point in points:
-    FastIO.writeln(f'{point.x:.10f} {point.y:.10f}')
+    FastIO.writeln(f'{point.x:z.10f} {point.y:z.10f}')
