@@ -2,6 +2,135 @@
 
 `cplib.mathematics` contains number-theoretic and algebraic algorithms.
 
+## From a small DP to a distant term
+
+Import from `cplib.mathematics`. Indices start at zero. The fitting routines
+use the prime modulus configured by `FormalPowerSeriesMod` (default 998244353).
+`find_affine_cycle` uses ordinary integer vectors.
+
+```python
+from cplib.mathematics import extrapolate_linear_recurrence
+
+def counts():
+    # Binary strings without adjacent ones, grouped by the final bit.
+    zero, one = 1, 0
+    while True:
+        yield zero + one
+        zero, one = (zero + one) % 998244353, zero
+
+assert extrapolate_linear_recurrence(counts(), 20, order_bound=2) == 17711
+```
+
+A fixed linear transition on D states and a fixed linear output give a
+recurrence of order at most D by Cayley–Hamilton. With a generator and
+this bound, at most D+d terms are consumed for a degree-d fit. The residuals
+obey the same order-D recurrence, so D zero residuals suffice. The generator
+can also stop earlier at the target. Its remaining terms are never checked.
+
+For a list or another `Sequence`, a known term is returned directly.
+When extrapolating, all supplied terms are checked against the order bound.
+Without a proven bound a finite prefix only gives a prediction.
+
+- [ABC204 F](../../test/atcoder/abc204f/recurrence.py) scans a column at a
+  time with a boundary mask. [ABC305 G](../../test/atcoder/abc305g/recurrence.py)
+  stores short suffixes, including the initially empty string.
+- [ABC198 F](../../test/atcoder/abc198f/quasipolynomial.py) fits one polynomial
+  per residue from small coin DPs. Use `find_quasipolynomial` with period
+  bound 1 for ordinary polynomial fitting.
+
+## Skipping repeated states with an additive shift
+
+Use `find_affine_cycle` when the complete state has a fixed deterministic
+transition satisfying `T(v + c) = T(v) + c`, with c added to every coordinate.
+The first repeated vector of differences from coordinate zero determines
+the period and the common gain. A repeated score alone is insufficient.
+
+- [AGC036 B](../../test/atcoder/agc036b/affine_cycle.py) jumps between empty
+  stacks. The cursor and the start of its current block advance together
+  over a cycle. Their difference follows a permutation of N indices, so
+  the search takes at most N+1 states. The gain counts consumed elements
+  and lets us skip whole cycles in O(N) total time and space.
+- [ABC358 G](../../test/atcoder/abc358g/affine_cycle.py) tracks the best
+  score at every cell. A uniform increase between two consecutive turns
+  persists forever. Use `cycle.reduce` on the remaining turn count to skip
+  ahead. Even without that shortcut, an optimal walk can stay in place
+  after V-1 moves for V cells. Checking only adjacent vectors takes O(V)
+  space and O(V L) time for L visited vectors.
+
+## Guessing polynomial relations
+
+```python
+from cplib.mathematics import (
+    evaluate_polynomial_recurrence, find_polynomial_recurrence,
+    find_algebraic_generating_function,
+)
+
+# Catalan numbers from a quadratic DP.
+a = [1]
+for n in range(12):
+    a.append(sum(a[i] * a[n-i] for i in range(n+1)))
+coef = find_polynomial_recurrence(a, max_order=2, max_degree=1)
+assert coef == [[998244351, 998244349], [2, 1]]
+assert evaluate_polynomial_recurrence(coef, [1], 15) == 9694845
+assert find_algebraic_generating_function(a, 2, 1) == [[1], [998244352], [0, 1]]
+```
+
+Polynomials use ascending degrees. The first fit means
+`(n+2) a[n+1] = (4n+2) a[n]`. The second means
+`1 - F(x) + x F(x)^2 = 0` through the supplied precision.
+`find_sequence_relation` searches for polynomial dependencies between
+arbitrary equal-length columns. These routines solve homogeneous systems
+with at least as many rows as unknowns and return `None` on failure.
+For an algebraic fit P(x,y), factors x and (for nonconstant F) y-F(0)
+can hide errors by shifting them past the end of the samples. Such fits
+are skipped. Prove a candidate separately before relying on extrapolation.
+
+Two AtCoder examples infer the recurrence directly from a short DP prefix
+and justify the fit before evaluating the requested term.
+
+- [ARC145 C](../../test/atcoder/arc145c/holonomic.py) counts open and closed
+  pairs for sizes 0 through 6. The ratio of consecutive counts certifies
+  a first-order recurrence with quadratic coefficients.
+- [ABC222 H](../../test/atcoder/abc222h/holonomic.py) counts binary trees
+  through size 23. Substituting the generating function into the residual
+  gives a polynomial of degree at most 23 after clearing denominators.
+  The 24 samples certify an order-three recurrence with cubic coefficients.
+
+Two other examples use the fitted polynomials directly.
+
+- [ABC222 H, algebraic solution](../../test/atcoder/abc222h/algebraic.py)
+  uses `find_algebraic_generating_function` on ten tree counts. It reads
+  the polynomial H from the equation T = x H(T), then uses Lagrange
+  inversion to compute the coefficient of degree N-1 in H raised to N,
+  divided by N. Differentiating the power gives a recurrence with linear
+  coefficients, evaluated in O(sqrt(N) log(N+1)) time.
+- [ABC290 F](../../test/atcoder/abc290f/sequence_relation.py) enumerates
+  degree sequences for N = 2 through 7. With m = N-2, `find_sequence_relation`
+  fits P(m) C(m) + Q(m) D(m) = 0 between their count C and the sum D of
+  their maximum diameters. Stars and bars supplies C at larger indices.
+  Batch inversion of Q gives O(max(N) + T) total time for T queries.
+
+## Direct products of polynomial matrices
+
+[ABC266 G](../../test/atcoder/abc266g/matrix_product.py) uses
+`polynomial_matrix_product` to sum inclusion-exclusion terms. When
+`T[i+1] / T[i] = p(i) / q(i)`, keep the column of the partial sum and
+the current term. Multiply by `[[q(i), p(i)], [0, p(i)]]` at each step.
+The product's top-left entry is the accumulated denominator, so one
+division at the end suffices. Each q(i) must be invertible.
+The same function computes each factorial as a 1 by 1 matrix product.
+For L = R + G + B the example takes O(sqrt(L) log(L+1)) time and
+O(sqrt(L)) space under modulus 998244353.
+
+`evaluate_polynomial_recurrence` multiplies polynomial companion matrices
+in blocks using `polynomial_matrix_product`. For fixed order and degree
+the cost is quasi-linear in the square root of the index with sufficient
+NTT capacity. Large dense interpolation steps can use CRT convolution
+when the current prime has insufficient NTT capacity. Quadratic fallback
+can bring the cost back to linear time. A zero of the leading polynomial
+at n prevents division. For an order-d relation, supply terms through
+index n+d to restart after that step.
+
 ## Modules
 
 ### `arithmetic.py`
@@ -85,6 +214,25 @@
 | API | Kind | Signature | Summary | Complexity |
 | --- | --- | --- | --- | --- |
 | `FloatDouble` | class | `FloatDouble(value: float \| int \| 'FloatDouble' = 0.0, lo: float = 0.0)` | Double-double floating-point number. | Space: O(1) |
+
+### `guessing.py`
+
+| API | Kind | Signature | Summary | Complexity |
+| --- | --- | --- | --- | --- |
+| `find_sequence_relation` | function | `find_sequence_relation(sequences: Sequence[Sequence[int]], max_degree: int = 0) -> list[list[in…` | Find polynomials P_i such that sum(P_i(n) sequences[i][n]) vanishes. | Time: O(L U**2) per degree with L rows and U unknowns. |
+| `find_polynomial_recurrence` | function | `find_polynomial_recurrence(sequence: Sequence[int], max_order: int, max_degree: int) -> list[li…` | Guess a P-recursive relation sum(P_i(n) a[n+i]) = 0. | Time: O(L U**2) per fit with L samples and U = (d+1)(h+1). |
+| `find_algebraic_generating_function` | function | `find_algebraic_generating_function(sequence: Sequence[int], max_power: int, max_degree: int) ->…` | Guess a polynomial equation sum(P_i(x) F(x)**i) = 0 for an ordinary series. | Time: O(L U**2) per fit plus one series multiplication per power, with L samples and U = (d+1)(h+1). |
+| `Quasipolynomial` | class | `Quasipolynomial(...)` | Newton coefficients of a polynomial in the quotient for each residue. | Space: O(period * (degree+1)). |
+| `find_quasipolynomial` | function | `find_quasipolynomial(sequence: Sequence[int], max_period: int, max_degree: int) -> Quasipolynom…` | Fit the shortest tested period using forward differences in each residue. | Time: O(L * max_period * (max_degree+1)) for L samples. |
+| `AffineCycle` | class | `AffineCycle(...)` | A repeated state up to a uniform additive shift. | Space: O(1). |
+| `find_affine_cycle` | function | `find_affine_cycle(states: Iterable[Sequence[int]]) -> AffineCycle \| None` | Find the first repeated integer state up to a common additive shift. | Time: Expected O(L D) for L visited states of dimension D. |
+
+### `holonomic.py`
+
+| API | Kind | Signature | Summary | Complexity |
+| --- | --- | --- | --- | --- |
+| `polynomial_matrix_product` | function | `polynomial_matrix_product(matrix: Sequence[Sequence[Sequence[int]]], n: int, *, start: int = 0)…` | Return A(start+n-1) ... A(start) over the prime FPS field. | Time: For fixed dimension and degree, O(M(sqrt(t)) + log(n+2)) with t = min(n, p) and polynomial multiplication cost M. |
+| `evaluate_polynomial_recurrence` | function | `evaluate_polynomial_recurrence(coef: Sequence[Sequence[int]], init: Sequence[int], k: int) -> i…` | Evaluate sum(P_i(n) a[n+i]) = 0 at target index k. | Time: For fixed order and degree, O(M(sqrt(min(k,p))) + log(k+2)) with polynomial multiplication cost M and modulus p. |
 
 ### `interval.py`
 
@@ -170,6 +318,7 @@ require a prime modulus.
 | `evaluate_linear_recurrence` | function | `evaluate_linear_recurrence(coef: list[int], init: list[int], k: int) -> int` | Compute the k-th term of a linear recurrence using formal power series (Bostan–Mori). | Time: O(n log(n + 1) log(k + 2)) with NTT, otherwise O(n**2 log(k + 2)). |
 | `enumerate_linear_recurrence` | function | `enumerate_linear_recurrence(coef: list[int], init: list[int], k: int, m: int) -> list[int]` | Enumerate consecutive terms of a linear recurrence. | Time: Let ``d = len(coef)``. The current implementation runs in O((d + m) log(d + m + 1) log(k + 2)) with NTT, or at most O((d + m)**2 log(k + 2)) with quadratic polynomial operations. |
 | `berlekamp_massey` | function | `berlekamp_massey(sequence: list[int]) -> list[int]` | Compute minimal linear recurrence coefficients for a given integer sequence | Time: O(n^2) |
+| `extrapolate_linear_recurrence` | function | `extrapolate_linear_recurrence(sequence: Iterable[int], k: int, *, order_bound: int \| None = Non…` | Compute term k directly from a prefix or a lazy DP generator. | Time: O(L(d+1) + M(d) log(k+2)) for L consumed terms and polynomial multiplication cost M. |
 | `find_linear_recurrence` | function | `find_linear_recurrence(sequence: list[int]) -> list[int]` | Derive coefficients for direct evaluation of a linear recurrence from a given sequence. | Time: ``O(n^2)`` |
 
 ### `sieve.py`

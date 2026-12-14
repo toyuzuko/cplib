@@ -122,7 +122,136 @@ assert dynamic.hull() == vertices
 ```""",
     'graph': '`cplib.graph` contains graph and tree algorithms.\n\nUse `cplib.graph` as the common import entry point for graph and tree APIs. Direct imports from individual modules are also supported.\n\n- `core`: graph and tree containers; `base`: shared types.\n- `walk`: DFS, cycles, and walks; `reachability`: SCC, DAG order, reachability, and dominators.\n- `lowlink`: undirected decompositions and compressed forests.\n- `planarity`: planarity tests, clockwise embeddings, face boundaries, and weighted dual graphs.\n- `tree`: static tree algorithms; `treedecomp`: decompositions and LCA; `treequery`: queries; `treedp`: rerooting and fixed-root tree DP.\n- `linkcut` and `eulertourtree`: dynamic forests; `toptree`: static and dynamic top-tree DP; `connectivity`: dynamic graph connectivity.\n\n`Namori` and its alias `Pseudotree` require a connected undirected graph with exactly one cycle. `Pseudoforest` also accepts disconnected graphs and tree components; it is the former `Pseudotree` class.\n\n`planar_embedding(graph)` returns a snapshot or `None` for a nonplanar graph. Pass the result to `planar_faces` or `planar_dual`. Half-edge `2*e` follows the original edge endpoints; `2*e+1` reverses them. Face zero is the chosen outer face, shared by disconnected components. Face boundaries can therefore have multiple walks. Dual edges retain original edge IDs and weights. All four planarity operations, including `is_planar`, take `O(n + m)` time and space.\n\n`TopTree` supports dynamic tree DP with a commutative rake monoid, without inverses. `RerootingLinkCutTree` is an alternative when inverses are available. All top-tree variants live in `toptree`:\n\n| Payloads | Fixed topology and root | Dynamic forest |\n| --- | --- | --- |\n| Vertices | `StaticTopTree` | `TopTree` |\n| Vertices and edges | `StaticTopTreeWithEdges` | `TopTreeWithEdges` |\n\nThe vertex variants share `point_identity`, `add_vertex(point, value)`, `add_edge(path)`, `rake`, `compress`, and `set`/`get`. The edge variants instead share `vertex_cluster(point, vertex_value)`, `edge_cluster(point, edge_value)`, and `set_vertex`/`get_vertex`/`set_edge`/`get_edge`. Both static constructors take a built `Tree`; the dynamic edge constructor takes endpoint pairs in edge-ID order. Dynamic edge slots are detached with `cut_edge(edge_id)` and reused with `link_edge(edge_id, child, parent)`.\n\nStatic `tree_value()` uses the fixed root; dynamic `tree_value(vertex)` changes the represented root. Subtree results exclude the incoming parent edge. Dynamic `path_cluster_value(u, v)` includes off-path branches. Callbacks must define a consistent DP across decompositions; only the static versions permit noncommutative rake with fixed light-child order.\n\n```python\nfrom cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, StaticTopTree, TopTree\n```',
     'heuristic': '`cplib.heuristic` contains utilities for heuristic and optimization problems.',
-    'mathematics': '`cplib.mathematics` contains number-theoretic and algebraic algorithms.',
+    'mathematics': """`cplib.mathematics` contains number-theoretic and algebraic algorithms.
+
+## From a small DP to a distant term
+
+Import from `cplib.mathematics`. Indices start at zero. The fitting routines
+use the prime modulus configured by `FormalPowerSeriesMod` (default 998244353).
+`find_affine_cycle` uses ordinary integer vectors.
+
+```python
+from cplib.mathematics import extrapolate_linear_recurrence
+
+def counts():
+    # Binary strings without adjacent ones, grouped by the final bit.
+    zero, one = 1, 0
+    while True:
+        yield zero + one
+        zero, one = (zero + one) % 998244353, zero
+
+assert extrapolate_linear_recurrence(counts(), 20, order_bound=2) == 17711
+```
+
+A fixed linear transition on D states and a fixed linear output give a
+recurrence of order at most D by Cayley–Hamilton. With a generator and
+this bound, at most D+d terms are consumed for a degree-d fit. The residuals
+obey the same order-D recurrence, so D zero residuals suffice. The generator
+can also stop earlier at the target. Its remaining terms are never checked.
+
+For a list or another `Sequence`, a known term is returned directly.
+When extrapolating, all supplied terms are checked against the order bound.
+Without a proven bound a finite prefix only gives a prediction.
+
+- [ABC204 F](../../test/atcoder/abc204f/recurrence.py) scans a column at a
+  time with a boundary mask. [ABC305 G](../../test/atcoder/abc305g/recurrence.py)
+  stores short suffixes, including the initially empty string.
+- [ABC198 F](../../test/atcoder/abc198f/quasipolynomial.py) fits one polynomial
+  per residue from small coin DPs. Use `find_quasipolynomial` with period
+  bound 1 for ordinary polynomial fitting.
+
+## Skipping repeated states with an additive shift
+
+Use `find_affine_cycle` when the complete state has a fixed deterministic
+transition satisfying `T(v + c) = T(v) + c`, with c added to every coordinate.
+The first repeated vector of differences from coordinate zero determines
+the period and the common gain. A repeated score alone is insufficient.
+
+- [AGC036 B](../../test/atcoder/agc036b/affine_cycle.py) jumps between empty
+  stacks. The cursor and the start of its current block advance together
+  over a cycle. Their difference follows a permutation of N indices, so
+  the search takes at most N+1 states. The gain counts consumed elements
+  and lets us skip whole cycles in O(N) total time and space.
+- [ABC358 G](../../test/atcoder/abc358g/affine_cycle.py) tracks the best
+  score at every cell. A uniform increase between two consecutive turns
+  persists forever. Use `cycle.reduce` on the remaining turn count to skip
+  ahead. Even without that shortcut, an optimal walk can stay in place
+  after V-1 moves for V cells. Checking only adjacent vectors takes O(V)
+  space and O(V L) time for L visited vectors.
+
+## Guessing polynomial relations
+
+```python
+from cplib.mathematics import (
+    evaluate_polynomial_recurrence, find_polynomial_recurrence,
+    find_algebraic_generating_function,
+)
+
+# Catalan numbers from a quadratic DP.
+a = [1]
+for n in range(12):
+    a.append(sum(a[i] * a[n-i] for i in range(n+1)))
+coef = find_polynomial_recurrence(a, max_order=2, max_degree=1)
+assert coef == [[998244351, 998244349], [2, 1]]
+assert evaluate_polynomial_recurrence(coef, [1], 15) == 9694845
+assert find_algebraic_generating_function(a, 2, 1) == [[1], [998244352], [0, 1]]
+```
+
+Polynomials use ascending degrees. The first fit means
+`(n+2) a[n+1] = (4n+2) a[n]`. The second means
+`1 - F(x) + x F(x)^2 = 0` through the supplied precision.
+`find_sequence_relation` searches for polynomial dependencies between
+arbitrary equal-length columns. These routines solve homogeneous systems
+with at least as many rows as unknowns and return `None` on failure.
+For an algebraic fit P(x,y), factors x and (for nonconstant F) y-F(0)
+can hide errors by shifting them past the end of the samples. Such fits
+are skipped. Prove a candidate separately before relying on extrapolation.
+
+Two AtCoder examples infer the recurrence directly from a short DP prefix
+and justify the fit before evaluating the requested term.
+
+- [ARC145 C](../../test/atcoder/arc145c/holonomic.py) counts open and closed
+  pairs for sizes 0 through 6. The ratio of consecutive counts certifies
+  a first-order recurrence with quadratic coefficients.
+- [ABC222 H](../../test/atcoder/abc222h/holonomic.py) counts binary trees
+  through size 23. Substituting the generating function into the residual
+  gives a polynomial of degree at most 23 after clearing denominators.
+  The 24 samples certify an order-three recurrence with cubic coefficients.
+
+Two other examples use the fitted polynomials directly.
+
+- [ABC222 H, algebraic solution](../../test/atcoder/abc222h/algebraic.py)
+  uses `find_algebraic_generating_function` on ten tree counts. It reads
+  the polynomial H from the equation T = x H(T), then uses Lagrange
+  inversion to compute the coefficient of degree N-1 in H raised to N,
+  divided by N. Differentiating the power gives a recurrence with linear
+  coefficients, evaluated in O(sqrt(N) log(N+1)) time.
+- [ABC290 F](../../test/atcoder/abc290f/sequence_relation.py) enumerates
+  degree sequences for N = 2 through 7. With m = N-2, `find_sequence_relation`
+  fits P(m) C(m) + Q(m) D(m) = 0 between their count C and the sum D of
+  their maximum diameters. Stars and bars supplies C at larger indices.
+  Batch inversion of Q gives O(max(N) + T) total time for T queries.
+
+## Direct products of polynomial matrices
+
+[ABC266 G](../../test/atcoder/abc266g/matrix_product.py) uses
+`polynomial_matrix_product` to sum inclusion-exclusion terms. When
+`T[i+1] / T[i] = p(i) / q(i)`, keep the column of the partial sum and
+the current term. Multiply by `[[q(i), p(i)], [0, p(i)]]` at each step.
+The product's top-left entry is the accumulated denominator, so one
+division at the end suffices. Each q(i) must be invertible.
+The same function computes each factorial as a 1 by 1 matrix product.
+For L = R + G + B the example takes O(sqrt(L) log(L+1)) time and
+O(sqrt(L)) space under modulus 998244353.
+
+`evaluate_polynomial_recurrence` multiplies polynomial companion matrices
+in blocks using `polynomial_matrix_product`. For fixed order and degree
+the cost is quasi-linear in the square root of the index with sufficient
+NTT capacity. Large dense interpolation steps can use CRT convolution
+when the current prime has insufficient NTT capacity. Quadratic fallback
+can bring the cost back to linear time. A zero of the leading polynomial
+at n prevents division. For an order-d relation, supply terms through
+index n+d to restart after that step.""",
     'optimization': """`cplib.optimization` provides mathematical programming, combinatorial search and convex optimization.
 
 Import solvers and result types directly from `cplib.optimization`. To migrate

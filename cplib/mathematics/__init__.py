@@ -76,8 +76,10 @@ from cplib.mathematics.recurrence import (
     berlekamp_massey,
     enumerate_linear_recurrence,
     evaluate_linear_recurrence,
+    extrapolate_linear_recurrence,
     find_linear_recurrence,
 )
+from cplib.mathematics.holonomic import evaluate_polynomial_recurrence, polynomial_matrix_product
 from cplib.mathematics.sieve import enumerate_primes, enumerate_primes_by_index
 from cplib.mathematics.summatory import (
     count_primes,
@@ -95,6 +97,15 @@ from cplib.mathematics.matrix import (
     MatrixBit,
     MatrixMod,
     SparseMatrixMod,
+)
+from cplib.mathematics.guessing import (
+    AffineCycle,
+    Quasipolynomial,
+    find_affine_cycle,
+    find_algebraic_generating_function,
+    find_polynomial_recurrence,
+    find_quasipolynomial,
+    find_sequence_relation,
 )
 from cplib.mathematics.rational import Rational, SternBrocotTree
 from cplib.mathematics.subset import (
@@ -121,6 +132,7 @@ from cplib.mathematics.utility import (
 )
 
 __all__ = [
+    'AffineCycle',
     'BigInt',
     'BigIntHex',
     'BinaryField64',
@@ -153,6 +165,7 @@ __all__ = [
     'NimProduct64',
     'PowMod',
     'PrimeFactor',
+    'Quasipolynomial',
     'Rational',
     'SternBrocotTree',
     'SubsetConvolution',
@@ -187,10 +200,17 @@ __all__ = [
     'enumerate_subsets_descending',
     'enumerate_supersets',
     'evaluate_linear_recurrence',
+    'evaluate_polynomial_recurrence',
     'extended_gcd',
+    'extrapolate_linear_recurrence',
     'filllower',
     'fillupper',
+    'find_affine_cycle',
+    'find_algebraic_generating_function',
     'find_linear_recurrence',
+    'find_polynomial_recurrence',
+    'find_quasipolynomial',
+    'find_sequence_relation',
     'format_bitmask',
     'generate_quotient',
     'interval_intersection',
@@ -207,6 +227,7 @@ __all__ = [
     'polynomial_divmod_naive',
     'polynomial_interpolation',
     'polynomial_is_zero',
+    'polynomial_matrix_product',
     'polynomial_mul_naive',
     'polynomial_normalize_monic',
     'polynomial_product',

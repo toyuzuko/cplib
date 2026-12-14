@@ -1970,7 +1970,8 @@ def polynomial_shift_sampling(n: int, m: int, ys: list[int], c: int) -> list[int
         ValueError: If n or m is negative, n exceeds the modulus, or len(ys) != n.
 
     Notes:
-        - Uses Lagrange interpolation formula with optimizations
+        - Uses Lagrange interpolation with native or CRT convolution when
+          available. Direct multiplication remains a fallback.
         - Handles large c values by taking c modulo _mod
         - Special cases for when evaluation points overlap with known points
         - Splits at sample boundaries and modular wraparound without recursion.
@@ -2029,7 +2030,17 @@ def _shift_sampling_block(ys: list[int], c: int, m: int, mod: int) -> list[int]:
         value = inv[i] * inv[n - 1 - i] % mod * ys[i] % mod
         weights[i] = value if (n - i) & 1 else -value % mod
     inverses = batch_inverse_mod(list(range(c - n + 1, c + m)), mod)
-    product = (FormalPowerSeriesMod(weights) * FormalPowerSeriesMod(inverses)).coef
+    # Avoid quadratic shifts in polynomial matrix products for primes
+    # such as 10**9+7 with very small native NTT capacity.
+    capacity = (mod - 1) & -(mod - 1)
+    product = None
+    if n >= 256 and n + len(inverses) - 1 > capacity:
+        try:
+            product = ConvolutionLargeIntegers.convolution(weights, inverses, mod)
+        except ValueError:  # The auxiliary primes have finite capacity too.
+            pass
+    if product is None:
+        product = (FormalPowerSeriesMod(weights) * FormalPowerSeriesMod(inverses)).coef
     result = [0] * m
     falling = 1
     for i in range(n):
