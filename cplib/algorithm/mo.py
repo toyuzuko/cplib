@@ -93,20 +93,19 @@ class Mo(Generic[ValueT]):
         - ``O(q)``
 
     Examples:
-        >>> arr = [1, 2, 3, 4]
-        >>> mo = Mo[int](len(arr))
-        >>> mo.add_query(1, 3)
-        0
+        >>> values = [1, 2, 3, 4]
+        >>> mo = Mo[int](len(values))
+        >>> mo.add_query(1, 3), mo.add_query(0, 4)
+        (0, 1)
         >>> total = 0
-        >>> ans = mo.run(
-        ...     add_left=lambda i: None,
-        ...     add_right=lambda i: None,
-        ...     remove_left=lambda i: None,
-        ...     remove_right=lambda i: None,
-        ...     answer=lambda _: 0,
-        ... )
-        >>> ans
-        [0]
+        >>> def add(i):
+        ...     global total
+        ...     total += values[i]
+        >>> def remove(i):
+        ...     global total
+        ...     total -= values[i]
+        >>> mo.run(add, add, remove, remove, lambda _: total)
+        [5, 10]
     """
 
     def __init__(self, n: int, block_size: int | None = None) -> None:
@@ -243,20 +242,17 @@ class Mo(Generic[ValueT]):
               ``O((n + q) sqrt(n))`` callback invocations
 
         Examples:
-            >>> arr = [1, 2, 3]
-            >>> freq = 0
-            >>> mo = Mo[int](3)
-            >>> mo.add_query(0, 2)
-            0
-            >>> ans = mo.run(
-            ...     add_left=lambda i: None,
-            ...     add_right=lambda i: None,
-            ...     remove_left=lambda i: None,
-            ...     remove_right=lambda i: None,
-            ...     answer=lambda _: 7,
+            >>> from collections import deque
+            >>> text, window = 'abcd', deque()
+            >>> mo = Mo[str](len(text))
+            >>> mo.add_query(1, 4), mo.add_query(0, 2)
+            (0, 1)
+            >>> mo.run(
+            ...     lambda i: window.appendleft(text[i]), lambda i: window.append(text[i]),
+            ...     lambda i: window.popleft(), lambda i: window.pop(),
+            ...     lambda _: ''.join(window),
             ... )
-            >>> ans
-            [7]
+            ['bcd', 'ab']
         """
 
         result: list[ValueT | None] = [None] * len(self._queries)

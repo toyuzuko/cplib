@@ -25,6 +25,13 @@ class MaximumFlowEdge(NamedTuple):
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> flow = MaximumFlow(2)
+        >>> flow.add_edge(0, 1, 5)
+        >>> edge = flow.solve(0, 1).edges[0]
+        >>> edge.capacity, edge.flow
+        (5, 5)
     """
     source: Node
     target: Node
@@ -46,6 +53,13 @@ class MaximumFlowResult(NamedTuple):
 
     Space Complexity:
         O(m), where m is the number of reported edges
+
+    Examples:
+        >>> flow = MaximumFlow(2)
+        >>> flow.add_edge(0, 1, 5)
+        >>> result = flow.solve(0, 1, flow_limit=3)
+        >>> result.flow, result.edges[0].flow
+        (3, 3)
     """
     flow: Capacity
     edges: list[MaximumFlowEdge]
@@ -67,6 +81,15 @@ class MinimumCostBFlowEdge(NamedTuple):
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> flow = MinimumCostBFlow(2)
+        >>> flow.add_excess(0, 2)
+        >>> flow.add_excess(1, -2)
+        >>> flow.add_edge(0, 1, 0, 5, 3)
+        >>> edge = flow.solve().edges[0]
+        >>> edge.flow, edge.cost
+        (2, 3)
     """
     source: Node
     target: Node
@@ -91,6 +114,15 @@ class MinimumCostBFlowResult(NamedTuple):
 
     Space Complexity:
         O(m), where m is the number of reported edges
+
+    Examples:
+        >>> flow = MinimumCostBFlow(2)
+        >>> flow.add_excess(0, 2)
+        >>> flow.add_excess(1, -2)
+        >>> flow.add_edge(0, 1, 0, 5, 3)
+        >>> result = flow.solve()
+        >>> result.feasible, result.cost
+        (True, 6)
     """
     feasible: bool
     cost: Cost
@@ -414,11 +446,9 @@ class BipartiteMatching:
         >>> bm.add_edge(1, 2)
         >>> # Worker 2 can do job 0
         >>> bm.add_edge(2, 0)
-        >>>
         >>> result = bm.solve()
-        >>> assert result.weight == 3  # Assign workers to jobs 1, 2, and 0.
-        >>> assert result.success == True
-        >>> # result.edges contains pairs (worker, job)
+        >>> result.weight, sorted(result.edges)
+        (3, [(0, 1), (1, 2), (2, 0)])
 
     Args:
         n1: Integer parameter ``n1``.
@@ -556,13 +586,11 @@ class MinimumCostBFlow:
         >>> mcf.add_excess(1, 15)  # Factory 1 produces 15 units
         >>> mcf.add_excess(2, -12) # Warehouse 2 needs 12 units
         >>> mcf.add_excess(3, -13) # Warehouse 3 needs 13 units
-        >>>
         >>> # Shipping routes with min/max capacity and cost per unit
         >>> mcf.add_edge(0, 2, 0, 20, 3)  # Factory 0 to Warehouse 2
         >>> mcf.add_edge(0, 3, 0, 20, 5)  # Factory 0 to Warehouse 3
         >>> mcf.add_edge(1, 2, 0, 20, 2)  # Factory 1 to Warehouse 2
         >>> mcf.add_edge(1, 3, 0, 20, 4)  # Factory 1 to Warehouse 3
-        >>>
         >>> result = mcf.solve()
         >>> result.feasible
         True

@@ -613,6 +613,11 @@ class SternBrocotTree:
     Complexity Notation:
         ``k`` is the number of run-length encoded direction blocks in a path,
         and ``d`` is the total depth from the root.
+
+    Examples:
+        >>> tree = SternBrocotTree(3, 2)
+        >>> tree.value()
+        Rational(3, 2)
     """
 
     def __init__(self, num: int | Rational = 1, den: int = 1) -> None:

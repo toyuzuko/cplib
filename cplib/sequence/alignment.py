@@ -72,8 +72,11 @@ def _lcs_row(s: Sequence[object], t: Sequence[object], rows: range, cols: range)
 def lcs_length(s: Sequence[object], t: Sequence[object]) -> int:
     """Return the length of a longest common subsequence using equality only.
 
-    Time Complexity: O(nm)
-    Space Complexity: O(min(n, m))
+    Time Complexity:
+        O(nm)
+
+    Space Complexity:
+        O(min(n, m))
 
     Examples:
         >>> lcs_length('abcde', 'ace')
@@ -92,8 +95,11 @@ def lcs(s: Sequence[T], t: Sequence[T]) -> list[T]:
     Matching elements need only support equality. The result need not be
     contiguous in either input.
 
-    Time Complexity: O(nm)
-    Space Complexity: O(min(n, m))
+    Time Complexity:
+        O(nm)
+
+    Space Complexity:
+        O(min(n, m))
 
     Examples:
         >>> lcs('abcde', 'ace')
@@ -133,8 +139,11 @@ def bit_lcs_length(s: Sequence[Hashable], t: Sequence[Hashable]) -> int:
     Best suited to small alphabets. For n >= m, d distinct values in the
     shorter sequence and word size w, each mask takes ceil(m / w) words.
 
-    Time Complexity: O(n ceil(m / w)) expected word operations
-    Space Complexity: O(d ceil(m / w)) words
+    Time Complexity:
+        O(n ceil(m / w)) expected word operations
+
+    Space Complexity:
+        O(d ceil(m / w)) words
 
     Examples:
         >>> bit_lcs_length('banana', 'ana')

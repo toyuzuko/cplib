@@ -23,6 +23,12 @@ def solve_n_queens(n: int, fixed: Sequence[tuple[int, int]] = ()) -> tuple[int, 
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> solve_n_queens(4, fixed=[(0, 1)])
+        (1, 3, 0, 2)
+        >>> solve_n_queens(3) is None
+        True
     """
     if n < 0:
         raise ValueError('n must be non-negative')
@@ -111,6 +117,10 @@ def sliding_puzzle_distance(board: Sequence[int], height: int, width: int, targe
     Space Complexity:
         O((height * width)^2 + answer), including the distance table and
         recursion stack.
+
+    Examples:
+        >>> sliding_puzzle_distance([1, 2, 3, 0, 4, 5], height=2, width=3)
+        2
     """
     if height <= 0 or width <= 0:
         raise ValueError('height and width must be positive')

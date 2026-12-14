@@ -317,8 +317,11 @@ class SuffixArray:
         empty pattern covers all n stored suffixes, excluding position n.
         No LCP sparse table is needed.
 
-        Time Complexity: O((len(pattern) + 1) log(n + 1))
-        Space Complexity: O(len(pattern)) temporary space
+        Time Complexity:
+            O((len(pattern) + 1) log(n + 1))
+
+        Space Complexity:
+            O(len(pattern)) temporary space
 
         Examples:
             >>> sa = SuffixArray('banana')
@@ -339,7 +342,8 @@ class SuffixArray:
 
         Empty slices are allowed. Invalid ranges raise IndexError.
 
-        Time Complexity: O(1) after the first O(n log n) LCP preprocessing
+        Time Complexity:
+            O(1) after the first O(n log n) LCP preprocessing
 
         Examples:
             >>> sa = SuffixArray('banana')
@@ -361,8 +365,11 @@ class SuffixArray:
         Entry i is sum(weights[j] * get_lcp(i, j) for j in range(n)).
         Weights default to one and are indexed by text position.
 
-        Time Complexity: O(n) without building an RMQ table
-        Space Complexity: O(n)
+        Time Complexity:
+            O(n) without building an RMQ table
+
+        Space Complexity:
+            O(n)
 
         Examples:
             >>> SuffixArray('aaa').lcp_sums()
@@ -398,7 +405,8 @@ class SuffixArray:
     def count_distinct_substrings(self) -> int:
         """Count distinct nonempty substrings.
 
-        Time Complexity: O(1) after lazy O(n) preprocessing shared by rank and selection
+        Time Complexity:
+            O(1) after lazy O(n) preprocessing shared by rank and selection
 
         Examples:
             >>> SuffixArray('aba').count_distinct_substrings()
@@ -412,7 +420,8 @@ class SuffixArray:
         Ranks start at zero in lexicographic order. Out-of-range ranks
         raise IndexError. The occurrence has the smallest suffix rank.
 
-        Time Complexity: O(log(n + 1)) after lazy O(n) preprocessing
+        Time Complexity:
+            O(log(n + 1)) after lazy O(n) preprocessing
 
         Examples:
             >>> SuffixArray('banana').kth_substring_range(2)
@@ -428,7 +437,8 @@ class SuffixArray:
     def kth_substring(self, k: int) -> str:
         """Select the zero-based kth distinct nonempty substring in lexical order.
 
-        Time Complexity: O(log(n + 1) + output length) after lazy O(n) preprocessing
+        Time Complexity:
+            O(log(n + 1) + output length) after lazy O(n) preprocessing
 
         Examples:
             >>> sa = SuffixArray('aba')
@@ -441,7 +451,8 @@ class SuffixArray:
     def substring_rank(self, pattern: str) -> int:
         """Return the zero-based distinct substring rank, or -1 if absent or empty.
 
-        Time Complexity: O((len(pattern) + 1) log(n + 1)) after lazy O(n) preprocessing
+        Time Complexity:
+            O((len(pattern) + 1) log(n + 1)) after lazy O(n) preprocessing
 
         Examples:
             >>> SuffixArray('banana').substring_rank('ana')
@@ -459,8 +470,11 @@ class SuffixArray:
         Ties favor the lexicographically smallest string. Return '' if no
         nonempty substring qualifies. Nonpositive k raises ValueError.
 
-        Time Complexity: O(n)
-        Space Complexity: O(n)
+        Time Complexity:
+            O(n)
+
+        Space Complexity:
+            O(n)
 
         Examples:
             >>> SuffixArray('banana').longest_repeated_substring()
@@ -491,8 +505,11 @@ class LCPIntervalTree:
     if its suffix ends at that parent.
     Iterate postorder for bottom-up DP. No empty suffix or sentinel is added.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> tree = LCPIntervalTree(SuffixArray('banana'))
@@ -547,7 +564,8 @@ class LCPIntervalTree:
     def children(self) -> list[list[int]]:
         """Return child lists in suffix order, built on first access.
 
-        Time Complexity: O(n) on first access, O(1) thereafter
+        Time Complexity:
+            O(n) on first access, O(1) thereafter
 
         Examples:
             >>> tree = LCPIntervalTree(SuffixArray('ba'))
@@ -679,9 +697,12 @@ class GeneralizedSuffixArray:
     lcp compares adjacent suffixes. rnk[d][i] gives the rank of strings[d][i:].
     Empty documents retain their IDs and contribute no suffixes.
 
-    Time Complexity: O(N + sigma log sigma) for N characters plus separators
+    Time Complexity:
+        O(N + sigma log sigma) for N characters plus separators
         and sigma distinct symbols including separators
-    Space Complexity: O(N)
+
+    Space Complexity:
+        O(N)
 
     Examples:
         >>> index = GeneralizedSuffixArray(['ab', 'b'])
@@ -711,7 +732,8 @@ class GeneralizedSuffixArray:
     def equal_range(self, pattern: str) -> tuple[int, int]:
         """Return the rank interval of suffixes beginning with pattern.
 
-        Time Complexity: O((len(pattern) + 1) log(N + 1))
+        Time Complexity:
+            O((len(pattern) + 1) log(N + 1))
 
         Examples:
             >>> index = GeneralizedSuffixArray(['cab', 'ab'])
@@ -734,8 +756,11 @@ class GeneralizedSuffixArray:
         Default to all documents. Return '' for no match, including an empty
         collection. Ties favor the lexicographically smallest substring.
 
-        Time Complexity: O(N)
-        Space Complexity: O(N)
+        Time Complexity:
+            O(N)
+
+        Space Complexity:
+            O(N)
 
         Examples:
             >>> index = GeneralizedSuffixArray(['banana', 'band', 'ananas'])

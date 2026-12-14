@@ -258,6 +258,11 @@ class LargeFactorialMod:
     Complexity Notation:
         ``B`` is the selected block size, ``M`` is the maximum active query
         value below the modulus, and ``Q`` is the number of active queries.
+
+    Examples:
+        >>> f = LargeFactorialMod()
+        >>> f.factorial(5)
+        120
     """
 
     _mod = 998244353

@@ -150,6 +150,14 @@ def chromatic_number(graph: Graph) -> int:
 
     Space Complexity:
         - ``O(2^n)``
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> chromatic_number(graph)
+        3
     """
     if graph.is_directed:
         raise ValueError('chromatic_number is only defined for undirected graphs')
@@ -207,6 +215,12 @@ def chromatic_polynomial(graph: Graph, mod: int = 998244353) -> FormalPowerSerie
 
     Space Complexity:
         - ``O(2^n)``
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1)
+        >>> chromatic_polynomial(graph).coef  # x**2 - x modulo 998244353
+        [0, 998244352, 1]
     """
     if graph.is_directed:
         raise ValueError('chromatic_polynomial is only defined for undirected graphs')
@@ -242,6 +256,14 @@ def count_spanning_trees(graph: Graph, mod: int = 998244353) -> int:
 
     Space Complexity:
         - ``O(n^2)``
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> count_spanning_trees(graph)
+        3
     """
     if graph.is_directed:
         raise ValueError('Kirchhoff\'s theorem is only applicable to undirected graphs')
@@ -268,6 +290,14 @@ def count_rooted_arborescences(graph: Graph, root: Node, mod: int = 998244353) -
 
     Space Complexity:
         - ``O(n^2)``
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(0, 2)
+        >>> count_rooted_arborescences(graph, root=0)
+        2
     """
     if not graph.is_directed:
         raise ValueError('Kirchhoff\'s theorem is only applicable to directed graphs')
@@ -298,6 +328,13 @@ def kirchhoff_theorem(graph: Graph, root: Node | None = None, mod: int = 9982443
 
     Space Complexity:
         - ``O(n^2)``
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> kirchhoff_theorem(graph)
+        1
     """
 
     if graph.is_directed and root is None:
@@ -349,9 +386,18 @@ def induced_subgraph(graph: Graph, vertices: list[Node]) -> Graph:
 
     Time Complexity:
         - ``O(\\sum_{v \\in S} \\deg(v))``, where ``S`` is ``vertices``
+
     Space Complexity:
         - ``O(|S| + m_S)``, where ``m_S`` is the number of induced edges counted
           in the graph representation
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> subgraph = induced_subgraph(graph, [0, 2])
+        >>> subgraph.n, subgraph.m
+        (2, 0)
     """
 
     induced_graph = Graph(
@@ -385,8 +431,17 @@ def count_eulerian_circuits(graph: Graph, mod: int = 998244353) -> int:
 
     Time Complexity:
         - ``O(n^3 + m)``
+
     Space Complexity:
         - ``O(n^2 + m)``
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> count_eulerian_circuits(graph)
+        1
     """
     return best_theorem(graph, mod)
 
@@ -410,6 +465,13 @@ def best_theorem(graph: Graph, mod: int = 998244353) -> int:
 
     Space Complexity:
         - ``O(n^2)``
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> best_theorem(graph)
+        0
     """
 
     if not graph.is_directed:

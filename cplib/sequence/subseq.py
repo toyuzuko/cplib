@@ -17,8 +17,11 @@ def _lis_append(tails: list[int], x: int, strict: bool) -> int:
 def lis_length(arr: Sequence[int], *, strict: bool = True) -> int:
     """Return the LIS length, allowing nondecreasing subsequences if strict=False.
 
-    Time Complexity: O(n log n)
-    Space Complexity: O(L) for LIS length L
+    Time Complexity:
+        O(n log n)
+
+    Space Complexity:
+        O(L) for LIS length L
 
     Examples:
         >>> lis_length([1, 1, 3])
@@ -37,8 +40,11 @@ def lis_lengths_ending_at(arr: Sequence[int], *, strict: bool = True) -> list[in
 
     Each subsequence includes that index. Set strict=False to allow equal values.
 
-    Time Complexity: O(n log n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n log n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> lis_lengths_ending_at([1, 4, 2, 3])
@@ -53,8 +59,11 @@ def lis_lengths_starting_at(arr: Sequence[int], *, strict: bool = True) -> list[
 
     Each subsequence includes that index. Set strict=False to allow equal values.
 
-    Time Complexity: O(n log n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n log n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> lis_lengths_starting_at([1, 4, 2, 3])
@@ -71,8 +80,11 @@ def lis_membership(arr: Sequence[int], *, strict: bool = True) -> list[bool]:
 
     Set strict=False to consider longest nondecreasing subsequences.
 
-    Time Complexity: O(n log n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n log n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> lis_membership([1, 4, 2, 2, 3])
@@ -93,8 +105,11 @@ def offline_prefix_lis(arr: Sequence[int], queries: Sequence[tuple[int, int]], *
     Raises:
         ValueError: If any r is outside [0, len(arr)].
 
-    Time Complexity: O((n + q) log(n + 2))
-    Space Complexity: O(n + q)
+    Time Complexity:
+        O((n + q) log(n + 2))
+
+    Space Complexity:
+        O(n + q)
 
     Examples:
         >>> offline_prefix_lis([2, 4, 1, 3], [(2, 4), (4, 2), (0, 3)])
@@ -200,8 +215,11 @@ def bitonic_length(arr: Sequence[int], *, strict: bool = True) -> int:
     Either side of the peak may be empty. Set strict=False to allow ties
     on both sides. An empty input gives 0.
 
-    Time Complexity: O(n log n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n log n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> bitonic_length([1, 4, 2, 3, 1])  # One choice is 1, 2, 3, 1.

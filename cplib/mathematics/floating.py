@@ -74,6 +74,10 @@ class FloatDouble:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> float(FloatDouble(1) + 0.5)
+        1.5
     """
 
     __slots__ = ('hi', 'lo')

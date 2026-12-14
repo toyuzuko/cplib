@@ -20,8 +20,11 @@ class AutomatonDP:
     reject a transition. Repeated destinations are counted with multiplicity.
     For a complete AhoCorasick automaton on a-z, pass its built trie.
 
-    Time Complexity: O(input size) expected
-    Space Complexity: O(V + E) for V states and E grouped transitions
+    Time Complexity:
+        O(input size) expected
+
+    Space Complexity:
+        O(V + E) for V states and E grouped transitions
 
     Examples:
         >>> dp = AutomatonDP([[0, 1], [0, -1]])  # no consecutive ones
@@ -42,7 +45,8 @@ class AutomatonDP:
     def transition_matrix(self) -> list[list[int]]:
         """Return integer multiplicities M[dest][source] for column-vector DP.
 
-        Time Complexity: O(V²)
+        Time Complexity:
+            O(V²)
 
         Examples:
             >>> AutomatonDP([[0, 1, 1], [0, -1, -1]]).transition_matrix()
@@ -65,8 +69,11 @@ class AutomatonDP:
 
         Use power=True for very long walks on small automata.
 
-        Time Complexity: O(V + length * (V + E)), or O(V³ log(length + 1) + V²) with power
-        Space Complexity: O(V), or O(V²) with power
+        Time Complexity:
+            O(V + length * (V + E)), or O(V³ log(length + 1) + V²) with power
+
+        Space Complexity:
+            O(V), or O(V²) with power
 
         Examples:
             >>> AutomatonDP([[0, 0]]).counts(100, 1000, power=True)
@@ -95,8 +102,11 @@ class AutomatonDP:
         Supply one mask per state, using bits numbered 0 through bits-1.
         Intended for a small number of required features.
 
-        Time Complexity: O((V + length * (V + E)) * 2^bits)
-        Space Complexity: O(V * 2^bits)
+        Time Complexity:
+            O((V + length * (V + E)) * 2^bits)
+
+        Space Complexity:
+            O(V * 2^bits)
 
         Examples:
             >>> dp = AutomatonDP([[0, 1], [0, 1]])
@@ -130,9 +140,12 @@ def count_avoiding(length: int, patterns: Iterable[str], alphabet: str, mod: int
     forbids every string, including the empty string. Only reachable safe
     states are kept. Choose power=True for large lengths and small V.
 
-    Time Complexity: O(L + length * (V + E)) or O(L + V³ log(length + 1) + V²)
+    Time Complexity:
+        O(L + length * (V + E)) or O(L + V³ log(length + 1) + V²)
         with power, for total pattern size L and V safe states with E grouped edges
-    Space Complexity: O(L + V), or O(L + V²) with power
+
+    Space Complexity:
+        O(L + V), or O(L + V²) with power
 
     Examples:
         >>> count_avoiding(4, ['aa'], 'ab')

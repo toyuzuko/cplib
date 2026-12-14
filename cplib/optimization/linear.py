@@ -23,6 +23,11 @@ class OptimizationResult(NamedTuple):
 
     Space Complexity:
         O(n) for n variables.
+
+    Examples:
+        >>> result = LinearProgramming(1).maximize([1])
+        >>> result.status, result.value, result.solution
+        ('UNBOUNDED', None, None)
     """
     status: _Status
     value: LPNumber | None = None
@@ -148,6 +153,7 @@ class LinearProgramming:
     Time Complexity:
         O((m+1)(n+1)) arithmetic operations per pivot, exponentially many
         pivots in the worst case. m includes explicit bounds.
+
     Space Complexity:
         O((m+1)(n+1)).
 
@@ -157,6 +163,9 @@ class LinearProgramming:
         >>> lp.add_leq([1, 2], 4)
         >>> lp.maximize([3, 2]).value
         Rational(20, 3)
+        >>> lp.set_bounds(0, lower=1, upper=None)
+        >>> lp.minimize([3, 2]).value
+        Rational(3, 1)
     """
 
     def __init__(self, n: int, *, exact: bool = False, eps: float = 1e-9) -> None:
@@ -250,6 +259,7 @@ class IntegerProgramming(LinearProgramming):
     Time Complexity:
         Exponential in the worst case, with O((m+d+1)(n+1)) arithmetic
         operations per pivot at depth d. Rational bit lengths can grow.
+
     Space Complexity:
         O((d+1)(m+d+1)(n+1)) for depth-first search to depth d.
 
@@ -259,6 +269,9 @@ class IntegerProgramming(LinearProgramming):
         >>> ip.add_leq([1, 2], 4)
         >>> ip.maximize([3, 2]).solution
         [2, 0]
+        >>> ip.set_binary(0)
+        >>> ip.maximize([3, 2]).solution
+        [1, 1]
     """
 
     def __init__(self, n: int, *, integer_variables: Iterable[int] | None = None,
@@ -391,6 +404,7 @@ def linear_programming_2d(constraints: Iterable[tuple[int, int, int]], objective
 
     Time Complexity:
         Expected O(m) integer operations for m constraints, worst case O(m^2).
+
     Space Complexity:
         O(m).
 
@@ -473,6 +487,7 @@ def linear_programming_3d(constraints: Iterable[tuple[LPNumber, LPNumber, LPNumb
 
     Time Complexity:
         Expected O(m) integer operations for m constraints, worst case O(m^3).
+
     Space Complexity:
         O(m).
 

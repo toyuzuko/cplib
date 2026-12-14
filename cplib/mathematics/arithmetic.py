@@ -28,6 +28,10 @@ class GaussianInteger:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> (GaussianInteger(1, 2) * GaussianInteger(3, 1)).to_tuple()
+        (1, 7)
     """
 
     __slots__ = ('real', 'imag')
@@ -217,6 +221,10 @@ class NimProduct64:
 
     Space Complexity:
         O(1) per value, plus fixed-size class tables after initialization.
+
+    Examples:
+        >>> NimProduct64.multiply(2, 3)
+        1
     """
 
     _pow_table: list[list[int]] = []
@@ -343,6 +351,10 @@ def two_square_sum(n: int) -> list[tuple[int, int]]:
 
     Space Complexity:
         O(R + omega(n)) where ``R`` is the number of returned pairs.
+
+    Examples:
+        >>> two_square_sum(5)
+        [(1, 2), (2, 1)]
     """
     if n < 0:
         return []
@@ -410,6 +422,11 @@ def linear_indeterminate_equation(a: int, b: int, c: int) -> 'tuple[bool, int, i
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> found, x, y = linear_indeterminate_equation(2, 3, 7)
+        >>> found and 2*x + 3*y == 7
+        True
     """
     if a == 0 and b == 0:
         return c == 0, 0, 0
@@ -446,6 +463,10 @@ def linear_indeterminate_equation_min_abs_sum(a: int, b: int, c: int) -> 'tuple[
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> linear_indeterminate_equation_min_abs_sum(2, 3, 7)
+        (True, 2, 1)
     """
 
     if a == 0 and b == 0:
@@ -540,6 +561,10 @@ def linear_indeterminate_equation_with_limits(a: int, b: int, c: int, x_min: int
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> linear_indeterminate_equation_with_limits(2, 3, 7, 0, 5, 0, 5)
+        (True, 2, 1)
     """
     assert x_min <= x_max and y_min <= y_max
     exist, x, y = linear_indeterminate_equation(a, b, c)
@@ -600,6 +625,10 @@ def linear_congruence(a: int, b: int, m: int) -> 'tuple[bool, int]':
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> linear_congruence(4, 2, 6)
+        (True, 2)
     """
     assert m > 0
     gcd_val, inv_a = extended_gcd(a, m)

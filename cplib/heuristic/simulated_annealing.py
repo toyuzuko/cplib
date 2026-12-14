@@ -131,6 +131,12 @@ class AnnealingResult(Generic[StateT]):
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> solver = SimulatedAnnealing(float, lambda x, rng: x + 1, AnnealingSchedule(2, 1))
+        >>> result = solver.run(initial_state=0, iterations=3)
+        >>> result.best_state, result.accepted_moves
+        (3, 3)
     """
 
     best_state: StateT

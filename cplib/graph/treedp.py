@@ -129,6 +129,22 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
     Complexity Notation:
         ``n`` is the number of vertices. Each callback is assumed to run in
         ``O(1)``.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1)
+        >>> tree.add_edge(1, 2)
+        >>> tree.build()
+        >>> from operator import add, neg
+        >>> dp = FixedRootTreeDP(
+        ...     tree, [1, 2, 3], [4, 5], value_identity=0, merge=add, inv=neg,
+        ...     put_vertex=lambda value, v: value, put_edge=lambda s, w, e: s + w,
+        ...     transform_identity=0, compose=add, apply=add,
+        ...     make_transform=lambda value, base, v, w, e: base + (w or 0),
+        ... )
+        >>> dp.set_vertex(2, 6)
+        >>> dp.subtree_value(1), dp.tree_value()
+        (13, 18)
     """
 
     def __init__(self, tree: Tree,

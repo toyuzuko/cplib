@@ -91,8 +91,11 @@ def shortest_sum_at_least(arr: Sequence[int], lower: int) -> int:
     Signed values are allowed. On nonnegative input, a sliding window
     suffices. With negative values, keep increasing prefix sums in a deque.
 
-    Time Complexity: O(n)
-    Space Complexity: O(1) for nonnegative input, O(n) otherwise
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(1) for nonnegative input, O(n) otherwise
 
     Examples:
         >>> shortest_sum_at_least([2, -1, 2], 3)
@@ -203,8 +206,11 @@ def sliding_argmin(arr: Sequence[KeyT], k: int) -> list[int]:
 
     Raises ValueError unless 1 <= k <= len(arr).
 
-    Time Complexity: O(n)
-    Space Complexity: O(k) excluding output
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(k) excluding output
 
     Examples:
         >>> sliding_argmin([3, 1, 1, 4, 2], 3)
@@ -218,8 +224,11 @@ def sliding_argmax(arr: Sequence[KeyT], k: int) -> list[int]:
 
     Raises ValueError unless 1 <= k <= len(arr).
 
-    Time Complexity: O(n)
-    Space Complexity: O(k) excluding output
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(k) excluding output
 
     Examples:
         >>> sliding_argmax([3, 1, 1, 4, 2], 3)
@@ -233,8 +242,11 @@ def sliding_minimum(arr: Sequence[KeyT], k: int) -> list[KeyT]:
 
     Raises ValueError unless 1 <= k <= len(arr).
 
-    Time Complexity: O(n)
-    Space Complexity: O(k) excluding output
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(k) excluding output
 
     Examples:
         >>> sliding_minimum([3, 1, 1, 4, 2], 3)
@@ -248,8 +260,11 @@ def sliding_maximum(arr: Sequence[KeyT], k: int) -> list[KeyT]:
 
     Raises ValueError unless 1 <= k <= len(arr).
 
-    Time Complexity: O(n)
-    Space Complexity: O(k) excluding output
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(k) excluding output
 
     Examples:
         >>> sliding_maximum([3, 1, 1, 4, 2], 3)
@@ -264,8 +279,11 @@ def max_subarray_sum(arr: Sequence[int]) -> int:
     Raises ValueError on empty input. Kadane's recurrence either extends
     the previous suffix or starts a new one at the current element.
 
-    Time Complexity: O(n)
-    Space Complexity: O(1)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(1)
 
     Examples:
         >>> max_subarray_sum([5, -3, 5])
@@ -287,8 +305,11 @@ def max_circular_sum(arr: Sequence[int]) -> int:
 
     Each position may be used at most once. Raises ValueError on empty input.
 
-    Time Complexity: O(n)
-    Space Complexity: O(1)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(1)
 
     Examples:
         >>> max_circular_sum([5, -3, 5])  # Last and first positions
@@ -309,8 +330,11 @@ def max_circular_sum(arr: Sequence[int]) -> int:
 def count_at_most_k_distinct(arr: Sequence[HashableT], k: int) -> int:
     """Count nonempty subarrays containing at most k different values.
 
-    Time Complexity: O(n) expected
-    Space Complexity: O(min(n, k)) for positive k
+    Time Complexity:
+        O(n) expected
+
+    Space Complexity:
+        O(min(n, k)) for positive k
 
     Examples:
         >>> count_at_most_k_distinct('abac', 2)
@@ -335,8 +359,11 @@ def count_at_most_k_distinct(arr: Sequence[HashableT], k: int) -> int:
 def longest_unique_window(arr: Sequence[HashableT]) -> int:
     """Return the longest contiguous length with no repeated value.
 
-    Time Complexity: O(n) expected
-    Space Complexity: O(d) for d distinct values
+    Time Complexity:
+        O(n) expected
+
+    Space Complexity:
+        O(d) for d distinct values
 
     Examples:
         >>> longest_unique_window('abaca')  # 'bac'
@@ -354,8 +381,11 @@ def longest_unique_window(arr: Sequence[HashableT]) -> int:
 def sum_distinct_counts(arr: Sequence[HashableT]) -> int:
     """Sum the number of distinct values over all nonempty subarrays.
 
-    Time Complexity: O(n) expected
-    Space Complexity: O(d) for d distinct values
+    Time Complexity:
+        O(n) expected
+
+    Space Complexity:
+        O(d) for d distinct values
 
     Examples:
         >>> sum_distinct_counts('aba')  # 1 + 1 + 1 + 2 + 2 + 2

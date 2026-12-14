@@ -19,6 +19,12 @@ class SubsetSumResult(NamedTuple):
 
     Space Complexity:
         O(k), where ``k`` is the number of selected values.
+
+    Examples:
+        >>> values = [2, 4, 7]
+        >>> result = subset_sum_meet_in_the_middle(values, 9)
+        >>> [values[i] for i in result.indices]
+        [2, 7]
     """
 
     total: int
@@ -54,6 +60,12 @@ def subset_sum_meet_in_the_middle(values: Sequence[int], target: int) -> SubsetS
 
     Space Complexity:
         O(2^(n/2))
+
+    Examples:
+        >>> subset_sum_meet_in_the_middle([8, -3, 2], target=5)
+        SubsetSumResult(total=5, indices=[0, 1])
+        >>> subset_sum_meet_in_the_middle([2, 4], target=3) is None
+        True
     """
     n = len(values)
     mid = n // 2
@@ -87,6 +99,10 @@ def maximum_subset_sum_at_most_meet_in_the_middle(values: Sequence[int], limit: 
 
     Space Complexity:
         O(2^(n/2))
+
+    Examples:
+        >>> maximum_subset_sum_at_most_meet_in_the_middle([3, 5, 9], limit=11)
+        SubsetSumResult(total=9, indices=[2])
     """
     n = len(values)
     mid = n // 2
@@ -122,6 +138,11 @@ class KnapsackItem:
 
     Space Complexity:
         ``O(1)``
+
+    Examples:
+        >>> item = KnapsackItem(weight=2, value=3, count=-1)
+        >>> knapsack([item], capacity=7)
+        9
     """
 
     weight: int
@@ -138,6 +159,12 @@ class KnapsackResult(NamedTuple):
 
     Space Complexity:
         ``O(n)``, where ``n`` is the number of original items.
+
+    Examples:
+        >>> items = [KnapsackItem(2, 5, count=2), KnapsackItem(3, 6)]
+        >>> result = knapsack(items, capacity=4, restore=True)
+        >>> result.value, result.chosen
+        (10, [2, 0])
     """
 
     value: int
@@ -175,6 +202,11 @@ def bounded_knapsack_small_values(items: Sequence[KnapsackItem], capacity: int, 
 
     Space Complexity:
         O(n + window)
+
+    Examples:
+        >>> items = [KnapsackItem(3, 4, count=2), KnapsackItem(4, 5, count=2)]
+        >>> bounded_knapsack_small_values(items, capacity=8)
+        10
     """
     if window is not None and window < 0:
         raise ValueError('window must be non-negative')
@@ -476,10 +508,12 @@ def knapsack(items: Sequence[KnapsackItem], capacity: int, *, restore: bool = Fa
         ``O(m + n + m * min(capacity, total_value))``, where ``n = len(items)``.
 
     Examples:
-        >>> items = [KnapsackItem(weight=2, value=3, count=3), KnapsackItem(weight=3, value=4, count=-1)]
-        >>> # The first item can be taken at most 3 times, and the second item can be taken any number of times.
-        >>> # One optimal solution is to take the first item 2 times (weight 4, value 6) and the second item 2 times (weight 6, value 8),
-        >>> # for a total weight of 10 and total value of 14.
+        >>> items = [
+        ...     KnapsackItem(weight=2, value=3, count=3),   # At most three.
+        ...     KnapsackItem(weight=3, value=4, count=-1),  # Unlimited.
+        ... ]
+        >>> knapsack(items, capacity=10)
+        14
         >>> knapsack(items, capacity=10, restore=True)
         KnapsackResult(value=14, chosen=[2, 2])
     """
@@ -565,6 +599,10 @@ def fractional_knapsack(items: Sequence[tuple[int, int]], capacity: int) -> floa
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> fractional_knapsack([(10, 2), (12, 4)], capacity=3)  # 10 + 12/4
+        13.0
     """
     if capacity < 0:
         raise ValueError('capacity must be non-negative')

@@ -19,6 +19,12 @@ class TwoSatResult(NamedTuple):
 
     Space Complexity:
         ``O(n)`` when an assignment is present.
+
+    Examples:
+        >>> solver = TwoSatSolver(1)
+        >>> solver.add_clause(0, True, 0, True)
+        >>> solver.solve().assignment
+        [True]
     """
     satisfiable: bool
     assignment: list[bool] | None
@@ -148,6 +154,12 @@ class ThreeSatResult(NamedTuple):
 
     Space Complexity:
         ``O(n)`` when an assignment is present.
+
+    Examples:
+        >>> solver = ThreeSatSolver(1)
+        >>> solver.add_clause(0, False, 0, False, 0, False)
+        >>> solver.solve().assignment
+        [False]
     """
     satisfiable: bool
     assignment: list[bool] | None
@@ -170,6 +182,14 @@ class CnfSatResult(NamedTuple):
 
     Space Complexity:
         ``O(n)`` when an assignment is present.
+
+    Examples:
+        >>> solver = CnfSatSolver(1)
+        >>> solver.add_clause([(0, True)])
+        >>> solver.add_clause([(0, False)])
+        >>> result = solver.solve()
+        >>> result.satisfiable, result.assignment
+        (False, None)
     """
     satisfiable: bool
     assignment: list[bool] | None
@@ -511,6 +531,14 @@ class MaxSatResult(NamedTuple):
 
     Space Complexity:
         O(n) for n variables.
+
+    Examples:
+        >>> solver = MaxSatSolver(1)
+        >>> solver.add_hard_clause([(0, False)])
+        >>> solver.add_soft_clause([(0, True)], weight=5)
+        >>> result = solver.solve()
+        >>> result.value, result.assignment
+        (0, [False])
     """
     value: int | None
     assignment: list[bool] | None
@@ -527,6 +555,7 @@ class MaxSatSolver:
 
     Time Complexity:
         Exponential in n, with O(m) bitset operations per propagation round.
+
     Space Complexity:
         O(m*n + n^2) bits for m clauses and the depth-first stack, excluding weights.
 

@@ -25,6 +25,14 @@ class DepthFirstSearchResult(NamedTuple):
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> result = depth_first_search(graph)
+        >>> result.order, result.parent
+        ([0, 1, 2], [-1, 0, 1])
     """
 
     discovery: list[int]
@@ -50,6 +58,12 @@ def depth_first_search(graph: Graph, starts: Sequence[Node] | None = None) -> De
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1)
+        >>> depth_first_search(graph).order
+        [0, 1]
     """
     if starts is None:
         starts = [Node(i) for i in range(graph.n)]
@@ -99,6 +113,15 @@ class CycleDetectionResult(NamedTuple):
 
     Space Complexity:
         - ``O(k)``, where ``k`` is the reported cycle length.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> cycle = cycle_detection(graph)
+        >>> cycle.found, cycle.length
+        (True, 3)
     """
 
     found: bool
@@ -122,6 +145,12 @@ def cycle_detection(graph: Graph) -> CycleDetectionResult:
 
     Space Complexity:
         - ``O(n)``
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1)
+        >>> cycle_detection(graph).found
+        False
     """
 
     n = graph.n
@@ -188,6 +217,15 @@ class EulerianTrailResult(NamedTuple):
 
     Space Complexity:
         - ``O(n + m)`` for the reported trail.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> trail = eulerian_trail(graph)
+        >>> trail.exists, len(trail.path_e)
+        (True, 3)
     """
 
     exists: bool
@@ -210,6 +248,13 @@ def eulerian_trail(graph: Graph) -> EulerianTrailResult:
 
     Space Complexity:
         - ``O(n + m)``
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1)
+        >>> result = eulerian_trail(graph)
+        >>> (result.exists, result.path_v, result.path_e)
+        (True, [0, 1], [0])
     """
 
     n = graph.n
@@ -314,6 +359,12 @@ def k_shortest_walk(graph: Graph, source: Node, target: Node, k: int) -> list[We
 
     Space Complexity:
         - ``O(n + m)``
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1, 4)
+        >>> k_shortest_walk(graph, 0, 1, 1)
+        [4]
     """
 
     if k <= 0:

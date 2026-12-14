@@ -14,6 +14,7 @@ def smawk(rows: int, columns: int, value: Callable[[int, int], Comparable]) -> l
 
     Time Complexity:
         O(rows + columns) evaluations and comparisons.
+
     Space Complexity:
         O(rows + columns).
 
@@ -64,6 +65,7 @@ def min_plus_convolution_convex(a: Sequence[int], b: Sequence[int]) -> list[int]
 
     Time Complexity:
         O(len(a) + len(b)) integer operations.
+
     Space Complexity:
         O(len(a) + len(b)).
 

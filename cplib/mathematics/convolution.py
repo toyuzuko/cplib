@@ -36,6 +36,10 @@ class ConvolutionMod:
     Notes:
         The default modulus ``998244353`` is tuned for fast NTT execution on
         PyPy. ``set_mod`` supports other prime moduli, but they may be slower.
+
+    Examples:
+        >>> ConvolutionMod.convolution([1, 2], [3, 4])
+        [3, 10, 8]
     """
     _mod = 998244353
     _rank2 = 23 # 998244353 - 1 = 2^23 * 7 * 17
@@ -468,8 +472,22 @@ class ConvolutionMod:
 def set_convolution_mod(mod: int) -> None:
     """Configure ConvolutionMod from a prime modulus, finding its primitive root.
 
-    Raises ValueError for a nonprime modulus. Above 64 bits the primality
-    test is probabilistic. Reusing the active modulus takes O(1) time.
+    Args:
+        mod: Prime modulus. Above 64 bits the primality test is probabilistic.
+
+    Raises:
+        ValueError: If the primality test rejects the modulus.
+
+    Time Complexity:
+        O(1) for the active modulus. Otherwise, O(log mod) modular operations
+        for root tables plus the cost of primality testing and root search.
+
+    Examples:
+        >>> previous = ConvolutionMod.get_mod()
+        >>> set_convolution_mod(17)
+        >>> ConvolutionMod.convolution([3, 4], [5, 6])
+        [15, 4, 7]
+        >>> set_convolution_mod(previous)
     """
     if mod == ConvolutionMod.get_mod():
         return
@@ -708,6 +726,10 @@ class Convolution64bit:
 
     This is intended for exact 64-bit wraparound semantics rather than modular
     arithmetic over an arbitrary prime.
+
+    Examples:
+        >>> Convolution64bit.convolution([1, 2], [3, 4])
+        [3, 10, 8]
     """
     _mods = (998244353, 943718401, 918552577, 985661441, 935329793)
     _convolution_classes = (_ConvolutionMod0, _ConvolutionMod1, _ConvolutionMod2, _ConvolutionMod3, _ConvolutionMod4)
@@ -807,6 +829,7 @@ class Convolution64bit:
 
         Time Complexity:
             ``O(n log n)``
+
         Space Complexity:
             ``O(n)``
         """
@@ -933,6 +956,10 @@ class BinaryField64:
 
     Space Complexity:
         O(1) per value, plus fixed-size module tables after initialization.
+
+    Examples:
+        >>> BinaryField64.add(5, 3)
+        6
     """
 
     _mask = (1 << 64) - 1
@@ -1030,6 +1057,10 @@ class ConvolutionBinaryField64:
 
     Space Complexity:
         O(n + m) for convolution operands and transform buffers.
+
+    Examples:
+        >>> ConvolutionBinaryField64.convolution([1, 2], [3, 4])  # 4 XOR 6 = 2
+        [3, 2, 8]
     """
 
     _pow3 = (1, 3, 9, 27, 81, 243, 729, 2187, 6561, 19683, 59049, 177147, 531441, 1594323)

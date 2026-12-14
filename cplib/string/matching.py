@@ -84,8 +84,11 @@ def prefix_match_lengths(text: Sequence[object], pattern: Sequence[object]) -> l
     Entry i is the largest k with text[i+1-k:i+1] == pattern[:k].
     Full matches are included. An empty pattern gives len(text) zeros.
 
-    Time Complexity: O(n + m)
-    Space Complexity: O(n + m)
+    Time Complexity:
+        O(n + m)
+
+    Space Complexity:
+        O(n + m)
 
     Examples:
         >>> prefix_match_lengths('ababac', 'aba')
@@ -100,8 +103,11 @@ def overlap_length(left: Sequence[object], right: Sequence[object]) -> int:
     Full overlap is allowed. Only the last len(right) elements of left
     need to be scanned.
 
-    Time Complexity: O(len(right))
-    Space Complexity: O(len(right))
+    Time Complexity:
+        O(len(right))
+
+    Space Complexity:
+        O(len(right))
 
     Examples:
         >>> overlap_length('banana', 'nanas')
@@ -160,8 +166,11 @@ def hamming_distances(text: str, pattern: str) -> list[int]:
     alphabets. An empty pattern gives n + 1 zeros. Raises ValueError if
     m > n or a nonempty pattern needs n + m - 1 > 2**23.
 
-    Time Complexity: O(n + sigma * n log(n + 1)) for sigma common characters
-    Space Complexity: O(n + 1)
+    Time Complexity:
+        O(n + sigma * n log(n + 1)) for sigma common characters
+
+    Space Complexity:
+        O(n + 1)
 
     Examples:
         >>> hamming_distances('ababc', 'abc')
@@ -269,8 +278,11 @@ def bitap(text: str, pattern: str, max_mismatches: int = 0, *, wildcard: str | N
     side. All other characters are literal. Empty patterns match all n+1
     boundaries. Insertions and deletions are excluded.
 
-    Time Complexity: O((n * (k + 1) + m) * ceil(m / w)) word operations for m > 0
-    Space Complexity: O((sigma + k) * ceil(m / w)) words plus output
+    Time Complexity:
+        O((n * (k + 1) + m) * ceil(m / w)) word operations for m > 0
+
+    Space Complexity:
+        O((sigma + k) * ceil(m / w)) words plus output
 
     Examples:
         >>> bitap('abaaca', 'aba', 1)

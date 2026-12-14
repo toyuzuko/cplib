@@ -79,8 +79,8 @@ def find_sequence_relation(
         ValueError: For no columns, unequal lengths, invalid degree or nonprime modulus.
 
     Examples:
-        >>> find_sequence_relation([[2, 4, 6], [1, 2, 3]])
-        [[499122176], [1]]
+        >>> find_sequence_relation([[1, 2, 3], [2, 4, 6]])  # -2*a[n] + b[n] = 0
+        [[998244351], [1]]
 
     Time Complexity:
         O(L U**2) per degree with L rows and U unknowns.
@@ -121,8 +121,14 @@ def find_polynomial_recurrence(
         ValueError: For invalid bounds or nonprime modulus.
 
     Examples:
-        >>> find_polynomial_recurrence([1, 1, 2, 5, 14, 42, 132], 2, 1)
+        The Catalan numbers satisfy (n + 2) C[n+1] = (4n + 2) C[n].
+
+        >>> from cplib.mathematics import evaluate_polynomial_recurrence
+        >>> coef = find_polynomial_recurrence([1, 1, 2, 5, 14, 42, 132], 2, 1)
+        >>> coef
         [[998244351, 998244349], [2, 1]]
+        >>> evaluate_polynomial_recurrence(coef, [1], 10)
+        16796
 
     Time Complexity:
         O(L U**2) per fit with L samples and U = (d+1)(h+1).
@@ -166,6 +172,8 @@ def find_algebraic_generating_function(
         ValueError: For invalid bounds or nonprime modulus.
 
     Examples:
+        The returned coefficients encode 1 - F(x) + x F(x)**2 = 0.
+
         >>> find_algebraic_generating_function([1, 1, 2, 5, 14, 42, 132, 429], 2, 1)
         [[1], [998244352], [0, 1]]
 
@@ -330,8 +338,13 @@ def find_affine_cycle(states: Iterable[Sequence[int]]) -> AffineCycle | None:
         ValueError: For an empty vector or inconsistent dimensions.
 
     Examples:
-        >>> find_affine_cycle([[3, 1], [1, 2], [2, 1], [5, 6]])
+        >>> states = [[3, 1], [1, 2], [2, 1], [5, 6]]
+        >>> cycle = find_affine_cycle(states)
+        >>> cycle
         AffineCycle(start=1, period=2, gain=4)
+        >>> index, shift = cycle.reduce(7)
+        >>> [x + shift for x in states[index]]
+        [13, 14]
 
     Time Complexity:
         Expected O(L D) for L visited states of dimension D.

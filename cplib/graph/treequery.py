@@ -168,8 +168,9 @@ class DSUOnTree(Generic[ValueT]):
             >>> tree.add_edge(Node(0), Node(1))
             >>> tree.build(Node(0))
             >>> solver = DSUOnTree[int](tree)
-            >>> solver.run(lambda v: None, lambda v: None, lambda v: int(v))
-            [0, 1]
+            >>> active = set()
+            >>> solver.run(active.add, active.remove, lambda v: len(active))
+            [2, 1]
         """
         result: list[ValueT | None] = [None] * self.n
 
@@ -228,6 +229,15 @@ class VirtualTreeResult(NamedTuple):
     Space Complexity:
         - ``O(n + k)``, where ``n`` counts original vertices and ``k`` counts virtual nodes.
           ``virtual_id`` always has length ``n``.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1)
+        >>> tree.add_edge(0, 2)
+        >>> tree.build()
+        >>> result = VirtualTreeBuilder(tree).build([1, 2])
+        >>> sorted(result.original)  # The LCA is included.
+        [0, 1, 2]
     """
 
     tree: Tree
@@ -445,6 +455,17 @@ class TreePathQuery(Generic[ValueT]):
 
     Raises:
         ValueError: If tree is not built or values has the wrong length.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1)
+        >>> tree.add_edge(1, 2)
+        >>> tree.build()
+        >>> from operator import add
+        >>> query = TreePathQuery(tree, [1, 2, 3], add, 0)
+        >>> query.set(1, 5)
+        >>> query.path_prod(0, 2), query.subtree_prod(1)
+        (9, 8)
     """
 
     __slots__ = (
@@ -686,6 +707,7 @@ class _DepthBuckets(Generic[ValueT]):
 
         Time Complexity:
             O(log n)
+
         Space Complexity:
             O(1) auxiliary space
         """
@@ -701,6 +723,7 @@ class _DepthBuckets(Generic[ValueT]):
 
         Time Complexity:
             O(log n)
+
         Space Complexity:
             O(1) auxiliary space
         """
@@ -747,6 +770,16 @@ class RangeContourSum(Generic[ValueT]):
 
     Raises:
         ValueError: If len(values) differs from tree.n.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1)
+        >>> tree.add_edge(1, 2)
+        >>> tree.build()
+        >>> from operator import add, neg
+        >>> query = RangeContourSum(tree, [1, 2, 3], add, neg, 0)
+        >>> query.aggregate(1, 1, 2)  # Vertices at distance one from vertex 1.
+        4
     """
 
     def __init__(self, tree: Tree, values: Sequence[ValueT], op: Callable[[ValueT, ValueT], ValueT], inv: Callable[[ValueT], ValueT], e: ValueT) -> None:
@@ -908,6 +941,17 @@ class RangeContourAdd(Generic[ValueT]):
 
     Raises:
         ValueError: If len(values) differs from tree.n.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1)
+        >>> tree.add_edge(1, 2)
+        >>> tree.build()
+        >>> from operator import add, neg
+        >>> query = RangeContourAdd(tree, [1, 2, 3], add, neg, 0)
+        >>> query.add(1, 1, 2, 10)
+        >>> [query.get(v) for v in range(3)]
+        [11, 2, 13]
     """
 
     def __init__(self, tree: Tree, values: Sequence[ValueT], op: Callable[[ValueT, ValueT], ValueT], inv: Callable[[ValueT], ValueT], e: ValueT) -> None:

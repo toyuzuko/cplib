@@ -30,6 +30,15 @@ class TreeDiameterResult(NamedTuple):
 
     Space Complexity:
         - ``O(n)``
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1, 2)
+        >>> tree.add_edge(1, 2, 3)
+        >>> tree.build()
+        >>> result = tree_diameter(tree)
+        >>> result.distance, sorted((result.start, result.end))
+        (5, [0, 2])
     """
 
     start: Node
@@ -84,6 +93,14 @@ def tree_diameter(tree: Tree) -> TreeDiameterResult:
 
     Space Complexity:
         - ``O(n)``
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1, 2)
+        >>> tree.add_edge(1, 2, 3)
+        >>> tree.build()
+        >>> tree_diameter(tree).distance
+        5
     """
     if tree.n == 0:
         raise ValueError('tree must contain at least one vertex')
@@ -132,6 +149,14 @@ def tree_distance_frequency_table(tree: Tree) -> list[int]:
 
     Space Complexity:
         ``O(n log n)`` for the centroid decomposition and transform buffers.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1)
+        >>> tree.add_edge(1, 2)
+        >>> tree.build()
+        >>> tree_distance_frequency_table(tree)
+        [0, 2, 1]
     """
     n = tree.n
     if n == 0:
@@ -198,6 +223,18 @@ class TreeHashContext:
     Space Complexity:
         O(k), where ``k`` is the number of distinct canonical forms interned in
         this context.
+
+    Examples:
+        >>> first, second = Tree(3), Tree(3)
+        >>> first.add_edge(0, 1)
+        >>> first.add_edge(1, 2)
+        >>> second.add_edge(0, 1)
+        >>> second.add_edge(0, 2)
+        >>> first.build()
+        >>> second.build()
+        >>> context = TreeHashContext()
+        >>> context.are_unrooted_isomorphic(first, second)
+        True
     """
 
     def __init__(self) -> None:
@@ -444,6 +481,11 @@ class BinaryTreeInfo(NamedTuple):
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> info = binary_tree_info([1, -1], [-1, -1])
+        >>> (info.root, info.parent, info.depth)
+        (0, [-1, 0], [0, 1])
     """
 
     root: int
@@ -465,6 +507,11 @@ class BinaryTreeTraversal(NamedTuple):
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> result = binary_tree_traversals([1, -1], [-1, -1])
+        >>> (result.preorder, result.inorder, result.postorder)
+        ([0, 1], [1, 0], [1, 0])
     """
 
     preorder: list[int]
@@ -491,6 +538,10 @@ def binary_tree_info(left: Sequence[int], right: Sequence[int]) -> BinaryTreeInf
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> binary_tree_info([1, -1], [-1, -1]).height
+        [1, 0]
     """
     n = len(left)
     if len(right) != n:
@@ -566,6 +617,10 @@ def binary_tree_traversals(left: Sequence[int], right: Sequence[int], root: int 
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> binary_tree_traversals([1, -1], [-1, -1]).postorder
+        [1, 0]
     """
     n = len(left)
     if len(right) != n:
@@ -633,6 +688,10 @@ def reconstruct_postorder_from_preorder_inorder(preorder: Sequence[T], inorder: 
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> reconstruct_postorder_from_preorder_inorder([0, 1, 2], [1, 0, 2])
+        [1, 2, 0]
     """
     n = len(preorder)
     if len(inorder) != n:

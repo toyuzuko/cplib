@@ -1,181 +1,263 @@
 # cplib.datastructure
 
-`cplib.datastructure` contains data structure implementations.
+[日本語](README.ja.md)
 
-## Modules
+Use `cplib.datastructure` to maintain aggregates, ordered collections and
+connected components as data changes. Import a structure directly from the
+package. The [API reference](#api-reference) groups all public names by
+module and links to signatures, examples, method costs and judge solutions.
 
-### `avltree.py`
+## Choosing a structure
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `AVLTree` | class | `AVLTree()` | AVL tree implementation for ordered set operations. | Space: O(m + 1), where m is the maximum size since the most recent build. Deleted node slots are retained for reuse. |
-| `ImplicitAVLTree` | class | `ImplicitAVLTree(op: Callable[[ValueT, ValueT], ValueT], e: ValueT, mapping: Callable[[ActionT,…` | Implicit AVL tree with lazy propagation for sequence operations. | Space: O(m), where m is the maximum size since the last build. Deleted slots are reused. |
-| `PersistentImplicitAVLTree` | class | `PersistentImplicitAVLTree(op: Callable[[ValueT, ValueT], ValueT], e: ValueT, mapping: Callable[…` | Fully persistent implicit AVL tree with lazy propagation. | Space: O(N) |
+For range queries, start with which updates you need. With a fixed array,
+the algebra of the operation determines how much preprocessing is worthwhile.
 
-### `binarytrie.py`
+| Workload | Start with | Why |
+| --- | --- | --- |
+| Static sums or XOR | [`Cumulative`](docs/cumulative.md#cumulative) | Build in O(n) and cancel one prefix from another in O(1). |
+| Static minimum, maximum or GCD | [`SparseTable`](docs/sparsetable.md#sparsetable) | Idempotence allows overlapping blocks. Queries take O(1) after O(n log n) preprocessing. |
+| Static products in order | [`DisjointSparseTable`](docs/sparsetable.md#disjointsparsetable) | O(1) queries with any associative operation after O(n log n) preprocessing. |
+| Point additions and range sums | [`FenwickTree`](docs/fenwicktree.md#fenwicktree) | O(log n) updates and sums with O(n) storage. |
+| Point assignments and range products | [`SegmentTree`](docs/segtree.md#segmenttree) | O(log n) updates and queries. Supply an associative operation and its identity. |
+| Range updates and range products | [`LazySegmentTree`](docs/segtree.md#lazysegmenttree) | O(log n) per operation when updates can be composed and applied to aggregates in O(1). |
+| Static range ranks or k-th smallest values | [`WaveletMatrix`](docs/wavelet.md#waveletmatrix) | Query in O(log V) for nonnegative integers in a universe of size V. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `BinaryTrie` | class | `BinaryTrie(bitlen: int)` | Binary trie data structure for integer set operations. | Space: O(k * bitlen), where k is the number of distinct stored bit patterns ever inserted. Deletion does not release trie nodes. |
-| `MergeableBinaryTrie` | class | `MergeableBinaryTrie(bitlen: int, op: Callable[[ValueT, ValueT], ValueT], e: ValueT, calc_revers…` | Mergeable binary trie data structure supporting multiple tries with associative operations. | Space: O(P), where P is the number of allocated node slots. Overlapping nodes are recycled on merge, but discard does not release paths. Each add or split can allocate O(bitlen) nodes. |
-| `RangeSortRangeProd` | class | `RangeSortRangeProd(n: int, keys: Sequence[int], vals: Sequence[ValueT], bitlen: int, op: Callab…` | Range sorting and ordered products for sequences with distinct integer keys. | Space: O(n + P), where P is the number of allocated trie node slots. Each set or nonempty range query can allocate O(bitlen) nodes, and merged or replaced nodes are reused. Deleted paths left by splits may remain allocated, so P is not bounded by the current key count alone. |
+These bounds assume fixed-size values and constant-time callbacks.
 
-### `bst.py`
+### Connectivity, ordered keys and rectangles
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `BinarySearchTree` | class | `BinarySearchTree()` | Plain unbalanced binary search tree. | Space: O(m), where m is the maximum number of simultaneously stored values. |
+- **Connectivity.** [`DisjointSetUnion`](docs/dsu.md#disjointsetunion) handles
+  merges and connectivity queries. Use [`UndoableDSU`](docs/dsu.md#undoabledsu)
+  to undo merges in reverse order or [`FullyPersistentDSU`](docs/persistent.md#fullypersistentdsu)
+  to branch from a historical version.
+- **Ordered keys.** Use [`SortedMultisetBIT`](docs/fenwicktree.md#sortedmultisetbit)
+  when you can list all possible keys in advance. [`TreapMultiset`](docs/treap.md#treapmultiset)
+  accepts new keys online. Both count duplicates in order statistics.
+- **Rectangles.** [`CumulativeSum2D`](docs/cumulative.md#cumulativesum2d) handles
+  static grids. See [range2d](docs/range2d.md) for sparse points, rectangle
+  updates and offline sweeps.
 
-### `convex.py`
+## Quick start
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `LiChaoTree` | class | `LiChaoTree(variables: list[int])` | Li Chao tree for minimum queries on affine functions. | Space: O(n) |
-| `MonotoneConvexHullTrick` | class | `MonotoneConvexHullTrick(slope_increasing: bool = False, query_increasing: bool = True)` | Deque-based convex hull trick for monotone slopes and monotone queries. | Space: O(n) |
+Suppose a score changes by a known amount. Build once, then add the change
+at a zero-based index. The right endpoint of `range_sum(l, r)` is excluded.
 
-### `cumulative.py`
+```python
+from cplib.datastructure import FenwickTree
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `Cumulative` | class | `Cumulative(n: int, init: ValueT, op: Callable[[ValueT, ValueT], ValueT], inv_op: Callable[[Valu…` | Prefix-aggregate structure for static range queries. | Space: O(n) |
-| `CumulativeSum2D` | class | `CumulativeSum2D(h: int, w: int)` | 2D cumulative sums with constant-time ``rectangle_sum`` queries. | Space: O(h * w) |
-| `Imos1D` | class | `Imos1D(n: int)` | 1D difference-array helper for offline range additions. | Space: O(n) |
-| `Imos2D` | class | `Imos2D(h: int, w: int)` | 2D difference-array helper for offline rectangle additions. | Space: O(h * w) |
+scores = [4, 2, 7, 1]
+tree = FenwickTree(len(scores))
+tree.build(scores)
+assert tree.range_sum(1, 3) == 9
+tree.add(1, 3)
+assert tree.range_sum(1, 3) == 12
+assert tree.sum(3) == 16  # Prefix of length 3
+```
 
-### `dsu.py`
+For [`bisect_left`](docs/fenwicktree.md#fenwicktreebisect_left), keep every
+score nonnegative so that prefix sums stay monotone. The result is a prefix
+length. A target above the total gives `n + 1`.
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `DisjointSetUnion` | class | `DisjointSetUnion(n: int)` | Disjoint Set Union (Union-Find) data structure. | Space: O(n) in the constructor input size or configured capacity |
-| `WeightedDSU` | class | `WeightedDSU(n: int)` | Weighted Disjoint Set Union data structure. | Space: O(n) in the constructor input size or configured capacity |
-| `DSUWithPotential` | class | `DSUWithPotential(n: int, mul_func: Callable[[ValueT, ValueT], ValueT], inv_func: Callable[[Valu…` | Disjoint Set Union with potential/weight for general group operations. | Space: O(n) in the constructor input size or configured capacity |
-| `PartiallyPersistentDSU` | class | `PartiallyPersistentDSU(n: int)` | Partially persistent disjoint-set union. | Space: ``O(n)`` |
-| `UndoableDSU` | class | `UndoableDSU(n: int)` | Disjoint-set union with rollback support. | Space: ``O(n + q)``, where ``q`` is the number of recorded merges |
-| `RangeParallelDSU` | class | `RangeParallelDSU(n: int, initial_weights: list[ValueT], merge_value: Callable[[ValueT, ValueT],…` | A DSU (Disjoint Set Union) structure that supports merging two equal-length | Space: O(n log n) in the constructor input size or configured capacity |
-| `QueryDSU` | class | `QueryDSU(n: int, f: Callable[[int], ValueT], op: Callable[[ValueT, ValueT], ValueT])` | Query-based Disjoint Set Union with path optimization based on a custom function. | Space: O(n) in the constructor input size or configured capacity |
-| `DSUOnlyPathHalving` | class | `DSUOnlyPathHalving(n: int)` | Disjoint Set Union with only path halving optimization and explicit parent-child relationships. | Space: O(n) in the constructor input size or configured capacity |
+For a minimum query, use the same interval convention with a segment tree.
+Here `set` replaces the old score. Choose an identity at least as large as
+any score that can occur.
 
-### `fenwicktree.py`
+```python
+from cplib.datastructure import SegmentTree
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `FenwickTree` | class | `FenwickTree(n: int)` | Fenwick Tree (Binary Indexed Tree) for efficient prefix sum queries. | Space: O(n) |
-| `GroupFenwickTree` | class | `GroupFenwickTree(n: int, op: Callable[[ValueT, ValueT], ValueT], inv: Callable[[ValueT], ValueT…` | Fenwick tree over an abelian group. | Space: ``O(n)`` |
-| `RangeAddPointGet` | class | `RangeAddPointGet(n: int)` | Range add and point get data structure using Fenwick Tree. | Space: O(n) |
-| `GroupRangeAddPointGet` | class | `GroupRangeAddPointGet(n: int, op: Callable[[ValueT, ValueT], ValueT], inv: Callable[[ValueT], V…` | Range add and point get over an abelian group. | Space: ``O(n)`` |
-| `RangeSetBIT` | class | `RangeSetBIT(n: int)` | Range-based set data structure using Fenwick Tree for order statistics. | Space: O(n) in the constructor input size or configured capacity |
-| `RangeMultisetBIT` | class | `RangeMultisetBIT(n: int)` | Range-based multiset data structure using Fenwick Tree. | Space: O(n) in the constructor input size or configured capacity |
-| `SortedSetBIT` | class | `SortedSetBIT(variables: list[KeyT])` | Sorted set data structure for arbitrary comparable elements using Fenwick Tree. | Space: O(n) in the constructor input size or configured capacity |
-| `SortedMultisetBIT` | class | `SortedMultisetBIT(variables: list[KeyT])` | Sorted multiset data structure for arbitrary comparable elements using Fenwick Tree. | Space: O(n) in the constructor input size or configured capacity |
+tree = SegmentTree(4, min, 10**9)
+tree.build([4, 2, 7, 1])
+tree.set(1, 5)
+assert tree.prod(1, 3) == 5
+assert tree.prod(2, 2) == 10**9  # Empty range
+```
 
-### `hash.py`
+Check the method's preconditions before querying an empty range.
+For example, both sparse tables require `l < r`. For lazy updates, see the
+[`LazySegmentTree` example](docs/segtree.md#lazysegmenttree) for how to
+store a segment length alongside a sum.
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SafeIntegerDict` | class | `SafeIntegerDict(values: Mapping[int, ValueT] \| Iterable[tuple[int, ValueT]] = ())` | Dictionary with collision-resistant storage for integer keys. | Space: O(n) for n bounded-size keys, excluding stored values. |
-| `SafeIntegerSet` | class | `SafeIntegerSet(values: Iterable[int] = ())` | Set with collision-resistant storage for integer elements. | Space: O(n) for n bounded-size elements. |
+<!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
+     python3 scripts/generate_readmes.py --package datastructure
+     Append --check to check for outdated files without writing. -->
+<!-- BEGIN GENERATED API -->
 
-### `intervalset.py`
+## API reference
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `IntervalSet` | class | `IntervalSet()` | Disjoint interval set with add/remove and point queries. | Space: O(m), where m is the maximum number of stored intervals so far. The backing Treap reuses deleted nodes; the endpoint map stores only the currently active intervals. |
+### [`avltree.py`](docs/avltree.md)
 
-### `linkedlist.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`AVLTree`](docs/avltree.md#avltree) | class | AVL tree implementation for ordered set operations. |
+| [`ImplicitAVLTree`](docs/avltree.md#implicitavltree) | class | Implicit AVL tree with lazy propagation for sequence operations. |
+| [`PersistentImplicitAVLTree`](docs/avltree.md#persistentimplicitavltree) | class | Fully persistent implicit AVL tree with lazy propagation. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `DoublyLinkedList` | class | `DoublyLinkedList()` | Doubly linked list with O(1) end operations and node-handle operations. | Space: O(m), where m is the total number of insertions, including erased nodes. |
-| `SpliceableLinkedLists` | class | `SpliceableLinkedLists(n: int)` | Collection of singly linked lists with O(1) append and splice-to-back. | Space: O(number of inserted values + number of lists) |
+### [`binarytrie.py`](docs/binarytrie.md)
 
-### `persistent.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`BinaryTrie`](docs/binarytrie.md#binarytrie) | class | Binary trie data structure for integer set operations. |
+| [`MergeableBinaryTrie`](docs/binarytrie.md#mergeablebinarytrie) | class | Mergeable binary trie data structure supporting multiple tries with associative operations. |
+| [`RangeSortRangeProd`](docs/binarytrie.md#rangesortrangeprod) | class | Range sorting and ordered products for sequences with distinct integer keys. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `PartiallyPersistentArray` | class | `PartiallyPersistentArray(n: int, auto_update: bool = True, init_val: T \| None = None)` | Partially persistent array with efficient version management. | Space: O(n + q), where q is the number of recorded point updates. |
-| `FullyPersistentArray` | class | `FullyPersistentArray(n: int, child_num: int = 64, auto_update: bool = True, init_val: T \| None…` | Fully persistent array supporting updates to any version. | Space: O(P + q * B * (1 + log_B(n + 1)) + v), where B=child_num, P=B**ceil(log_B(max(1, n))), q is the number of point updates, and v is the number of timestamp advancements. For fixed B, this is O(n + q * (1 + log(n + 1)) + v + 1). |
-| `FullyPersistentDSU` | class | `FullyPersistentDSU(n: int, auto_update: bool = True)` | Fully persistent disjoint set union (Union-Find) data structure. | Space: O(n + q * (1 + log(n + 1)) + v + 1), where q counts merge attempts and v counts timestamp advancements, including explicit update calls. |
-| `FullyPersistentSegmentTree` | class | `FullyPersistentSegmentTree(n: int, op: Callable[[ValueT, ValueT], ValueT], e: ValueT, auto_upda…` | Fully persistent segment tree without lazy propagation. | Space: O(n + q * (1 + log(n + 1)) + v + 1), where q counts point updates and v counts timestamp advancements, including explicit update calls. |
-| `FullyPersistentLazySegmentTree` | class | `FullyPersistentLazySegmentTree(n: int, op: Callable[[ValueT, ValueT], ValueT], e: ValueT, mappi…` | Fully persistent segment tree with lazy propagation. | Space: O(n + q * (1 + log(n + 1)) + v + 1), where q counts range updates and copies and v counts timestamp advancements. Queries do not allocate or mutate tree nodes. |
+### [`bst.py`](docs/bst.md)
 
-### `queue.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`BinarySearchTree`](docs/bst.md#binarysearchtree) | class | Plain unbalanced binary search tree. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `heapify` | function | `heapify(values: Sequence[KeyT], ascending: bool = True) -> list[KeyT]` | Return a heapified copy of values. | Time: O(n) |
-| `worst_case_heap_for_heapsort` | function | `worst_case_heap_for_heapsort(values: Sequence[KeyT]) -> list[KeyT]` | Return a max-heap causing many swaps in the sort phase of heapsort. | Time: O(n log n), where ``n = len(values)``. |
-| `PriorityQueue` | class | `PriorityQueue(ascending: bool = True)` | Priority queue implementation supporting both min-heap and max-heap. | Space: O(n) |
-| `RadixHeap` | class | `RadixHeap(last: int = 0)` | Radix heap for monotone non-negative integer keys. | Space: O(n + B), where ``B`` is the largest key bit length seen so far. |
-| `DoubleEndedPriorityQueue` | class | `DoubleEndedPriorityQueue()` | Double-ended priority queue supporting both min and max operations. | Space: O(n) |
-| `DoubleEndedQueue` | class | `DoubleEndedQueue()` | Double-ended queue (deque) with O(1) amortized operations at both ends. | Space: O(n) |
-| `DeletablePriorityQueue` | class | `DeletablePriorityQueue(ascending: bool = True)` | Priority queue with arbitrary-value removal via ``remove``. | Space: O(n) |
-| `OffsetPriorityQueue` | class | `OffsetPriorityQueue(ascending: bool = True)` | Priority queue with global offset support for all elements. | Space: O(n) |
-| `PersistentLeftistHeap` | class | `PersistentLeftistHeap()` | Persistent meldable heap implemented as a leftist heap. | Space: ``O(m)`` where ``m`` is the number of created heap nodes |
+### [`convex.py`](docs/convex.md)
 
-### `range2d.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`LiChaoTree`](docs/convex.md#lichaotree) | class | Li Chao tree for minimum queries on affine functions. |
+| [`MonotoneConvexHullTrick`](docs/convex.md#monotoneconvexhulltrick) | class | Deque-based convex hull trick for monotone slopes and monotone queries. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `CompressedFenwickTree2D` | class | `CompressedFenwickTree2D(points: Iterable[tuple[int, int]])` | Offline 2D Fenwick tree on sparse integer coordinates. | Space: O(k log k) |
-| `KDTree2D` | class | `KDTree2D(points: Iterable[tuple[int, int]], values: Iterable[int] \| None = None)` | Static 2D k-d tree with point updates, rectangle-sum queries, and | Space: O(n) |
-| `LazyKDTree2D` | class | `LazyKDTree2D(points: Iterable[tuple[int, int]], values: Iterable[ValueT] \| None, op: Callable[[…` | Static 2D k-d tree with lazy rectangle updates and rectangle queries. | Space: O(n) |
-| `PointAddRectangleSum` | class | `PointAddRectangleSum(points: Iterable[tuple[int, int]])` | Sparse point-add rectangle-sum data structure. | Space: O(k log k) |
-| `RectangleAddPointGet` | class | `RectangleAddPointGet(rectangles: Iterable[tuple[int, int, int, int]])` | Sparse rectangle-add point-get data structure. | Space: O(k log k) |
-| `static_rectangle_union_area` | function | `static_rectangle_union_area(rectangles: Iterable[tuple[int, int, int, int]]) -> int` | Return the area covered by at least one half-open rectangle. | Time: O(k + n log(n + 1)), where k is the input rectangle count and n is the number of nonempty rectangles. |
-| `static_rectangle_add_rectangle_sum` | function | `static_rectangle_add_rectangle_sum(rectangles: Iterable[tuple[int, int, int, int, int]], querie…` | Solve static rectangle-add rectangle-sum queries offline. | Time: O((n + q) log (n + q)) |
+### [`cumulative.py`](docs/cumulative.md)
 
-### `segtree.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`Cumulative`](docs/cumulative.md#cumulative) | class | Prefix-aggregate structure for static range queries. |
+| [`CumulativeSum2D`](docs/cumulative.md#cumulativesum2d) | class | 2D cumulative sums with constant-time ``rectangle_sum`` queries. |
+| [`Imos1D`](docs/cumulative.md#imos1d) | class | 1D difference-array helper for offline range additions. |
+| [`Imos2D`](docs/cumulative.md#imos2d) | class | 2D difference-array helper for offline rectangle additions. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SegmentTree` | class | `SegmentTree(n: int, op: Callable[[ValueT, ValueT], ValueT], e: ValueT)` | Segment tree for point updates and ordered range products. | Space: O(n + 1). |
-| `RangeMinPointSet` | class | `RangeMinPointSet(n: int, inf: int = 1 << 30)` | Segment tree specialized for point updates and range minima. | Space: O(n + 1). See inherited methods for operation costs. |
-| `RangeLinearAddRangeMin` | class | `RangeLinearAddRangeMin(values: Sequence[int], block_size: int \| None = None)` | Range linear-add and range-min structure by sqrt decomposition. | Space: ``O(n)`` |
-| `SegmentTreeBeats` | class | `SegmentTreeBeats(n: int)` | Segment tree beats for ``chmin/chmax/add/update`` and range statistics. | Space: O(n + 1). Integer arithmetic is counted as O(1). |
-| `SegmentTree2D` | class | `SegmentTree2D(n: int, m: int, op: Callable[[ValueT, ValueT], ValueT], e: ValueT)` | Dense two-dimensional segment tree for point updates and rectangle products. | Space: O((n + 1) * (m + 1)). |
-| `DualSegmentTree` | class | `DualSegmentTree(n: int, op: Callable[[ValueT, ValueT], ValueT], id: ValueT, commutative: bool =…` | Dual segment tree for range updates and point queries. | Space: O(n + 1). |
-| `LazySegmentTree` | class | `LazySegmentTree(n: int, op: Callable[[ValueT, ValueT], ValueT], e: ValueT, mapping: Callable[[A…` | Lazy segment tree for point/range updates and ordered range products. | Space: O(n + 1). |
-| `RangeAffineRangeSum` | class | `RangeAffineRangeSum(n: int, mod: Callable[[], int])` | Range affine updates and modular range sums over an initially zero array. | Space: O(n + 1). |
-| `MergeSortTree` | class | `MergeSortTree(n: int, op: Callable[[KeyT, KeyT], KeyT], e: KeyT)` | Static range counts and aggregates of values at most a threshold. | Space: O(n log(n + 1) + 1) after build; O(n + 1) before build. |
+### [`dsu.py`](docs/dsu.md)
 
-### `slopetrick.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`DisjointSetUnion`](docs/dsu.md#disjointsetunion) | class | Disjoint Set Union (Union-Find) data structure. |
+| [`WeightedDSU`](docs/dsu.md#weighteddsu) | class | Weighted Disjoint Set Union data structure. |
+| [`DSUWithPotential`](docs/dsu.md#dsuwithpotential) | class | Disjoint Set Union with potential/weight for general group operations. |
+| [`PartiallyPersistentDSU`](docs/dsu.md#partiallypersistentdsu) | class | Partially persistent disjoint-set union. |
+| [`UndoableDSU`](docs/dsu.md#undoabledsu) | class | Disjoint-set union with rollback support. |
+| [`RangeParallelDSU`](docs/dsu.md#rangeparalleldsu) | class | A DSU (Disjoint Set Union) structure that supports merging two equal-length intervals in parallel, while maintaining an accumulated “pair‐contribution” sum. |
+| [`QueryDSU`](docs/dsu.md#querydsu) | class | Query-based Disjoint Set Union with path optimization based on a custom function. |
+| [`DSUOnlyPathHalving`](docs/dsu.md#dsuonlypathhalving) | class | Disjoint Set Union with only path halving optimization and explicit parent-child relationships. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SlopeTrick` | class | `SlopeTrick(minimum: int = 0)` | Maintain a convex piecewise-linear function by slope trick. | Space: O(n) |
+### [`fenwicktree.py`](docs/fenwicktree.md)
 
-### `sparsetable.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`FenwickTree`](docs/fenwicktree.md#fenwicktree) | class | Fenwick Tree (Binary Indexed Tree) for efficient prefix sum queries. |
+| [`GroupFenwickTree`](docs/fenwicktree.md#groupfenwicktree) | class | Fenwick tree over an abelian group. |
+| [`RangeAddPointGet`](docs/fenwicktree.md#rangeaddpointget) | class | Range add and point get data structure using Fenwick Tree. |
+| [`GroupRangeAddPointGet`](docs/fenwicktree.md#grouprangeaddpointget) | class | Range add and point get over an abelian group. |
+| [`RangeSetBIT`](docs/fenwicktree.md#rangesetbit) | class | Range-based set data structure using Fenwick Tree for order statistics. |
+| [`RangeMultisetBIT`](docs/fenwicktree.md#rangemultisetbit) | class | Range-based multiset data structure using Fenwick Tree. |
+| [`SortedSetBIT`](docs/fenwicktree.md#sortedsetbit) | class | Sorted set data structure for arbitrary comparable elements using Fenwick Tree. |
+| [`SortedMultisetBIT`](docs/fenwicktree.md#sortedmultisetbit) | class | Sorted multiset data structure for arbitrary comparable elements using Fenwick Tree. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SparseTable` | class | `SparseTable(arr: Sequence[ValueT], op: Callable[[ValueT, ValueT], ValueT])` | Sparse Table for efficient range queries with idempotent operations. | Space: O(n log(n + 1)) for the precomputed levels. |
-| `DisjointSparseTable` | class | `DisjointSparseTable(arr: Sequence[ValueT], op: Callable[[ValueT, ValueT], ValueT])` | Disjoint sparse table for associative range queries. | Space: O(n log(n + 1)) for the precomputed levels. |
+### [`hash.py`](docs/hash.md)
 
-### `swag.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`SafeIntegerDict`](docs/hash.md#safeintegerdict) | class | Dictionary with collision-resistant storage for integer keys. |
+| [`SafeIntegerSet`](docs/hash.md#safeintegerset) | class | Set with collision-resistant storage for integer elements. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SlidingWindowAggregation` | class | `SlidingWindowAggregation(op: Callable[[ValueT, ValueT], ValueT])` | Double-ended sliding-window aggregation structure. | Space: O(n) |
+### [`intervalset.py`](docs/intervalset.md)
 
-### `treap.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`IntervalSet`](docs/intervalset.md#intervalset) | class | Disjoint interval set with add/remove and point queries. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `ImplicitTreap` | class | `ImplicitTreap(op: Callable[[ValueT, ValueT], ValueT], e: ValueT, mapping: Callable[[ActionT, Va…` | Implicit Treap with lazy propagation for sequence operations. | Space: O(m), where m is the maximum size since the last build. Deleted slots are reused. |
-| `Treap` | class | `Treap()` | Treap implementation for ordered set operations. | Space: O(m), where m is the maximum number of stored keys since the last build. Deleted node slots are reused by later insertions. |
-| `TreapMultiset` | class | `TreapMultiset()` | Treap implementation for ordered multiset operations. | Space: O(m), where m is the maximum number of distinct keys since the last build. Deleted node slots are reused by later insertions. |
-| `SegmentedImplicitTreap` | class | `SegmentedImplicitTreap(op: Callable[[ValueT, ValueT], ValueT], e: ValueT, make_data: Callable[[…` | Implicit treap whose nodes represent constant segments. | Space: O(A), where A is the total number of allocated segment nodes. Nodes from roots abandoned by the caller are not reclaimed. |
+### [`linkedlist.py`](docs/linkedlist.md)
 
-### `wavelet.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`DoublyLinkedList`](docs/linkedlist.md#doublylinkedlist) | class | Doubly linked list with O(1) end operations and node-handle operations. |
+| [`SpliceableLinkedLists`](docs/linkedlist.md#spliceablelinkedlists) | class | Collection of singly linked lists with O(1) append and splice-to-back. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `FullyIndexableDictionary` | class | `FullyIndexableDictionary(size: int)` | Bit vector packed in 32-bit blocks with rank and select support. | Space: O(n) |
-| `WaveletMatrix` | class | `WaveletMatrix(log: int = 32)` | Wavelet matrix for static integer sequences. | Space: O(n log V) |
+### [`persistent.py`](docs/persistent.md)
 
-### `wbtree.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`PartiallyPersistentArray`](docs/persistent.md#partiallypersistentarray) | class | Partially persistent array with efficient version management. |
+| [`FullyPersistentArray`](docs/persistent.md#fullypersistentarray) | class | Fully persistent array supporting updates to any version. |
+| [`FullyPersistentDSU`](docs/persistent.md#fullypersistentdsu) | class | Fully persistent disjoint set union (Union-Find) data structure. |
+| [`FullyPersistentSegmentTree`](docs/persistent.md#fullypersistentsegmenttree) | class | Fully persistent segment tree without lazy propagation. |
+| [`FullyPersistentLazySegmentTree`](docs/persistent.md#fullypersistentlazysegmenttree) | class | Fully persistent segment tree with lazy propagation. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `ImplicitWeightBalancedTree` | class | `ImplicitWeightBalancedTree(op: Callable[[ValueT, ValueT], ValueT], e: ValueT, mapping: Callable…` | Implicit weight-balanced tree with lazy propagation for sequence operations. | Space: O(m), where m is the maximum size since the last build. Deleted slots are reused. |
-| `PersistentImplicitWeightBalancedTree` | class | `PersistentImplicitWeightBalancedTree(op: Callable[[ValueT, ValueT], ValueT], e: ValueT, mapping…` | Fully persistent implicit weight-balanced tree with lazy propagation. | Space: O(N) |
+### [`queue.py`](docs/queue.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`heapify`](docs/queue.md#heapify) | function | Return a heapified copy of values. |
+| [`worst_case_heap_for_heapsort`](docs/queue.md#worst_case_heap_for_heapsort) | function | Return a max-heap causing many swaps in the sort phase of heapsort. |
+| [`PriorityQueue`](docs/queue.md#priorityqueue) | class | Priority queue implementation supporting both min-heap and max-heap. |
+| [`RadixHeap`](docs/queue.md#radixheap) | class | Radix heap for monotone non-negative integer keys. |
+| [`DoubleEndedPriorityQueue`](docs/queue.md#doubleendedpriorityqueue) | class | Double-ended priority queue supporting both min and max operations. |
+| [`DoubleEndedQueue`](docs/queue.md#doubleendedqueue) | class | Double-ended queue (deque) with O(1) amortized operations at both ends. |
+| [`DeletablePriorityQueue`](docs/queue.md#deletablepriorityqueue) | class | Priority queue with arbitrary-value removal via ``remove``. |
+| [`OffsetPriorityQueue`](docs/queue.md#offsetpriorityqueue) | class | Priority queue with global offset support for all elements. |
+| [`PersistentLeftistHeap`](docs/queue.md#persistentleftistheap) | class | Persistent meldable heap implemented as a leftist heap. |
+
+### [`range2d.py`](docs/range2d.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`CompressedFenwickTree2D`](docs/range2d.md#compressedfenwicktree2d) | class | Offline 2D Fenwick tree on sparse integer coordinates. |
+| [`KDTree2D`](docs/range2d.md#kdtree2d) | class | Static 2D k-d tree with point updates, rectangle-sum queries, and rectangle point enumeration. |
+| [`LazyKDTree2D`](docs/range2d.md#lazykdtree2d) | class | Static 2D k-d tree with lazy rectangle updates and rectangle queries. |
+| [`PointAddRectangleSum`](docs/range2d.md#pointaddrectanglesum) | class | Sparse point-add rectangle-sum data structure. |
+| [`RectangleAddPointGet`](docs/range2d.md#rectangleaddpointget) | class | Sparse rectangle-add point-get data structure. |
+| [`static_rectangle_union_area`](docs/range2d.md#static_rectangle_union_area) | function | Return the area covered by at least one half-open rectangle. |
+| [`static_rectangle_add_rectangle_sum`](docs/range2d.md#static_rectangle_add_rectangle_sum) | function | Solve static rectangle-add rectangle-sum queries offline. |
+
+### [`segtree.py`](docs/segtree.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`SegmentTree`](docs/segtree.md#segmenttree) | class | Segment tree for point updates and ordered range products. |
+| [`RangeMinPointSet`](docs/segtree.md#rangeminpointset) | class | Segment tree specialized for point updates and range minima. |
+| [`RangeLinearAddRangeMin`](docs/segtree.md#rangelinearaddrangemin) | class | Range linear-add and range-min structure by sqrt decomposition. |
+| [`SegmentTreeBeats`](docs/segtree.md#segmenttreebeats) | class | Segment tree beats for ``chmin/chmax/add/update`` and range statistics. |
+| [`SegmentTree2D`](docs/segtree.md#segmenttree2d) | class | Dense two-dimensional segment tree for point updates and rectangle products. |
+| [`DualSegmentTree`](docs/segtree.md#dualsegmenttree) | class | Dual segment tree for range updates and point queries. |
+| [`LazySegmentTree`](docs/segtree.md#lazysegmenttree) | class | Lazy segment tree for point/range updates and ordered range products. |
+| [`RangeAffineRangeSum`](docs/segtree.md#rangeaffinerangesum) | class | Range affine updates and modular range sums over an initially zero array. |
+| [`MergeSortTree`](docs/segtree.md#mergesorttree) | class | Static range counts and aggregates of values at most a threshold. |
+
+### [`slopetrick.py`](docs/slopetrick.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`SlopeTrick`](docs/slopetrick.md#slopetrick) | class | Maintain a convex piecewise-linear function by slope trick. |
+
+### [`sparsetable.py`](docs/sparsetable.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`SparseTable`](docs/sparsetable.md#sparsetable) | class | Sparse Table for efficient range queries with idempotent operations. |
+| [`DisjointSparseTable`](docs/sparsetable.md#disjointsparsetable) | class | Disjoint sparse table for associative range queries. |
+
+### [`swag.py`](docs/swag.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`SlidingWindowAggregation`](docs/swag.md#slidingwindowaggregation) | class | Double-ended sliding-window aggregation structure. |
+
+### [`treap.py`](docs/treap.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`ImplicitTreap`](docs/treap.md#implicittreap) | class | Implicit Treap with lazy propagation for sequence operations. |
+| [`Treap`](docs/treap.md#treap) | class | Treap implementation for ordered set operations. |
+| [`TreapMultiset`](docs/treap.md#treapmultiset) | class | Treap implementation for ordered multiset operations. |
+| [`SegmentedImplicitTreap`](docs/treap.md#segmentedimplicittreap) | class | Implicit treap whose nodes represent constant segments. |
+
+### [`wavelet.py`](docs/wavelet.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`FullyIndexableDictionary`](docs/wavelet.md#fullyindexabledictionary) | class | Bit vector packed in 32-bit blocks with rank and select support. |
+| [`WaveletMatrix`](docs/wavelet.md#waveletmatrix) | class | Wavelet matrix for static integer sequences. |
+
+### [`wbtree.py`](docs/wbtree.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`ImplicitWeightBalancedTree`](docs/wbtree.md#implicitweightbalancedtree) | class | Implicit weight-balanced tree with lazy propagation for sequence operations. |
+| [`PersistentImplicitWeightBalancedTree`](docs/wbtree.md#persistentimplicitweightbalancedtree) | class | Fully persistent implicit weight-balanced tree with lazy propagation. |
+
+<!-- END GENERATED API -->

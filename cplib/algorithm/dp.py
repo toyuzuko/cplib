@@ -29,6 +29,12 @@ def fibonacci_number(n: int, f0: int = 0, f1: int = 1) -> int:
 
     Space Complexity:
         O(1) integer variables, excluding their bit lengths.
+
+    Examples:
+        >>> fibonacci_number(10)
+        55
+        >>> fibonacci_number(5, f0=2, f1=1)  # Lucas numbers
+        11
     """
     if n < 0:
         raise ValueError('n must be non-negative')
@@ -64,6 +70,12 @@ def minimum_coin_count(coins: Sequence[int], amount: int) -> int:
 
     Space Complexity:
         O(amount)
+
+    Examples:
+        >>> minimum_coin_count([1, 3, 4], 6)  # 3 + 3
+        2
+        >>> minimum_coin_count([3, 4], 5)
+        -1
     """
     if amount < 0:
         raise ValueError('amount must be non-negative')
@@ -100,6 +112,10 @@ def matrix_chain_multiplication_cost(dimensions: Sequence[tuple[int, int]]) -> i
 
     Space Complexity:
         O(n^2)
+
+    Examples:
+        >>> matrix_chain_multiplication_cost([(10, 30), (30, 5), (5, 60)])
+        4500
     """
     n = len(dimensions)
     if n <= 1:
@@ -148,6 +164,10 @@ def optimal_binary_search_tree_cost(p: Sequence[float], q: Sequence[float]) -> f
 
     Space Complexity:
         O(n^2)
+
+    Examples:
+        >>> optimal_binary_search_tree_cost([0.5], [0.25, 0.25])
+        1.5
     """
     n = len(p)
     if len(q) != n + 1:

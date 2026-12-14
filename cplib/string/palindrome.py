@@ -69,8 +69,11 @@ def manacher(input_string: str) -> list[int]:
 class PalindromeQuery:
     """Test arbitrary substrings of a fixed string using Manacher's algorithm.
 
-    Time Complexity: O(n) construction, O(1) per query
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n) construction, O(1) per query
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> query = PalindromeQuery('abba')
@@ -85,7 +88,8 @@ class PalindromeQuery:
     def is_palindrome(self, l: int, r: int) -> bool:
         """Check [l, r) exactly. Empty ranges are palindromes.
 
-        Time Complexity: O(1)
+        Time Complexity:
+            O(1)
 
         Examples:
             >>> query = PalindromeQuery('abac')
@@ -477,8 +481,11 @@ def palindrome_partition_lengths(s: str) -> list[int]:
 
     Entry zero is zero. Series links visit O(log n) groups per prefix.
 
-    Time Complexity: O(n log(n + 1)) expected
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n log(n + 1)) expected
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> palindrome_partition_lengths('aab')
@@ -490,8 +497,11 @@ def palindrome_partition_lengths(s: str) -> list[int]:
 def palindrome_partition(s: str) -> list[tuple[int, int]]:
     """Split s into the fewest nonempty palindromes, returning half-open ranges.
 
-    Time Complexity: O(n log(n + 1)) expected
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n log(n + 1)) expected
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> palindrome_partition('aab')

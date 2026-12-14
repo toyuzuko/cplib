@@ -24,6 +24,12 @@ def maximum_profit(prices: Sequence[int]) -> int:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> maximum_profit([7, 1, 5, 3, 6])
+        5
+        >>> maximum_profit([9, 6, 4])  # A sale is required.
+        -2
     """
     if len(prices) < 2:
         raise ValueError('at least two prices are required')
@@ -62,6 +68,10 @@ def greedy_coin_count(coins: Sequence[int], amount: int) -> int:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> greedy_coin_count([1, 3, 4], 6)  # Greedy takes 4 + 1 + 1.
+        3
     """
     if amount < 0:
         raise ValueError('amount must be non-negative')
@@ -93,6 +103,13 @@ def max_non_overlapping_intervals(intervals: Sequence[tuple[int, int]], *, allow
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> intervals = [(0, 2), (1, 3), (2, 4)]
+        >>> max_non_overlapping_intervals(intervals)
+        2
+        >>> max_non_overlapping_intervals(intervals, allow_touch=False)
+        1
     """
     count = 0
     current_end: int | None = None
@@ -123,6 +140,10 @@ def huffman_encoded_length(frequencies: Sequence[int]) -> int:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> huffman_encoded_length([2, 3, 5])  # Merge 2 + 3, then 5 + 5.
+        15
     """
     heap: list[int] = []
     for freq in frequencies:

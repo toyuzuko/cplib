@@ -31,8 +31,11 @@ def periods(s: Sequence[object]) -> list[int]:
     A period p satisfies s[p:] == s[:-p]. Filter by len(s) % p == 0
     to keep only exact repetitions. The empty sequence gives [].
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> periods('ababa')
@@ -52,8 +55,11 @@ def minimum_period(s: Sequence[object], *, exact: bool = False) -> int:
 
     Set exact=True to require an integral number of copies.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> minimum_period('ababa'), minimum_period('ababa', exact=True)
@@ -211,8 +217,11 @@ def _rotation_starts(s: str, p: int) -> list[int]:
 def cyclic_shift_order(s: str) -> list[int]:
     """Sort starts i by s[i:] + s[:i], breaking ties by smaller i.
 
-    Time Complexity: O(n + sigma log sigma) for sigma distinct characters
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n + sigma log sigma) for sigma distinct characters
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> cyclic_shift_order('baba')
@@ -230,8 +239,11 @@ def cyclic_shift_order(s: str) -> list[int]:
 def cyclic_shift_ranks(s: str) -> list[int]:
     """Return dense zero-based lexical ranks, equal for identical rotations.
 
-    Time Complexity: O(n + sigma log sigma) for sigma distinct characters
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n + sigma log sigma) for sigma distinct characters
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> cyclic_shift_ranks('baba')

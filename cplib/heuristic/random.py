@@ -390,9 +390,13 @@ class XorShift32(_RandomMixin):
     ``randint`` and ``randrange`` support ranges with up to 2**32 - 1 values.
     Wider bit strings concatenate outputs from the same 32-bit state.
 
+    Space Complexity:
+        ``O(1)``
+
     Examples:
-        >>> XorShift32(1).next_uint32()
-        270369
+        >>> rng = XorShift32(1)
+        >>> [rng.next_uint32() for _ in range(3)]
+        [270369, 67634689, 2647435461]
     """
 
     __slots__ = ("_state",)

@@ -97,6 +97,13 @@ def maximum_independent_set(graph: Graph) -> list[Node]:
 
     Space Complexity:
         Exponential in ``n`` in the worst case.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> sorted(maximum_independent_set(graph))
+        [0, 2]
     """
     adj = _simple_undirected_adjacency_bits(graph)
     mask = _maximum_independent_set_bits(adj)
@@ -121,6 +128,14 @@ def maximum_clique(graph: Graph) -> list[Node]:
 
     Space Complexity:
         Exponential in ``n`` in the worst case.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> sorted(maximum_clique(graph))
+        [0, 1, 2]
     """
     adj = _simple_undirected_adjacency_bits(graph)
     full = (1 << graph.n) - 1
@@ -147,6 +162,13 @@ def minimum_vertex_cover(graph: Graph) -> list[Node]:
 
     Space Complexity:
         Exponential in ``n`` in the worst case.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> minimum_vertex_cover(graph)
+        [1]
     """
     adj = _simple_undirected_adjacency_bits(graph)
     independent = _maximum_independent_set_bits(adj)
@@ -173,6 +195,14 @@ def bounded_vertex_cover(graph: Graph, k: int) -> list[Node] | None:
 
     Space Complexity:
         O(2^k + n + m)
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> bounded_vertex_cover(graph, k=1) is None
+        True
     """
     if graph.is_directed:
         raise ValueError('The graph must be undirected')
@@ -271,6 +301,15 @@ class MinimumSteinerTreeResult(NamedTuple):
 
     Space Complexity:
         - ``O(e)``, where ``e`` is the number of reported edges.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> graph.add_edge(0, 2, 8)
+        >>> result = minimum_steiner_tree(graph, [0, 2])
+        >>> sorted(result.edges), result.weight
+        ([0, 1], 5)
     """
 
     edges: list[EdgeNum]
@@ -297,6 +336,13 @@ def minimum_steiner_tree(graph: Graph, terminals: list[Node]) -> MinimumSteinerT
 
     Space Complexity:
         - ``O(2^k n)``
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> minimum_steiner_tree(graph, [0, 2]).weight
+        2
     """
 
     if graph.has_negative_edge:
@@ -383,6 +429,13 @@ def undirected_chinese_postman_problem(graph: Graph) -> Weight:
 
     Space Complexity:
         O(n^2 + 2^k)
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> undirected_chinese_postman_problem(graph)  # Both edges are traversed twice.
+        10
     """
     if graph.is_directed:
         raise ValueError('The graph must be undirected')
@@ -447,6 +500,10 @@ def bitonic_tsp(points: list[tuple[float, float]]) -> float:
 
     Space Complexity:
         O(n^2)
+
+    Examples:
+        >>> bitonic_tsp([(0, 0), (3, 4), (6, 0)])
+        16.0
     """
     n = len(points)
     if n < 2:
@@ -494,6 +551,15 @@ class TravelingSalesmanResult(NamedTuple):
 
     Space Complexity:
         - ``O(n)``
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> tour = traveling_salesman_problem(graph)
+        >>> tour.path, tour.weight
+        ([0, 1, 2], 3)
     """
 
     path: list[Node]
@@ -523,6 +589,14 @@ def traveling_salesman_problem(graph: Graph) -> TravelingSalesmanResult:
 
     Space Complexity:
         - ``O(n 2^n)``
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> graph.add_edge(0, 2, 8)
+        >>> traveling_salesman_problem(graph).weight
+        13
     """
 
     n = graph.n

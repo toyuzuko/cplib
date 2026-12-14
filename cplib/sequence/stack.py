@@ -54,8 +54,11 @@ def cartesian_parents(arr: Sequence[KeyT]) -> list[int]:
 
     Equal minima favor the leftmost index. The empty sequence gives [].
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> cartesian_parents([3, 1, 1, 2])
@@ -182,8 +185,11 @@ def previous_smaller_indices(arr: Sequence[KeyT], *, strict: bool = True) -> lis
 
     Return -1 where absent. Allow equal values when strict=False.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> previous_smaller_indices([2, 2, 1, 3])
@@ -199,8 +205,11 @@ def previous_greater_indices(arr: Sequence[KeyT], *, strict: bool = True) -> lis
 
     Return -1 where absent. Allow equal values when strict=False.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> previous_greater_indices([3, 1, 4, 2])
@@ -214,8 +223,11 @@ def next_smaller_indices(arr: Sequence[KeyT], *, strict: bool = True) -> list[in
 
     Return len(arr) where absent. Allow equal values when strict=False.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> next_smaller_indices([3, 1, 4, 2])
@@ -229,8 +241,11 @@ def next_greater_indices(arr: Sequence[KeyT], *, strict: bool = True) -> list[in
 
     Return len(arr) where absent. Allow equal values when strict=False.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> next_greater_indices([3, 1, 4, 2])
@@ -259,8 +274,11 @@ def _extremum_spans(arr: Sequence[int], *, minimum: bool) -> Iterator[tuple[int,
 def sum_subarray_minimums(arr: Sequence[int]) -> int:
     """Sum the minimum values of all nonempty contiguous subarrays.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> sum_subarray_minimums([3, 1, 4])  # 3 + 1 + 4 + 1 + 1 + 1
@@ -272,8 +290,11 @@ def sum_subarray_minimums(arr: Sequence[int]) -> int:
 def sum_subarray_maximums(arr: Sequence[int]) -> int:
     """Sum the maximum values of all nonempty contiguous subarrays.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> sum_subarray_maximums([3, 1, 4])  # 3 + 1 + 4 + 3 + 4 + 4
@@ -304,8 +325,11 @@ def _extremum_sums_by_length(arr: Sequence[int], *, minimum: bool) -> list[int]:
 def min_sums_by_length(arr: Sequence[int]) -> list[int]:
     """Return the sum of window minima for each length from 1 to n, in order.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> min_sums_by_length([3, 1, 4])  # Lengths 1, 2, 3
@@ -317,8 +341,11 @@ def min_sums_by_length(arr: Sequence[int]) -> list[int]:
 def max_sums_by_length(arr: Sequence[int]) -> list[int]:
     """Return the sum of window maxima for each length from 1 to n, in order.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> max_sums_by_length([3, 1, 4])  # Lengths 1, 2, 3
@@ -334,7 +361,8 @@ class SuffixMinSum:
     sum(w[j] * min(x[j:i+1]) for j in range(i+1)).
     Each weight belongs to a suffix start, even when its minimum changes.
 
-    Space Complexity: O(n) after n pushes
+    Space Complexity:
+        O(n) after n pushes
 
     Examples:
         >>> sums = SuffixMinSum()
@@ -349,7 +377,8 @@ class SuffixMinSum:
     def push(self, x: int, weight: int = 1) -> int:
         """Append x and return the new suffix minimum sum.
 
-        Time Complexity: O(1) amortized
+        Time Complexity:
+            O(1) amortized
 
         Examples:
             >>> sums = SuffixMinSum()
@@ -374,7 +403,8 @@ class SuffixMaxSum:
     After appending x[i] with weight w[i], the sum is
     sum(w[j] * max(x[j:i+1]) for j in range(i+1)).
 
-    Space Complexity: O(n) after n pushes
+    Space Complexity:
+        O(n) after n pushes
 
     Examples:
         >>> sums = SuffixMaxSum()
@@ -388,7 +418,8 @@ class SuffixMaxSum:
     def push(self, x: int, weight: int = 1) -> int:
         """Append x and return the new suffix maximum sum.
 
-        Time Complexity: O(1) amortized
+        Time Complexity:
+            O(1) amortized
 
         Examples:
             >>> sums = SuffixMaxSum()

@@ -12,8 +12,11 @@ def maximal_strings(strings: Sequence[str]) -> list[str]:
     Keep the first copy of each surviving string. The empty string survives
     only if it is the sole distinct input.
 
-    Time Complexity: O(n²) substring tests for n distinct strings
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n²) substring tests for n distinct strings
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> maximal_strings(['ab', 'b', 'ca', 'ab', ''])
@@ -30,8 +33,11 @@ def shortest_common_superstring(strings: Sequence[str]) -> str:
     let n be the remaining count and L their total length. The subset DP
     stores overlap lengths only, then reconstructs a maximizing order.
 
-    Time Complexity: O(nL + n² 2^n) after removing contained strings
-    Space Complexity: O(L + n 2^n)
+    Time Complexity:
+        O(nL + n² 2^n) after removing contained strings
+
+    Space Complexity:
+        O(L + n 2^n)
 
     Examples:
         >>> shortest_common_superstring(['ab', 'bc', 'cd', 'b'])

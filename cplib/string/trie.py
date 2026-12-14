@@ -155,7 +155,8 @@ class Trie:
         Return False without changes if too few copies exist. Negative
         counts raise ValueError and removing zero copies always succeeds.
 
-        Time Complexity: O(len(word) + 1)
+        Time Complexity:
+            O(len(word) + 1)
 
         Examples:
             >>> trie = Trie()
@@ -183,7 +184,8 @@ class Trie:
 
         Each nonempty prefix contributes its subtree count.
 
-        Time Complexity: O(len(word) + 1)
+        Time Complexity:
+            O(len(word) + 1)
 
         Examples:
             >>> trie = Trie()
@@ -418,7 +420,8 @@ class Trie:
     def rank(self, word: str) -> int:
         """Count stored copies strictly smaller than word, even if absent.
 
-        Time Complexity: O(26 * len(word) + 1)
+        Time Complexity:
+            O(26 * len(word) + 1)
 
         Examples:
             >>> t = Trie()
@@ -442,7 +445,8 @@ class Trie:
     def kth(self, k: int) -> str:
         """Select a zero-based copy in lexical order, raising IndexError if absent.
 
-        Time Complexity: O(26 * output length + 1)
+        Time Complexity:
+            O(26 * output length + 1)
 
         Examples:
             >>> t = Trie()
@@ -467,7 +471,8 @@ class Trie:
     def lower_bound(self, word: str) -> str | None:
         """Return the least stored word >= word, or None if none exists.
 
-        Time Complexity: O(26 * (input length + output length) + 1)
+        Time Complexity:
+            O(26 * (input length + output length) + 1)
 
         Examples:
             >>> t = Trie()
@@ -481,7 +486,8 @@ class Trie:
     def prefix_lengths(self, word: str) -> list[int]:
         """Return lengths of stored prefixes of word, once each, shortest first.
 
-        Time Complexity: O(len(word) + 1)
+        Time Complexity:
+            O(len(word) + 1)
 
         Examples:
             >>> t = Trie()

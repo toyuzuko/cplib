@@ -460,6 +460,17 @@ class LazyKDTree2D(Generic[ValueT, ActionT]):
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> from operator import add
+        >>> tree = LazyKDTree2D(
+        ...     [(0, 0), (1, 2), (3, 1)], [1, 2, 3], op=add, e=0,
+        ...     mapping_prod=lambda delta, total, n: total + delta * n,
+        ...     mapping_value=add, composition=add, id=0,
+        ... )
+        >>> tree.rectangle_apply(0, 0, 2, 3, 10)
+        >>> tree.get(1), tree.rectangle_prod(0, 0, 4, 3)
+        (12, 26)
     """
 
     __slots__ = (
@@ -975,6 +986,10 @@ def static_rectangle_union_area(rectangles: Iterable[tuple[int, int, int, int]])
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> static_rectangle_union_area([(0, 0, 2, 2), (1, 1, 3, 3)])
+        7
     """
     events: list[tuple[int, int, int, int]] = []
     ys: list[int] = []
@@ -1057,6 +1072,11 @@ def static_rectangle_add_rectangle_sum(rectangles: Iterable[tuple[int, int, int,
 
     Space Complexity:
         O(n + q)
+
+    Examples:
+        >>> updates = [(0, 0, 2, 2, 3), (1, 1, 3, 3, 5)]
+        >>> static_rectangle_add_rectangle_sum(updates, [(1, 1, 2, 2), (0, 0, 3, 3)])
+        [8, 32]
     """
 
     if mod is not None and mod <= 0:

@@ -1,6 +1,11 @@
 # cplib.sequence
 
+[日本語](README.ja.md)
+
 `cplib.sequence` contains sequence, range-query, and permutation algorithms.
+
+Choose [alignment](docs/alignment.md) for two sequences, [windows](docs/window.md) for contiguous ranges or [subsequences](docs/subseq.md) when elements can be skipped.
+See the [API reference](#api-reference) for signatures, examples and operation costs.
 
 Import public APIs directly from `cplib.sequence` or from the modules below.
 Each public function, class, and method includes a runnable example in its docstring.
@@ -62,113 +67,120 @@ window. The new function returns 1 if a single element meets the bound and 0 oth
 | `static_range_count_distinct` | `range_distinct` |
 | `static_range_lis` | `range_lis` |
 
-## Modules
+<!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
+     python3 scripts/generate_readmes.py --package sequence
+     Append --check to check for outdated files without writing. -->
+<!-- BEGIN GENERATED API -->
 
-### `alignment.py`
+## API reference
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `edit_distance` | function | `edit_distance(s: Sequence[object], t: Sequence[object], insert_cost: int = 1, delete_cost: int…` | Return the weighted edit distance between two sequences. | Time: O(nm), where ``n = len(s)`` and ``m = len(t)``. |
-| `lcs_length` | function | `lcs_length(s: Sequence[object], t: Sequence[object]) -> int` | Return the length of a longest common subsequence using equality only. | Time: O(nm) |
-| `lcs` | function | `lcs(s: Sequence[T], t: Sequence[T]) -> list[T]` | Return one longest common subsequence as a list, using Hirschberg's algorithm. | Time: O(nm) |
-| `bit_lcs_length` | function | `bit_lcs_length(s: Sequence[Hashable], t: Sequence[Hashable]) -> int` | Return the LCS length using integer bitsets for hashable elements. | Time: O(n ceil(m / w)) expected word operations |
+### [`alignment.py`](docs/alignment.md)
 
-### `grid.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`edit_distance`](docs/alignment.md#edit_distance) | function | Return the weighted edit distance between two sequences. |
+| [`lcs_length`](docs/alignment.md#lcs_length) | function | Return the length of a longest common subsequence using equality only. |
+| [`lcs`](docs/alignment.md#lcs) | function | Return one longest common subsequence as a list, using Hirschberg's algorithm. |
+| [`bit_lcs_length`](docs/alignment.md#bit_lcs_length) | function | Return the LCS length using integer bitsets for hashable elements. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `grid_square_area` | function | `grid_square_area(grid: Sequence[Sequence[int]], available_value: int = 0) -> int` | Return the largest square area consisting only of one cell value. | Time: O(hw), where ``h`` and ``w`` are grid dimensions. |
-| `count_squares_in_grid` | function | `count_squares_in_grid(grid: Sequence[Sequence[int]], available_value: int = 0) -> int` | Count square subgrids consisting only of one cell value. | Time: O(hw), where ``h`` and ``w`` are grid dimensions. |
-| `grid_rectangle_area` | function | `grid_rectangle_area(grid: Sequence[Sequence[int]], available_value: int = 0) -> int` | Return the largest rectangle area consisting only of one cell value. | Time: O(hw), where ``h`` and ``w`` are grid dimensions. |
-| `count_rectangles_in_grid` | function | `count_rectangles_in_grid(grid: Sequence[Sequence[int]], available_value: int = 0) -> int` | Count rectangular subgrids consisting only of one cell value. | Time: O(hw), where ``h`` and ``w`` are grid dimensions. |
+### [`grid.py`](docs/grid.md)
 
-### `permutation.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`grid_square_area`](docs/grid.md#grid_square_area) | function | Return the largest square area consisting only of one cell value. |
+| [`count_squares_in_grid`](docs/grid.md#count_squares_in_grid) | function | Count square subgrids consisting only of one cell value. |
+| [`grid_rectangle_area`](docs/grid.md#grid_rectangle_area) | function | Return the largest rectangle area consisting only of one cell value. |
+| [`count_rectangles_in_grid`](docs/grid.md#count_rectangles_in_grid) | function | Count rectangular subgrids consisting only of one cell value. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `next_permutation` | function | `next_permutation(perm: list[int]) -> bool` | Find the next lexicographically greater permutation of a sequence. | Time: O(n) |
-| `prev_permutation` | function | `prev_permutation(perm: list[int]) -> bool` | Find the previous lexicographically smaller permutation of a sequence. | Time: O(n) |
-| `count_inversions` | function | `count_inversions(arr: Sequence[KeyT]) -> int` | Count inversions in a sequence. | Time: O(n log n), where ``n = len(arr)``. |
-| `is_permutation` | function | `is_permutation(p: Sequence[int]) -> bool` | Return whether p contains every integer in range(len(p)) exactly once. | Time: O(n) |
-| `inverse_permutation` | function | `inverse_permutation(p: Sequence[int]) -> list[int]` | Return the inverse permutation, with result[p[i]] equal to i. | Time: O(n) |
-| `compose_permutations` | function | `compose_permutations(p: Sequence[int], q: Sequence[int]) -> list[int]` | Return the composition p after q, with result[i] equal to p[q[i]]. | Time: O(n) |
-| `permutation_cycles` | function | `permutation_cycles(p: Sequence[int]) -> list[list[int]]` | Decompose a permutation into cycles, including fixed points. | Time: O(n) |
-| `permutation_power` | function | `permutation_power(p: Sequence[int], k: int) -> list[int]` | Return the k-th power of a permutation under composition. | Time: O(n) assuming constant-time remainder |
-| `permutation_rank` | function | `permutation_rank(p: Sequence[int]) -> int` | Return the zero-based lexicographic rank of a permutation of range(n). | Time: O(n log n) excluding big-integer costs |
-| `permutation_unrank` | function | `permutation_unrank(n: int, rank: int) -> list[int]` | Return the permutation of range(n) at a zero-based lexicographic rank. | Time: O(n log n) excluding big-integer costs |
+### [`permutation.py`](docs/permutation.md)
 
-### `rangelis.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`next_permutation`](docs/permutation.md#next_permutation) | function | Find the next lexicographically greater permutation of a sequence. |
+| [`prev_permutation`](docs/permutation.md#prev_permutation) | function | Find the previous lexicographically smaller permutation of a sequence. |
+| [`count_inversions`](docs/permutation.md#count_inversions) | function | Count inversions in a sequence. |
+| [`is_permutation`](docs/permutation.md#is_permutation) | function | Return whether p contains every integer in range(len(p)) exactly once. |
+| [`inverse_permutation`](docs/permutation.md#inverse_permutation) | function | Return the inverse permutation, with result[p[i]] equal to i. |
+| [`compose_permutations`](docs/permutation.md#compose_permutations) | function | Return the composition p after q, with result[i] equal to p[q[i]]. |
+| [`permutation_cycles`](docs/permutation.md#permutation_cycles) | function | Decompose a permutation into cycles, including fixed points. |
+| [`permutation_power`](docs/permutation.md#permutation_power) | function | Return the k-th power of a permutation under composition. |
+| [`permutation_rank`](docs/permutation.md#permutation_rank) | function | Return the zero-based lexicographic rank of a permutation of range(n). |
+| [`permutation_unrank`](docs/permutation.md#permutation_unrank) | function | Return the permutation of range(n) at a zero-based lexicographic rank. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `StaticRangeLISQuery` | class | `StaticRangeLISQuery(p: Sequence[int])` | Static range LIS queries on a permutation. | Space: O(n log n) |
-| `range_lis` | function | `range_lis(p: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]` | Answer static range LIS queries on a permutation. | Time: O(n log^2 n + q log n) |
+### [`rangelis.py`](docs/rangelis.md)
 
-### `rangeoffline.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`StaticRangeLISQuery`](docs/rangelis.md#staticrangelisquery) | class | Static range LIS queries on a permutation. |
+| [`range_lis`](docs/rangelis.md#range_lis) | function | Answer static range LIS queries on a permutation. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `OfflineStaticRangeInversionsQuery` | class | `OfflineStaticRangeInversionsQuery(arr: Sequence[int], block_size: int \| None = None)` | Offline static range inversion-count queries. | Space: O(n + q) |
-| `range_inversions` | function | `range_inversions(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]` | Answer static range inversion-count queries offline. | Time: O((n + q) sqrt(n) log n) with the standard Mo ordering |
-| `OfflineStaticRangeMexQuery` | class | `OfflineStaticRangeMexQuery(n: int, arr: Sequence[int])` | Offline static range mex queries on an immutable integer array. | Space: O(n + q) |
-| `range_mex` | function | `range_mex(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]` | Answer static range mex queries offline on an immutable integer array. | Time: O((n + q) log n) |
+### [`rangeoffline.py`](docs/rangeoffline.md)
 
-### `rangestat.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`OfflineStaticRangeInversionsQuery`](docs/rangeoffline.md#offlinestaticrangeinversionsquery) | class | Offline static range inversion-count queries. |
+| [`range_inversions`](docs/rangeoffline.md#range_inversions) | function | Answer static range inversion-count queries offline. |
+| [`OfflineStaticRangeMexQuery`](docs/rangeoffline.md#offlinestaticrangemexquery) | class | Offline static range mex queries on an immutable integer array. |
+| [`range_mex`](docs/rangeoffline.md#range_mex) | function | Answer static range mex queries offline on an immutable integer array. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `StaticRangeOrderQuery` | class | `StaticRangeOrderQuery(arr: Sequence[int], log: int \| None = None)` | Static order-statistics queries on a non-negative integer array. | Space: O(n log V) |
-| `StaticRangeCountDistinctQuery` | class | `StaticRangeCountDistinctQuery(arr: Sequence[int])` | Static range distinct-count queries. | Space: O(n log n) |
-| `range_distinct` | function | `range_distinct(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]` | Answer static range distinct-count queries. | Time: O(n log n + q log n) |
-| `StaticRangeMajorityQuery` | class | `StaticRangeMajorityQuery(arr: Sequence[int])` | Static range strict-majority queries. | Space: O(n) |
-| `StaticRangeModeQuery` | class | `StaticRangeModeQuery(n: int, arr: Sequence[int])` | Static range mode query with sqrt decomposition. | Space: O(n + num_blocks^2) |
+### [`rangestat.py`](docs/rangestat.md)
 
-### `stack.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`StaticRangeOrderQuery`](docs/rangestat.md#staticrangeorderquery) | class | Static order-statistics queries on a non-negative integer array. |
+| [`StaticRangeCountDistinctQuery`](docs/rangestat.md#staticrangecountdistinctquery) | class | Static range distinct-count queries. |
+| [`range_distinct`](docs/rangestat.md#range_distinct) | function | Answer static range distinct-count queries. |
+| [`StaticRangeMajorityQuery`](docs/rangestat.md#staticrangemajorityquery) | class | Static range strict-majority queries. |
+| [`StaticRangeModeQuery`](docs/rangestat.md#staticrangemodequery) | class | Static range mode query with sqrt decomposition. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `matched_interval_areas` | function | `matched_interval_areas(text: str, open_char: str = '(', close_char: str = ')', area_func: Calla…` | Compute merged areas for matched character intervals. | Time: O(n) |
-| `cartesian_parents` | function | `cartesian_parents(arr: Sequence[KeyT]) -> list[int]` | Return parent indices of the min-Cartesian tree, using -1 for the root. | Time: O(n) |
-| `cartesian_tree` | function | `cartesian_tree(arr: Sequence[KeyT]) -> Tree` | Build a Cartesian tree from the given sequence of comparable elements. | Time: O(n) |
-| `largest_rectangle_area` | function | `largest_rectangle_area(histogram: Sequence[int]) -> int` | Return the largest rectangle area in a histogram. | Time: O(n), where ``n`` is ``len(histogram)``. |
-| `previous_smaller_indices` | function | `previous_smaller_indices(arr: Sequence[KeyT], *, strict: bool = True) -> list[int]` | Find the nearest smaller element to the left of each index. | Time: O(n) |
-| `previous_greater_indices` | function | `previous_greater_indices(arr: Sequence[KeyT], *, strict: bool = True) -> list[int]` | Find the nearest greater element to the left of each index. | Time: O(n) |
-| `next_smaller_indices` | function | `next_smaller_indices(arr: Sequence[KeyT], *, strict: bool = True) -> list[int]` | Find the nearest smaller element to the right of each index. | Time: O(n) |
-| `next_greater_indices` | function | `next_greater_indices(arr: Sequence[KeyT], *, strict: bool = True) -> list[int]` | Find the nearest greater element to the right of each index. | Time: O(n) |
-| `sum_subarray_minimums` | function | `sum_subarray_minimums(arr: Sequence[int]) -> int` | Sum the minimum values of all nonempty contiguous subarrays. | Time: O(n) |
-| `sum_subarray_maximums` | function | `sum_subarray_maximums(arr: Sequence[int]) -> int` | Sum the maximum values of all nonempty contiguous subarrays. | Time: O(n) |
-| `min_sums_by_length` | function | `min_sums_by_length(arr: Sequence[int]) -> list[int]` | Return the sum of window minima for each length from 1 to n, in order. | Time: O(n) |
-| `max_sums_by_length` | function | `max_sums_by_length(arr: Sequence[int]) -> list[int]` | Return the sum of window maxima for each length from 1 to n, in order. | Time: O(n) |
-| `SuffixMinSum` | class | `SuffixMinSum()` | Maintain the weighted sum of minima of all nonempty suffixes. | Space: O(n) after n pushes |
-| `SuffixMaxSum` | class | `SuffixMaxSum()` | Maintain the weighted sum of maxima of all nonempty suffixes. | Space: O(n) after n pushes |
+### [`stack.py`](docs/stack.md)
 
-### `subseq.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`matched_interval_areas`](docs/stack.md#matched_interval_areas) | function | Compute merged areas for matched character intervals. |
+| [`cartesian_parents`](docs/stack.md#cartesian_parents) | function | Return parent indices of the min-Cartesian tree, using -1 for the root. |
+| [`cartesian_tree`](docs/stack.md#cartesian_tree) | function | Build a Cartesian tree from the given sequence of comparable elements. |
+| [`largest_rectangle_area`](docs/stack.md#largest_rectangle_area) | function | Return the largest rectangle area in a histogram. |
+| [`previous_smaller_indices`](docs/stack.md#previous_smaller_indices) | function | Find the nearest smaller element to the left of each index. |
+| [`previous_greater_indices`](docs/stack.md#previous_greater_indices) | function | Find the nearest greater element to the left of each index. |
+| [`next_smaller_indices`](docs/stack.md#next_smaller_indices) | function | Find the nearest smaller element to the right of each index. |
+| [`next_greater_indices`](docs/stack.md#next_greater_indices) | function | Find the nearest greater element to the right of each index. |
+| [`sum_subarray_minimums`](docs/stack.md#sum_subarray_minimums) | function | Sum the minimum values of all nonempty contiguous subarrays. |
+| [`sum_subarray_maximums`](docs/stack.md#sum_subarray_maximums) | function | Sum the maximum values of all nonempty contiguous subarrays. |
+| [`min_sums_by_length`](docs/stack.md#min_sums_by_length) | function | Return the sum of window minima for each length from 1 to n, in order. |
+| [`max_sums_by_length`](docs/stack.md#max_sums_by_length) | function | Return the sum of window maxima for each length from 1 to n, in order. |
+| [`SuffixMinSum`](docs/stack.md#suffixminsum) | class | Maintain the weighted sum of minima of all nonempty suffixes. |
+| [`SuffixMaxSum`](docs/stack.md#suffixmaxsum) | class | Maintain the weighted sum of maxima of all nonempty suffixes. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `lis_length` | function | `lis_length(arr: Sequence[int], *, strict: bool = True) -> int` | Return the LIS length, allowing nondecreasing subsequences if strict=False. | Time: O(n log n) |
-| `lis_lengths_ending_at` | function | `lis_lengths_ending_at(arr: Sequence[int], *, strict: bool = True) -> list[int]` | Return the longest increasing subsequence length ending at each index. | Time: O(n log n) |
-| `lis_lengths_starting_at` | function | `lis_lengths_starting_at(arr: Sequence[int], *, strict: bool = True) -> list[int]` | Return the longest increasing subsequence length starting at each index. | Time: O(n log n) |
-| `lis_membership` | function | `lis_membership(arr: Sequence[int], *, strict: bool = True) -> list[bool]` | Mark indices belonging to at least one LIS of the whole array. | Time: O(n log n) |
-| `offline_prefix_lis` | function | `offline_prefix_lis(arr: Sequence[int], queries: Sequence[tuple[int, int]], *, strict: bool = Tr…` | Answer LIS length queries on prefixes with inclusive value bounds. | Time: O((n + q) log(n + 2)) |
-| `lis` | function | `lis(arr: Sequence[int], return_idx: bool = False, *, strict: bool = True) -> list[int]` | Return one longest increasing subsequence. | Time: ``O(n log n)`` |
-| `number_of_subsequences` | function | `number_of_subsequences(arr: list[int], mod: int) -> int` | Count distinct subsequences modulo ``mod``. | Time: ``O(n)`` |
-| `bitonic_length` | function | `bitonic_length(arr: Sequence[int], *, strict: bool = True) -> int` | Return the longest subsequence length that increases then decreases. | Time: O(n log n) |
+### [`subseq.py`](docs/subseq.md)
 
-### `window.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`lis_length`](docs/subseq.md#lis_length) | function | Return the LIS length, allowing nondecreasing subsequences if strict=False. |
+| [`lis_lengths_ending_at`](docs/subseq.md#lis_lengths_ending_at) | function | Return the longest increasing subsequence length ending at each index. |
+| [`lis_lengths_starting_at`](docs/subseq.md#lis_lengths_starting_at) | function | Return the longest increasing subsequence length starting at each index. |
+| [`lis_membership`](docs/subseq.md#lis_membership) | function | Mark indices belonging to at least one LIS of the whole array. |
+| [`offline_prefix_lis`](docs/subseq.md#offline_prefix_lis) | function | Answer LIS length queries on prefixes with inclusive value bounds. |
+| [`lis`](docs/subseq.md#lis) | function | Return one longest increasing subsequence. |
+| [`number_of_subsequences`](docs/subseq.md#number_of_subsequences) | function | Count distinct subsequences modulo ``mod``. |
+| [`bitonic_length`](docs/subseq.md#bitonic_length) | function | Return the longest subsequence length that increases then decreases. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `count_subarrays_with_sum` | function | `count_subarrays_with_sum(arr: Sequence[int], target: int) -> int` | Count non-empty contiguous subarrays whose sum is exactly ``target``. | Time: O(n), where ``n`` is ``len(arr)``. |
-| `count_sum_at_most` | function | `count_sum_at_most(arr: Sequence[int], upper: int) -> int` | Count non-empty contiguous subarrays whose sum is at most ``upper``. | Time: O(n), where ``n`` is ``len(arr)``. |
-| `shortest_sum_at_least` | function | `shortest_sum_at_least(arr: Sequence[int], lower: int) -> int` | Return the shortest nonempty subarray length with sum >= lower, or 0. | Time: O(n) |
-| `min_cover_length` | function | `min_cover_length(arr: Sequence[HashableT], required: Iterable[HashableT]) -> int` | Return the shortest contiguous window covering a required multiset. | Time: O(n + k), where ``n`` is ``len(arr)`` and ``k`` is the number of required elements including multiplicities. |
-| `sliding_argmin` | function | `sliding_argmin(arr: Sequence[KeyT], k: int) -> list[int]` | Return the leftmost minimum's absolute index in each length-k window. | Time: O(n) |
-| `sliding_argmax` | function | `sliding_argmax(arr: Sequence[KeyT], k: int) -> list[int]` | Return the leftmost maximum's absolute index in each length-k window. | Time: O(n) |
-| `sliding_minimum` | function | `sliding_minimum(arr: Sequence[KeyT], k: int) -> list[KeyT]` | Return the minimum value in each length-k window, from left to right. | Time: O(n) |
-| `sliding_maximum` | function | `sliding_maximum(arr: Sequence[KeyT], k: int) -> list[KeyT]` | Return the maximum value in each length-k window, from left to right. | Time: O(n) |
-| `max_subarray_sum` | function | `max_subarray_sum(arr: Sequence[int]) -> int` | Return the largest sum of a nonempty contiguous subarray. | Time: O(n) |
-| `max_circular_sum` | function | `max_circular_sum(arr: Sequence[int]) -> int` | Return the largest nonempty subarray sum with wraparound allowed. | Time: O(n) |
-| `count_at_most_k_distinct` | function | `count_at_most_k_distinct(arr: Sequence[HashableT], k: int) -> int` | Count nonempty subarrays containing at most k different values. | Time: O(n) expected |
-| `longest_unique_window` | function | `longest_unique_window(arr: Sequence[HashableT]) -> int` | Return the longest contiguous length with no repeated value. | Time: O(n) expected |
-| `sum_distinct_counts` | function | `sum_distinct_counts(arr: Sequence[HashableT]) -> int` | Sum the number of distinct values over all nonempty subarrays. | Time: O(n) expected |
+### [`window.py`](docs/window.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`count_subarrays_with_sum`](docs/window.md#count_subarrays_with_sum) | function | Count non-empty contiguous subarrays whose sum is exactly ``target``. |
+| [`count_sum_at_most`](docs/window.md#count_sum_at_most) | function | Count non-empty contiguous subarrays whose sum is at most ``upper``. |
+| [`shortest_sum_at_least`](docs/window.md#shortest_sum_at_least) | function | Return the shortest nonempty subarray length with sum >= lower, or 0. |
+| [`min_cover_length`](docs/window.md#min_cover_length) | function | Return the shortest contiguous window covering a required multiset. |
+| [`sliding_argmin`](docs/window.md#sliding_argmin) | function | Return the leftmost minimum's absolute index in each length-k window. |
+| [`sliding_argmax`](docs/window.md#sliding_argmax) | function | Return the leftmost maximum's absolute index in each length-k window. |
+| [`sliding_minimum`](docs/window.md#sliding_minimum) | function | Return the minimum value in each length-k window, from left to right. |
+| [`sliding_maximum`](docs/window.md#sliding_maximum) | function | Return the maximum value in each length-k window, from left to right. |
+| [`max_subarray_sum`](docs/window.md#max_subarray_sum) | function | Return the largest sum of a nonempty contiguous subarray. |
+| [`max_circular_sum`](docs/window.md#max_circular_sum) | function | Return the largest nonempty subarray sum with wraparound allowed. |
+| [`count_at_most_k_distinct`](docs/window.md#count_at_most_k_distinct) | function | Count nonempty subarrays containing at most k different values. |
+| [`longest_unique_window`](docs/window.md#longest_unique_window) | function | Return the longest contiguous length with no repeated value. |
+| [`sum_distinct_counts`](docs/window.md#sum_distinct_counts) | function | Sum the number of distinct values over all nonempty subarrays. |
+
+<!-- END GENERATED API -->

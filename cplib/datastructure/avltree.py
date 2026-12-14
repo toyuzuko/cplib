@@ -21,6 +21,16 @@ class AVLTree(Generic[KeyT]):
 
     Complexity Notation:
         ``n`` is the number of stored keys.
+
+    Examples:
+        >>> tree = AVLTree()
+        >>> tree.build([7, 2, 5])
+        >>> tree.add(5)  # Keys are unique.
+        False
+        >>> tree.bisect_left(4), tree.successor(4)
+        (1, 5)
+        >>> list(tree.iter())
+        [2, 5, 7]
     """
 
     __slots__ = ('root', 'key', 'left', 'right', 'height', 'cnt', 'free_nodes')
@@ -653,6 +663,17 @@ class ImplicitAVLTree(Generic[ValueT, ActionT]):
         composition(f, g) applies g first, then f. id leaves values unchanged.
         Callbacks must not mutate their inputs. Complexity bounds assume
         O(1) callback cost and fixed-size values.
+
+    Examples:
+        >>> from operator import add
+        >>> tree = ImplicitAVLTree(min, float('inf'), add, add, 0)
+        >>> tree.build([5, 2, 8])
+        >>> tree.reverse(0, 2)
+        >>> tree.range_apply(1, 3, -4)
+        >>> list(tree.iter())
+        [2, 1, 4]
+        >>> tree.prod(0, 3)
+        1
     """
 
     __slots__ = ('root', 'op', 'e', 'mapping', 'composition', 'id', 'val', 'acc', '_racc', '_commutative', 'lazy', 'left', 'right', 'height', 'cnt', 'rev', 'free_nodes')
@@ -1255,6 +1276,15 @@ class PersistentImplicitAVLTree(Generic[ValueT, ActionT]):
         composition(f, g) applies g first, then f. id leaves values unchanged.
         Callbacks must not mutate their inputs. Complexity bounds assume
         O(1) callback cost and fixed-size values.
+
+    Examples:
+        >>> from operator import add
+        >>> tree = PersistentImplicitAVLTree(min, float('inf'), add, add, 0)
+        >>> original = tree.new_root([3, 1, 4])
+        >>> updated = tree.insert(original, 1, 2)
+        >>> minimum, updated = tree.prod(updated, 0, 2)
+        >>> minimum, tree.to_list(updated), tree.to_list(original)
+        (2, [3, 2, 1, 4], [3, 1, 4])
     """
 
     __slots__ = ('op', 'e', 'mapping', 'composition', 'id', 'val', 'acc', '_racc', '_commutative', 'lazy', 'left', 'right', 'height', 'cnt', 'rev')

@@ -116,6 +116,10 @@ class Result(Enum):
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> Result.TLE.name
+        'TLE'
     """
 
     AC = 0
@@ -134,6 +138,11 @@ class OutputType(Enum):
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> entry = Output(OutputType.error, 'invalid answer')
+        >>> entry.type is OutputType.error
+        True
     """
 
     input = 0
@@ -155,6 +164,11 @@ class Output:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> entry = Output(OutputType.output, '42')
+        >>> entry.type.name, entry.value
+        ('output', '42')
     """
 
     type: OutputType
@@ -174,6 +188,11 @@ class CaseData:
     Space Complexity:
         O(N + M), where N is the input length and M is the expected output
         length when present.
+
+    Examples:
+        >>> case = CaseData(inp='2 3', expected='5')
+        >>> case.expected
+        '5'
     """
 
     inp: str
@@ -195,6 +214,11 @@ class MainRun:
 
     Space Complexity:
         O(N), where N is the captured output or error length.
+
+    Examples:
+        >>> run = MainRun(out='5', elapsed=0.01, res=Result.AC, logs=[])
+        >>> run.res is Result.AC and run.out.strip() == '5'
+        True
     """
 
     out: str
@@ -219,6 +243,12 @@ class Tester:
     Space Complexity:
         O(L + F), where L is the largest testcase's I/O log and F is the total
         fixed-case input/output text loaded in cases mode (zero otherwise).
+
+    Examples:
+        Run from a directory containing main.py, judge.py and cases/*.in.
+
+        >>> tester = Tester(mode='cases', timeout=3.0, stop_on_failure=True)
+        >>> passed = tester.run()  # doctest: +SKIP
     """
 
     def __init__(
@@ -343,6 +373,11 @@ def run_tester(**kwargs: Any) -> bool:
 
     Space Complexity:
         Same as :meth:`Tester.run`.
+
+    Examples:
+        Run in a directory containing main.py, generator.py, naive.py and judge.py.
+
+        >>> passed = run_tester(num_of_cases=20, random_seed=42)  # doctest: +SKIP
     """
     return Tester(**kwargs).run()
 
@@ -401,6 +436,13 @@ def record_cases(
         O(N + M), where N is the largest generated input and M is the largest
         generated output. O(total new corpus size) additional disk space is
         used while retaining the previous corpus until successful installation.
+
+    Examples:
+        Generate a corpus with generator.py and naive.py, then replay it
+        with main.py and judge.py.
+
+        >>> record_cases(num_of_cases=10, cases_dir='samples')  # doctest: +SKIP
+        >>> passed = run_tester(mode='cases', cases_dir='samples')  # doctest: +SKIP
     """
     if record_with not in ('naive', 'main'):
         raise ValueError(f'Unknown trusted solver: {record_with}')

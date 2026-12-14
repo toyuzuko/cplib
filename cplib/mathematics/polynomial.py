@@ -44,6 +44,10 @@ def polynomial_trim(coeffs: PolynomialLike, mod: int | None = None) -> list[int]
 
     Space Complexity:
         ``O(n)``
+
+    Examples:
+        >>> polynomial_trim([1, 2, 0], 7)
+        [1, 2]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -80,6 +84,10 @@ def polynomial_normalize_monic(coeffs: PolynomialLike, mod: int | None = None) -
 
     Space Complexity:
         ``O(n)``
+
+    Examples:
+        >>> polynomial_normalize_monic([2, 4], 7)
+        [4, 1]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -111,6 +119,10 @@ def polynomial_add(left: PolynomialLike, right: PolynomialLike, mod: int | None 
 
     Space Complexity:
         ``O(max(n, m))``
+
+    Examples:
+        >>> polynomial_add([1, 2], [3, 4], 7)
+        [4, 6]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -153,6 +165,10 @@ def polynomial_sub(left: PolynomialLike, right: PolynomialLike, mod: int | None 
 
     Space Complexity:
         ``O(max(n, m))``
+
+    Examples:
+        >>> polynomial_sub([1, 2], [3, 4], 7)
+        [5, 5]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -195,6 +211,10 @@ def polynomial_mul_naive(left: PolynomialLike, right: PolynomialLike, mod: int |
 
     Space Complexity:
         ``O(n + m)``
+
+    Examples:
+        >>> polynomial_mul_naive([1, 2], [3, 4], 7)
+        [3, 3, 1]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -240,6 +260,10 @@ def polynomial_divmod_naive(left: PolynomialLike, right: PolynomialLike, mod: in
 
     Space Complexity:
         ``O(n + m)``
+
+    Examples:
+        >>> polynomial_divmod_naive([1, 3, 2], [1, 1], 7)
+        ([1, 2], [0])
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -288,6 +312,10 @@ def polynomial_is_zero(coeffs: PolynomialLike, mod: int | None = None) -> bool:
 
     Space Complexity:
         ``O(1)``
+
+    Examples:
+        >>> polynomial_is_zero([0, 7], 7)
+        True
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -335,6 +363,11 @@ class FormalPowerSeriesMod:
     Complexity Notation:
         ``n`` and ``m`` are the numbers of coefficients of the operands, and
         ``s`` is the number of non-zero coefficients in a sparse polynomial.
+
+    Examples:
+        >>> f = FormalPowerSeriesMod([1, -1, 0, 0])
+        >>> f.inv().coef  # 1 / (1 - x) modulo x**4
+        [1, 1, 1, 1]
     """
     _mod: int = 998244353
     _is_prime_mod = True
@@ -1771,6 +1804,10 @@ def polynomial_product(polys: list[FPS]) -> FPS:
 
     Space Complexity:
         O(S + k), including intermediate polynomials and the heap.
+
+    Examples:
+        >>> polynomial_product([FormalPowerSeriesMod([1, 1]), FormalPowerSeriesMod([1, 1])]).coef
+        [1, 2, 1]
     """
     if len(polys) == 0:
         return FormalPowerSeriesMod([1])
@@ -1826,6 +1863,10 @@ def coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int) -> int:
 
     Space Complexity:
         ``O(d)``
+
+    Examples:
+        >>> coefficient_of_rational_polynomial(FormalPowerSeriesMod([1]), FormalPowerSeriesMod([1, -1]), 4)
+        1
     """
     if k < 0:
         raise ValueError('k must be non-negative')
@@ -1870,6 +1911,10 @@ def multipoint_evaluation(poly: FPS, xs: list[int]) -> list[int]:
 
     Space Complexity:
         ``O(n + m log m)``
+
+    Examples:
+        >>> multipoint_evaluation(FormalPowerSeriesMod([1, 2]), [0, 1, 2])
+        [1, 3, 5]
     """
     n = len(xs)
     if n == 0:
@@ -1913,6 +1958,10 @@ def polynomial_interpolation(xs: list[int], ys: list[int]) -> FPS:
 
     Space Complexity:
         ``O(n log n)``
+
+    Examples:
+        >>> polynomial_interpolation([0, 1, 2], [1, 2, 5]).coef
+        [1, 0, 1]
     """
     if len(xs) != len(ys):
         raise ValueError('xs and ys must have equal lengths')
@@ -2207,6 +2256,10 @@ def sum_of_exponential_times_polynomial(r: int, d: int, n: int | None = None) ->
 
     Space Complexity:
         O(e + 1), or O(1) when e = mod - 1.
+
+    Examples:
+        >>> sum_of_exponential_times_polynomial(r=2, d=1, n=4)  # 0 + 2 + 8 + 24
+        34
     """
     if d < 0:
         raise ValueError('d must be non-negative')
@@ -2256,6 +2309,10 @@ def polynomial_shift(poly: FPS, c: int) -> FPS:
 
     Space Complexity:
         ``O(n)``, where ``n = len(poly)``.
+
+    Examples:
+        >>> polynomial_shift(FormalPowerSeriesMod([1, 2]), 3).coef
+        [7, 2]
     """
     n = len(poly)
     if n == 0:
@@ -2312,6 +2369,10 @@ def polynomial_roots(poly: FPS) -> list[int]:
     Space Complexity:
         ``O(n log(n))`` for polynomial remainders and the randomized splitting
         stack.
+
+    Examples:
+        >>> polynomial_roots(FormalPowerSeriesMod([6, -5, 1]))
+        [2, 3]
     """
     poly = poly.trimmed()
     if not poly.coef:

@@ -166,8 +166,11 @@ def count_inversions(arr: Sequence[KeyT]) -> int:
 def is_permutation(p: Sequence[int]) -> bool:
     """Return whether p contains every integer in range(len(p)) exactly once.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> is_permutation([2, 0, 1])
@@ -188,8 +191,11 @@ def inverse_permutation(p: Sequence[int]) -> list[int]:
 
     Raises ValueError unless p is a permutation of range(len(p)).
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> inverse_permutation([2, 0, 1])
@@ -208,8 +214,11 @@ def compose_permutations(p: Sequence[int], q: Sequence[int]) -> list[int]:
 
     Raises ValueError unless both are zero-based permutations of equal length.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> compose_permutations([1, 0, 2], [0, 2, 1])
@@ -229,8 +238,11 @@ def permutation_cycles(p: Sequence[int]) -> list[list[int]]:
     are ordered by their first index. Invalid zero-based permutations raise
     ValueError.
 
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> permutation_cycles([2, 1, 3, 0])
@@ -259,8 +271,11 @@ def permutation_power(p: Sequence[int], k: int) -> list[int]:
     Zero gives the identity and negative powers use the inverse permutation.
     Raises ValueError unless p is a permutation of range(len(p)).
 
-    Time Complexity: O(n) assuming constant-time remainder
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n) assuming constant-time remainder
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> permutation_power([1, 2, 0], -1)
@@ -282,8 +297,11 @@ def permutation_rank(p: Sequence[int]) -> int:
 
     Raises ValueError for invalid permutations.
 
-    Time Complexity: O(n log n) excluding big-integer costs
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n log n) excluding big-integer costs
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> permutation_rank([2, 0, 1])
@@ -306,8 +324,11 @@ def permutation_unrank(n: int, rank: int) -> list[int]:
 
     Raises ValueError if n is negative or rank is outside [0, n!).
 
-    Time Complexity: O(n log n) excluding big-integer costs
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n log n) excluding big-integer costs
+
+    Space Complexity:
+        O(n)
 
     Examples:
         >>> permutation_unrank(3, 4)

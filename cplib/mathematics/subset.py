@@ -36,6 +36,10 @@ def bitmask_from_indices(indices: Iterable[int]) -> int:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> bitmask_from_indices([0, 2, 4])
+        21
     """
     res = 0
     for index in indices:
@@ -63,6 +67,10 @@ def bitmask_indices(mask: int) -> Iterator[int]:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> list(bitmask_indices(21))
+        [0, 2, 4]
     """
     if mask < 0:
         raise ValueError('mask must be non-negative')
@@ -92,6 +100,10 @@ def format_bitmask(value: int, width: int) -> str:
 
     Space Complexity:
         O(width)
+
+    Examples:
+        >>> format_bitmask(5, 4)
+        '0101'
     """
     mask = _low_mask(width)
     return f'{value & mask:0{width}b}' if width else ''
@@ -115,6 +127,10 @@ def enumerate_bitmasks(width: int) -> Iterator[int]:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> list(enumerate_bitmasks(2))
+        [0, 1, 2, 3]
     """
     if width < 0:
         raise ValueError('width must be non-negative')
@@ -140,6 +156,10 @@ def enumerate_subsets_ascending(mask: int) -> Iterator[int]:
 
     Space Complexity:
         O(1) integer masks, without storing all subsets.
+
+    Examples:
+        >>> list(enumerate_subsets_ascending(5))
+        [0, 1, 4, 5]
     """
     if mask < 0:
         raise ValueError('mask must be non-negative')
@@ -172,6 +192,10 @@ def enumerate_supersets(mask: int, width: int) -> Iterator[int]:
 
     Space Complexity:
         O(1) integer masks, without storing all supersets.
+
+    Examples:
+        >>> list(enumerate_supersets(1, 2))
+        [1, 3]
     """
     all_mask = _low_mask(width)
     if mask < 0 or mask & ~all_mask:
@@ -201,6 +225,10 @@ def enumerate_combinations(width: int, size: int) -> Iterator[int]:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> list(enumerate_combinations(4, 2))
+        [3, 5, 6, 9, 10, 12]
     """
     if width < 0:
         raise ValueError('width must be non-negative')
@@ -233,6 +261,12 @@ class BitFlagSet:
         Methods described as O(1) assume a machine-word-sized width. For wider
         masks, integer bit operations take O(ceil(width / word_size)) time.
         Mutation through methods preserves the fixed-width invariant.
+
+    Examples:
+        >>> flags = BitFlagSet(5)
+        >>> flags.set_bit(2)
+        >>> flags.test(2), flags.value
+        (True, 4)
     """
 
     __slots__ = ('width', 'value', '_mask')
@@ -575,6 +609,10 @@ class BitwiseAndConvolution:
     Complexity Notation:
         ``n`` is the number of bits, so each input and output array has length
         ``2^n``.
+
+    Examples:
+        >>> BitwiseAndConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])
+        [4, 6, 0, 0]
     """
     _mod = 998244353
 
@@ -751,6 +789,10 @@ class BitwiseOrConvolution:
     Complexity Notation:
         ``n`` is the number of bits, so each input and output array has length
         ``2^n``.
+
+    Examples:
+        >>> BitwiseOrConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])
+        [0, 3, 0, 7]
     """
     _mod = 998244353
 
@@ -930,6 +972,10 @@ class BitwiseXorConvolution:
     Complexity Notation:
         ``n`` is the number of bits, so each input and output array has length
         ``2^n``.
+
+    Examples:
+        >>> BitwiseXorConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])
+        [2, 1, 4, 3]
     """
     _mod = 998244353
 
@@ -1108,6 +1154,10 @@ class SubsetConvolution:
     Complexity Notation:
         ``n`` is the number of bits, so each input and output array has length
         ``2^n``.
+
+    Examples:
+        >>> SubsetConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])
+        [0, 1, 0, 3]
     """
     _mod = 998244353
 

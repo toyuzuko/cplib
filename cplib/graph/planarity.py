@@ -30,6 +30,14 @@ class PlanarEmbeddingResult(NamedTuple):
 
     Space Complexity:
         O(n + m).
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> embedding = planar_embedding(graph)
+        >>> [len(arcs) for arcs in embedding.rotation]
+        [1, 2, 1]
     """
 
     rotation: list[list[int]]
@@ -55,6 +63,15 @@ class PlanarFacesResult(NamedTuple):
 
     Space Complexity:
         O(n + m).
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> faces = planar_faces(planar_embedding(graph))
+        >>> len(faces.boundaries), len(faces.face_of_half_edge)
+        (2, 6)
     """
 
     boundaries: list[list[list[int]]]

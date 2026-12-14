@@ -433,6 +433,10 @@ def count_four_sum(a: list[int], b: list[int], c: list[int], d: list[int], targe
 
     Space Complexity:
         ``O(len(a) len(b))``
+
+    Examples:
+        >>> count_four_sum([1], [2], [3], [4], 10)
+        1
     """
 
     left = Counter(x + y for x in a for y in b)
@@ -458,6 +462,10 @@ def count_subset_sums_with_size_in_range(values: list[int], size: int, lower: in
 
     Space Complexity:
         ``O(2^(n/2))``
+
+    Examples:
+        >>> count_subset_sums_with_size_in_range([1, 2, 3], 2, 3, 4)
+        2
     """
 
     if size < 0 or size > len(values) or lower > upper:
@@ -506,6 +514,12 @@ class TwelvefoldWay:
 
     Space Complexity:
         ``O(n + k)`` for cached factorials and dynamic programming buffers.
+
+    Examples:
+        >>> TwelvefoldWay(True, True).count(2, 2)
+        4
+        >>> TwelvefoldWay(True, True, restriction='at_most_one').count(2, 2)
+        2
     """
 
     ANY = 'any'

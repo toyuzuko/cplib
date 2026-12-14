@@ -1,41 +1,89 @@
 # cplib.heuristic
 
+[日本語](README.ja.md)
+
 `cplib.heuristic` contains utilities for heuristic and optimization problems.
 
-## Modules
+See the [API reference](#api-reference) for signatures, examples and operation costs.
 
-### `beam_search.py`
+## Choosing a search strategy
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `BeamSearchResult` | class | `BeamSearchResult(...)` | Summary of a beam search run. | Space: O(1) |
-| `BeamSearch` | class | `BeamSearch(expand: Callable[[StateT], Iterable[StateT]], evaluate: Callable[[StateT], float], b…` | Reusable beam search solver. | Space: ``O(B)`` plus the temporary candidate frontier. |
+- Use [`BeamSearch`](docs/beam_search.md#beamsearch) when you construct
+  solutions in stages. At each depth the beam retains a bounded number
+  of candidates. A larger width costs more evaluations and memory.
+- Use [`SimulatedAnnealing`](docs/simulated_annealing.md#simulatedannealing)
+  when you can modify a complete solution. The temperature schedule
+  controls how often the solver accepts a worse score.
+- For a custom loop with reversible changes, implement
+  [`Move`](docs/neighborhood.md#move) and maintain the score with
+  [`Neighborhood`](docs/neighborhood.md#neighborhood).
 
-### `neighborhood.py`
+## Quick start
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `Move` | class | `Move(...)` | Protocol for a reversible local-search move. | Space: Depends on the concrete move implementation. |
-| `Neighborhood` | class | `Neighborhood(...)` | Pair a mutable state with its current score. | Space: ``O(1)`` |
+Build a binary string one character at a time. Score each prefix by the
+number of positions that already match the target. Higher scores win by
+default, so at depth three the best candidate matches all three positions.
 
-### `random.py`
+```python
+from cplib.heuristic import BeamSearch
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SplitMix64` | class | `SplitMix64(seed: int = 0)` | 64-bit SplitMix64 pseudo-random number generator. | Space: ``O(1)`` |
-| `XorShift` | class | `XorShift(seed: int = 0)` | xorshift128+ pseudo-random number generator. | Space: ``O(1)`` |
-| `XorShift32` | class | `XorShift32(seed: int = 1)` | Single-word xorshift32 with a period of `2**32 - 1`. | Space: ``O(1)`` |
+target = "101"
+solver = BeamSearch(
+    expand=lambda prefix: (prefix + "0", prefix + "1"),
+    evaluate=lambda prefix: float(sum(a == b for a, b in zip(prefix, target))),
+    beam_width=2,
+)
+result = solver.search(initial_states=[""], max_depth=len(target))
+assert result.best_state == target
+assert result.best_score == 3.0
+```
 
-### `simulated_annealing.py`
+For reproducible comparisons, fix the [random seed](docs/random.md) and
+iteration count. For a wall-clock budget, check
+[`TimeManager.remaining`](docs/time_manager.md#timemanagerremaining)
+between batches. Leave time for the final batch and output.
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `AnnealingSchedule` | class | `AnnealingSchedule(...)` | Cooling schedule for simulated annealing. | Space: O(1) |
-| `AnnealingResult` | class | `AnnealingResult(...)` | Result of a simulated annealing run. | Space: O(1) |
-| `SimulatedAnnealing` | class | `SimulatedAnnealing(evaluate: Callable[[StateT], float], generate_neighbor: Callable[[StateT, An…` | Reusable simulated annealing solver. | Space: ``O(size of state)`` besides any storage used by user callbacks. |
+<!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
+     python3 scripts/generate_readmes.py --package heuristic
+     Append --check to check for outdated files without writing. -->
+<!-- BEGIN GENERATED API -->
 
-### `time_manager.py`
+## API reference
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `TimeManager` | class | `TimeManager(timeout_seconds: float, start_time: float \| None = None, clock: Callable[[], float]…` | Track elapsed time against a fixed timeout. | Space: ``O(1)`` |
+### [`beam_search.py`](docs/beam_search.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`BeamSearchResult`](docs/beam_search.md#beamsearchresult) | class | Summary of a beam search run. |
+| [`BeamSearch`](docs/beam_search.md#beamsearch) | class | Reusable beam search solver. |
+
+### [`neighborhood.py`](docs/neighborhood.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`Move`](docs/neighborhood.md#move) | class | Protocol for a reversible local-search move. |
+| [`Neighborhood`](docs/neighborhood.md#neighborhood) | class | Pair a mutable state with its current score. |
+
+### [`random.py`](docs/random.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`SplitMix64`](docs/random.md#splitmix64) | class | 64-bit SplitMix64 pseudo-random number generator. |
+| [`XorShift`](docs/random.md#xorshift) | class | xorshift128+ pseudo-random number generator. |
+| [`XorShift32`](docs/random.md#xorshift32) | class | Marsaglia xorshift32 with a period of 2**32 - 1. |
+
+### [`simulated_annealing.py`](docs/simulated_annealing.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`AnnealingSchedule`](docs/simulated_annealing.md#annealingschedule) | class | Cooling schedule for simulated annealing. |
+| [`AnnealingResult`](docs/simulated_annealing.md#annealingresult) | class | Result of a simulated annealing run. |
+| [`SimulatedAnnealing`](docs/simulated_annealing.md#simulatedannealing) | class | Reusable simulated annealing solver. |
+
+### [`time_manager.py`](docs/time_manager.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`TimeManager`](docs/time_manager.md#timemanager) | class | Track elapsed time against a fixed timeout. |
+
+<!-- END GENERATED API -->

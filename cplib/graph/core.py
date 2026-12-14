@@ -29,7 +29,7 @@ class Graph:
         n (int): Number of vertices in the graph.
         m (int): Number of edges in the graph.
         edges (list[Edge]): List of all edges.
-        graph (list[list[tuple[Node, EdgeNum]]]]: Adjacency list representation.
+        graph (list[list[tuple[Node, EdgeNum]]]): Adjacency list representation.
         deg (list[int]): In-degree of each vertex.
         wt (list[Weight]): Weight of each edge.
         is_directed (bool): Whether the graph is directed.
@@ -52,7 +52,6 @@ class Graph:
         >>> g.add_edge(0, 1, 5)
         >>> g.add_edge(1, 2, 3)
         >>> g.add_edge(2, 3, 2)
-        >>>
         >>> # Find shortest distances from vertex 0
         >>> from cplib.graph.shortest import dijkstra
         >>> distances = dijkstra(g, 0)
@@ -195,6 +194,11 @@ class CSRGraph:
 
     Space Complexity:
         O(n + m)
+
+    Examples:
+        >>> graph = CSRGraph(3, [(0, 1, 4), (0, 2, 7)], is_directed=True)
+        >>> list(graph.neighbors(0)), graph.out_degree(1)
+        ([1, 2], 0)
     """
 
     def __init__(
@@ -410,6 +414,14 @@ class Tree:
     Args:
         n: Number of vertices.
         connectivity_check: Whether to reject edges that close a cycle.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1, 2)
+        >>> tree.add_edge(1, 2, 3)
+        >>> tree.build()
+        >>> tree.par_v, tree.dep, tree.cost
+        ([-1, 0, 1], [0, 1, 2], [0, 2, 5])
     """
 
     def __init__(self, n: int, connectivity_check: bool = False) -> None:

@@ -34,6 +34,11 @@ class GridComponentsResult(NamedTuple):
 
     Space Complexity:
         O(hw), where ``h`` and ``w`` are grid dimensions.
+
+    Examples:
+        >>> result = grid_connected_components([[1, 0], [0, 1]], lambda value: value == 1, diagonal=True)
+        >>> (result.n, result.size)
+        (1, [2])
     """
 
     n: int
@@ -55,6 +60,10 @@ def grid_index(row: int, col: int, width: int) -> int:
 
     Time Complexity:
         O(1)
+
+    Examples:
+        >>> grid_index(2, 1, 4)
+        9
     """
     return row * width + col
 
@@ -72,6 +81,10 @@ def grid_position(index: int, width: int) -> tuple[int, int]:
 
     Time Complexity:
         O(1)
+
+    Examples:
+        >>> grid_position(9, 4)
+        (2, 1)
     """
     return divmod(index, width)
 
@@ -91,6 +104,10 @@ def grid_neighbors4(row: int, col: int, height: int, width: int) -> Iterator[tup
 
     Time Complexity:
         O(1)
+
+    Examples:
+        >>> list(grid_neighbors4(0, 0, 2, 2))
+        [(0, 1), (1, 0)]
     """
     for dr, dc in _DIRECTIONS4:
         nr = row + dr
@@ -114,6 +131,10 @@ def grid_neighbors8(row: int, col: int, height: int, width: int) -> Iterator[tup
 
     Time Complexity:
         O(1)
+
+    Examples:
+        >>> list(grid_neighbors8(0, 0, 2, 2))
+        [(0, 1), (1, 0), (1, 1)]
     """
     for dr, dc in _DIRECTIONS8:
         nr = row + dr
@@ -146,6 +167,10 @@ def grid_bfs(grid: Sequence[Sequence[CellT]], starts: Iterable[tuple[int, int]],
 
     Space Complexity:
         O(hw)
+
+    Examples:
+        >>> grid_bfs([[".", "."], ["#", "."]], [(0, 0)], lambda cell: cell == ".")
+        [[0, 1], [-1, 2]]
     """
     height, width, ok = _passable_mask(grid, passable)
     dist = [[-1] * width for _ in range(height)]
@@ -194,6 +219,11 @@ def grid_connected_components(grid: Sequence[Sequence[CellT]], passable: Callabl
 
     Space Complexity:
         O(hw)
+
+    Examples:
+        >>> result = grid_connected_components([[".", "#"], [".", "."]], lambda cell: cell == ".")
+        >>> (result.n, result.size, result.group)
+        (1, [3], [[0, -1], [0, 0]])
     """
     height, width, ok = _passable_mask(grid, passable)
     group = [[-1] * width for _ in range(height)]

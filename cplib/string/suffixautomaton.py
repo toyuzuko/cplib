@@ -236,8 +236,11 @@ class SuffixAutomaton:
     def build_occurrence_counts(self) -> list[int]:
         """Return end-position counts for all states. The root count is n.
 
-        Time Complexity: O(n)
-        Space Complexity: O(n)
+        Time Complexity:
+            O(n)
+
+        Space Complexity:
+            O(n)
 
         Examples:
             >>> sam = SuffixAutomaton("aaa")
@@ -258,7 +261,8 @@ class SuffixAutomaton:
     def count_occurrences(self, pattern: str) -> int:
         """Count overlapping matches. The empty pattern matches n+1 times.
 
-        Time Complexity: O(len(pattern) + 1) after O(n) indexing per modified text
+        Time Complexity:
+            O(len(pattern) + 1) after O(n) indexing per modified text
 
         Examples:
             >>> SuffixAutomaton('banana').count_occurrences('ana')
@@ -275,7 +279,8 @@ class SuffixAutomaton:
     def occurrences(self, pattern: str, *, ordered: bool = True) -> list[int]:
         """Return match starts in increasing order or, if unordered, DFS order.
 
-        Time Complexity: O(m + k log(k + 1)) for k matches after O(n) indexing
+        Time Complexity:
+            O(m + k log(k + 1)) for k matches after O(n) indexing
             per modified text, or O(m + k) with ordered=False
 
         Examples:
@@ -296,8 +301,11 @@ class SuffixAutomaton:
     def frequency_histogram(self) -> list[int]:
         """Count distinct nonempty substrings occurring exactly k times at index k.
 
-        Time Complexity: O(n)
-        Space Complexity: O(n)
+        Time Complexity:
+            O(n)
+
+        Space Complexity:
+            O(n)
 
         Examples:
             >>> SuffixAutomaton('aba').frequency_histogram()

@@ -18,6 +18,8 @@ jobs:
           python-version: '3.11'
       - name: Byte-compile library and expander
         run: python -m compileall -q cplib scripts/expander
+      - name: Check English and Japanese documentation
+        run: python scripts/generate_readmes.py --check
       - name: Import smoke test
         # cplib.tools.fastio is PyPy-only and intentionally excluded.
         run: |

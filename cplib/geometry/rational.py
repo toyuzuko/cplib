@@ -58,6 +58,14 @@ class Point:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> p = Point(Rational(1, 2), 2)
+        >>> q = Point(1, 1)
+        >>> (p + q).x
+        Rational(3, 2)
+        >>> (p @ q).sign()
+        -1
     """
     __slots__ = ('x', 'y')
 
@@ -275,8 +283,14 @@ def argsort(points: list[Point]) -> list[Point]:
 
     Time Complexity:
         O(n log n), where n is the number of points
+
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> a, b, c = Point(1, 0), Point(0, 1), Point(0, -1)
+        >>> argsort([a, b, c]) == [c, a, b]
+        True
     """
 
     items = [(p.sgn(), p) for p in points]
@@ -298,8 +312,16 @@ def convex_hull(points: list[Point], keep_collinear: bool = False) -> list[int]:
     Keep the first index at each coordinate. Collinear input yields the
     extremes, or all distinct points in sorted order with keep_collinear.
 
-    Time Complexity: O(n log n)
-    Space Complexity: O(n)
+    Time Complexity:
+        O(n log n)
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> points = [Point(0, 0), Point(1, 1), Point(4, 0), Point(0, 4)]
+        >>> convex_hull(points)
+        [0, 2, 3]
     """
     return build_hull_indices(points, sorted(range(len(points)), key=points.__getitem__), orient, keep_collinear)
 
@@ -327,6 +349,11 @@ class Circle:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> circle = Circle(Point(0, 0), 2)
+        >>> circle.contains(Point(1, 1))
+        True
     """
     __slots__ = ('center', 'radius_squared')
 
@@ -451,6 +478,11 @@ def circumcircle(points: list[Point]) -> Circle:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> circumcircle(triangle).radius_squared
+        Rational(25, 4)
     """
     n = len(points)
 
@@ -491,8 +523,17 @@ def minimum_enclosing_circle(points: list[Point]) -> Circle:
     """Return the exact minimum enclosing circle of a nonempty point set.
 
     Use circle.on_circle(p) to identify boundary points. Empty input raises ValueError.
-    Time Complexity: Expected O(n), worst case O(n**3)
-    Space Complexity: O(n)
+
+    Time Complexity:
+        Expected O(n), worst case O(n**3)
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> circle = minimum_enclosing_circle([Point(0, 0), Point(4, 0), Point(2, 1)])
+        >>> circle.center == Point(2, 0) and circle.on_circle(Point(4, 0))
+        True
     """
     shuffled = points.copy()
     random.shuffle(shuffled)
@@ -504,8 +545,17 @@ class AffineTransform(AffineMap[Rational]):
     """Map (x, y) to (a*x + b*y + tx, c*x + d*y + ty).
 
     Defaults to the identity. Compose with @, applying the right operand first.
-    Time Complexity: O(1)
-    Space Complexity: O(1)
+
+    Time Complexity:
+        O(1)
+
+    Space Complexity:
+        O(1)
+
+    Examples:
+        >>> move = AffineTransform.translation(3, 1) @ AffineTransform.rotation90()
+        >>> move(Point(2, 1)) == Point(2, 3)
+        True
     """
 
     __slots__ = ()
@@ -537,7 +587,13 @@ class AffineTransform(AffineMap[Rational]):
 class Line:
     """Directed infinite line through two distinct points.
 
-    Space Complexity: O(1)
+    Space Complexity:
+        O(1)
+
+    Examples:
+        >>> line = Line(Point(1, 2), Point(4, 6))
+        >>> line.direction() == Point(3, 4)
+        True
     """
     __slots__ = ('start', 'end')
 
@@ -555,7 +611,12 @@ class Line:
 class Segment:
     """Closed segment, including a single point for coincident endpoints.
 
-    Space Complexity: O(1)
+    Space Complexity:
+        O(1)
+
+    Examples:
+        >>> Segment(Point(0, 0), Point(2, 0)).contains(Point(1, 0))
+        True
     """
     __slots__ = ('start', 'end')
 
@@ -585,7 +646,12 @@ class Segment:
 def orient(a: Point, b: Point, c: Point) -> int:
     """Return +1 for left, -1 for right, 0 for collinear.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> orient(Point(0, 0), Point(2, 0), Point(0, 2))
+        1
     """
     # Compare the two products after clearing positive denominators.
     # Avoid constructing or reducing any intermediate Rational objects.
@@ -602,7 +668,12 @@ def orient(a: Point, b: Point, c: Point) -> int:
 def ccw(a: Point, b: Point, c: Point) -> int:
     """Classify a turn or a collinear point behind, on, or beyond a-b.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> ccw(Point(0, 0), Point(2, 0), Point(3, 0)) == ONLINE_FRONT
+        True
     """
     turn = orient(a, b, c)
     if turn:
@@ -616,7 +687,13 @@ def ccw(a: Point, b: Point, c: Point) -> int:
 def is_parallel(a: Line | Segment, b: Line | Segment) -> bool:
     """Test whether the direction vectors have zero cross product.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> axis = Line(Point(0, 0), Point(1, 0))
+        >>> is_parallel(axis, Line(Point(0, 2), Point(3, 2)))
+        True
     """
     return a.direction() @ b.direction() == 0
 
@@ -624,7 +701,13 @@ def is_parallel(a: Line | Segment, b: Line | Segment) -> bool:
 def is_orthogonal(a: Line | Segment, b: Line | Segment) -> bool:
     """Test whether the direction vectors have zero dot product.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> axis = Line(Point(0, 0), Point(1, 0))
+        >>> is_orthogonal(axis, Line(Point(1, 0), Point(1, 2)))
+        True
     """
     return a.direction() * b.direction() == 0
 
@@ -651,7 +734,13 @@ def is_convex_polygon(points: list[Point], allow_collinear: bool = True, *,
     Supply at least three vertices without a closing duplicate. Collinear
     turns are allowed by default. An entirely collinear polygon also needs
     allow_degenerate=True. Self-intersections are not checked.
-    Time Complexity: O(n)
+
+    Time Complexity:
+        O(n)
+
+    Examples:
+        >>> is_convex_polygon([Point(0, 0), Point(2, 0), Point(0, 2)])
+        True
     """
     return consistent_turns(points, orient, allow_collinear, allow_degenerate)
 
@@ -659,7 +748,13 @@ def is_convex_polygon(points: list[Point], allow_collinear: bool = True, *,
 def contains_point_in_polygon(points: list[Point], point: Point) -> int:
     """Classify a point as outside (0), boundary (1), or inside (2).
 
-    Time Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> contains_point_in_polygon(triangle, Point(1, 1)) == POINT_INSIDE_POLYGON
+        True
     """
     inside = False
     for i, b in enumerate(points):
@@ -677,7 +772,14 @@ def contains_point_in_convex_polygon(points: list[Point], point: Point) -> int:
 
     Supply strictly convex vertices in either cyclic order without a closing
     duplicate. Empty, singleton and two-point hulls are also supported.
-    Time Complexity: O(log n)
+
+    Time Complexity:
+        O(log n)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> contains_point_in_convex_polygon(triangle, Point(2, 0)) == POINT_ON_POLYGON
+        True
     """
     return locate_convex(points, point, orient, _on_segment)
 
@@ -685,7 +787,14 @@ def contains_point_in_convex_polygon(points: list[Point], point: Point) -> int:
 def cross_point(first: Line | Segment, second: Line | Segment) -> Point:
     """Return the unique intersection of two supporting lines.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> axis = Line(Point(0, 0), Point(1, 0))
+        >>> vertical = Line(Point(2, 1), Point(2, 2))
+        >>> cross_point(axis, vertical) == Point(2, 0)
+        True
     """
     u, v = first.direction(), second.direction()
     det = u @ v
@@ -697,7 +806,14 @@ def cross_point(first: Line | Segment, second: Line | Segment) -> Point:
 def segment_intersection(first: Segment, second: Segment) -> Point | Segment | None:
     """Return a single point, a closed overlap in lexical order, or None.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> base = Segment(Point(0, 0), Point(2, 0))
+        >>> vertical = Segment(Point(1, -1), Point(1, 1))
+        >>> segment_intersection(base, vertical) == Point(1, 0)
+        True
     """
     if not first.intersects(second):
         return None
@@ -712,7 +828,13 @@ def segment_intersection(first: Segment, second: Segment) -> Point | Segment | N
 def projection(line: Line | Segment, point: Point) -> Point:
     """Project onto a nondegenerate supporting line.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> axis = Line(Point(0, 0), Point(1, 0))
+        >>> projection(axis, Point(2, 3)) == Point(2, 0)
+        True
     """
     d = line.direction()
     if d.is_zero():
@@ -723,7 +845,13 @@ def projection(line: Line | Segment, point: Point) -> Point:
 def reflection(line: Line | Segment, point: Point) -> Point:
     """Reflect a point across a supporting line.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> axis = Line(Point(0, 0), Point(1, 0))
+        >>> reflection(axis, Point(2, 3)) == Point(2, -3)
+        True
     """
     return projection(line, point).scale(2) - point
 
@@ -731,7 +859,13 @@ def reflection(line: Line | Segment, point: Point) -> Point:
 def squared_distance_lp(line: Line | Segment, point: Point) -> Rational:
     """Return the squared distance from a point to a supporting line.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> axis = Line(Point(0, 0), Point(1, 0))
+        >>> squared_distance_lp(axis, Point(1, 3))
+        Rational(9, 1)
     """
     d = line.direction()
     if d.is_zero():
@@ -743,7 +877,13 @@ def squared_distance_lp(line: Line | Segment, point: Point) -> Rational:
 def squared_distance_sp(segment: Segment, point: Point) -> Rational:
     """Return the squared distance from a point to a closed segment.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> base = Segment(Point(0, 0), Point(2, 0))
+        >>> squared_distance_sp(base, Point(5, 4))
+        Rational(25, 1)
     """
     d = segment.direction()
     if (point - segment.start) * d <= 0:
@@ -756,7 +896,13 @@ def squared_distance_sp(segment: Segment, point: Point) -> Rational:
 def squared_distance_ss(a: Segment, b: Segment) -> Rational:
     """Return the squared distance between two closed segments.
 
-    Time Complexity: O(1)
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> base = Segment(Point(0, 0), Point(2, 0))
+        >>> squared_distance_ss(base, Segment(Point(0, 2), Point(2, 2)))
+        Rational(4, 1)
     """
     if a.intersects(b):
         return Rational(0)
@@ -767,7 +913,13 @@ def squared_distance_ss(a: Segment, b: Segment) -> Rational:
 def polygon_signed_area(points: list[Point]) -> Rational:
     """Return the signed area, positive for CCW order.
 
-    Time Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> polygon_signed_area(triangle[::-1])
+        Rational(-6, 1)
     """
     area = Rational(0)
     for i, p in enumerate(points):
@@ -778,7 +930,13 @@ def polygon_signed_area(points: list[Point]) -> Rational:
 def polygon_area(points: list[Point]) -> Rational:
     """Return the area of a simple polygon.
 
-    Time Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> polygon_area(triangle)
+        Rational(6, 1)
     """
     return abs(polygon_signed_area(points))
 
@@ -786,7 +944,13 @@ def polygon_area(points: list[Point]) -> Rational:
 def polygon_centroid(points: list[Point]) -> Point:
     """Return the area centroid of a simple polygon of nonzero area.
 
-    Time Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Examples:
+        >>> points = [Point(0, 0), Point(3, 0), Point(0, 6)]
+        >>> polygon_centroid(points) == Point(1, 2)
+        True
     """
     center = Point(0, 0)
     area2 = Rational(0)
@@ -803,7 +967,14 @@ def polygon_centroid(points: list[Point]) -> Point:
 def convex_cut(points: list[Point], line: Line | Segment) -> list[Point]:
     """Clip a convex polygon to the closed left half-plane of a directed line.
 
-    Time Complexity: O(n)
+    Time Complexity:
+        O(n)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> line = Line(Point(2, 1), Point(2, 0))  # Keep x >= 2.
+        >>> polygon_area(convex_cut(triangle, line))
+        Rational(3, 2)
     """
     if line.start == line.end:
         raise ValueError('line endpoints must be distinct')
@@ -830,7 +1001,14 @@ def circle_relation(a: Circle, b: Circle) -> int:
     """Return 0 for containment, 1/3 for internal/external touch, 2 for crossing, 4 for separation.
 
     Concentric circles return 0. Point contact takes precedence as external.
-    Time Complexity: O(1)
+
+    Time Complexity:
+        O(1)
+
+    Examples:
+        >>> circle = Circle(Point(0, 0), 1)
+        >>> circle_relation(circle, Circle(Point(2, 0), 1))  # External tangency
+        3
     """
     d2 = Point.squared_distance(a.center, b.center)
     if not d2:
@@ -849,8 +1027,18 @@ def convex_polygon_diameter(points: list[Point]) -> tuple[int, int, Rational]:
     """Return two original indices and their squared distance on a nonempty convex polygon.
 
     Both cyclic orders, consecutive duplicates and collinear edges are supported.
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> i, j, distance2 = convex_polygon_diameter(triangle)
+        >>> sorted((i, j)), distance2
+        ([1, 2], Rational(25, 1))
     """
     if not points:
         raise ValueError('points must not be empty')
@@ -877,8 +1065,18 @@ def minkowski_sum(first: list[Point], second: list[Point]) -> list[Point]:
 
     Both operands must be convex in cyclic order. Either orientation, boundary
     points, singletons, segments and empty sets are supported.
-    Time Complexity: O(n + m)
-    Space Complexity: O(n + m)
+
+    Time Complexity:
+        O(n + m)
+
+    Space Complexity:
+        O(n + m)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> hull = minkowski_sum(triangle, triangle)
+        >>> len(hull), Point(8, 0) in hull
+        (3, True)
     """
     return merge_convex_edges(first, second, orient, Point(0, 0))
 
@@ -930,8 +1128,18 @@ def convex_polygon_intersection(first: list[Point], second: list[Point]) -> list
     Supply cyclic vertices in either orientation. Points, segments, empty
     sets and repeated closing vertices are valid. Return the strict boundary
     from the lexicographic minimum in the first polygon's orientation.
-    Time Complexity: O(n + m) rational operations
-    Space Complexity: O(n + m)
+
+    Time Complexity:
+        O(n + m) rational operations
+
+    Space Complexity:
+        O(n + m)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> inner = [Point(0, 0), Point(1, 0), Point(0, 2)]
+        >>> polygon_area(convex_polygon_intersection(triangle, inner))
+        Rational(1, 1)
     """
     if not first or not second:
         return []
@@ -988,8 +1196,18 @@ def half_plane_intersection(lines: list[Line]) -> list[Point] | None:
     Return strict CCW vertices from the lexicographic minimum, [] for empty,
     one or two points for a point or segment, and None for an unbounded set.
     To clip to a box, include its four CCW sides.
-    Time Complexity: O(n log n) rational operations
-    Space Complexity: O(n)
+
+    Time Complexity:
+        O(n log n) rational operations
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> a, b, c = Point(0, 0), Point(4, 0), Point(0, 3)
+        >>> region = half_plane_intersection([Line(a, b), Line(b, c), Line(c, a)])
+        >>> len(region)
+        3
     """
     lo, hi = Rational(-1, 0), Rational(1, 0)
     lower: list[tuple[Rational, Rational]] = []
@@ -1056,8 +1274,18 @@ def squared_convex_polygon_distance(first: list[Point], second: list[Point]) -> 
 
     Supply vertices in cyclic order. Points and segments are valid. Empty
     operands raise ValueError. Intersections and containment give zero.
-    Time Complexity: O(n + m)
-    Space Complexity: O(n + m)
+
+    Time Complexity:
+        O(n + m)
+
+    Space Complexity:
+        O(n + m)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> other = [Point(6, 0), Point(8, 0), Point(6, 2)]
+        >>> squared_convex_polygon_distance(triangle, other)
+        Rational(4, 1)
     """
     diff = minkowski_sum(first, [-p for p in second])
     if not diff:
@@ -1073,7 +1301,15 @@ class ConvexPolygon(ConvexQueries[Point]):
 
     Supply nonempty vertices in either cyclic order without a closing duplicate.
     Indices refer to the input. Construction takes O(n), queries O(log n).
-    Space Complexity: O(n)
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> polygon = ConvexPolygon(triangle)
+        >>> polygon.max_dot(Point(1, 1))
+        Rational(4, 1)
     """
 
     __slots__ = ('_original',)
@@ -1095,7 +1331,9 @@ class ConvexPolygon(ConvexQueries[Point]):
 
         A miss gives [], a point contact one point, and an overlapping
         edge both endpoints. The line must have distinct endpoints.
-        Time Complexity: O(log n)
+
+        Time Complexity:
+            O(log n)
         """
         a, b = line.start, line.end
         hits = [p if p is q else cross_point(line, Line(p, q)) for p, q in self._line_contacts(a, b)]
@@ -1106,7 +1344,14 @@ def squared_convex_polygon_width(points: list[Point]) -> Rational:
     """Return the minimum squared width of a nonempty convex polygon in cyclic order.
 
     Points and segments have width zero.
-    Time Complexity: O(n)
+
+    Time Complexity:
+        O(n)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> squared_convex_polygon_width(triangle)
+        Rational(144, 25)
     """
     poly = canonical_polygon(points, orient)
     if not poly:
@@ -1123,8 +1368,17 @@ def minimum_bounding_rectangle(points: list[Point]) -> list[Point]:
 
     Supply vertices in either cyclic order. For an empty, singleton or
     collinear input return its distinct extreme points in lexicographic order.
-    Time Complexity: O(n)
-    Space Complexity: O(n)
+
+    Time Complexity:
+        O(n)
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> triangle = [Point(0, 0), Point(4, 0), Point(0, 3)]
+        >>> len(minimum_bounding_rectangle(triangle))
+        4
     """
     poly = canonical_polygon(points, orient)
     if len(poly) < 3:

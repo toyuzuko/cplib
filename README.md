@@ -1,11 +1,15 @@
 # cplib
 
+[日本語](README.ja.md)
+
 Algorithms and data structures for competitive programming in Python.
 The library covers graphs and trees, data structures, strings, mathematics,
 geometry, sequences, and heuristic utilities.
 
 See the package READMEs and module docstrings for API details, and
 `test/library_checker/` and `test/aoj/` for examples.
+
+[`algorithm`](cplib/algorithm/README.md) · [`datastructure`](cplib/datastructure/README.md) · [`geometry`](cplib/geometry/README.md) · [`graph`](cplib/graph/README.md) · [`heuristic`](cplib/heuristic/README.md) · [`mathematics`](cplib/mathematics/README.md) · [`optimization`](cplib/optimization/README.md) · [`sequence`](cplib/sequence/README.md) · [`string`](cplib/string/README.md) · [`tools`](cplib/tools/README.md)
 
 ## Setup
 

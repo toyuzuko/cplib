@@ -69,7 +69,8 @@ class _RollingHashBase:
 
         left_length must be between zero and the precomputed capacity n.
 
-        Time Complexity: O(1)
+        Time Complexity:
+            O(1)
 
         Examples:
             >>> rh = RollingHashMersenneMod('abc')
@@ -83,7 +84,8 @@ class _RollingHashBase:
     def is_palindrome(self, l: int, r: int) -> bool:
         """Compare forward and reverse hashes of [l, r). Collisions are possible.
 
-        Time Complexity: O(1) static, O(log(n + 1)) dynamic
+        Time Complexity:
+            O(1) static, O(log(n + 1)) dynamic
 
         Examples:
             >>> rh = DynamicRollingHashMersenneMod('abc')
@@ -122,7 +124,8 @@ class _RollingHashBase:
         Position j refers to other (default self). Bases must agree. Collisions
         can overestimate the result. Use SuffixArray for exact static queries.
 
-        Time Complexity: O(log n) static, O(log^2 n) with updates for maximum size n
+        Time Complexity:
+            O(log n) static, O(log^2 n) with updates for maximum size n
 
         Examples:
             >>> rh = RollingHashMersenneMod('banana')
@@ -139,7 +142,8 @@ class _RollingHashBase:
         Both ends are exclusive. The default other is self. Bases must agree.
         Hash collisions can overestimate the result.
 
-        Time Complexity: O(log n) static, O(log^2 n) with updates for maximum size n
+        Time Complexity:
+            O(log n) static, O(log^2 n) with updates for maximum size n
 
         Examples:
             >>> RollingHashMersenneMod('banana').lcs(4, 6)
@@ -223,7 +227,8 @@ class RollingHashMersenneMod(_RollingHashBase):
     def get_reverse_hash(self, l: int, r: int) -> int:
         """Hash the reversed slice string[l:r][::-1].
 
-        Time Complexity: O(1)
+        Time Complexity:
+            O(1)
 
         Examples:
             >>> rh = RollingHashMersenneMod('abba')
@@ -469,7 +474,8 @@ class DynamicRollingHashMersenneMod(_RollingHashBase):
     def get_reverse_hash(self, l: int, r: int) -> int:
         """Hash the current slice [l, r) in reverse order.
 
-        Time Complexity: O(log(n + 1))
+        Time Complexity:
+            O(log(n + 1))
 
         Examples:
             >>> rh = DynamicRollingHashMersenneMod('abcd')
@@ -689,8 +695,11 @@ class EditableRollingHash(_RollingHashBase):
     fixed-size rolling hashes. Comparisons are subject to hash collisions.
     Lengths and indices always refer to the current text.
 
-    Time Complexity: O(n) construction, expected O(log n) edits and range hashes
-    Space Complexity: O(maximum length reached)
+    Time Complexity:
+        O(n) construction, expected O(log n) edits and range hashes
+
+    Space Complexity:
+        O(maximum length reached)
 
     Examples:
         >>> rh = EditableRollingHash('abc')
@@ -728,7 +737,8 @@ class EditableRollingHash(_RollingHashBase):
     def insert(self, i: int, c: str) -> None:
         """Insert one character before position i, allowing i == len(self).
 
-        Time Complexity: O(log(n + 2)) expected amortized
+        Time Complexity:
+            O(log(n + 2)) expected amortized
 
         Examples:
             >>> rh = EditableRollingHash('ab')
@@ -748,7 +758,8 @@ class EditableRollingHash(_RollingHashBase):
     def erase(self, i: int) -> None:
         """Remove the character at position i.
 
-        Time Complexity: O(log(n + 1)) expected
+        Time Complexity:
+            O(log(n + 1)) expected
 
         Examples:
             >>> rh = EditableRollingHash('abc')
@@ -762,7 +773,8 @@ class EditableRollingHash(_RollingHashBase):
     def set_char(self, i: int, c: str) -> None:
         """Replace one character at position i.
 
-        Time Complexity: O(log(n + 1)) expected
+        Time Complexity:
+            O(log(n + 1)) expected
 
         Examples:
             >>> rh = EditableRollingHash('abc')
@@ -778,7 +790,8 @@ class EditableRollingHash(_RollingHashBase):
     def reverse(self, l: int, r: int) -> None:
         """Reverse [l, r) in place.
 
-        Time Complexity: O(log(n + 1)) expected
+        Time Complexity:
+            O(log(n + 1)) expected
 
         Examples:
             >>> rh = EditableRollingHash('abc')
@@ -791,7 +804,8 @@ class EditableRollingHash(_RollingHashBase):
     def move(self, l: int, r: int, dest: int) -> None:
         """Cut [l, r) and insert it before dest in the shortened string.
 
-        Time Complexity: O(log(n + 1)) expected
+        Time Complexity:
+            O(log(n + 1)) expected
 
         Examples:
             >>> rh = EditableRollingHash('abcdef')
@@ -812,7 +826,8 @@ class EditableRollingHash(_RollingHashBase):
     def get_hash(self, l: int, r: int) -> int:
         """Hash the current slice [l, r).
 
-        Time Complexity: O(log(n + 1)) expected
+        Time Complexity:
+            O(log(n + 1)) expected
 
         Examples:
             >>> EditableRollingHash('abc').get_hash(1, 2) == ord('b')
@@ -823,7 +838,8 @@ class EditableRollingHash(_RollingHashBase):
     def get_reverse_hash(self, l: int, r: int) -> int:
         """Hash the current slice [l, r) from right to left.
 
-        Time Complexity: O(log(n + 1)) expected
+        Time Complexity:
+            O(log(n + 1)) expected
 
         Examples:
             >>> rh = EditableRollingHash('abba')

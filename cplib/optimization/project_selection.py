@@ -12,6 +12,15 @@ class ProjectSelectionResult(NamedTuple):
 
     Space Complexity:
         O(n) for n projects.
+
+    Examples:
+        >>> model = ProjectSelection(2)
+        >>> model.add_profit(0, 8)
+        >>> model.add_profit(1, -3)
+        >>> model.imply(0, 1)
+        >>> result = model.solve()
+        >>> result.value, result.selected
+        (5, [True, True])
     """
     value: int
     selected: list[bool]

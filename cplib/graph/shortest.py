@@ -38,6 +38,14 @@ def dijkstra_with_prev(graph: Graph | CSRGraph, source: Node) -> tuple[list[Weig
 
     Space Complexity:
         - ``O(n + m)`` auxiliary space, including queued distance candidates.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 4)
+        >>> graph.add_edge(1, 2, 2)
+        >>> distances, previous = dijkstra_with_prev(graph, 0)
+        >>> (distances, previous)
+        ([0, 4, 6], [-1, 0, 1])
     """
     return _dijkstra_with_prev(graph, source, None)
 
@@ -98,6 +106,12 @@ def radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], 
 
     Space Complexity:
         O(n + m)
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1, 3)
+        >>> radix_dijkstra_with_prev(graph, 0)
+        ([0, 3], [-1, 0])
     """
     if graph.has_negative_edge:
         raise ValueError('Radix-heap Dijkstra does not work with negative edge weights')
@@ -210,6 +224,15 @@ def simplify_graph(graph: Graph) -> Graph:
 
     Space Complexity:
         - ``O(m)``
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 0, 1)
+        >>> graph.add_edge(0, 1, 5)
+        >>> graph.add_edge(0, 1, 2)
+        >>> simplified = simplify_graph(graph)
+        >>> simplified.m, simplified.wt
+        (1, [2])
     """
     seen_edges: dict[int, Weight] = {}
     new_graph = Graph(
@@ -247,8 +270,15 @@ def dijkstra(graph: Graph | CSRGraph, source: Node) -> list[Weight]:
 
     Time Complexity:
         O((n + m) log n)
+
     Space Complexity:
         O(n + m), including queued distance candidates.
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1, 7)
+        >>> dijkstra(graph, 0)
+        [0, 7]
     """
 
     return dijkstra_with_prev(graph, source)[0]
@@ -273,6 +303,12 @@ def radix_dijkstra(graph: Graph, source: Node) -> list[Weight]:
 
     Space Complexity:
         O(n + m)
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1, 7)
+        >>> radix_dijkstra(graph, 0)
+        [0, 7]
     """
     return radix_dijkstra_with_prev(graph, source)[0]
 
@@ -292,8 +328,16 @@ def bfs(graph: Graph, source: Node) -> list[Weight]:
 
     Time Complexity:
         O(n + m)
+
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> bfs(graph, 0)
+        [0, 1, 2]
     """
 
     return _bfs(graph, source)[0]
@@ -318,6 +362,13 @@ def bellman_ford(graph: Graph, source: Node) -> list[Weight]:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, -1)
+        >>> bellman_ford(graph, 0)
+        [0, 2, 1]
     """
     return _bellman_ford(graph, source)[0]
 
@@ -336,6 +387,15 @@ class ShortestPathResult(NamedTuple):
 
     Space Complexity:
         - ``O(k)``, where ``k`` is the path length.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> graph.add_edge(0, 2, 8)
+        >>> result = shortest_path(graph, 0, 2)
+        >>> result.distance, result.path
+        (5, [0, 1, 2])
     """
 
     distance: Weight
@@ -368,6 +428,16 @@ def shortest_path(graph: Graph | CSRGraph, source: Node, target: Node) -> Shorte
 
     Space Complexity:
         O(n + m) with the binary heap, or O(n) with BFS or Bellman-Ford.
+
+    Examples:
+        >>> graph = CSRGraph(3, [(0, 1, 4), (1, 2, 1)], is_directed=True)
+        >>> result = shortest_path(graph, 0, 2)
+        >>> result.distance, result.path
+        (5, [0, 1, 2])
+        >>> shortest_path(graph, 2, 0)
+        Traceback (most recent call last):
+            ...
+        ValueError: No path exists from the source to the target
     """
 
     if not graph.is_weighted:
@@ -408,6 +478,15 @@ def warshall_floyd(graph: Graph) -> list[list[Weight]]:
 
     Space Complexity:
         O(n^2)
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> graph.add_edge(0, 2, 8)
+        >>> dist = warshall_floyd(graph)
+        >>> dist[0][2], dist[2][0] == Graph.dst_inf
+        (5, True)
     """
 
     dist = [[Graph.dst_inf] * graph.n for _ in range(graph.n)]
@@ -641,6 +720,15 @@ def report_and_run(graph: Graph) -> list[list[Weight]]:
         Ken-ichi Kawarabayashi and Yu Kohara, "Report-and-Run: A Simple Optimal
         Algorithm for All-Pairs Shortest Paths in Sparse Graphs".
         https://arxiv.org/abs/2612.03886
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> graph.add_edge(0, 2, 8)
+        >>> dist = report_and_run(graph)
+        >>> dist[0][2], dist[2][0] == Graph.dst_inf
+        (5, True)
     """
     n = graph.n
     if not n:
@@ -716,6 +804,12 @@ def update_dist_matrix(dist_matrix: list[list[Weight]], u: Node, v: Node, w: Wei
 
     Space Complexity:
         in-place update of the provided distance matrix, so O(1) additional space
+
+    Examples:
+        >>> dist = [[0, 5], [Graph.dst_inf, 0]]
+        >>> update_dist_matrix(dist, 0, 1, 2)
+        >>> dist[0][1], dist[1][0] == Graph.dst_inf
+        (2, True)
     """
 
     n = len(dist_matrix)

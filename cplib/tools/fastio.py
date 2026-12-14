@@ -20,8 +20,12 @@ class FastIO:
         reads. Explicit load() calls also retain all unread input.
 
     Examples:
-        >>> x = FastIO.read_int()
-        >>> FastIO.writeln(str(x))
+        With standard input ``3 10 20 30``, the following prints ``60``.
+
+        >>> n = FastIO.read_int()
+        >>> values = FastIO.read_ints(n)
+        >>> FastIO.writeln(str(sum(values)))
+        >>> FastIO.flush()
     """
 
     BUFFER_SIZE = 131072

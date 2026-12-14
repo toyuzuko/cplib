@@ -27,8 +27,13 @@ def ternary_search(f: Callable[[float], float], left: float, right: float, *,
 
     Time Complexity:
         O(iterations), at most two evaluations per step.
+
     Space Complexity:
         O(1).
+
+    Examples:
+        >>> round(ternary_search(lambda x: -(x - 2)**2, 0, 5, maximize=True), 6)
+        2.0
     """
     _check_interval(left, right, iterations)
     for _ in range(iterations):
@@ -49,6 +54,7 @@ def golden_section_search(f: Callable[[float], float], left: float, right: float
 
     Time Complexity:
         O(iterations), at most iterations + 1 function evaluations.
+
     Space Complexity:
         O(1).
 
@@ -84,8 +90,13 @@ def discrete_convex_minimize(f: Callable[[int], float], left: int, right: int) -
 
     Time Complexity:
         O(log(right - left + 2)) function evaluations.
+
     Space Complexity:
         O(1).
+
+    Examples:
+        >>> discrete_convex_minimize(lambda x: (2*x - 7)**2, 0, 10)
+        3
     """
     if left > right:
         raise ValueError('empty interval')
@@ -106,8 +117,13 @@ def fibonacci_search(f: Callable[[int], float], left: int, right: int, *, maximi
 
     Time Complexity:
         O(log(right - left + 2)) evaluations, reusing one probe per step.
+
     Space Complexity:
         O(1).
+
+    Examples:
+        >>> fibonacci_search(lambda x: x * (10 - x), 0, 10, maximize=True)
+        5
     """
     if left > right:
         raise ValueError('empty interval')
@@ -143,6 +159,7 @@ def geometric_median(points: Iterable[tuple[float, float]], *, weights: Iterable
 
     Time Complexity:
         O(n * (iterations + 1)), or O(n log n) for collinear points.
+
     Space Complexity:
         O(n).
 
@@ -251,6 +268,15 @@ class IsotonicRegression:
 
     Space Complexity:
         O(n) blocks for n observations.
+
+    Examples:
+        >>> fit = IsotonicRegression()
+        >>> fit.append(4)
+        Rational(4, 1)
+        >>> fit.append(1, weight=2)  # The first fitted value also changes.
+        Rational(2, 1)
+        >>> fit.fitted()
+        [Rational(2, 1), Rational(2, 1)]
     """
 
     def __init__(self, *, increasing: bool = True) -> None:
@@ -299,6 +325,7 @@ def isotonic_regression(values: Sequence[int | Rational], weights: Sequence[int]
 
     Time Complexity:
         O(n) arithmetic operations.
+
     Space Complexity:
         O(n).
 

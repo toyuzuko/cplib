@@ -985,6 +985,19 @@ class StaticTopTreeWithEdges(_StaticTopTreeClusters[int, PointT, PathT], Generic
 
     Space Complexity:
         O(n), assuming O(1)-size payloads and aggregates.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1)
+        >>> tree.add_edge(1, 2)
+        >>> tree.build()
+        >>> from operator import add
+        >>> top = StaticTopTreeWithEdges(
+        ...     tree, [1, 2, 3], [4, 5], 0, add, add, lambda path: path, add, add,
+        ... )
+        >>> top.set_edge(0, 7)
+        >>> top.tree_value()
+        18
     """
 
     def __init__(self, tree: Tree, vertex_values: Sequence[VertexValueT], edge_values: Sequence[EdgeValueT], point_identity: PointT, vertex_cluster: Callable[[PointT, VertexValueT], PathT], edge_cluster: Callable[[PointT, EdgeValueT], PathT], add_edge: Callable[[PathT], PointT], rake: Callable[[PointT, PointT], PointT], compress: Callable[[PathT, PathT], PathT]) -> None:

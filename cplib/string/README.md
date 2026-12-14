@@ -1,8 +1,13 @@
 # cplib.string
 
+[日本語](README.ja.md)
+
 `cplib.string` provides string matching, indexing and repetition algorithms.
 Import directly from `cplib.string`. Positions are zero-based and ranges are
 half-open. Each public function, class and method has a runnable example.
+
+Start with [matching](docs/matching.md) for a single pattern, [automata](docs/automaton.md) for many patterns or [suffix arrays](docs/suffix.md) for repeated queries on a fixed text.
+See the [API reference](#api-reference) for signatures, examples and operation costs.
 
 `automaton` now contains `AhoCorasick`, `prefix_function` and the dense
 automata. `suffixautomaton` contains both suffix automata and
@@ -197,96 +202,103 @@ expected O(log n) time. In `move(l, r, dest)`, dest is a position in the
 shortened string after cutting [l, r). `str(rh)` extracts the current text
 in O(n). The hash convention matches the fixed-size classes.
 
-## Modules
+<!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
+     python3 scripts/generate_readmes.py --package string
+     Append --check to check for outdated files without writing. -->
+<!-- BEGIN GENERATED API -->
 
-### `automaton.py`
+## API reference
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `prefix_function` | function | `prefix_function(pattern: Sequence[object]) -> list[int]` | Return KMP border lengths for all nonempty prefixes. | Time: O(m) |
-| `AhoCorasick` | class | `AhoCorasick()` | Aho-Corasick automaton for multi-pattern matching on lowercase ASCII. | Space: ``O(L + V * A + P)``. |
-| `KMPAutomaton` | class | `KMPAutomaton(pattern: str)` | Match a single pattern with constant-time transitions, including overlaps. | Space: O(m * (sigma + 1)) |
-| `SubsequenceAutomaton` | class | `SubsequenceAutomaton(text: str)` | Index a fixed string for subsequence queries over a small alphabet. | Space: O(n * sigma + 1) entries, plus O(n) optional integer counts that may each have O(n) bits without a limit |
+### [`automaton.py`](docs/automaton.md)
 
-### `automaton_dp.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`prefix_function`](docs/automaton.md#prefix_function) | function | Return KMP border lengths for all nonempty prefixes. |
+| [`AhoCorasick`](docs/automaton.md#ahocorasick) | class | Aho-Corasick automaton for multi-pattern matching on lowercase ASCII. |
+| [`KMPAutomaton`](docs/automaton.md#kmpautomaton) | class | Match a single pattern with constant-time transitions, including overlaps. |
+| [`SubsequenceAutomaton`](docs/automaton.md#subsequenceautomaton) | class | Index a fixed string for subsequence queries over a small alphabet. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `AutomatonDP` | class | `AutomatonDP(transitions: Sequence[Iterable[int]])` | Group letters with the same destination for counting accepted strings. | Space: O(V + E) for V states and E grouped transitions |
-| `count_avoiding` | function | `count_avoiding(length: int, patterns: Iterable[str], alphabet: str, mod: int = 998244353, *, po…` | Count strings avoiding all given lowercase ASCII patterns modulo mod. | Time: O(L + length * (V + E)) or O(L + V³ log(length + 1) + V²) with power, for total pattern size L and V safe states with E grouped edges |
+### [`automaton_dp.py`](docs/automaton_dp.md)
 
-### `hashing.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`AutomatonDP`](docs/automaton_dp.md#automatondp) | class | Group letters with the same destination for counting accepted strings. |
+| [`count_avoiding`](docs/automaton_dp.md#count_avoiding) | function | Count strings avoiding all given lowercase ASCII patterns modulo mod. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `RollingHashMersenneMod` | class | `RollingHashMersenneMod(string: str, base: int = 911382323)` | A class implementing rolling hash with Mersenne prime modulo (2^61 - 1). | Space: O(n) in the constructor input size or configured capacity |
-| `DynamicRollingHashMersenneMod` | class | `DynamicRollingHashMersenneMod(string: str, base: int = 911382323)` | A class implementing dynamic rolling hash with Mersenne prime modulo (2^61 - 1). | Space: O(n) in the constructor input size or configured capacity |
-| `find_2d_pattern` | function | `find_2d_pattern(grid: Sequence[str], pattern: Sequence[str], row_base: int = 972663749, col_bas…` | Find all top-left positions where a 2D character pattern appears. | Time: O(HW + RC + K_h * C + K_v * R), where H * W is the grid size, R * C is the pattern size, and K_h and K_v are the numbers of horizontal and vertical hash candidates checked, respectively. |
-| `EditableRollingHash` | class | `EditableRollingHash(string: str = '', base: int = 911382323)` | Bidirectional hash of an editable string using an implicit treap. | Space: O(maximum length reached) |
+### [`hashing.py`](docs/hashing.md)
 
-### `matching.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`RollingHashMersenneMod`](docs/hashing.md#rollinghashmersennemod) | class | A class implementing rolling hash with Mersenne prime modulo (2^61 - 1). |
+| [`DynamicRollingHashMersenneMod`](docs/hashing.md#dynamicrollinghashmersennemod) | class | A class implementing dynamic rolling hash with Mersenne prime modulo (2^61 - 1). |
+| [`find_2d_pattern`](docs/hashing.md#find_2d_pattern) | function | Find all top-left positions where a 2D character pattern appears. |
+| [`EditableRollingHash`](docs/hashing.md#editablerollinghash) | class | Bidirectional hash of an editable string using an implicit treap. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `z_algorithm` | function | `z_algorithm(input_string: Sequence[object]) -> list[int]` | Compute Z-array using Z-algorithm. | Time: O(n) |
-| `prefix_match_lengths` | function | `prefix_match_lengths(text: Sequence[object], pattern: Sequence[object]) -> list[int]` | Return lengths of pattern prefixes ending at each text position. | Time: O(n + m) |
-| `overlap_length` | function | `overlap_length(left: Sequence[object], right: Sequence[object]) -> int` | Return the longest suffix length of left matching a prefix of right. | Time: O(len(right)) |
-| `knuth_morris_pratt` | function | `knuth_morris_pratt(text: Sequence[object], pattern: Sequence[object]) -> list[int]` | Find all occurrences of pattern in text using KMP algorithm. | Time: O(n + m), where n is ``len(text)`` and m is ``len(pattern)`` |
-| `hamming_distances` | function | `hamming_distances(text: str, pattern: str) -> list[int]` | Count mismatches at every full alignment, treating all characters literally. | Time: O(n + sigma * n log(n + 1)) for sigma common characters |
-| `wildcard_pattern_matching` | function | `wildcard_pattern_matching(text: str, pattern: str) -> list[bool]` | Find all positions where pattern matches text with wildcard support. | Time: O(n log(n + 1)) for the fixed Unicode alphabet. |
-| `bitap` | function | `bitap(text: str, pattern: str, max_mismatches: int = 0, *, wildcard: str \| None = None) -> list…` | Find overlapping fixed-length matches with at most k substitutions. | Time: O((n * (k + 1) + m) * ceil(m / w)) word operations for m > 0 |
+### [`matching.py`](docs/matching.md)
 
-### `palindrome.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`z_algorithm`](docs/matching.md#z_algorithm) | function | Compute Z-array using Z-algorithm. |
+| [`prefix_match_lengths`](docs/matching.md#prefix_match_lengths) | function | Return lengths of pattern prefixes ending at each text position. |
+| [`overlap_length`](docs/matching.md#overlap_length) | function | Return the longest suffix length of left matching a prefix of right. |
+| [`knuth_morris_pratt`](docs/matching.md#knuth_morris_pratt) | function | Find all occurrences of pattern in text using KMP algorithm. |
+| [`hamming_distances`](docs/matching.md#hamming_distances) | function | Count mismatches at every full alignment, treating all characters literally. |
+| [`wildcard_pattern_matching`](docs/matching.md#wildcard_pattern_matching) | function | Find all positions where pattern matches text with wildcard support. |
+| [`bitap`](docs/matching.md#bitap) | function | Find overlapping fixed-length matches with at most k substitutions. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `manacher` | function | `manacher(input_string: str) -> list[int]` | Compute longest palindrome lengths using Manacher's algorithm. | Time: O(n) |
-| `PalindromeQuery` | class | `PalindromeQuery(string: str)` | Test arbitrary substrings of a fixed string using Manacher's algorithm. | Space: O(n) |
-| `PalindromicTree` | class | `PalindromicTree(string: str = '')` | Palindromic tree for distinct palindromic substrings. | Space: ``O(n)`` |
-| `count_distinct_palindromes` | function | `count_distinct_palindromes(input_string: str) -> int` | Count distinct palindromic substrings of a string. | Time: ``O(len(input_string))`` amortized |
-| `palindrome_partition_lengths` | function | `palindrome_partition_lengths(s: str) -> list[int]` | Return the minimum number of palindromic factors for every prefix s[:i]. | Time: O(n log(n + 1)) expected |
-| `palindrome_partition` | function | `palindrome_partition(s: str) -> list[tuple[int, int]]` | Split s into the fewest nonempty palindromes, returning half-open ranges. | Time: O(n log(n + 1)) expected |
+### [`palindrome.py`](docs/palindrome.md)
 
-### `period.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`manacher`](docs/palindrome.md#manacher) | function | Compute longest palindrome lengths using Manacher's algorithm. |
+| [`PalindromeQuery`](docs/palindrome.md#palindromequery) | class | Test arbitrary substrings of a fixed string using Manacher's algorithm. |
+| [`PalindromicTree`](docs/palindrome.md#palindromictree) | class | Palindromic tree for distinct palindromic substrings. |
+| [`count_distinct_palindromes`](docs/palindrome.md#count_distinct_palindromes) | function | Count distinct palindromic substrings of a string. |
+| [`palindrome_partition_lengths`](docs/palindrome.md#palindrome_partition_lengths) | function | Return the minimum number of palindromic factors for every prefix s[:i]. |
+| [`palindrome_partition`](docs/palindrome.md#palindrome_partition) | function | Split s into the fewest nonempty palindromes, returning half-open ranges. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `periods` | function | `periods(s: Sequence[object]) -> list[int]` | Return all positive periods up to len(s), in increasing order. | Time: O(n) |
-| `minimum_period` | function | `minimum_period(s: Sequence[object], *, exact: bool = False) -> int` | Return the shortest period, or zero for an empty sequence. | Time: O(n) |
-| `duval` | function | `duval(input_string: str) -> list[tuple[int, int]]` | Compute the Lyndon factorization of a string. | Time: ``O(n)`` |
-| `lyndon_factorization` | function | `lyndon_factorization(input_string: str) -> list[str]` | Return the Lyndon factorization as substrings. | Time: ``O(n)`` |
-| `minimum_representation` | function | `minimum_representation(input_string: str) -> int` | Return the index of the lexicographically minimum cyclic rotation. | Time: ``O(n)`` |
-| `cyclic_shift_order` | function | `cyclic_shift_order(s: str) -> list[int]` | Sort starts i by s[i:] + s[:i], breaking ties by smaller i. | Time: O(n + sigma log sigma) for sigma distinct characters |
-| `cyclic_shift_ranks` | function | `cyclic_shift_ranks(s: str) -> list[int]` | Return dense zero-based lexical ranks, equal for identical rotations. | Time: O(n + sigma log sigma) for sigma distinct characters |
-| `enumerate_runs` | function | `enumerate_runs(input_string: str) -> list[tuple[int, int, int]]` | Enumerate all maximal runs (tandem repeats) in a string. | Time: O(n log n), including suffix-array construction and LCP preprocessing. |
+### [`period.py`](docs/period.md)
 
-### `suffix.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`periods`](docs/period.md#periods) | function | Return all positive periods up to len(s), in increasing order. |
+| [`minimum_period`](docs/period.md#minimum_period) | function | Return the shortest period, or zero for an empty sequence. |
+| [`duval`](docs/period.md#duval) | function | Compute the Lyndon factorization of a string. |
+| [`lyndon_factorization`](docs/period.md#lyndon_factorization) | function | Return the Lyndon factorization as substrings. |
+| [`minimum_representation`](docs/period.md#minimum_representation) | function | Return the index of the lexicographically minimum cyclic rotation. |
+| [`cyclic_shift_order`](docs/period.md#cyclic_shift_order) | function | Sort starts i by s[i:] + s[:i], breaking ties by smaller i. |
+| [`cyclic_shift_ranks`](docs/period.md#cyclic_shift_ranks) | function | Return dense zero-based lexical ranks, equal for identical rotations. |
+| [`enumerate_runs`](docs/period.md#enumerate_runs) | function | Enumerate all maximal runs (tandem repeats) in a string. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SuffixArray` | class | `SuffixArray(string: str)` | A class implementing suffix array with SA-IS algorithm. | Space: O(n) after construction; O(n log n) after an LCP query builds the sparse table. |
-| `LCPIntervalTree` | class | `LCPIntervalTree(sa: SuffixArray)` | Build a compact suffix tree from an existing suffix array. | Space: O(n) |
-| `count_distinct_substrings_by_sa` | function | `count_distinct_substrings_by_sa(input_string: str) -> int` | Calculate the number of distinct substrings in a given string using suffix array. | Time: O(n) for byte-range characters; O(n + sigma log sigma) otherwise, where sigma is the number of distinct characters. |
-| `longest_common_substring` | function | `longest_common_substring(input_string_0: str, input_string_1: str) -> tuple[str, int, int, int,…` | Find the longest common substring between two strings. | Time: O(n + m + sigma log sigma), where n and m are the input lengths and sigma is the number of distinct characters. Byte-range input takes O(n + m). |
-| `GeneralizedSuffixArray` | class | `GeneralizedSuffixArray(strings: Sequence[str])` | Index the nonempty suffixes of several Unicode strings. | Space: O(N) |
+### [`suffix.py`](docs/suffix.md)
 
-### `suffixautomaton.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`SuffixArray`](docs/suffix.md#suffixarray) | class | A class implementing suffix array with SA-IS algorithm. |
+| [`LCPIntervalTree`](docs/suffix.md#lcpintervaltree) | class | Build a compact suffix tree from an existing suffix array. |
+| [`count_distinct_substrings_by_sa`](docs/suffix.md#count_distinct_substrings_by_sa) | function | Calculate the number of distinct substrings in a given string using suffix array. |
+| [`longest_common_substring`](docs/suffix.md#longest_common_substring) | function | Find the longest common substring between two strings. |
+| [`GeneralizedSuffixArray`](docs/suffix.md#generalizedsuffixarray) | class | Index the nonempty suffixes of several Unicode strings. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SuffixAutomaton` | class | `SuffixAutomaton(string: str = '')` | A class implementing suffix automaton for a single string. | Space: O(n) |
-| `count_distinct_substrings` | function | `count_distinct_substrings(input_string: str) -> int` | Calculate the number of distinct substrings in a given string. | Time: O(len(input_string)) amortized |
-| `CompactSuffixAutomaton` | class | `CompactSuffixAutomaton(string: str = '')` | Memory-efficient suffix automaton for substring queries. | Space: O(number of states + number of transitions). |
+### [`suffixautomaton.py`](docs/suffixautomaton.md)
 
-### `superstring.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`SuffixAutomaton`](docs/suffixautomaton.md#suffixautomaton) | class | A class implementing suffix automaton for a single string. |
+| [`count_distinct_substrings`](docs/suffixautomaton.md#count_distinct_substrings) | function | Calculate the number of distinct substrings in a given string. |
+| [`CompactSuffixAutomaton`](docs/suffixautomaton.md#compactsuffixautomaton) | class | Memory-efficient suffix automaton for substring queries. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `maximal_strings` | function | `maximal_strings(strings: Sequence[str]) -> list[str]` | Remove duplicates and strings contained in another string, in input order. | Time: O(n²) substring tests for n distinct strings |
-| `shortest_common_superstring` | function | `shortest_common_superstring(strings: Sequence[str]) -> str` | Return one shortest string containing every input as a substring. | Time: O(nL + n² 2^n) after removing contained strings |
+### [`superstring.py`](docs/superstring.md)
 
-### `trie.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`maximal_strings`](docs/superstring.md#maximal_strings) | function | Remove duplicates and strings contained in another string, in input order. |
+| [`shortest_common_superstring`](docs/superstring.md#shortest_common_superstring) | function | Return one shortest string containing every input as a substring. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `Trie` | class | `Trie()` | Trie for lowercase ASCII strings. | Space: ``O(V * A)``. |
+### [`trie.py`](docs/trie.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`Trie`](docs/trie.md#trie) | class | Trie for lowercase ASCII strings. |
+
+<!-- END GENERATED API -->

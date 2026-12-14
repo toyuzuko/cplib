@@ -16,6 +16,10 @@ def sum_of_all_pairs_of_xor(arr: list[int]) -> int:
 
     Space Complexity:
         O(W + log(n)) bits of auxiliary integer storage.
+
+    Examples:
+        >>> sum_of_all_pairs_of_xor([1, 2, 3])
+        6
     """
     n = len(arr)
     if n < 2:

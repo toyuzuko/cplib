@@ -1,69 +1,118 @@
 # cplib.algorithm
 
+[日本語](README.ja.md)
+
 `cplib.algorithm` contains common competitive-programming algorithms. Knapsack and SAT solvers now live in [optimization](../optimization/README.md). Their original import paths remain available.
 
-## Modules
+See the [API reference](#api-reference) for signatures, examples and operation costs.
 
-### `bisearch.py`
+## Choosing an algorithm
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `binary_search` | function | `binary_search(ng: int, ok: int, check: Callable[[int], bool]) -> int` | Find the boundary of a monotone integer predicate. | Time: ``O(log(abs(ok - ng)))`` predicate evaluations. |
-| `float_binary_search` | function | `float_binary_search(ng: float, ok: float, check: Callable[[float], bool], iterations: int = 80)…` | Find an approximate boundary of a monotone real predicate. | Time: ``O(iterations)`` predicate evaluations. |
-| `bisect_left` | function | `bisect_left(arr: Sequence[KeyT], x: KeyT) -> int` | Return the first index ``i`` such that ``arr[i] >= x``. | Time: ``O(log n)`` |
-| `bisect_right` | function | `bisect_right(arr: Sequence[KeyT], x: KeyT) -> int` | Return the first index ``i`` such that ``arr[i] > x``. | Time: ``O(log n)`` |
-| `ParallelBinarySearch` | class | `ParallelBinarySearch(steps: int)` | Schedule multiple first-true searches on a growing prefix. | Space: ``O(q)`` |
+| Task | Start with | What to check |
+| --- | --- | --- |
+| Locate a boundary | [`binary_search`](docs/bisearch.md#binary_search) | The predicate changes truth value once. Supply one false and one true endpoint. |
+| Find duplicates in sorted data | [`bisect_left`](docs/bisearch.md#bisect_left) and [`bisect_right`](docs/bisearch.md#bisect_right) | Their difference counts equal keys. Both endpoints can equal the array length. |
+| Find the earliest prefix satisfying each query | [`ParallelBinarySearch`](docs/bisearch.md#parallelbinarysearch) | Each predicate must stay true as the prefix grows. |
+| Reorder offline range queries | [`Mo`](docs/mo.md#mo) or [`RollbackMo`](docs/mo.md#rollbackmo) | Use rollback when it is easier to undo recent changes than to delete arbitrary elements. |
+| Sort or combine sequences | [Sorting and set operations](docs/sort.md) | Check whether the operation changes the input and whether it requires sorted sequences. |
 
-### `dp.py`
+## Quick start
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `fibonacci_number` | function | `fibonacci_number(n: int, f0: int = 0, f1: int = 1) -> int` | Return the n-th term of a Fibonacci-type sequence. | Time: O(log(n + 1)) arithmetic operations. Integer arithmetic is not constant-time for large terms. |
-| `minimum_coin_count` | function | `minimum_coin_count(coins: Sequence[int], amount: int) -> int` | Return the minimum number of unlimited coins needed to make ``amount``. | Time: O(amount * n), where ``n`` is ``len(coins)``. |
-| `matrix_chain_multiplication_cost` | function | `matrix_chain_multiplication_cost(dimensions: Sequence[tuple[int, int]]) -> int` | Return the minimum scalar multiplication count for a matrix chain. | Time: O(n^3), where ``n = len(dimensions)``. |
-| `optimal_binary_search_tree_cost` | function | `optimal_binary_search_tree_cost(p: Sequence[float], q: Sequence[float]) -> float` | Return the minimum expected search cost of an optimal binary search tree. | Time: O(n^2), where ``n = len(p)``. |
+Suppose each trip carries at most `capacity` items. To transport 23 items
+in at most five trips, search for the smallest feasible positive capacity.
 
-### `greedy.py`
+```python
+from cplib.algorithm import binary_search
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `maximum_profit` | function | `maximum_profit(prices: Sequence[int]) -> int` | Return the maximum difference ``prices[j] - prices[i]`` for ``i < j``. | Time: O(n), where ``n = len(prices)``. |
-| `greedy_coin_count` | function | `greedy_coin_count(coins: Sequence[int], amount: int) -> int` | Return the number of coins chosen by the standard greedy algorithm. | Time: O(n log n), where ``n = len(coins)``. |
-| `max_non_overlapping_intervals` | function | `max_non_overlapping_intervals(intervals: Sequence[tuple[int, int]], *, allow_touch: bool = True…` | Return the maximum number of non-overlapping intervals. | Time: O(n log n), where ``n = len(intervals)``. |
-| `huffman_encoded_length` | function | `huffman_encoded_length(frequencies: Sequence[int]) -> int` | Return the minimum encoded length for Huffman coding. | Time: O(n log n), where ``n = len(frequencies)``. |
+capacity = binary_search(0, 23, lambda size: 5 * size >= 23)
+assert capacity == 5
+```
 
-### `mo.py`
+Greedy choices need a proof for the input at hand. With coins of values
+1, 3 and 4, taking the largest coin first uses three coins for 6. The
+[dynamic program](docs/dp.md#minimum_coin_count) finds the two threes.
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `hilbert_order` | function | `hilbert_order(x: int, y: int, power: int) -> int` | Return the Hilbert-curve index of a point in a square grid. | Time: O(power) integer operations. |
-| `Mo` | class | `Mo(n: int, block_size: int \| None = None)` | Standard Mo's algorithm scheduler for half-open range queries. | Space: ``O(q)`` |
-| `HilbertMo` | class | `HilbertMo(n: int)` | Mo's algorithm variant that sorts queries by Hilbert order. | Space: ``O(q)`` |
-| `RollbackMo` | class | `RollbackMo(n: int, block_size: int \| None = None)` | Rollback Mo's algorithm for data structures without deletions. | Space: ``O(q)`` plus the underlying rollback structure |
+```python
+from cplib.algorithm import greedy_coin_count, minimum_coin_count
 
-### `search.py`
+coins = [1, 3, 4]
+assert greedy_coin_count(coins, 6) == 3
+assert minimum_coin_count(coins, 6) == 2
+```
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `solve_n_queens` | function | `solve_n_queens(n: int, fixed: Sequence[tuple[int, int]] = ()) -> tuple[int, ...] \| None` | Return one N-Queens placement satisfying fixed queens. | Time: Exponential in ``n`` in the worst case. |
-| `sliding_puzzle_distance` | function | `sliding_puzzle_distance(board: Sequence[int], height: int, width: int, target: Sequence[int] \|…` | Return the shortest solution length of a rectangular sliding puzzle. | Time: Exponential in the solution length in the worst case. |
+For LIS, LCS and sliding windows, see [sequence](../sequence/README.md).
+The [knapsack](../optimization/docs/knapsack.md) and [SAT](../optimization/docs/sat.md)
+pages document the solvers available through older import paths.
 
-### `sort.py`
+<!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
+     python3 scripts/generate_readmes.py --package algorithm
+     Append --check to check for outdated files without writing. -->
+<!-- BEGIN GENERATED API -->
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `insertion_sort` | function | `insertion_sort(values: Sequence[T], key: Callable[[T], KeyT] \| None = None, gap: int = 1) -> li…` | Return a copy sorted within each gap-spaced subsequence by insertion sort. | Time: O(n + n^2 / gap) in the worst case, including the input copy. |
-| `bubble_sort` | function | `bubble_sort(values: Sequence[T], key: Callable[[T], KeyT] \| None = None) -> list[T]` | Return a stably sorted copy using bubble sort. | Time: O(n^2) |
-| `selection_sort` | function | `selection_sort(values: Sequence[T], key: Callable[[T], KeyT] \| None = None) -> list[T]` | Return a sorted copy using selection sort. | Time: O(n^2) |
-| `shell_sort` | function | `shell_sort(values: Sequence[T], key: Callable[[T], KeyT] \| None = None, gaps: Sequence[int] \| N…` | Return a sorted copy using shell sort. | Time: O(n^2) for the default gaps. For custom gaps, a general upper bound is O(sum(n + n^2 / gap)), including the final gap-1 pass. |
-| `merge_sort` | function | `merge_sort(arr: list[T], cmp: Callable[[T, T], bool], threshold: int = 3) -> list[T]` | Return a stably sorted copy of ``arr`` using the given comparator. | Time: ``O(n log n)`` for a fixed threshold. In general, ``O(n log n + n * min(n, 2**threshold))``. |
-| `intro_sort` | function | `intro_sort(values: Sequence[T], cmp: Callable[[T, T], bool], threshold: int = 16) -> list[T]` | Return a sorted copy using introsort with the given comparator. | Time: O(n log n) for a fixed threshold, where ``n = len(values)``. In general, O(n log n + n * min(n, threshold)). |
-| `includes_sorted` | function | `includes_sorted(values: Sequence[KeyT], targets: Sequence[KeyT]) -> bool` | Return whether sorted ``values`` contains all sorted ``targets``. | Time: O(n + m), where ``n = len(values)`` and ``m = len(targets)``. |
-| `sorted_set_union` | function | `sorted_set_union(a: Sequence[KeyT], b: Sequence[KeyT]) -> list[KeyT]` | Return the union of two sorted unique sequences. | Time: O(n + m), where ``n = len(a)`` and ``m = len(b)``. |
-| `sorted_set_intersection` | function | `sorted_set_intersection(a: Sequence[KeyT], b: Sequence[KeyT]) -> list[KeyT]` | Return the intersection of two sorted unique sequences. | Time: O(n + m), where ``n = len(a)`` and ``m = len(b)``. |
-| `sorted_set_difference` | function | `sorted_set_difference(a: Sequence[KeyT], b: Sequence[KeyT]) -> list[KeyT]` | Return the sorted set difference ``a - b``. | Time: O(n + m), where ``n = len(a)`` and ``m = len(b)``. |
-| `sorted_set_symmetric_difference` | function | `sorted_set_symmetric_difference(a: Sequence[KeyT], b: Sequence[KeyT]) -> list[KeyT]` | Return the symmetric difference of two sorted unique sequences. | Time: O(n + m), where ``n = len(a)`` and ``m = len(b)``. |
-| `counting_sort` | function | `counting_sort(values: Sequence[int], max_value: int \| None = None, min_value: int = 0) -> list[…` | Return the sorted values using counting sort. | Time: O(n + U), where ``U = max_value - min_value + 1``. |
-| `partition` | function | `partition(values: Sequence[T], key: Callable[[T], KeyT] \| None = None, left: int = 0, right: in…` | Return a copy partitioned by the last element as pivot. | Time: O(len(values)), including the full input copy. |
-| `quick_sort` | function | `quick_sort(values: Sequence[T], key: Callable[[T], KeyT] \| None = None) -> list[T]` | Return a sorted copy using iterative Lomuto quicksort. | Time: Average O(n log n), worst-case O(n^2). |
-| `minimum_cost_sort` | function | `minimum_cost_sort(values: Sequence[int]) -> int` | Return the minimum swap cost needed to sort values in ascending order. | Time: O(n log n), where ``n = len(values)``. |
+## API reference
+
+### [`bisearch.py`](docs/bisearch.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`binary_search`](docs/bisearch.md#binary_search) | function | Find the boundary of a monotone integer predicate. |
+| [`float_binary_search`](docs/bisearch.md#float_binary_search) | function | Find an approximate boundary of a monotone real predicate. |
+| [`bisect_left`](docs/bisearch.md#bisect_left) | function | Return the first index ``i`` such that ``arr[i] >= x``. |
+| [`bisect_right`](docs/bisearch.md#bisect_right) | function | Return the first index ``i`` such that ``arr[i] > x``. |
+| [`ParallelBinarySearch`](docs/bisearch.md#parallelbinarysearch) | class | Schedule multiple first-true searches on a growing prefix. |
+
+### [`dp.py`](docs/dp.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`fibonacci_number`](docs/dp.md#fibonacci_number) | function | Return the n-th term of a Fibonacci-type sequence. |
+| [`minimum_coin_count`](docs/dp.md#minimum_coin_count) | function | Return the minimum number of unlimited coins needed to make ``amount``. |
+| [`matrix_chain_multiplication_cost`](docs/dp.md#matrix_chain_multiplication_cost) | function | Return the minimum scalar multiplication count for a matrix chain. |
+| [`optimal_binary_search_tree_cost`](docs/dp.md#optimal_binary_search_tree_cost) | function | Return the minimum expected search cost of an optimal binary search tree. |
+
+### [`greedy.py`](docs/greedy.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`maximum_profit`](docs/greedy.md#maximum_profit) | function | Return the maximum difference ``prices[j] - prices[i]`` for ``i < j``. |
+| [`greedy_coin_count`](docs/greedy.md#greedy_coin_count) | function | Return the number of coins chosen by the standard greedy algorithm. |
+| [`max_non_overlapping_intervals`](docs/greedy.md#max_non_overlapping_intervals) | function | Return the maximum number of non-overlapping intervals. |
+| [`huffman_encoded_length`](docs/greedy.md#huffman_encoded_length) | function | Return the minimum encoded length for Huffman coding. |
+
+### [`mo.py`](docs/mo.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`hilbert_order`](docs/mo.md#hilbert_order) | function | Return the Hilbert-curve index of a point in a square grid. |
+| [`Mo`](docs/mo.md#mo) | class | Standard Mo's algorithm scheduler for half-open range queries. |
+| [`HilbertMo`](docs/mo.md#hilbertmo) | class | Mo's algorithm variant that sorts queries by Hilbert order. |
+| [`RollbackMo`](docs/mo.md#rollbackmo) | class | Rollback Mo's algorithm for data structures without deletions. |
+
+### [`search.py`](docs/search.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`solve_n_queens`](docs/search.md#solve_n_queens) | function | Return one N-Queens placement satisfying fixed queens. |
+| [`sliding_puzzle_distance`](docs/search.md#sliding_puzzle_distance) | function | Return the shortest solution length of a rectangular sliding puzzle. |
+
+### [`sort.py`](docs/sort.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`insertion_sort`](docs/sort.md#insertion_sort) | function | Return a copy sorted within each gap-spaced subsequence by insertion sort. |
+| [`bubble_sort`](docs/sort.md#bubble_sort) | function | Return a stably sorted copy using bubble sort. |
+| [`selection_sort`](docs/sort.md#selection_sort) | function | Return a sorted copy using selection sort. |
+| [`shell_sort`](docs/sort.md#shell_sort) | function | Return a sorted copy using shell sort. |
+| [`merge_sort`](docs/sort.md#merge_sort) | function | Return a stably sorted copy of ``arr`` using the given comparator. |
+| [`intro_sort`](docs/sort.md#intro_sort) | function | Return a sorted copy using introsort with the given comparator. |
+| [`includes_sorted`](docs/sort.md#includes_sorted) | function | Return whether sorted ``values`` contains all sorted ``targets``. |
+| [`sorted_set_union`](docs/sort.md#sorted_set_union) | function | Return the union of two sorted unique sequences. |
+| [`sorted_set_intersection`](docs/sort.md#sorted_set_intersection) | function | Return the intersection of two sorted unique sequences. |
+| [`sorted_set_difference`](docs/sort.md#sorted_set_difference) | function | Return the sorted set difference ``a - b``. |
+| [`sorted_set_symmetric_difference`](docs/sort.md#sorted_set_symmetric_difference) | function | Return the symmetric difference of two sorted unique sequences. |
+| [`counting_sort`](docs/sort.md#counting_sort) | function | Return the sorted values using counting sort. |
+| [`partition`](docs/sort.md#partition) | function | Return a copy partitioned by the last element as pivot. |
+| [`quick_sort`](docs/sort.md#quick_sort) | function | Return a sorted copy using iterative Lomuto quicksort. |
+| [`minimum_cost_sort`](docs/sort.md#minimum_cost_sort) | function | Return the minimum swap cost needed to sort values in ascending order. |
+
+<!-- END GENERATED API -->

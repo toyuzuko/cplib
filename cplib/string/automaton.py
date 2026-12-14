@@ -14,8 +14,11 @@ def prefix_function(pattern: Sequence[object]) -> list[int]:
     pi[i] is the longest proper prefix of pattern[:i+1] that is also
     its suffix. Only equality and random access are required.
 
-    Time Complexity: O(m)
-    Space Complexity: O(m)
+    Time Complexity:
+        O(m)
+
+    Space Complexity:
+        O(m)
 
     Examples:
         >>> prefix_function('ababaca')
@@ -149,8 +152,11 @@ class AhoCorasick:
     def build(self) -> None:
         """Complete transitions and build failure and output links once.
 
-        Time Complexity: O(V * A)
-        Space Complexity: O(V)
+        Time Complexity:
+            O(V * A)
+
+        Space Complexity:
+            O(V)
 
         Examples:
             >>> ac = AhoCorasick()
@@ -207,7 +213,8 @@ class AhoCorasick:
     def transition(self, state: int, char: str) -> int:
         """Read one lowercase ASCII letter, starting at state 0 for empty text.
 
-        Time Complexity: O(1) after build, called automatically if needed.
+        Time Complexity:
+            O(1) after build, called automatically if needed.
 
         Examples:
             >>> ac = AhoCorasick()
@@ -226,7 +233,8 @@ class AhoCorasick:
     def has_match(self, state: int) -> bool:
         """Test whether any pattern ends at this state, including suffix matches.
 
-        Time Complexity: O(1) after automatic build
+        Time Complexity:
+            O(1) after automatic build
 
         Examples:
             >>> ac = AhoCorasick()
@@ -243,8 +251,11 @@ class AhoCorasick:
     def match_ids(self, state: int) -> Iterator[int]:
         """Yield IDs ending here, longest first, breaking ties by insertion order.
 
-        Time Complexity: O(1 + matches) after automatic build.
-        Space Complexity: O(1)
+        Time Complexity:
+            O(1 + matches) after automatic build.
+
+        Space Complexity:
+            O(1)
 
         Examples:
             >>> ac = AhoCorasick()
@@ -278,8 +289,11 @@ class AhoCorasick:
         Empty patterns occur at all len(text) + 1 boundaries. Repeated calls
         scan independent texts.
 
-        Time Complexity: O(len(text) + V + P) after automatic build.
-        Space Complexity: O(V + P)
+        Time Complexity:
+            O(len(text) + V + P) after automatic build.
+
+        Space Complexity:
+            O(V + P)
 
         Examples:
             >>> ac = AhoCorasick()
@@ -381,8 +395,11 @@ class KMPAutomaton:
     every boundary. next[c][i] stores transitions for characters in the
     pattern, and all other characters reset the state to zero.
 
-    Time Complexity: O(m * (sigma + 1)) for m characters and sigma distinct letters
-    Space Complexity: O(m * (sigma + 1))
+    Time Complexity:
+        O(m * (sigma + 1)) for m characters and sigma distinct letters
+
+    Space Complexity:
+        O(m * (sigma + 1))
 
     Examples:
         >>> ac = KMPAutomaton('aba')
@@ -414,7 +431,8 @@ class KMPAutomaton:
     def transition(self, state: int, char: str) -> int:
         """Consume one character, also allowing transitions from the final state.
 
-        Time Complexity: O(1) expected
+        Time Complexity:
+            O(1) expected
 
         Examples:
             >>> KMPAutomaton('aaa').transition(3, 'a')
@@ -435,8 +453,11 @@ class SubsequenceAutomaton:
     first occurrence of c at or after i, or -1 if missing. Only letters
     present in the text have columns. All states 0 through n accept.
 
-    Time Complexity: O(n * (sigma + 1)) for sigma distinct text characters
-    Space Complexity: O(n * sigma + 1) entries, plus O(n) optional integer
+    Time Complexity:
+        O(n * (sigma + 1)) for sigma distinct text characters
+
+    Space Complexity:
+        O(n * sigma + 1) entries, plus O(n) optional integer
         counts that may each have O(n) bits without a limit
 
     Examples:
@@ -463,7 +484,8 @@ class SubsequenceAutomaton:
     def transition(self, state: int, char: str) -> int:
         """Consume the earliest available char, returning the new state or -1.
 
-        Time Complexity: O(1) expected
+        Time Complexity:
+            O(1) expected
 
         Examples:
             >>> ac = SubsequenceAutomaton('banana')
@@ -480,7 +502,8 @@ class SubsequenceAutomaton:
     def contains(self, pattern: str, l: int = 0, r: int | None = None) -> bool:
         """Test whether pattern is a subsequence of text[l:r].
 
-        Time Complexity: O(len(pattern) + 1) expected
+        Time Complexity:
+            O(len(pattern) + 1) expected
 
         Examples:
             >>> ac = SubsequenceAutomaton('banana')
@@ -523,7 +546,8 @@ class SubsequenceAutomaton:
 
         Exact counts may require O(n) bits each. Use a cap for long strings.
 
-        Time Complexity: O(n) arithmetic operations on a cache miss
+        Time Complexity:
+            O(n) arithmetic operations on a cache miss
 
         Examples:
             >>> SubsequenceAutomaton('aba').count_distinct_subsequences()
@@ -539,7 +563,8 @@ class SubsequenceAutomaton:
 
         Counts are capped at k+1. Invalid ranks raise IndexError.
 
-        Time Complexity: O(n + sigma * output length) arithmetic operations
+        Time Complexity:
+            O(n + sigma * output length) arithmetic operations
 
         Examples:
             >>> ac = SubsequenceAutomaton('aba')
@@ -571,7 +596,8 @@ class SubsequenceAutomaton:
 
         Supply limit to cap both the answer and the cached counts for long texts.
 
-        Time Complexity: O(sigma * len(word)) after O(n) integer operations
+        Time Complexity:
+            O(sigma * len(word)) after O(n) integer operations
 
         Examples:
             >>> SubsequenceAutomaton('aba').subsequence_rank('ba')

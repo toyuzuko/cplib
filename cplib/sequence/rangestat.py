@@ -295,7 +295,8 @@ class StaticRangeOrderQuery:
         Raises:
             ValueError: If the interval is invalid or k is outside [0, r - l].
 
-        Time Complexity: O(log V)
+        Time Complexity:
+            O(log V)
 
         Examples:
             >>> StaticRangeOrderQuery([4, 1, 1, 3]).sum_k_smallest(0, 4, 2)
@@ -317,7 +318,8 @@ class StaticRangeOrderQuery:
         Raises:
             ValueError: If the interval is invalid or k is outside [0, r - l].
 
-        Time Complexity: O(log V)
+        Time Complexity:
+            O(log V)
 
         Examples:
             >>> StaticRangeOrderQuery([4, 1, 1, 3]).sum_k_largest(0, 4, 2)

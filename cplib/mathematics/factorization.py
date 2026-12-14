@@ -37,6 +37,13 @@ class PrimeFactor:
         taking an integer ``n``, ``k`` is the number of prime factors with
         multiplicity, ``d(n)`` is the number of divisors of ``n``, and
         ``omega(n)`` is the number of distinct prime factors of ``n``.
+
+    Examples:
+        >>> PrimeFactor.set_max_value(100)
+        >>> PrimeFactor.is_prime(97)
+        True
+        >>> PrimeFactor.factorize(60)
+        [2, 2, 3, 5]
     """
     m = 0
     _built = False

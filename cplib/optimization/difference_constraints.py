@@ -19,6 +19,9 @@ class DifferenceConstraints:
         >>> model.add_eq(2, 1, 5)
         >>> model.upper_bounds(0)
         [0, -2, 3]
+        >>> model.add_geq(1, 0, 0)  # Contradicts the first inequality.
+        >>> model.solve() is None
+        True
     """
 
     def __init__(self, n: int) -> None:
@@ -76,6 +79,7 @@ class DifferenceConstraints:
 
         Time Complexity:
             One solve(), then O((n + m) log(m + 2)) for Dijkstra.
+
         Space Complexity:
             O(n + m).
         """

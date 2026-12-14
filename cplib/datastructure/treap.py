@@ -14,7 +14,7 @@ class ImplicitTreap(Generic[ValueT, ActionT]):
     explicitly but uses positions as implicit keys, making it suitable for
     sequence operations.
 
-    Time Complexities:
+    Time Complexity:
         - insert/erase: O(log n) expected
         - get/prod: O(log n) expected
         - reverse/range_apply: O(log n) expected
@@ -480,7 +480,7 @@ class Treap(Generic[KeyT]):
     both BST property (by key) and heap property (by random priority).
     Provides expected O(log n) operations for dynamic ordered sets.
 
-    Time Complexities:
+    Time Complexity:
         - add/discard/remove: O(log n) expected
         - contains/get: O(log n) expected
         - bisect_left/bisect_right: O(log n) expected
@@ -1114,6 +1114,16 @@ class TreapMultiset(Generic[KeyT]):
     Space Complexity:
         O(m), where m is the maximum number of distinct keys since the last
         build. Deleted node slots are reused by later insertions.
+
+    Examples:
+        >>> values = TreapMultiset()
+        >>> values.build([3, 1, 3])
+        >>> values.add(1, count=2)
+        2
+        >>> list(values.items())
+        [(1, 3), (3, 2)]
+        >>> values.get(3)
+        3
     """
     __slots__ = ['root', 'key', 'pri', 'lt', 'rt', 'cnt', 'key_count', 'distinct_cnt', 'rand', '_free']
 
@@ -1773,8 +1783,17 @@ class SegmentedImplicitTreap(Generic[ValueT, ActionT]):
           Nodes from roots abandoned by the caller are not reclaimed.
 
     Examples:
-        >>> # A run-length encoded treap for range sums.
-        >>> # See the callback definitions used by the concrete data type.
+        >>> from operator import add, mul
+        >>> tree = SegmentedImplicitTreap(
+        ...     op=add, e=0, make_data=mul,
+        ...     mapping=lambda d, total, n, v: (total + d * n, v + d),
+        ...     composition=add, identity=0,
+        ... )
+        >>> root = tree.new_root(5, 2)
+        >>> root = tree.range_apply(root, 1, 4, 3)  # [2, 5, 5, 5, 2]
+        >>> total, root = tree.prod(root, 0, 5)
+        >>> total
+        19
     """
 
     __slots__ = (

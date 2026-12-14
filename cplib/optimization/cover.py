@@ -21,6 +21,8 @@ class ExactCover:
         [0, 1, 2]
         >>> cover.solve()
         [2]
+        >>> cover.count()  # Rows 0 and 1 cannot share the secondary column.
+        1
     """
 
     def __init__(self, primary: int, secondary: int = 0) -> None:
@@ -50,6 +52,7 @@ class ExactCover:
 
         Time Complexity:
             Exponential in the worst case, O(n) bitset operations per search node.
+
         Space Complexity:
             O(d*(n+m)) bits for the stack at depth d, plus the model snapshot.
         """
@@ -108,6 +111,14 @@ class SetCoverResult(NamedTuple):
 
     Space Complexity:
         O(m) for m sets.
+
+    Examples:
+        >>> cover = WeightedSetCover(2)
+        >>> cover.add_set([0, 1], cost=5)
+        0
+        >>> result = cover.solve()
+        >>> result.cost, result.selected
+        (5, [0])
     """
     cost: int
     selected: list[int]
@@ -156,6 +167,7 @@ class WeightedSetCover:
 
         Time Complexity:
             O((m+1) * 2^n) integer operations for n elements and m sets.
+
         Space Complexity:
             O(2^n + m) auxiliary entries, including reconstruction.
         """

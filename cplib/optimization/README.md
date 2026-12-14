@@ -1,6 +1,11 @@
 # cplib.optimization
 
+[日本語](README.ja.md)
+
 `cplib.optimization` provides mathematical programming, combinatorial search and convex optimization.
+
+Use [linear models](docs/linear.md) for linear objectives and constraints, [SAT](docs/sat.md) for Boolean clauses or [knapsack](docs/knapsack.md) for item selection under a capacity limit.
+See the [API reference](#api-reference) for signatures, examples and operation costs.
 
 Import solvers and result types directly from `cplib.optimization`. To migrate
 an older import such as `from cplib.optimization.exactcover import ExactCover`,
@@ -111,80 +116,87 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
   minimizing the weighted sum of Euclidean distances. Adjust `eps` and `iterations`
   for the step tolerance and iteration limit. The last iterate may be approximate.
 
-## Modules
+<!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
+     python3 scripts/generate_readmes.py --package optimization
+     Append --check to check for outdated files without writing. -->
+<!-- BEGIN GENERATED API -->
 
-### `convex.py`
+## API reference
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `ternary_search` | function | `ternary_search(f: Callable[[float], float], left: float, right: float, *, maximize: bool = Fals…` | Approximate an extremizer of a unimodal function on [left, right]. | Time: O(iterations), at most two evaluations per step. |
-| `golden_section_search` | function | `golden_section_search(f: Callable[[float], float], left: float, right: float, *, maximize: bool…` | Approximate an extremizer under the same assumptions as ternary_search. | Time: O(iterations), at most iterations + 1 function evaluations. |
-| `discrete_convex_minimize` | function | `discrete_convex_minimize(f: Callable[[int], float], left: int, right: int) -> int` | Return the leftmost minimizer of a discrete convex function on [left, right]. | Time: O(log(right - left + 2)) function evaluations. |
-| `fibonacci_search` | function | `fibonacci_search(f: Callable[[int], float], left: int, right: int, *, maximize: bool = False) -…` | Return the leftmost integer optimum on [left, right] using Fibonacci search. | Time: O(log(right - left + 2)) evaluations, reusing one probe per step. |
-| `geometric_median` | function | `geometric_median(points: Iterable[tuple[float, float]], *, weights: Iterable[float] \| None = No…` | Approximate a point minimizing the weighted sum of Euclidean distances. | Time: O(n * (iterations + 1)), or O(n log n) for collinear points. |
-| `IsotonicRegression` | class | `IsotonicRegression(*, increasing: bool = True)` | Fit successive observations by pooling adjacent blocks with unordered means. | Space: O(n) blocks for n observations. |
-| `isotonic_regression` | function | `isotonic_regression(values: Sequence[int \| Rational], weights: Sequence[int] \| None = None, *,…` | Return the weighted least-squares monotone fit, with unit weights by default. | Time: O(n) arithmetic operations. |
+### [`convex.py`](docs/convex.md)
 
-### `cover.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`ternary_search`](docs/convex.md#ternary_search) | function | Approximate an extremizer of a unimodal function on [left, right]. |
+| [`golden_section_search`](docs/convex.md#golden_section_search) | function | Approximate an extremizer under the same assumptions as ternary_search. |
+| [`discrete_convex_minimize`](docs/convex.md#discrete_convex_minimize) | function | Return the leftmost minimizer of a discrete convex function on [left, right]. |
+| [`fibonacci_search`](docs/convex.md#fibonacci_search) | function | Return the leftmost integer optimum on [left, right] using Fibonacci search. |
+| [`geometric_median`](docs/convex.md#geometric_median) | function | Approximate a point minimizing the weighted sum of Euclidean distances. |
+| [`IsotonicRegression`](docs/convex.md#isotonicregression) | class | Fit successive observations by pooling adjacent blocks with unordered means. |
+| [`isotonic_regression`](docs/convex.md#isotonic_regression) | function | Return the weighted least-squares monotone fit, with unit weights by default. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `ExactCover` | class | `ExactCover(primary: int, secondary: int = 0)` | Cover primary columns exactly once and secondary columns at most once. | Space: O(n*m) bits for n columns and m rows, plus the search stack. |
-| `SetCoverResult` | class | `SetCoverResult(...)` | Minimum total cost and the chosen set IDs in insertion order. | Space: O(m) for m sets. |
-| `WeightedSetCover` | class | `WeightedSetCover(n: int)` | Cover every element at least once at minimum total integer cost. | Space: O(m) stored masks and costs for m sets. Each mask uses up to n bits. |
+### [`cover.py`](docs/cover.md)
 
-### `difference_constraints.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`ExactCover`](docs/cover.md#exactcover) | class | Cover primary columns exactly once and secondary columns at most once. |
+| [`SetCoverResult`](docs/cover.md#setcoverresult) | class | Minimum total cost and the chosen set IDs in insertion order. |
+| [`WeightedSetCover`](docs/cover.md#weightedsetcover) | class | Cover every element at least once at minimum total integer cost. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `DifferenceConstraints` | class | `DifferenceConstraints(n: int)` | Model inequalities x[i] - x[j] <= bound on unrestricted integer variables. | Space: O(n + m) for n variables and m inequalities. |
+### [`difference_constraints.py`](docs/difference_constraints.md)
 
-### `knapsack.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`DifferenceConstraints`](docs/difference_constraints.md#differenceconstraints) | class | Model inequalities x[i] - x[j] <= bound on unrestricted integer variables. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `SubsetSumResult` | class | `SubsetSumResult(...)` | Result of a subset-sum style meet-in-the-middle query. | Space: O(k), where ``k`` is the number of selected values. |
-| `subset_sum_meet_in_the_middle` | function | `subset_sum_meet_in_the_middle(values: Sequence[int], target: int) -> SubsetSumResult \| None` | Find one subset whose sum is exactly ``target``. | Time: O(n 2^(n/2)) |
-| `maximum_subset_sum_at_most_meet_in_the_middle` | function | `maximum_subset_sum_at_most_meet_in_the_middle(values: Sequence[int], limit: int) -> SubsetSumRe…` | Find a maximum-sum subset whose sum is at most ``limit``. | Time: O(n 2^(n/2)) |
-| `KnapsackItem` | class | `KnapsackItem(...)` | One item description for unified knapsack solving. | Space: ``O(1)`` |
-| `KnapsackResult` | class | `KnapsackResult(...)` | Result of a knapsack query with reconstruction. | Space: ``O(n)``, where ``n`` is the number of original items. |
-| `bounded_knapsack_small_values` | function | `bounded_knapsack_small_values(items: Sequence[KnapsackItem], capacity: int, *, window: int \| No…` | Return the bounded-knapsack optimum for small item values. | Time: O(n log n + n * (window + 1) + sum(item.value)) for retained items, where ``n`` is ``len(items)``. Integer arithmetic is treated as O(1). |
-| `knapsack` | function | `knapsack(items: Sequence[KnapsackItem], capacity: int, *, restore: bool = False, mitm_threshold…` | Return the maximum obtainable value under a weight limit. | Time: Meet-in-the-middle branch: ``O(m 2^(m/2))`` where ``m`` is the expanded 0/1 item count. DP branches take ``O(m * min(capacity, total_value))``. |
-| `fractional_knapsack` | function | `fractional_knapsack(items: Sequence[tuple[int, int]], capacity: int) -> float` | Return the maximum value obtainable when items can be split. | Time: O(n log n), where ``n = len(items)``. |
+### [`knapsack.py`](docs/knapsack.md)
 
-### `linear.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`SubsetSumResult`](docs/knapsack.md#subsetsumresult) | class | Result of a subset-sum style meet-in-the-middle query. |
+| [`subset_sum_meet_in_the_middle`](docs/knapsack.md#subset_sum_meet_in_the_middle) | function | Find one subset whose sum is exactly ``target``. |
+| [`maximum_subset_sum_at_most_meet_in_the_middle`](docs/knapsack.md#maximum_subset_sum_at_most_meet_in_the_middle) | function | Find a maximum-sum subset whose sum is at most ``limit``. |
+| [`KnapsackItem`](docs/knapsack.md#knapsackitem) | class | One item description for unified knapsack solving. |
+| [`KnapsackResult`](docs/knapsack.md#knapsackresult) | class | Result of a knapsack query with reconstruction. |
+| [`bounded_knapsack_small_values`](docs/knapsack.md#bounded_knapsack_small_values) | function | Return the bounded-knapsack optimum for small item values. |
+| [`knapsack`](docs/knapsack.md#knapsack) | function | Return the maximum obtainable value under a weight limit. |
+| [`fractional_knapsack`](docs/knapsack.md#fractional_knapsack) | function | Return the maximum value obtainable when items can be split. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `OptimizationResult` | class | `OptimizationResult(...)` | Objective and a primal optimizer, or a status explaining their absence. | Space: O(n) for n variables. |
-| `LinearProgramming` | class | `LinearProgramming(n: int, *, exact: bool = False, eps: float = 1e-09)` | Solve a dense linear program by two-phase simplex. | Space: O((m+1)(n+1)). |
-| `IntegerProgramming` | class | `IntegerProgramming(n: int, *, integer_variables: Iterable[int] \| None = None, node_limit: int \|…` | Solve a rational MILP with exact LP bounds and dual simplex warm starts. | Space: O((d+1)(m+d+1)(n+1)) for depth-first search to depth d. |
-| `linear_programming_2d` | function | `linear_programming_2d(constraints: Iterable[tuple[int, int, int]], objective: tuple[int, int],…` | Optimize p*x + q*y over unrestricted reals with integer half-planes a*x + b*y <= c. | Time: Expected O(m) integer operations for m constraints, worst case O(m^2). |
-| `linear_programming_3d` | function | `linear_programming_3d(constraints: Iterable[tuple[LPNumber, LPNumber, LPNumber, LPNumber]], obj…` | Optimize a linear form over unrestricted x,y,z subject to a*x + b*y + c*z <= d. | Time: Expected O(m) integer operations for m constraints, worst case O(m^3). |
+### [`linear.py`](docs/linear.md)
 
-### `monge.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`OptimizationResult`](docs/linear.md#optimizationresult) | class | Objective and a primal optimizer, or a status explaining their absence. |
+| [`LinearProgramming`](docs/linear.md#linearprogramming) | class | Solve a dense linear program by two-phase simplex. |
+| [`IntegerProgramming`](docs/linear.md#integerprogramming) | class | Solve a rational MILP with exact LP bounds and dual simplex warm starts. |
+| [`linear_programming_2d`](docs/linear.md#linear_programming_2d) | function | Optimize p*x + q*y over unrestricted reals with integer half-planes a*x + b*y <= c. |
+| [`linear_programming_3d`](docs/linear.md#linear_programming_3d) | function | Optimize a linear form over unrestricted x,y,z subject to a*x + b*y + c*z <= d. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `smawk` | function | `smawk(rows: int, columns: int, value: Callable[[int, int], Comparable]) -> list[int]` | Return each row's leftmost minimizing column in an implicit matrix. | Time: O(rows + columns) evaluations and comparisons. |
-| `min_plus_convolution_convex` | function | `min_plus_convolution_convex(a: Sequence[int], b: Sequence[int]) -> list[int]` | Return c[k] = min(a[j] + b[k-j]) over valid indices, with convex b. | Time: O(len(a) + len(b)) integer operations. |
+### [`monge.py`](docs/monge.md)
 
-### `project_selection.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`smawk`](docs/monge.md#smawk) | function | Return each row's leftmost minimizing column in an implicit matrix. |
+| [`min_plus_convolution_convex`](docs/monge.md#min_plus_convolution_convex) | function | Return c[k] = min(a[j] + b[k-j]) over valid indices, with convex b. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `ProjectSelectionResult` | class | `ProjectSelectionResult(...)` | Maximum net profit and a Boolean selection indexed by project ID. | Space: O(n) for n projects. |
-| `ProjectSelection` | class | `ProjectSelection(n: int)` | Maximize signed project profits subject to prerequisites and disagreement costs. | Space: O(n + m) for n projects and m pairwise terms. |
+### [`project_selection.py`](docs/project_selection.md)
 
-### `sat.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`ProjectSelectionResult`](docs/project_selection.md#projectselectionresult) | class | Maximum net profit and a Boolean selection indexed by project ID. |
+| [`ProjectSelection`](docs/project_selection.md#projectselection) | class | Maximize signed project profits subject to prerequisites and disagreement costs. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `TwoSatResult` | class | `TwoSatResult(...)` | Result of 2-SAT solving. | Space: ``O(n)`` when an assignment is present. |
-| `TwoSatSolver` | class | `TwoSatSolver(n: int)` | 2-SAT solver based on strongly connected components. | Space: ``O(n + m)`` |
-| `ThreeSatResult` | class | `ThreeSatResult(...)` | Result of 3-SAT solving. | Space: ``O(n)`` when an assignment is present. |
-| `CnfSatResult` | class | `CnfSatResult(...)` | Result of general CNF-SAT solving via reduction to 3-SAT. | Space: ``O(n)`` when an assignment is present. |
-| `ThreeSatSolver` | class | `ThreeSatSolver(n: int)` | 3-SAT solver using iterative backtracking with propagation. | Space: ``O(n + m)`` |
-| `CnfSatSolver` | class | `CnfSatSolver(n: int)` | General CNF-SAT solver via Tseitin-style reduction to 3-SAT. | Space: ``O(n + L)``, where ``L`` is the total number of stored literals. |
-| `MaxSatResult` | class | `MaxSatResult(...)` | Maximum satisfied soft weight and a witness, both None for infeasible hard clauses. | Space: O(n) for n variables. |
-| `MaxSatSolver` | class | `MaxSatSolver(n: int)` | Maximize satisfied soft weight subject to all hard clauses. | Space: O(m*n + n^2) bits for m clauses and the depth-first stack, excluding weights. |
+### [`sat.py`](docs/sat.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`TwoSatResult`](docs/sat.md#twosatresult) | class | Result of 2-SAT solving. |
+| [`TwoSatSolver`](docs/sat.md#twosatsolver) | class | 2-SAT solver based on strongly connected components. |
+| [`ThreeSatResult`](docs/sat.md#threesatresult) | class | Result of 3-SAT solving. |
+| [`CnfSatResult`](docs/sat.md#cnfsatresult) | class | Result of general CNF-SAT solving via reduction to 3-SAT. |
+| [`ThreeSatSolver`](docs/sat.md#threesatsolver) | class | 3-SAT solver using iterative backtracking with propagation. |
+| [`CnfSatSolver`](docs/sat.md#cnfsatsolver) | class | General CNF-SAT solver via Tseitin-style reduction to 3-SAT. |
+| [`MaxSatResult`](docs/sat.md#maxsatresult) | class | Maximum satisfied soft weight and a witness, both None for infeasible hard clauses. |
+| [`MaxSatSolver`](docs/sat.md#maxsatsolver) | class | Maximize satisfied soft weight subject to all hard clauses. |
+
+<!-- END GENERATED API -->

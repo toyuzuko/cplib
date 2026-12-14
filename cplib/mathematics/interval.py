@@ -123,6 +123,10 @@ def interval_intersection(interval_lists: list[list[tuple[int, int]]]) -> list[t
 
     Space Complexity:
         ``O(k + a)``, where ``a`` is the number of output intervals.
+
+    Examples:
+        >>> interval_intersection([[(1, 5)], [(3, 7)]])
+        [(3, 5)]
     """
     if len(interval_lists) == 0:
         return []

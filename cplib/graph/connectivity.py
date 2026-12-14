@@ -84,6 +84,7 @@ class UndoableDSUWithComponentAggregate(Generic[ValueT]):
 
         Raises:
             AssertionError: If ``0 <= a < n`` is false.
+
         Time Complexity:
             ``O(log n)``
 
@@ -131,6 +132,7 @@ class UndoableDSUWithComponentAggregate(Generic[ValueT]):
 
         Raises:
             AssertionError: If any of ``0 <= a < n``, ``0 <= b < n`` is false.
+
         Time Complexity:
             ``O(log n)``
 
@@ -181,6 +183,7 @@ class UndoableDSUWithComponentAggregate(Generic[ValueT]):
 
         Notes:
             Each merge operation creates 2 history entries.
+
         Time Complexity:
             O(1)
 
@@ -218,6 +221,7 @@ class UndoableDSUWithComponentAggregate(Generic[ValueT]):
 
         Raises:
             ValueError: If snapshot number is invalid.
+
         Time Complexity:
             ``O(|history| - snap)``
 
@@ -263,6 +267,7 @@ class UndoableDSUWithComponentAggregate(Generic[ValueT]):
 
         Raises:
             AssertionError: If ``0 <= a < n`` is false.
+
         Time Complexity:
             ``O(log n)``
 
@@ -320,6 +325,20 @@ class UndoableDSUWithLazyAggregate(Generic[VertexValueT, AggregateT, ActionT]):
     Space Complexity:
         O(n + h)
 
+    Examples:
+        >>> from operator import add, neg, sub
+        >>> dsu = UndoableDSUWithLazyAggregate(
+        ...     [1, 2], add, neg, 0, add, lambda d, s, n: s + d*n,
+        ...     add, sub, 0, lambda value: value,
+        ... )
+        >>> dsu.merge(0, 1)
+        True
+        >>> dsu.component_apply(0, 3)
+        >>> dsu.component_aggregate(1)
+        9
+        >>> dsu.undo()
+        >>> dsu.same(0, 1), dsu.vertex_get(1)
+        (False, 5)
     """
 
     def __init__(
@@ -674,7 +693,9 @@ class OfflineDynamicConnectivity(Generic[VertexValueT, AggregateT, ActionT]):
         >>> dc.insert_edge(0, 1, 0)
         >>> dc.erase_edge(0, 1, 3)
         >>> dc.set_query_is_same(0, 1, 2)
-        >>> results = dc.run()
+        >>> dc.set_query_is_same(0, 1, 3)
+        >>> dc.run()
+        [1, 0]
 
     Space Complexity:
         O(n + time_max + q + k log time_max), where ``q`` is the number of stored point queries and ``k`` is the number of edge-active intervals
@@ -1156,6 +1177,13 @@ class SimpleOnlineDynamicConnectivity(Generic[ValueT]):
     Space Complexity:
         O(n + m)
 
+    Examples:
+        >>> from operator import add
+        >>> graph = SimpleOnlineDynamicConnectivity(3, 0, add, [1, 2, 3])
+        >>> graph.insert_edge(0, 1)
+        True
+        >>> graph.component_aggregate(0), graph.same(0, 2)
+        (3, False)
     """
 
     __slots__ = ('n', 'e', 'op', 'forest', 'edge_tree', 'non_tree_adj', 'mark', 'stamp')
@@ -1410,6 +1438,15 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
     Space Complexity:
         O((n + m) log n)
 
+    Examples:
+        >>> from operator import add
+        >>> graph = HDLTOnlineDynamicConnectivity(3, 0, add)
+        >>> graph.insert_edge(0, 1), graph.insert_edge(1, 2)
+        (True, True)
+        >>> graph.erase_edge(0, 1)
+        True
+        >>> graph.same(0, 2)
+        False
     """
 
     __slots__ = ('n', 'e', 'op', 'levels', 'forest', 'edge_u', 'edge_v', 'edge_level', 'edge_is_tree', 'edge_tree_mask', 'edge_alive', 'edge_id', 'incident', 'incident_count', 'mark', 'stamp')

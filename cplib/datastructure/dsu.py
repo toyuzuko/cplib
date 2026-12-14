@@ -14,7 +14,7 @@ class DisjointSetUnion:
         n: Number of elements, vertices, or rows handled by the structure.
         par_size: List where par_size[i] is the parent of i if par_size[i] >= 0, otherwise -size of the set for which i is the representative.
 
-    Time Complexities:
+    Time Complexity:
         - leader: O(α(n)) amortized, where α is the inverse Ackermann function
         - merge: O(α(n)) amortized
         - same: O(α(n)) amortized
@@ -229,7 +229,7 @@ class WeightedDSU:
         par_size: List where par_size[i] is the parent of i if par_size[i] >= 0, otherwise -size of the set for which i is the representative.
         wt: List where wt[i] is the weight from element i to its parent (if par_size[i] >= 0) or 0 if i is a representative.
 
-    Time Complexities:
+    Time Complexity:
         - leader: O(α(n)) amortized, where α is the inverse Ackermann function
         - merge: O(α(n)) amortized
         - same: O(α(n)) amortized
@@ -464,7 +464,7 @@ class DSUWithPotential(Generic[ValueT]):
         inv: Group inverse function.
         e: Identity element of the group.
 
-    Time Complexities:
+    Time Complexity:
         - __init__: O(n)
         - leader: O(α(n)) amortized
         - merge: O(α(n)) amortized
@@ -703,7 +703,7 @@ class PartiallyPersistentDSU:
         time: Time at which a node was joined to its parent; -1 for current roots.
         t: Current time step, incremented with each merge.
 
-    Time Complexities:
+    Time Complexity:
         - ``leader`` / ``same`` / ``size`` / ``merge``: ``O(log n)``
 
     Space Complexity:
@@ -852,7 +852,7 @@ class UndoableDSU:
         par_size: List where par_size[i] is the parent of i if par_size[i] >= 0, otherwise -size of the set for which i is the representative.
         his: History stack recording the state of merged elements for undo operations.
 
-    Time Complexities:
+    Time Complexity:
         - ``leader`` / ``same`` / ``size`` / ``merge``: ``O(log n)``
         - ``undo`` / ``snapshot``: ``O(1)``
         - ``rollback``: ``O(k + 1)`` to undo k merge attempts
@@ -1077,7 +1077,6 @@ class RangeParallelDSU(Generic[ValueT, AggregateT]):
         ...     return (a * b) % MOD
         >>> def add_sum(x: int, y: int) -> int:
         ...     return (x + y) % MOD
-        >>>
         >>> weights = [2, 3, 5, 7, 11, 13, 17, 19]
         >>> rpd = RangeParallelDSU(
         ...     n=8,
@@ -1304,7 +1303,7 @@ class QueryDSU(Generic[ValueT]):
         - During path compression, m[v] is updated to the "best" element on the path
           from v to root according to the operator op
 
-    Time Complexities:
+    Time Complexity:
         - __init__: O(n)
         - leader: O(log n) amortized; O(n) for one call
         - eval: O(log n) amortized; O(n) for one call
@@ -1322,12 +1321,10 @@ class QueryDSU(Generic[ValueT]):
         >>> # Find minimum value on path to root
         >>> values = [10, 5, 8, 3, 12, 7, 9, 2]
         >>> dsu = QueryDSU(8, lambda x: values[x], min)
-        >>>
         >>> # Build a tree: 0 -> 1 -> 2 -> 3
         >>> dsu.link(3, 2)
         >>> dsu.link(2, 1)
         >>> dsu.link(1, 0)
-        >>>
         >>> # eval(3) returns the index with minimum value on path 3->2->1->0
         >>> best_idx = dsu.eval(3)
         >>> print(best_idx)  # 3 (has value 3, which is minimum on path)
@@ -1466,7 +1463,6 @@ class QueryDSU(Generic[ValueT]):
             >>> dsu.link(1, 0)  # Make 0 parent of 1
             >>> dsu.link(2, 1)  # Make 1 parent of 2
             >>> dsu.link(3, 2)  # Make 2 parent of 3
-            >>>
             >>> # Error cases:
             >>> dsu.link(1, 3)  # 1 is not a root.
             Traceback (most recent call last):
@@ -1506,7 +1502,7 @@ class DSUOnlyPathHalving:
         n: Number of elements
         par: Parent array where par[v] is the parent of v (par[v] == v if v is a root)
 
-    Time Complexities:
+    Time Complexity:
         - leader: O(log n) amortized
         - same: O(log n) amortized
         - link: O(log n) amortized
