@@ -1,8 +1,8 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc222/tasks/abc222_h
 
+from collections.abc import Iterator
 
 from cplib.tools.auto_dp import auto_dp
-from typing import Iterator
 
 
 def naive() -> Iterator[int]:
@@ -17,6 +17,7 @@ def naive() -> Iterator[int]:
         i += 1
 
 
-n = int(input())
-r = auto_dp(naive(), checks = [(222, 987355927), (222222, 675337738)], max_n = 10**7)
-print(r.evaluate(n))
+if __name__ == '__main__':
+    n = int(input())
+    r = auto_dp(naive(), checks=[(222, 987355927), (222222, 675337738)], max_n=10**7)
+    print(r.evaluate(n))

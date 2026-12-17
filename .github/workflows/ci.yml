@@ -51,7 +51,7 @@ jobs:
       - name: Check library types in strict mode
         run: uv run --locked pyright
       - name: Check online judge test types in strict mode
-        run: uv run --locked pyright test/library_checker test/aoj
+        run: uv run --locked pyright test/library_checker test/aoj test/atcoder
       - name: Check expander types in strict mode
         run: uv run --locked pyright -p scripts/expander
       - name: Import all library modules

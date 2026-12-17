@@ -13,15 +13,17 @@ def lose(mask: int) -> int:
     while move:
         if not (move & (move >> 1)) and lose(mask ^ move):
             return 0
-        move = (move-1) & mask
+        move = (move - 1) & mask
     return 1
 
 
 def fit() -> DPSearchResult:
+    def naive(s: str) -> int:
+        return lose(int(s or '0', 2))
+
     # A losing position has only runs of exactly two ones. Track trailing
     # lengths 0, 1, 2, using the zero vector for an impossible prefix.
-    return auto_dp(lambda s: lose(int(s or '0', 2)), '01', dimension_bound=3,
-                   checks=[('11101111011111', 0)])
+    return auto_dp(naive, '01', dimension_bound=3, checks=[('11101111011111', 0)])
 
 
 if __name__ == '__main__':

@@ -27,7 +27,7 @@ def naive(word: str) -> int:
 
 
 def fit() -> DPSearchResult:
-    # With d active meetings a start has 2-d choices and an end is
+    # With d active meetings a start has 2 - d choices and an end is
     # forced. Only d = 0, 1, 2 can have nonzero counts.
     return auto_dp(naive, '()', dimension_bound=3, checks=[('(()())()()', 8)])
 
@@ -35,8 +35,8 @@ def fit() -> DPSearchResult:
 if __name__ == '__main__':
     n = int(input())
     # The 2n distinct endpoints are a permutation of 1..2n.
-    events = [')']*(2*n)
+    events = [')'] * (2 * n)
     for _ in range(n):
         s, t = map(int, sys.stdin.readline().split())
-        events[s-1] = '('
+        events[s - 1] = '('
     print(fit().evaluate(events))

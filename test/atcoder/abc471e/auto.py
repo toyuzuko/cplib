@@ -6,10 +6,12 @@ MOD = 998244353
 
 
 def fit(n: int, k: int) -> DPSearchResult:
+    def score(selected: tuple[int, ...]) -> int:
+        return sum(selected) ** 2
+
     # Each square and each pair have fixed multiplicities. The padded
     # score, prefix sum and constant 1 suffice even when k is large.
-    return auto_dp(lambda t: sum(t)**2, kind='subsets', size=n, choose=k,
-                   dimension_bound=3, degree_bound=2)
+    return auto_dp(score, kind='subsets', size=n, choose=k, dimension_bound=3, degree_bound=2)
 
 
 def solve(values: list[int], k: int) -> int:

@@ -12,14 +12,18 @@ def fit(h: int) -> DPSearchResult:
             if row == h:
                 yield reserved
                 return
-            yield from fill(row+1, reserved)  # occupied or use a square
+            yield from fill(row + 1, reserved)  # occupied or use a square
             if not (mask >> row & 1):
-                yield from fill(row+1, reserved | (1 << row))
-                if row+1 < h and not (mask >> (row+1) & 1):
-                    yield from fill(row+2, reserved)
+                yield from fill(row + 1, reserved | (1 << row))
+                if row + 1 < h and not (mask >> (row + 1) & 1):
+                    yield from fill(row + 2, reserved)
+
         yield from fill(0, 0)
 
-    return auto_dp(tiles, kind='states', initial=0, accept=lambda mask: int(mask == 0))
+    def accept(mask: int) -> int:
+        return int(mask == 0)
+
+    return auto_dp(tiles, kind='states', initial=0, accept=accept)
 
 
 if __name__ == '__main__':

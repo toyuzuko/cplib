@@ -9,8 +9,8 @@ from cplib.tools.auto_dp import DPSearchOptions, DPSearchResult, auto_dp
 @cache
 def distances(n: int) -> list[int | None]:
     # Flips are reversible. One BFS from zero answers every query of length n.
-    moves = [(1 << i) | (1 << j) for j in range(n) for i in range(j-1)]
-    dist: list[int | None] = [None]*(1 << n)
+    moves = [(1 << i) | (1 << j) for j in range(n) for i in range(j - 1)]
+    dist: list[int | None] = [None] * (1 << n)
     dist[0] = 0
     queue = [0]
     for x in queue:
@@ -19,7 +19,7 @@ def distances(n: int) -> list[int | None]:
         for move in moves:
             y = x ^ move
             if dist[y] is None:
-                dist[y] = d+1
+                dist[y] = d + 1
                 queue.append(y)
     return dist
 
@@ -30,8 +30,13 @@ def naive(word: str) -> int | None:
 
 def fit() -> DPSearchResult:
     # None denotes unreachable configurations during inference.
-    return auto_dp(naive, '01', kind='min_plus', options=DPSearchOptions(max_length=10),
-                   checks=[('011', None), ('0110', 3), ('111011100110101100101000000111', 8)])
+    return auto_dp(
+        naive,
+        '01',
+        kind='min_plus',
+        options=DPSearchOptions(max_length=10),
+        checks=[('011', None), ('0110', 3), ('111011100110101100101000000111', 8)],
+    )
 
 
 if __name__ == '__main__':

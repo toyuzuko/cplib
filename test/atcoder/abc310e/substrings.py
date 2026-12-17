@@ -8,13 +8,13 @@ def naive(word: str) -> int:
         return 0
     value = int(word[0])
     for c in word[1:]:
-        value = 1 - value*int(c)
+        value = 1 - value * int(c)
     return value
 
 
 def fit() -> DPSearchResult:
     # Three states: empty, zero and one. The sum is smaller than this prime.
-    return auto_dp(naive, '01', kind='word', mod=2**61-1, dimension_bound=3)
+    return auto_dp(naive, '01', kind='word', mod=2**61 - 1, dimension_bound=3)
 
 
 if __name__ == '__main__':
