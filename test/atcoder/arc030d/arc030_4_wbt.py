@@ -3,7 +3,6 @@
 from cplib.datastructure.wbtree import PersistentImplicitWeightBalancedTree
 from cplib.tools.fastio import FastIO
 
-
 BIT = 20
 MASK = (1 << BIT) - 1
 REBUILD_NODE_THRESHOLD = 2_200_000

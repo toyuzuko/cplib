@@ -3,7 +3,6 @@
 from cplib.datastructure.avltree import PersistentImplicitAVLTree
 from cplib.tools.fastio import FastIO
 
-
 BIT = 20
 MASK = (1 << BIT) - 1
 REBUILD_NODE_THRESHOLD = 2_000_000
