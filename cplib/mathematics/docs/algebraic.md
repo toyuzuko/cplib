@@ -44,9 +44,9 @@ algebraic_series_prefix([[1], [-1], [0, 1]], 1, 6)  # => [1, 1, 2, 5, 14, 42]
 
 Prove or refute a polynomial recurrence for a specified simple branch.
 
-Test sum_i coef[i](n) a[n+i] = 0 for all n >= 0 via a resultant
-degree bound. This proves an identity, not invertibility of the
-leading coefficient or correctness of an inferred input equation.
+Use a resultant degree bound to check `sum_i coef[i](n) a[n + i] = 0`
+for all n >= 0. Invertibility of the leading coefficient and correctness
+of an inferred input equation require separate checks.
 
 ```python
 verify_algebraic_recurrence(
