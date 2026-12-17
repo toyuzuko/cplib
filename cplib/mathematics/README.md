@@ -16,6 +16,9 @@ See the [API reference](#api-reference) for signatures, examples and operation c
 | Multiply coefficient arrays or manipulate formal series | [Convolutions](docs/convolution.md) and [polynomials](docs/polynomial.md) |
 | Work with linear transitions | [Matrices](docs/matrix.md) and [recurrences](docs/recurrence.md) |
 | Infer patterns from small cases | [Guessing](docs/guessing.md) and [holonomic sequences](docs/holonomic.md) |
+| Infer transitions from short words or digits | [Weighted automata](docs/weighted_automaton.md) |
+| Infer tree folds, optimal scores or coefficient lists | [Structured automata](docs/structured_automaton.md) |
+| Derive and verify recurrences | [Algebraic series](docs/algebraic.md) and [known sequences](docs/known_sequences.md) |
 
 ## From a small DP to a distant term
 
@@ -52,6 +55,140 @@ Without a proven bound a finite prefix only gives a prediction.
 - [ABC198 F](../../test/atcoder/abc198f/quasipolynomial.py) fits one polynomial
   per residue from small coin DPs. Use `find_quasipolynomial` with period
   bound 1 for ordinary polynomial fitting.
+
+## Learning a linear DP on words and digits
+
+`find_weighted_automaton` queries every word through the given length,
+including the empty string. The number of calls grows exponentially for
+two or more letters. For prefixes p and suffixes q it selects an invertible
+block H of values f(pq). In the prefix basis, letter c acts by the matrix
+of f(pcq) times the inverse of H. Every observation is replayed.
+
+```python
+from cplib.mathematics import find_regular_sequence, find_weighted_automaton
+
+machine = find_weighted_automaton(lambda s: s.count('a'), 'ab', 3)
+assert machine is not None and machine.dimension == 2
+assert machine.evaluate_repeated('aba', 100) == 200
+digits = find_regular_sequence([n.bit_count() for n in range(64)])
+assert digits is not None and digits.evaluate_index(2**100 - 1) == 100
+```
+
+The rank of H lower-bounds the true dimension. A matching upper bound
+certifies the result. [ABC138 F](../../test/atcoder/abc138f/weighted_automaton.py)
+reads two bounds as paired bits. [ABC200 F](../../test/atcoder/abc200f/weighted_automaton.py)
+powers a word product. [ABC246 Ex](../../test/atcoder/abc246h/weighted_automaton.py)
+combines products with a segment tree. [AGC027 E](../../test/atcoder/agc027e/weighted_automaton.py)
+illustrates a heuristic fit from exhaustive search.
+
+### Finite alphabets
+
+Pass a string such as `"ab"` to give the oracle strings. With any other
+finite iterable of hashable symbols, including a list, set or generator,
+the oracle receives tuples starting with `()`. Repeated symbols are
+removed in first-seen order. Use an ordered alphabet when digit order
+matters for `evaluate_index`. Evaluation accepts any iterable of symbols.
+
+```python
+from itertools import product
+from cplib.mathematics import find_weighted_automaton
+
+sums = find_weighted_automaton(sum, [1, 3, 5, 7], 3)
+assert sums is not None and sums.evaluate([7, 1, 3]) == 11
+
+def differences(pairs):
+    return sum(x != y for x, y in pairs)
+
+bits = find_weighted_automaton(differences, product(range(2), range(2)), 3)
+assert bits is not None and bits.evaluate(zip([0, 1], [1, 1])) == 1
+```
+
+The same convention applies to max-plus and polynomial states. Postfix
+trees use strings when both `leaves` and `operations` are strings and
+tuples otherwise. Leaf and operation labels must be disjoint.
+
+## Tree folds, optimal scores and polynomial states
+
+These extensions of [automatic DP](https://scrapbox.io/ecotteaCP/自動_DP) use
+different assumptions about the output of the small solver.
+
+| Small solver | Method | Example |
+| --- | --- | --- |
+| Scalar on a rooted tree | [Bilinear tensors](docs/structured_automaton.md#find_tree_automaton) | [ABC149 F](../../test/atcoder/abc149f/tree_automaton.py) |
+| Best integer score or `None` | [Max-plus transitions](docs/structured_automaton.md#find_max_plus_automaton) | [ABC155 E](../../test/atcoder/abc155e/max_plus.py) |
+| Counts by size, in ascending order | [Polynomial matrices](docs/structured_automaton.md#find_fps_automaton) | [ABC248 F](../../test/atcoder/abc248f/fps_automaton.py) |
+
+```python
+from cplib.mathematics import find_tree_automaton, find_fps_automaton
+
+tree = find_tree_automaton(lambda t: t.count("x"))
+leaf = tree.leaves["x"]
+assert tree.output(tree.combine(leaf, leaf)) == tree.evaluate("xx*") == 2
+
+# Each letter multiplies the current monomial by x.
+series = find_fps_automaton(lambda w: [0]*len(w) + [1], "a")
+assert series.evaluate_repeated("a", 3) == [0, 0, 0, 1]
+```
+
+For rooted trees, `tree_format` accepts `"adjacency"`, `"edges"` or
+`"parent"`. Each leaf starts a vertex and each join attaches the right
+root as the next child of the left root. Use `leaves` for possible vertex
+labels and `operations` for possible edge labels. For multiple vertex
+types use `naive(tree, labels)`. Multiple edge types add a label to each
+edge. See the [tree input examples](../tools/README.md) for all three
+formats, child order, numbering and root selection.
+
+For trees, a row records answers after plugging the subtree into each
+one-hole context. A basis of d rows gives d coordinates for every pair of
+basis subtrees joined by an operation. These coordinates form the tensor.
+If the true DP has at most d states over the field, the probes distinguish
+all these states and bilinearity determines every join. Enumeration grows
+as the Catalan numbers even for a single leaf type and a single operation.
+
+For max-plus, shift each prefix row as high as possible without exceeding
+the target at any suffix. Keep a transition only when the resulting maximum
+matches the target. The fit then removes redundant edges on the training
+set. Use `None` for unreachable paths and negate finite costs for minimization.
+
+For polynomial states, a row includes all coefficients for every suffix.
+Shifts by powers of x turn the search for polynomial entries into scalar
+linear systems. Supply complete polynomials during training. Evaluation
+can truncate modulo x**precision. Both this search and max-plus can miss a
+representation or overfit. Test on longer inputs with [auto_dp](../tools/docs/auto_dp.md).
+
+## Numeric weights
+
+[`find_polynomial_transition`](docs/weighted_automaton.md#find_polynomial_transition)
+uses h+1 distinct weights in a shared state basis, then interpolates each
+matrix entry. Each input position must have degree at most h with the
+other weights fixed. Test weights outside the grid as well.
+[ABC224 F](../../test/atcoder/abc224f/polynomial_transition.py) learns all
+digit transitions from two digits. For consecutive weights, use
+`evaluate_progression` with the same FPS modulus.
+
+### Weighted polynomial states and sums of powers
+
+[find_weighted_fps_automaton](docs/structured_automaton.md#find_weighted_fps_automaton)
+learns transitions for (symbol, weight) pairs. The weight and the variable
+that marks the output index have independent degree bounds. Fit on a
+common grid and test the interpolation at fresh weights.
+
+[ABC481 G](../../test/atcoder/abc481g/weighted_fps.py) fixes a candidate
+and learns the distribution of its rank. A weight counts how many of
+another pancake's two choices precede the candidate. The three resulting
+factors are 2, 1+x and 2x. Sorting all endpoints keeps changes in their
+exponents small, so [sum_polynomial_powers](docs/power_sum.md#sum_polynomial_powers)
+can aggregate all candidate contributions in O(N log² N) with NTT.
+Use [sum_shifted_binomials](docs/power_sum.md#sum_shifted_binomials)
+for sums of c x^p (1+x)^q. Both functions use the current FPS modulus.
+
+For a one-state FPS model, `factors(symbols)` returns the transition
+polynomials. Use `sum_products(symbols, terms)` to add scaled outputs
+given by symbol counts. It includes the final polynomial once per word.
+[order_statistic_terms](docs/power_sum.md#order_statistic_terms) supplies
+these counts while sweeping equal-width rows of choices.
+[sum_order_statistics](docs/power_sum.md#sum_order_statistics) computes
+all sorted rank sums directly for independent choices and any score function.
 
 ## Skipping repeated states with an additive shift
 
@@ -125,6 +262,37 @@ Two other examples use the fitted polynomials directly.
   their maximum diameters. Stars and bars supplies C at larger indices.
   Batch inversion of Q gives O(max(N) + T) total time for T queries.
 
+## Certifying a recurrence from an equation
+
+[`algebraic_to_recurrence`](docs/algebraic.md#algebraic_to_recurrence) needs
+a simple branch of P(x,F)=0. Supply F(0) with P(0,F(0))=0 and a nonzero
+partial derivative in F there. Newton iteration generates enough terms
+to certify a recurrence within the search bounds.
+
+```python
+from cplib.mathematics import algebraic_to_recurrence, evaluate_polynomial_recurrence
+
+equation = [[1], [-1], [0, 1]]  # 1 - F + x F² = 0
+coef = algebraic_to_recurrence(equation, 1)
+assert coef is not None
+assert evaluate_polynomial_recurrence(coef, [1], 10) == 16796
+```
+
+For P of bidegree (h,m), order d and coefficient degree r, put
+e = max(0,2r-1). After clearing derivatives the residual has bidegree
+at most (d+eh, 1+e(m-1)). Its resultant with the branch factor has
+x-degree at most m(d+eh)+h(1+e(m-1)). Vanishing beyond this bound
+certifies the identity. [ABC222 H](../../test/atcoder/abc222h/certified.py)
+uses the equation directly. A guessed equation still needs justification.
+
+[`find_hypergeometric_ratio`](docs/known_sequences.md#find_hypergeometric_ratio)
+fits a rational forward ratio. [ARC145 C](../../test/atcoder/arc145c/holonomic.py)
+verifies the recurrence against a known ratio by clearing denominators.
+[ABC290 F](../../test/atcoder/abc290f/known_sequence.py) instead fits a
+rational multiple of Catalan numbers. Reference formulas use the active
+FPS field and stop at singular denominators, even when another formula
+could define the sequence there.
+
 ## Direct products of polynomial matrices
 
 [ABC266 G](../../test/atcoder/abc266g/matrix_product.py) uses
@@ -168,6 +336,14 @@ require a prime modulus.
 <!-- BEGIN GENERATED API -->
 
 ## API reference
+
+### [`algebraic.py`](docs/algebraic.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`algebraic_series_prefix`](docs/algebraic.md#algebraic_series_prefix) | function | Lift a simple root of P(0,y) to count coefficients of P(x,F)=0. |
+| [`verify_algebraic_recurrence`](docs/algebraic.md#verify_algebraic_recurrence) | function | Prove or refute a polynomial recurrence for a specified simple branch. |
+| [`algebraic_to_recurrence`](docs/algebraic.md#algebraic_to_recurrence) | function | Derive a certified polynomial recurrence for a simple branch, or None within the bounds. |
 
 ### [`arithmetic.py`](docs/arithmetic.md)
 
@@ -278,6 +454,15 @@ require a prime modulus.
 | [`interval_union`](docs/interval.md#interval_union) | function | Compute the union of a list of half-open intervals. |
 | [`interval_intersection`](docs/interval.md#interval_intersection) | function | Compute the common intersection of sorted disjoint interval lists. |
 
+### [`known_sequences.py`](docs/known_sequences.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`find_hypergeometric_ratio`](docs/known_sequences.md#find_hypergeometric_ratio) | function | Fit a[n+1] = P(n) a[n] / Q(n) and return (P,Q) in ascending coefficient order. |
+| [`verify_hypergeometric_recurrence`](docs/known_sequences.md#verify_hypergeometric_recurrence) | function | Check a recurrence symbolically given the forward ratio P(n)/Q(n). |
+| [`KnownSequenceRelation`](docs/known_sequences.md#knownsequencerelation) | class | A rational multiplier P(n)/Q(n) applied to a named reference sequence in the active FPS field. |
+| [`find_known_sequence_relation`](docs/known_sequences.md#find_known_sequence_relation) | function | Fit a rational multiple of a known sequence or return None. |
+
 ### [`matrix.py`](docs/matrix.md)
 
 | API | Kind | Purpose |
@@ -326,6 +511,15 @@ require a prime modulus.
 | [`polynomial_shift`](docs/polynomial.md#polynomial_shift) | function | Compute Taylor shift P(x+c). |
 | [`polynomial_roots`](docs/polynomial.md#polynomial_roots) | function | Find all roots of a polynomial over F_p. |
 
+### [`power_sum.py`](docs/power_sum.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`sum_polynomial_powers`](docs/power_sum.md#sum_polynomial_powers) | function | Sum c times the product of bases[j] ** e[j] over pairs (c, e). |
+| [`sum_shifted_binomials`](docs/power_sum.md#sum_shifted_binomials) | function | Return the trimmed sum of c x**p (1+x)**q over triples (c, p, q). |
+| [`order_statistic_terms`](docs/power_sum.md#order_statistic_terms) | function | Sweep candidate values to obtain scales and rank-factor multiplicities. |
+| [`sum_order_statistics`](docs/power_sum.md#sum_order_statistics) | function | Sum scores by sorted rank over all independent choices of one entry per row. |
+
 ### [`rational.py`](docs/rational.md)
 
 | API | Kind | Purpose |
@@ -349,6 +543,20 @@ require a prime modulus.
 | --- | --- | --- |
 | [`enumerate_primes`](docs/sieve.md#enumerate_primes) | function | Enumerate primes up to ``n`` using a segmented sieve. |
 | [`enumerate_primes_by_index`](docs/sieve.md#enumerate_primes_by_index) | function | Count primes up to ``n`` and enumerate primes at selected indices. |
+
+### [`structured_automaton.py`](docs/structured_automaton.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`TreeAutomaton`](docs/structured_automaton.md#treeautomaton) | class | Fold ordered binary trees with a bilinear tensor for each operation. |
+| [`postfix_tree_layers`](docs/structured_automaton.md#postfix_tree_layers) | function | Group all labelled postfix trees by number of binary operations, starting with leaves. |
+| [`find_tree_automaton`](docs/structured_automaton.md#find_tree_automaton) | function | Recover a bilinear fold from all postfix trees with at most max_nodes binary operations. |
+| [`MaxPlusAutomaton`](docs/structured_automaton.md#maxplusautomaton) | class | Maximize the sum of integer path weights, with None for unreachable states. |
+| [`find_max_plus_automaton`](docs/structured_automaton.md#find_max_plus_automaton) | function | Fit a max-plus automaton to short words, using None for minus infinity. |
+| [`FPSAutomaton`](docs/structured_automaton.md#fpsautomaton) | class | Multiply polynomial letter matrices in order, starting from the first unit vector. |
+| [`find_fps_automaton`](docs/structured_automaton.md#find_fps_automaton) | function | Fit polynomial transitions from complete coefficient lists for short words. |
+| [`WeightedFPSAutomaton`](docs/structured_automaton.md#weightedfpsautomaton) | class | Evaluate polynomial matrices whose entries also depend on an integer weight. |
+| [`find_weighted_fps_automaton`](docs/structured_automaton.md#find_weighted_fps_automaton) | function | Fit FPS transitions polynomial in the weight attached to each symbol. |
 
 ### [`subset.py`](docs/subset.md)
 
@@ -385,5 +593,15 @@ require a prime modulus.
 | [`clamp`](docs/utility.md#clamp) | function | Clamp an arbitrary integer to the inclusive interval [a, b]. |
 | [`xorshift64`](docs/utility.md#xorshift64) | function | Advance a 64-bit xorshift generator by one step. |
 | [`generate_quotient`](docs/utility.md#generate_quotient) | function | Generates all distinct quotients of floor(n/i) for i in range [1, n]. |
+
+### [`weighted_automaton.py`](docs/weighted_automaton.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`WeightedAutomaton`](docs/weighted_automaton.md#weightedautomaton) | class | Evaluate a row vector times a product of letter matrices times a column. |
+| [`find_weighted_automaton`](docs/weighted_automaton.md#find_weighted_automaton) | function | Fit a linear representation from all words up to a length limit, including the empty word. |
+| [`find_regular_sequence`](docs/weighted_automaton.md#find_regular_sequence) | function | Fit a base-k linear representation of a zero-based prefix, or return None. |
+| [`PolynomialTransition`](docs/weighted_automaton.md#polynomialtransition) | class | A linear DP whose row transition matrix is polynomial in each input weight. |
+| [`find_polynomial_transition`](docs/weighted_automaton.md#find_polynomial_transition) | function | Interpolate weight-dependent transitions in one common Hankel basis. |
 
 <!-- END GENERATED API -->

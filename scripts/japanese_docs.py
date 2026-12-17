@@ -136,7 +136,7 @@ def japanese_links(block: str) -> str:
         if '://' in target:
             return match[0]
         name, separator, anchor = target.partition('#')
-        if name.endswith('.md'):
+        if name.endswith('.md') and not name.endswith('.ja.md'):
             name = name[:-3] + '.ja.md'
         if anchor == 'api-reference':
             anchor = 'api-リファレンス'

@@ -1,0 +1,361 @@
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from itertools import count, product, repeat
+from math import comb
+import unittest
+from unittest.mock import patch
+
+from cplib.tools.auto_dp import DPSearchOptions, auto_dp
+
+
+class DPSearchTest(unittest.TestCase):
+    def check_solver(self, fit, data, answer):
+        source = fit.generate_code()
+        self.assertNotIn('auto_dp', source)
+        out = StringIO()
+        with patch('builtins.input', return_value=data), redirect_stdout(out):
+            exec(source, {})
+        self.assertEqual(out.getvalue(), f'{answer}\n')
+
+    def test_sequence_proofs(self):
+        stream = count()
+        r = auto_dp(stream, order_bound=2, max_n=10**18)
+        self.assertEqual((r.method, r.status, next(stream)), ('linear', 'PROVEN', 4))
+        self.assertEqual(r.evaluate(10**18), 10**18 % 998244353)
+        self.check_solver(r, '123', 123)
+        r = auto_dp(iter([1]), equation=[[1], [-1], [0, 1]], max_n=10**5)
+        self.assertEqual((r.status, r.oracle_calls, r.evaluate(10)), ('PROVEN', 1, 16796))
+        self.assertEqual(auto_dp([1, 1, 2], order_bound=1).status, 'FAILED')
+
+    def test_stream_counterexample(self):
+        stream = (int(i % 25 == 24) for i in count())
+        r = auto_dp(stream, options=DPSearchOptions(max_terms=100))
+        self.assertIn('counterexample', r.report())
+        self.assertGreater(r.oracle_calls, 24)
+        self.assertTrue(r.validate([(9999, 1), (10000, 0)]))
+        r = auto_dp(lambda n: n.bit_count(), kind='sequence', checks=[(2**50-1, 50)])
+        self.assertEqual((r.method, r.status), ('regular', 'VALIDATED'))
+        self.assertEqual(r.evaluate(2**30-1), 30)
+        self.assertEqual(auto_dp(count(), checks=[(23, 23)]).status, 'CONJECTURED')
+        self.assertEqual(auto_dp(count(), checks=[(23, 24)]).status, 'FAILED')
+
+    def test_short_algebraic(self):
+        # ABC222 H, with a prefix too short to fit the polynomial recurrence directly.
+        def trees():
+            a, slots = [0], [1]
+            yield 0
+            for i in count(1):
+                a.append(sum(slots[j]*slots[i-1-j] for j in range(i)))
+                slots.append(3*a[i] + sum(a[j]*a[i-j] for j in range(1, i)))
+                yield a[i]
+
+        r = auto_dp(trees(), max_n=10**7, checks=[(222, 987355927)],
+                    options=DPSearchOptions(max_terms=20))
+        self.assertEqual((r.method, r.status), ('polynomial', 'VALIDATED'))
+        self.assertIn('certified for the guessed equation', r.report())
+        self.assertEqual(r.evaluate(222222), 675337738)
+
+    def test_word_and_cache(self):
+        calls = set()
+
+        def naive(word):
+            self.assertIsInstance(word, str)
+            self.assertNotIn(word, calls)
+            calls.add(word)
+            return word.count('a')
+
+        r = auto_dp(naive, 'ab', mod=17, checks=[('a'*40, 6)])
+        self.assertEqual((r.method, r.status), ('word', 'VALIDATED'))
+        self.assertEqual(r.oracle_calls, len(calls))
+        self.assertNotIn('a'*40, calls)
+        self.check_solver(r, 'abaa', 3)
+        r = auto_dp(lambda w: sum(a ^ b for a, b in w), product(range(2), repeat=2),
+                    dimension_bound=2, checks=iter([(iter([(1, 0)]), 1)]))
+        self.assertEqual((r.method, r.status), ('word', 'PROVEN'))
+        self.assertEqual(r.evaluate(zip([0, 1], [0, 0])), 1)
+        self.check_solver(r, '[(1, 0), (1, 1)]', 1)
+
+    def test_grid_counterexample_and_bounds(self):
+        calls = set()
+        def squares(w):
+            self.assertNotIn(w, calls)
+            calls.add(w)
+            return sum(x*x for x in w)
+
+        r = auto_dp(squares, kind='weights', options=DPSearchOptions(nodes=(0, 1, -1, 3)))
+        self.assertIn('counterexample', r.report())
+        self.assertEqual(r.oracle_calls, len(calls))
+        self.assertEqual(r.evaluate([9, 2]), 85)
+        self.assertTrue(all(set(w) <= {0, 1, -1, 3} for w in calls))
+        self.check_solver(r, '-3 2', 13)
+        r = auto_dp(sum, kind='weights', degree_bound=1, dimension_bound=2)
+        self.assertEqual(r.status, 'PROVEN')
+        r = auto_dp(sum, range(100), checks=[([52, 43], 95)])
+        self.assertEqual((r.method, r.status), ('weights', 'VALIDATED'))
+        self.assertLess(r.oracle_calls, 500)
+
+    def test_max_plus_and_min_plus(self):
+        def split(w):
+            return max(w[:i].count(0)+w[i:].count(1) for i in range(len(w)+1))
+
+        r = auto_dp(split, [0, 1], checks=[([1]*8+[0]*8, 8)])
+        self.assertEqual((r.method, r.status), ('max_plus', 'VALIDATED'))
+        for w in product(range(2), repeat=8):
+            self.assertEqual(r.evaluate(w), split(w))
+
+        r = auto_dp(lambda w: w.count('a') if 'b' in w else None, 'ab',
+                    kind='min_plus', checks=[('a'*20+'b', 20), ('a'*20, None)])
+        self.assertEqual(r.status, 'VALIDATED')
+        self.assertTrue(r.validate([('a', None), ('abbba', 2)]))
+        self.assertEqual(r.evaluate('abbb'), 1)
+        self.check_solver(r, 'abba', 2)
+        self.check_solver(r, 'aaa', None)
+        r = auto_dp(lambda w: -len(w) if 'a' in w else None, 'ab')
+        self.assertEqual(r.method, 'max_plus')
+        self.assertEqual(r.evaluate('a'*200), -200)
+
+    def test_fps_and_tree(self):
+        r = auto_dp(lambda w: [0]*(2*len(w))+[1], 'a', checks=[('a'*10, [0]*20+[1, 0])])
+        self.assertEqual((r.method, r.status), ('fps', 'VALIDATED'))
+        self.assertIn('degree=2', r.report())
+        self.check_solver(r, 'aa', '0 0 0 0 1')
+        r = auto_dp(lambda w: [comb(len(w), i) for i in range(len(w)+1)], [0], kind='fps')
+        self.assertEqual(r.evaluate([0, 0]), [1, 2, 1])
+        r = auto_dp(lambda t: t.count('x'), kind='tree', dimension_bound=2)
+        self.assertEqual((r.method, r.status), ('tree', 'PROVEN'))
+        self.check_solver(r, 'xxx**', 3)
+        r = auto_dp(lambda t: t.count(0), iter([0]), operations={1}, kind='tree')
+        self.assertEqual(r.evaluate(iter([0, 0, 1])), 2)
+
+    def test_weighted_fps_search(self):
+        calls = set()
+
+        def naive(word):
+            self.assertIsInstance(word, tuple)
+            self.assertNotIn(word, calls)
+            calls.add(word)
+            v = 1
+            for c, w in word:
+                v *= w*w + (1 if c == 'a' else 2)
+            return [0]*(2*len(word)) + [v]
+
+        r = auto_dp(naive, 'ab', weights=range(10**9),
+                    checks=[([('a', -3), ('b', 5)], [0, 0, 0, 0, 270])])
+        self.assertEqual((r.status, r.method), ('VALIDATED', 'weighted_fps'))
+        self.assertEqual(r.oracle_calls, len(calls))
+        self.assertIn('weight_degree=2', r.report())
+        self.assertEqual(r.sum_products([('a', 2)], [(1, [2])]), [0, 0, 0, 0, 25])
+        self.assertEqual(r.evaluate([('a', -7)]), [0, 0, 50])
+        self.check_solver(r, "[('b', 3)]", '0 0 11')
+
+    def test_weighted_fps_fallback_and_budget(self):
+        def naive(word):
+            return [0]*len(word) + [1+sum(x for _, x in word)]
+
+        r = auto_dp(naive, 'x', weights=iter([1, 3]))
+        self.assertEqual(r.method, 'fps')
+        self.assertTrue(r.validate([([('x', 3)]*5, [0]*5+[16])]))
+        r = auto_dp(naive, 'x', kind='weighted_fps')
+        self.assertEqual(r.method, 'weighted_fps')
+        self.assertEqual(r.evaluate([('x', 11)]), [0, 12])
+        r = auto_dp(naive, 'x', weights=[0, 1, 2], options=DPSearchOptions(max_cases=3))
+        self.assertEqual(r.status, 'FAILED')
+        self.assertLessEqual(r.oracle_calls, 3)
+        r = auto_dp(naive, 'x', weights=[0, 1, 2], options=DPSearchOptions(probes=0))
+        self.assertEqual(r.method, 'fps')
+        for kw in (dict(weights=[]), dict(weights=[1, 18], mod=17),
+                   dict(weights=[1, 2], kind='word'), dict(weights=[0], checks=[([('y', 2)], [])])):
+            with self.assertRaises(ValueError):
+                auto_dp(self.fail, 'x', **kw)
+
+    def test_order_statistics(self):
+        from test.atcoder.abc481g.auto import naive
+
+        sample = [(1000, 3000), (5000, 8000), (2000, 9000)]
+        r = auto_dp(naive, choices=2, checks=[(iter(sample), [14000, 36000, 62000])])
+        self.assertEqual((r.method, r.status), ('order_statistics', 'VALIDATED'))
+        self.assertEqual(r.fit.score, (0, 1))
+        self.assertEqual(r.fit.factors, ((2,), (1, 1), (0, 2)))
+        self.assertEqual(r.evaluate([(1, 998244352)]), [0])
+        self.assertEqual(r.evaluate([]), [])
+        self.assertFalse(r.validate([([(1, 998244352)], [])]))
+        self.assertIn('choices=2', r.report())
+        out = StringIO()
+        with patch('builtins.input', side_effect=['3', '1000 3000', '5000 8000', '2000 9000']), redirect_stdout(out):
+            exec(r.generate_code(), {})
+        self.assertEqual(out.getvalue(), '14000\n36000\n62000\n')
+        for i in range(7):
+            rows = [(1, 2)]*i+[(1, 3)]*(6-i)
+            self.assertEqual(r.evaluate(rows), naive(rows))
+
+    def test_polynomial_order_statistics(self):
+        for k in (1, 2, 3):
+            for normalized in (True, False):
+                def naive(rows):
+                    scale = pow(k, -len(rows), 101) if normalized else 1
+                    return [scale*sum(x*x-3*x+5 for x in col) % 101
+                            for col in zip(*(sorted(values) for values in product(*rows)))]
+
+                r = auto_dp(naive, kind='order_statistics', choices=k, mod=101)
+                self.assertEqual(r.status, 'CONJECTURED')
+                self.assertIn('score degree=2', r.report())
+                rows = [tuple(range(i, i+k)) for i in range(-4, 3)]
+                self.assertTrue(r.validate([(rows, naive(rows))]))
+                self.assertEqual(r.evaluate(rows), naive(rows))
+        r = auto_dp(lambda rows: [3*2**len(rows)]*len(rows), kind='order_statistics')
+        self.assertEqual(r.evaluate([(1, 2)]*5), [96]*5)
+        r = auto_dp(lambda rows: [42]*len(rows), choices=3)
+        self.assertEqual(r.evaluate([(1, 2, 3)]*10), [42]*10)
+
+    def test_rank_mismatch(self):
+        from test.atcoder.abc481g.auto import naive
+
+        def offset(rows):
+            return [x+len(rows)-1 for x in naive(rows)]
+
+        def not_independent(rows):
+            return [sum(row) for row in rows]
+
+        for oracle in (offset, not_independent, lambda rows: []):
+            self.assertEqual(auto_dp(oracle, choices=2).status, 'FAILED')
+        self.assertEqual(auto_dp(naive, choices=2, checks=[([(1, 2)], [4])]).status, 'FAILED')
+        self.assertEqual(auto_dp(naive, choices=2, options=DPSearchOptions(max_degree=0)).status, 'FAILED')
+        r = auto_dp(naive, choices=2, options=DPSearchOptions(max_cases=15))
+        self.assertEqual(r.status, 'FAILED')
+        self.assertLessEqual(r.oracle_calls, 15)
+        for kwargs in (dict(choices=0), dict(choices=2, kind='word'), dict(choices=3, alphabet='abc'),
+                       dict(choices=2, weights=[0, 1]), dict(choices=2, max_n=10)):
+            with self.assertRaises(ValueError):
+                auto_dp(self.fail, **kwargs)
+
+    def test_tree_formats(self):
+        for fmt, tree, check, naive in [
+            ('parent', [-1, 0, 1], [-1]+[0]*20, lambda p: p.count(0)),
+            ('edges', [(1, 0), (2, 1)], [(0, i) for i in range(1, 21)], lambda e: sum(a == 0 for a, _ in e)),
+            ('adjacency', [[1], [0, 2], [1]], [list(range(1, 21))]+[[0]]*20, lambda g: len(g[0])),
+        ]:
+            with self.subTest(fmt=fmt):
+                r = auto_dp(naive, tree_format=fmt, checks=iter([(check, 20)]))
+                self.assertEqual((r.method, r.status), ('tree', 'VALIDATED'))
+                self.assertEqual(r.evaluate(tree), 1)
+                self.assertEqual(r.evaluate([(0, 1), (1, 2)], tree_format='edges', root=1), 2)
+                self.assertTrue(r.validate([(tree, 1)]))
+                self.check_solver(r, repr(tree), 1)
+        r = auto_dp(len, kind='tree', tree_format='parent', dimension_bound=2)
+        self.assertEqual(r.status, 'PROVEN')
+        self.assertEqual(r.evaluate([-1]), 1)
+        with self.assertRaises(ValueError):
+            auto_dp(len, kind='word', tree_format='edges')
+
+    def test_tree_blocked_seats(self):
+        def seats(edges, labels):
+            self.assertIsInstance(labels, str)
+            choices = [(0, 1) if c == '.' else (0,) for c in labels]
+            return sum(all(not (x[u] and x[v]) for u, v in edges) for x in product(*choices))
+
+        star = [(0, 1), (0, 2), (0, 3)]
+        r = auto_dp(seats, '.#', tree_format='edges', dimension_bound=2,
+                    checks=[((star, '.#..'), 5)], mod=10**9+7)
+        self.assertEqual((r.status, r.method), ('PROVEN', 'tree'))
+        for n in range(1, 6):
+            for parents in product(*(range(v) for v in range(1, n))):
+                edges = [(u, v) for v, u in enumerate(parents, 1)]
+                for bits in product('.#', repeat=n):
+                    labels = ''.join(bits)
+                    self.assertEqual(r.evaluate(edges, labels=labels), seats(edges, labels))
+        self.assertEqual(r.evaluate('..*.*.*', tree_format='postfix'), 9)
+        self.assertEqual(r.evaluate(range(-1, 9999), tree_format='parent', labels='#'*10000), 1)
+        self.assertTrue(r.validate([((star, '#...'), 8)]))
+        self.assertFalse(r.validate([((star, '....'), 8)]))
+        self.check_solver(r, repr((star, '#...')), 8)
+        with self.assertRaises(ValueError):
+            auto_dp(sum, [0, 1], kind='word').evaluate([0], labels=[1])
+
+    def test_tree_vertex_and_edge_labels(self):
+        labels = [1, 0, 1]
+        for fmt, score, tree in [
+            ('edges', lambda e, x: sum(x) + sum(w for _, _, w in e),
+             [(0, 1, 1), (1, 2, 0)]),
+            ('adjacency', lambda g, x: sum(x) + sum(w for row in g for _, w in row)//2,
+             [[(1, 1)], [(0, 1), (2, 0)], [(1, 0)]]),
+            ('parent', lambda p, x: sum(x) + sum(w for u, w in p if u >= 0),
+             [(-1, None), (0, 1), (1, 0)]),
+        ]:
+            with self.subTest(fmt=fmt):
+                r = auto_dp(score, [0, 1], operations=[0, 1], tree_format=fmt, dimension_bound=2,
+                            checks=iter([((tree, labels), 3)]))
+                self.assertEqual((r.status, r.method), ('PROVEN', 'tree'))
+                self.assertEqual(r.evaluate(tree, labels=labels), 3)
+                self.assertEqual(r.evaluate(tree, labels=[0, 1, 0]), 2)
+                self.assertTrue(r.validate([((tree, labels), 3)]))
+                self.check_solver(r, repr((tree, labels)), 3)
+
+    def test_failure_and_validation(self):
+        r = auto_dp(repeat(0), checks=[(99, 3)], options=DPSearchOptions(max_terms=40))
+        self.assertEqual((r.status, r.method, r.fit), ('FAILED', None, None))
+        with self.assertRaises(ValueError):
+            r.generate_code()
+        with self.assertRaises(ValueError):
+            r.evaluate(0)
+        r = auto_dp(len, 'ab', kind='word', checks=[('a'*20, 1)],
+                    options=DPSearchOptions(max_length=4))
+        self.assertEqual(r.status, 'FAILED')
+        for kwargs in (dict(time_limit=0), dict(time_limit=float('nan')), dict(kind='unknown'),
+                       dict(kind='word'), dict(kind='weights', dimension_bound=1),
+                       dict(kind='min_plus', alphabet='a', mod=17),
+                       dict(kind='tree', alphabet=[1], operations=[1])):
+            with self.assertRaises(ValueError):
+                auto_dp(len, **kwargs)
+        with self.assertRaisesRegex(RuntimeError, 'broken'):
+            auto_dp(lambda w: (_ for _ in ()).throw(RuntimeError('broken')), 'a')
+
+    def test_caps_and_deadline(self):
+        r = auto_dp(len, 'ab', kind='word', options=DPSearchOptions(max_cases=6))
+        self.assertEqual((r.status, r.oracle_calls), ('FAILED', 0))
+        r = auto_dp(len, 'ab', kind='word', options=DPSearchOptions(max_length=4, max_cases=31))
+        self.assertLessEqual(r.oracle_calls, 31)
+        self.assertEqual(r.status, 'CONJECTURED')
+        now = [0.]
+        def slow(w):
+            now[0] += 1
+            return len(w)
+        with patch('cplib.tools.auto_dp.perf_counter', side_effect=lambda: now[0]):
+            r = auto_dp(slow, 'ab', time_limit=2)
+        self.assertTrue(r.timed_out)
+        self.assertEqual((r.status, r.oracle_calls, r.elapsed), ('FAILED', 2, 2))
+        self.assertIn('time limit', r.report())
+
+    def test_reproducible_probes(self):
+        def run():
+            seen = []
+            out = StringIO()
+            with redirect_stderr(out):
+                r = auto_dp(lambda w: seen.append(w) or len(w), 'ab', kind='word',
+                            seed=123, verbose=True)
+            self.assertEqual(r.oracle_calls, len(set(seen)))
+            self.assertIn('extra probes', out.getvalue())
+            return seen
+
+        self.assertEqual(run(), run())
+
+    def test_domain_selection_and_score_sign(self):
+        r = auto_dp(lambda w: -sum(w), [0, 1, 2], checks=[([2]*20, -40)])
+        self.assertEqual((r.method, r.evaluate([2, 1])), ('max_plus', -3))
+        r = auto_dp(lambda w: -sum(w), [0, 1, 2], mod=17)
+        self.assertEqual(r.evaluate([2, 1]), 14)
+        r = auto_dp(lambda n: n*n, max_n=10**8)
+        self.assertEqual(r.evaluate(50), 2500)
+        with self.assertRaises(ValueError):
+            auto_dp(len, range(4), checks=[([4], 1)])
+
+    def test_cache_does_not_replace_external_answers(self):
+        r = auto_dp(len, 'ab', max_n=None, options=DPSearchOptions(probes=0))
+        self.assertEqual(r.status, 'CONJECTURED')
+        r = auto_dp(lambda w: int(len(w) == 4), 'ab', kind='word',
+                    options=DPSearchOptions(max_length=4))
+        self.assertEqual(r.status, 'FAILED')
+        self.assertIn('counterexample', r.report())
+        r = auto_dp(lambda t: t.count('x'), kind='tree',
+                    checks=[('x'*20 + '*'*19, 20)])
+        self.assertEqual(r.status, 'VALIDATED')
+        self.assertTrue(r.validate([('xx*', 2)]))

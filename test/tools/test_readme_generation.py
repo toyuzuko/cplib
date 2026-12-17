@@ -15,6 +15,15 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class ReadmeGenerationTest(unittest.TestCase):
+    def test_nested_private_helper(self) -> None:
+        with TemporaryDirectory() as directory:
+            package = Path(directory)
+            (package / '_dp').mkdir()
+            (package / '_dp/base.py').write_text('class Base: pass\n', encoding='utf-8')
+            tree = ast.parse('from cplib.tools._dp.base import Base as Parent')
+            classes = generator.base_classes('tools', package / 'model.py', tree)
+            self.assertEqual(classes['Parent'][0], '_dp/base.py')
+
     def test_complexity_keeps_wrapped_conditions_and_stops_at_next_section(self) -> None:
         doc = '''Summary.
 

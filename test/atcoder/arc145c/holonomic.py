@@ -1,6 +1,10 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/arc145/tasks/arc145_c
 
-from cplib.mathematics import evaluate_polynomial_recurrence, find_polynomial_recurrence
+from cplib.mathematics import (
+    evaluate_polynomial_recurrence,
+    find_hypergeometric_ratio,
+    verify_hypergeometric_recurrence,
+)
 
 
 def count_optimal(size: int) -> int:
@@ -23,11 +27,13 @@ def count_optimal(size: int) -> int:
 
 n = int(input())
 samples = [count_optimal(i) for i in range(7)]
-coef = find_polynomial_recurrence(samples, max_order=1, max_degree=2)
-assert coef is not None
+ratio = find_hypergeometric_ratio(samples, max_degree=2)
+assert ratio is not None
+p, q = ratio
+coef = [[-x for x in p], q]
 
 # Each Dyck path contributes 2^i i!, so a[i] = 2^i (2i)!/(i+1)!.
-# Hence a[i+1]/a[i] = 4(i+1)(2i+1)/(i+2). Cross-multiplication with
-# the fit gives a polynomial of degree <= 4 with six distinct roots.
-# The fitted monic denominator i+2 is nonzero throughout the input range.
+# Hence the true ratio is 4(i+1)(2i+1)/(i+2). Check the fitted recurrence
+# symbolically against that ratio. The denominator never vanishes here.
+assert verify_hypergeometric_recurrence([4, 12, 8], [2, 1], coef)
 print(evaluate_polynomial_recurrence(coef, samples, n))

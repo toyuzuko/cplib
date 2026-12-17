@@ -18,6 +18,9 @@
 | 畳み込み、多項式や形式的冪級数の演算 | [`convolution`](docs/convolution.ja.md)、[`polynomial`](docs/polynomial.ja.md) |
 | 線形な状態遷移の計算（行列・漸化式） | [`matrix`](docs/matrix.ja.md)、[`recurrence`](docs/recurrence.ja.md) |
 | 数列の先頭部分を使った漸化式・母関数の推定 | [`guessing`](docs/guessing.ja.md)、[`holonomic`](docs/holonomic.ja.md) |
+| 短い文字列や桁列から遷移を推測する | [重み付きオートマトン](docs/weighted_automaton.ja.md) |
+| 木DP、最適値、係数列の遷移を推測する | [structured_automaton](docs/structured_automaton.ja.md) |
+| 漸化式の導出と検証 | [代数的母関数](docs/algebraic.ja.md)と[既知数列](docs/known_sequences.ja.md) |
 
 ## DP で先頭の数項を計算し、漸化式で第 k 項を求める
 
@@ -42,6 +45,84 @@ D 個の状態を持つ DP で、遷移と出力がそれぞれ固定の線形�
 
 - [ABC204 F](../../test/atcoder/abc204f/recurrence.py) では、列の境界の状態をビットマスクで表し、1 列ずつ処理します。[ABC305 G](../../test/atcoder/abc305g/recurrence.py) では、短い接尾辞を状態として保持します。初期状態は空文字列です。
 - [ABC198 F](../../test/atcoder/abc198f/quasipolynomial.py) では、硬貨の組合せを数える DP で数列の先頭部分を求め、その結果から剰余類ごとに多項式を推定します。数列全体を 1 つの多項式で表したい場合は、`find_quasipolynomial` で周期の上限を 1 にします。
+
+## 文字列や桁列から線形 DP を復元する
+
+`find_weighted_automaton` は空文字列を含む指定長以下の全ての文字列について答えを求めます。文字が 2 種類以上の場合、呼び出し回数は長さに対して指数的に増えます。接頭辞 p と接尾辞 q に対して f(pq) を並べた行列から正則な部分行列 H を選びます。接頭辞を基底とすると、文字 c の遷移行列は f(pcq) を並べた行列に右から H の逆行列を掛けたものです。復元した結果を全ての観測値と照合します。
+
+```python
+from cplib.mathematics import find_regular_sequence, find_weighted_automaton
+
+machine = find_weighted_automaton(lambda s: s.count('a'), 'ab', 3)
+assert machine is not None and machine.dimension == 2
+assert machine.evaluate_repeated('aba', 100) == 200
+digits = find_regular_sequence([n.bit_count() for n in range(64)])
+assert digits is not None and digits.evaluate_index(2**100 - 1) == 100
+```
+
+H の階数は真の次元の下界です。証明済みの上界に達すれば正しさを保証できます。[ABC138 F](../../test/atcoder/abc138f/weighted_automaton.py) では上下限のビットを対にして読み、[ABC200 F](../../test/atcoder/abc200f/weighted_automaton.py) では文字列に対応する行列積の累乗を求めます。[ABC246 Ex](../../test/atcoder/abc246h/weighted_automaton.py) ではセグメント木で行列積を管理します。[AGC027 E](../../test/atcoder/agc027e/weighted_automaton.py) は全探索の結果から経験的に推測する例です。
+
+### 有限アルファベット
+
+`"ab"` のような文字列を指定すると、愚直解には文字列が渡されます。リスト、集合、ジェネレーターなど、ハッシュ可能な要素からなる有限のイテラブルを指定すると、愚直解には `()` から始まるタプルが渡されます。重複する要素は初出順にまとめます。`evaluate_index` で数字の順序が重要な場合は、順序の決まったアルファベットを使ってください。評価時には任意のイテラブルを渡せます。
+
+```python
+from itertools import product
+from cplib.mathematics import find_weighted_automaton
+
+sums = find_weighted_automaton(sum, [1, 3, 5, 7], 3)
+assert sums is not None and sums.evaluate([7, 1, 3]) == 11
+
+def differences(pairs):
+    return sum(x != y for x, y in pairs)
+
+bits = find_weighted_automaton(differences, product(range(2), range(2)), 3)
+assert bits is not None and bits.evaluate(zip([0, 1], [1, 1])) == 1
+```
+
+max-plus と多項式を状態に持つDPでも同じ規則を使います。後置記法の木では、`leaves` と `operations` が両方とも文字列なら文字列、それ以外ならタプルを使います。葉と演算は異なるラベルを使ってください。
+
+## 木DP、最適値、多項式を状態に持つDP
+
+[自動 DP](https://scrapbox.io/ecotteaCP/自動_DP) の手法を、愚直解の出力に応じて次のように使い分けます。
+
+| 愚直解の出力 | 手法 | 実装例 |
+| --- | --- | --- |
+| 根付き木に対するスカラー値 | [双線形写像のテンソル](docs/structured_automaton.ja.md#find_tree_automaton) | [ABC149 F](../../test/atcoder/abc149f/tree_automaton.py) |
+| 整数の最適値または `None` | [max-plus 遷移](docs/structured_automaton.ja.md#find_max_plus_automaton) | [ABC155 E](../../test/atcoder/abc155e/max_plus.py) |
+| サイズの昇順に並べた個数の列 | [多項式行列](docs/structured_automaton.ja.md#find_fps_automaton) | [ABC248 F](../../test/atcoder/abc248f/fps_automaton.py) |
+
+```python
+from cplib.mathematics import find_tree_automaton, find_fps_automaton
+
+tree = find_tree_automaton(lambda t: t.count("x"))
+leaf = tree.leaves["x"]
+assert tree.output(tree.combine(leaf, leaf)) == tree.evaluate("xx*") == 2
+
+# Each letter multiplies the current monomial by x.
+series = find_fps_automaton(lambda w: [0]*len(w) + [1], "a")
+assert series.evaluate_repeated("a", 3) == [0, 0, 0, 1]
+```
+
+根付き木の `tree_format` には `"adjacency"`、`"edges"`、`"parent"` を指定できます。内部では葉が頂点を 1 つ作り、結合演算が右の根を左の根の末尾の子として追加します。頂点ラベルの候補は `leaves`、辺ラベルの候補は `operations` に渡します。頂点が複数種類なら愚直解は `naive(tree, labels)` と書きます。辺が複数種類なら各辺にラベルを付けます。3 形式の書き方や子の順序、頂点番号、根の指定方法は[木の入力例](../tools/README.ja.md)を参照してください。
+
+木DPでは、穴が1つある木の各パターンに部分木を埋め込み、その答えを1行に並べます。基底となる d 行を選び、基底の部分木を2つ結合した結果をそれぞれ d 個の座標で表すと、遷移テンソルが得られます。真のDPがこの体上で高々 d 次元なら、これらの観測で状態を区別でき、双線形性からすべての結合が定まります。葉と演算が各1種類でも、列挙数はカタラン数に従って増えます。
+
+max-plus では、どの接尾辞でも目標値を超えない範囲で、各接頭辞の行にできるだけ大きな定数を足します。各列の最大値が目標値に一致する場合に遷移を採用し、学習例で不要な辺を削除します。到達不能は `None` で表し、最小化では有限のコストの符号を反転します。
+
+多項式を状態に持つDPでは、各接尾辞に対する全係数を1行に並べます。x のべき乗を掛けて係数をずらすことで、多項式の各成分をスカラーの連立一次方程式で求めます。学習時には多項式の全係数を与え、評価時は x**precision を法として打ち切れます。この探索と max-plus の探索では、表現を見落としたり学習例だけに合う遷移が得られたりするので、[auto_dp](../tools/docs/auto_dp.ja.md) で長い入力を検算してください。
+
+## 数値を重みとする DP
+
+[`find_polynomial_transition`](docs/weighted_automaton.ja.md#find_polynomial_transition) は異なる h+1 個の重みについて共通の状態基底を求め、行列の各成分を補間します。ほかの重みを固定すると、各位置の重みについて次数が h 以下である必要があります。補間に使わなかった重みでも検算してください。[ABC224 F](../../test/atcoder/abc224f/polynomial_transition.py) では 2 種類の数字から全ての数字の遷移を求めます。重みが連続する整数の場合は、FPS の法を合わせて `evaluate_progression` を使えます。
+
+### 重み付きの多項式状態とべき乗の和
+
+[find_weighted_fps_automaton](docs/structured_automaton.ja.md#find_weighted_fps_automaton) は (記号, 重み) の組に対する遷移を復元します。重みに関する次数と出力の添字を表す変数に関する次数には別々の上限を指定します。共通の標本点で学習し、別の重みで補間結果を検算してください。
+
+[ABC481 G](../../test/atcoder/abc481g/weighted_fps.py) では候補を1つ固定し、その順位分布を学習します。他のパンケーキごとに、2つの選択肢のうち固定した候補に先行する個数を重みとします。得られる因子は 2、1+x、2x の3種類です。端点をソートすると指数の変化が小さくなるため、[sum_polynomial_powers](docs/power_sum.ja.md#sum_polynomial_powers) と NTT で全候補の寄与を O(N log² N) 時間で集計できます。c x^p (1+x)^q の和には [sum_shifted_binomials](docs/power_sum.ja.md#sum_shifted_binomials) が使えます。どちらも現在の FPS の法を使います。
+
+1 状態の FPS モデルでは `factors(symbols)` が遷移の多項式を返します。各記号の出現回数で指定した列の出力を定数倍して足し合わせるには `sum_products(symbols, terms)` を使います。各列には終端の多項式が 1 回掛かります。[order_statistic_terms](docs/power_sum.ja.md#order_statistic_terms) は各行の選択肢数が等しいとき、候補を昇順に走査してこの出現回数を作ります。[sum_order_statistics](docs/power_sum.ja.md#sum_order_statistics) では、各行の選択が独立なら任意の得点関数に対する全順位の得点和を直接計算できます。
 
 ## 状態の各成分が同じだけ増える周期を見つけて計算を省く
 
@@ -80,6 +161,23 @@ AtCoder の 2 つの例では、DP で求めた先頭の数項から漸化式を
 - [ABC222 H の代数的解法](../../test/atcoder/abc222h/algebraic.py) では、サイズごとに二分木の個数を並べた数列の先頭 10 項に `find_algebraic_generating_function` を使います。方程式 T = x H(T) から多項式 H を取り出し、ラグランジュの反転公式で H の N 乗の N-1 次係数を求めて N で割ります。このべき乗を微分すると、係数が一次式の漸化式が得られ、O(sqrt(N) log(N+1)) 時間で評価できます。
 - [ABC290 F](../../test/atcoder/abc290f/sequence_relation.py) では、N = 2 から 7 までの次数列を列挙します。m = N-2 とし、次数列の個数を C(m)、各次数列に対して取り得る最大直径の総和を D(m) とします。`find_sequence_relation` で関係式 P(m) C(m) + Q(m) D(m) = 0 を推定します。m が大きいときの C(m) は重複組合せで求めます。各クエリに必要な Q(m) の逆元をまとめて計算すれば、T 個のクエリを合計 O(max(N) + T) 時間で処理できます。
 
+## 方程式から漸化式の成立を証明する
+
+[`algebraic_to_recurrence`](docs/algebraic.ja.md#algebraic_to_recurrence) は P(x,F)=0 の単純根に対応する分枝を扱います。P(0,F(0))=0 を満たし、その点で F に関する偏微分が非零となる F(0) を渡してください。ニュートン法で、探索範囲内の漸化式の成立を証明するために十分な項数を生成します。
+
+```python
+from cplib.mathematics import algebraic_to_recurrence, evaluate_polynomial_recurrence
+
+equation = [[1], [-1], [0, 1]]  # 1 - F + x F² = 0
+coef = algebraic_to_recurrence(equation, 1)
+assert coef is not None
+assert evaluate_polynomial_recurrence(coef, [1], 10) == 16796
+```
+
+P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の次数を r とし、e = max(0,2r-1) とおきます。微分で生じる分母を払うと残差の次数は高々 (d+eh, 1+e(m-1)) です。分枝に対応する因子との終結式の x に関する次数は高々 m(d+eh)+h(1+e(m-1)) です。この上界を超える次数まで残差が消えれば恒等式が成立します。[ABC222 H](../../test/atcoder/abc222h/certified.py) では方程式を直接使います。推測した方程式には別途その根拠が必要です。
+
+[`find_hypergeometric_ratio`](docs/known_sequences.ja.md#find_hypergeometric_ratio) は隣接項の比を有理関数として推測します。[ARC145 C](../../test/atcoder/arc145c/holonomic.py) では既知の比を代入して分母を払い、漸化式を検証します。[ABC290 F](../../test/atcoder/abc290f/known_sequence.py) ではカタラン数に掛ける有理関数を推測します。既知数列の式は現在の FPS の法で計算します。別の式で数列を定義できる場合も、使用する漸化式の分母が 0 になると計算を続けられません。
+
 ## 多項式行列の積を直接使う
 
 [ABC266 G](../../test/atcoder/abc266g/matrix_product.py) では `polynomial_matrix_product` を使って包除原理の項を合計します。`T[i+1] / T[i] = p(i) / q(i)` のとき、部分和と現在の項を並べた列ベクトルに、各ステップで `[[q(i), p(i)], [0, p(i)]]` を掛けます。積の左上成分が分母の積になるため、最後に 1 回割るだけで済みます。各 q(i) は逆元を持つ必要があります。同じ関数で各階乗を 1×1 行列の積として計算できます。L = R + G + B の例は、法を 998244353 とすると O(sqrt(L) log(L+1)) 時間、O(sqrt(L)) 空間で処理します。
@@ -91,6 +189,14 @@ AtCoder の 2 つの例では、DP で求めた先頭の数項から漸化式を
 `FormalPowerSeriesMod.set_mod(m)` には任意の整数 `m >= 2` を指定できます。法が合成数でも、加算、減算、乗算、微分、非負整数乗、級数の合成が可能です。級数の除算（`/`）と逆元の計算（`~f`）では、分母の定数項が `m` と互いに素である必要があります。多項式の商と余り（`//`、`%`、`divmod_poly`）を求める場合は、除数の最高次係数が `m` と互いに素である必要があります。多項式の除数が零多項式の場合や、級数の分母の定数項が 0 の場合は `ZeroDivisionError` が発生します。逆元を求める係数が 0 以外で逆元を持たない場合は `ValueError` が発生します。空でない級数の合成逆関数を求めるには、定数項が 0 で、一次の係数が `m` と互いに素である必要があります。`m` が奇数の合成数の場合、`sqrt` は定数項が 1 と合同な級数に対して、定数項が 1 の平方根を返します。積分、`log`、`exp`、多項式の最大公約数の計算には、現在のところ法が素数である必要があります。
 
 ## API リファレンス
+
+### [`algebraic.py`](docs/algebraic.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`algebraic_series_prefix`](docs/algebraic.ja.md#algebraic_series_prefix) | function | P(0,y) の単純根から P(x,F)=0 の解の先頭 count 項を求めます。 |
+| [`verify_algebraic_recurrence`](docs/algebraic.ja.md#verify_algebraic_recurrence) | function | 指定した単純根に対応する分枝で多項式係数線形漸化式の成否を判定します。 |
+| [`algebraic_to_recurrence`](docs/algebraic.ja.md#algebraic_to_recurrence) | function | 単純根に対応する分枝から成立を証明できる多項式係数線形漸化式を導きます。探索範囲で見つからない場合は None を返します。 |
 
 ### [`arithmetic.py`](docs/arithmetic.ja.md)
 
@@ -201,6 +307,15 @@ AtCoder の 2 つの例では、DP で求めた先頭の数項から漸化式を
 | [`interval_union`](docs/interval.ja.md#interval_union) | function | 半開区間のリストの和集合を計算します。 |
 | [`interval_intersection`](docs/interval.ja.md#interval_intersection) | function | 整列済みで互いに素な区間リストの共通部分を求めます。 |
 
+### [`known_sequences.py`](docs/known_sequences.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`find_hypergeometric_ratio`](docs/known_sequences.ja.md#find_hypergeometric_ratio) | function | a[n+1] = P(n) a[n] / Q(n) を推測し、次数の昇順の係数列の組 (P,Q) を返します。 |
+| [`verify_hypergeometric_recurrence`](docs/known_sequences.ja.md#verify_hypergeometric_recurrence) | function | 隣接項の比 P(n)/Q(n) を使って漸化式を記号的に検証します。 |
+| [`KnownSequenceRelation`](docs/known_sequences.ja.md#knownsequencerelation) | class | 現在の FPS の法で、指定された既知数列に有理関数 P(n)/Q(n) を掛けた式です。 |
+| [`find_known_sequence_relation`](docs/known_sequences.ja.md#find_known_sequence_relation) | function | 既知数列に掛ける有理関数を推測し、失敗すると None を返します。 |
+
 ### [`matrix.py`](docs/matrix.ja.md)
 
 | API | 種類 | 概要 |
@@ -249,6 +364,15 @@ AtCoder の 2 つの例では、DP で求めた先頭の数項から漸化式を
 | [`polynomial_shift`](docs/polynomial.ja.md#polynomial_shift) | function | テイラーシフト P(x+c) を計算します。 |
 | [`polynomial_roots`](docs/polynomial.ja.md#polynomial_roots) | function | F_p 上の多項式の根をすべて求めます。 |
 
+### [`power_sum.py`](docs/power_sum.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`sum_polynomial_powers`](docs/power_sum.ja.md#sum_polynomial_powers) | function | 各組 (c, e) について bases[j] ** e[j] の総積に c を掛けて足し合わせます。 |
+| [`sum_shifted_binomials`](docs/power_sum.ja.md#sum_shifted_binomials) | function | 各組 (c, p, q) に対する c x**p (1+x)**q の和から末尾の 0 を除いて返します。 |
+| [`order_statistic_terms`](docs/power_sum.ja.md#order_statistic_terms) | function | 候補を昇順に走査し、得点と順位分布の因子ごとの出現回数を求めます。 |
+| [`sum_order_statistics`](docs/power_sum.ja.md#sum_order_statistics) | function | 各行から独立に 1 要素ずつ選ぶ全通りについて、昇順に並べた各順位の得点和を求めます。 |
+
 ### [`rational.py`](docs/rational.ja.md)
 
 | API | 種類 | 概要 |
@@ -272,6 +396,20 @@ AtCoder の 2 つの例では、DP で求めた先頭の数項から漸化式を
 | --- | --- | --- |
 | [`enumerate_primes`](docs/sieve.ja.md#enumerate_primes) | function | 分割篩を使って ``n`` 以下の素数を列挙します。 |
 | [`enumerate_primes_by_index`](docs/sieve.ja.md#enumerate_primes_by_index) | function | ``n`` 以下の素数をカウントし、指定された添字位置にある素数を列挙します。 |
+
+### [`structured_automaton.py`](docs/structured_automaton.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`TreeAutomaton`](docs/structured_automaton.ja.md#treeautomaton) | class | 演算ごとの双線形写像を表すテンソルで順序付き二分木を畳み込みます。 |
+| [`postfix_tree_layers`](docs/structured_automaton.ja.md#postfix_tree_layers) | function | ラベル付きの木を後置記法で列挙し、葉から始めて二項演算の個数ごとにまとめます。 |
+| [`find_tree_automaton`](docs/structured_automaton.ja.md#find_tree_automaton) | function | 二項演算が max_nodes 回以下のすべての木を後置記法で与え、双線形な結合則を復元します。 |
+| [`MaxPlusAutomaton`](docs/structured_automaton.ja.md#maxplusautomaton) | class | 経路上の整数の重みの和を最大化します。到達不能な状態は None で表します。 |
+| [`find_max_plus_automaton`](docs/structured_automaton.ja.md#find_max_plus_automaton) | function | 短い文字列から max-plus オートマトンを推測します。負の無限大は None で表します。 |
+| [`FPSAutomaton`](docs/structured_automaton.ja.md#fpsautomaton) | class | 第1単位ベクトルから始め、各文字に対応する多項式行列を順に掛けます。 |
+| [`find_fps_automaton`](docs/structured_automaton.ja.md#find_fps_automaton) | function | 短い文字列の答えの全係数から多項式の遷移行列を推測します。 |
+| [`WeightedFPSAutomaton`](docs/structured_automaton.ja.md#weightedfpsautomaton) | class | 各成分が整数の重みにも依存する多項式行列を評価します。 |
+| [`find_weighted_fps_automaton`](docs/structured_automaton.ja.md#find_weighted_fps_automaton) | function | 各記号の重みに関して多項式となる FPS の遷移を復元します。 |
 
 ### [`subset.py`](docs/subset.ja.md)
 
@@ -308,3 +446,13 @@ AtCoder の 2 つの例では、DP で求めた先頭の数項から漸化式を
 | [`clamp`](docs/utility.ja.md#clamp) | function | 任意の整数を閉区間 [a, b] に収めます。 |
 | [`xorshift64`](docs/utility.ja.md#xorshift64) | function | 64 ビット xorshift 乱数生成器を 1 ステップ進めます。 |
 | [`generate_quotient`](docs/utility.ja.md#generate_quotient) | function | [1, n] の各 i に対する floor(n/i) の異なる値をすべて生成します。 |
+
+### [`weighted_automaton.py`](docs/weighted_automaton.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`WeightedAutomaton`](docs/weighted_automaton.ja.md#weightedautomaton) | class | 初期行ベクトル、文字ごとの行列、終端列ベクトルの積を計算します。 |
+| [`find_weighted_automaton`](docs/weighted_automaton.ja.md#find_weighted_automaton) | function | 空文字列を含む指定長以下の全ての文字列から線形表現を推測します。 |
+| [`find_regular_sequence`](docs/weighted_automaton.ja.md#find_regular_sequence) | function | 0 始まりの数列の先頭部分から k 進線形表現を推測し、失敗すると None を返します。 |
+| [`PolynomialTransition`](docs/weighted_automaton.ja.md#polynomialtransition) | class | 行ベクトルに作用する遷移行列が各入力の重みについて多項式となる線形 DP です。 |
+| [`find_polynomial_transition`](docs/weighted_automaton.ja.md#find_polynomial_transition) | function | 共通の Hankel 基底で重みに依存する遷移を補間します。 |

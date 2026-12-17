@@ -164,12 +164,13 @@ def base_classes(package: str, path: Path, tree: ast.Module) -> dict[str, tuple[
     """Locate local parents and shared private helpers without importing the library."""
     classes = {n.name: (path.name, n) for n in tree.body if isinstance(n, ast.ClassDef)}
     for node in tree.body:
-        if isinstance(node, ast.ImportFrom) and (node.module or '').startswith(f'cplib.{package}._'):
-            helper = path.with_name(node.module.split('.')[-1] + '.py')
+        if isinstance(node, ast.ImportFrom) and node.module and node.module.startswith(f'cplib.{package}._'):
+            module = path.parent.joinpath(*node.module.split('.')[2:])
+            helper = module / '__init__.py' if module.is_dir() else module.with_suffix('.py')
             imported = {a.name: a.asname or a.name for a in node.names}
             for cls in ast.parse(helper.read_text(encoding='utf-8')).body:
                 if isinstance(cls, ast.ClassDef) and cls.name in imported:
-                    classes[imported[cls.name]] = (helper.name, cls)
+                    classes[imported[cls.name]] = (helper.relative_to(path.parent).as_posix(), cls)
     return classes
 
 
@@ -212,6 +213,8 @@ def extract_apis(package: str, module_path: Path) -> list[Api]:
     bases = base_classes(package, module_path, tree)
     for item in tree.body:
         if not isinstance(item, ast.ClassDef | Function) or item.name.startswith('_'):
+            continue
+        if any(annotation_text(d) == 'overload' for d in item.decorator_list):
             continue
         doc = ast.get_docstring(item)
         mixins = ()

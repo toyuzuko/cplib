@@ -79,6 +79,9 @@ from cplib.mathematics.recurrence import (
     extrapolate_linear_recurrence,
     find_linear_recurrence,
 )
+from cplib.mathematics.power_sum import (
+    order_statistic_terms, sum_order_statistics, sum_polynomial_powers, sum_shifted_binomials,
+)
 from cplib.mathematics.holonomic import evaluate_polynomial_recurrence, polynomial_matrix_product
 from cplib.mathematics.sieve import enumerate_primes, enumerate_primes_by_index
 from cplib.mathematics.summatory import (
@@ -106,6 +109,35 @@ from cplib.mathematics.guessing import (
     find_polynomial_recurrence,
     find_quasipolynomial,
     find_sequence_relation,
+)
+from cplib.mathematics.algebraic import (
+    algebraic_series_prefix,
+    algebraic_to_recurrence,
+    verify_algebraic_recurrence,
+)
+from cplib.mathematics.known_sequences import (
+    KnownSequenceRelation,
+    find_hypergeometric_ratio,
+    find_known_sequence_relation,
+    verify_hypergeometric_recurrence,
+)
+from cplib.mathematics.weighted_automaton import (
+    PolynomialTransition,
+    WeightedAutomaton,
+    find_polynomial_transition,
+    find_regular_sequence,
+    find_weighted_automaton,
+)
+from cplib.mathematics.structured_automaton import (
+    FPSAutomaton,
+    MaxPlusAutomaton,
+    TreeAutomaton,
+    WeightedFPSAutomaton,
+    find_fps_automaton,
+    find_max_plus_automaton,
+    find_tree_automaton,
+    find_weighted_fps_automaton,
+    postfix_tree_layers,
 )
 from cplib.mathematics.rational import Rational, SternBrocotTree
 from cplib.mathematics.subset import (
@@ -147,6 +179,7 @@ __all__ = [
     'ConvolutionLargeIntegers',
     'ConvolutionMod',
     'DiagonalizationResult',
+    'FPSAutomaton',
     'FactorialMod',
     'FloatDouble',
     'FormalPowerSeriesMod',
@@ -154,6 +187,7 @@ __all__ = [
     'FrobeniusForm',
     'GaussianInteger',
     'GcdConvolution',
+    'KnownSequenceRelation',
     'KrylovBlockForm',
     'LargeFactorialMod',
     'LcmConvolution',
@@ -161,16 +195,23 @@ __all__ = [
     'LinearEquationResult',
     'MatrixBit',
     'MatrixMod',
+    'MaxPlusAutomaton',
     'SparseMatrixMod',
     'NimProduct64',
+    'PolynomialTransition',
     'PowMod',
     'PrimeFactor',
     'Quasipolynomial',
     'Rational',
     'SternBrocotTree',
     'SubsetConvolution',
+    'TreeAutomaton',
     'TwelvefoldWay',
+    'WeightedAutomaton',
+    'WeightedFPSAutomaton',
     'absolute',
+    'algebraic_series_prefix',
+    'algebraic_to_recurrence',
     'batch_inverse_mod',
     'berlekamp_massey',
     'bit_reverse',
@@ -207,10 +248,19 @@ __all__ = [
     'fillupper',
     'find_affine_cycle',
     'find_algebraic_generating_function',
+    'find_fps_automaton',
+    'find_hypergeometric_ratio',
+    'find_known_sequence_relation',
     'find_linear_recurrence',
+    'find_max_plus_automaton',
     'find_polynomial_recurrence',
+    'find_polynomial_transition',
     'find_quasipolynomial',
+    'find_regular_sequence',
     'find_sequence_relation',
+    'find_tree_automaton',
+    'find_weighted_automaton',
+    'find_weighted_fps_automaton',
     'format_bitmask',
     'generate_quotient',
     'interval_intersection',
@@ -223,6 +273,7 @@ __all__ = [
     'lmbit',
     'lzcount',
     'multipoint_evaluation',
+    'order_statistic_terms',
     'polynomial_add',
     'polynomial_divmod_naive',
     'polynomial_interpolation',
@@ -232,6 +283,7 @@ __all__ = [
     'polynomial_normalize_monic',
     'polynomial_product',
     'polynomial_roots',
+    'postfix_tree_layers',
     'polynomial_shift',
     'polynomial_shift_sampling',
     'polynomial_sub',
@@ -245,8 +297,13 @@ __all__ = [
     'sum_of_all_pairs_of_xor',
     'sum_of_exponential_times_polynomial',
     'sum_of_primes',
+    'sum_order_statistics',
+    'sum_polynomial_powers',
+    'sum_shifted_binomials',
     'tonelli_shanks',
     'two_square_sum',
     'tzcount',
+    'verify_algebraic_recurrence',
+    'verify_hypergeometric_recurrence',
     'xorshift64',
 ]
