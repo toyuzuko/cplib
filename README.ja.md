@@ -48,6 +48,13 @@ assert uf.same(0, 1)
 ./expander.sh --include-original main.py submission.py
 ```
 
+`--strip-comments` を指定すると、展開したライブラリと解答本体から、`#` で始まるコメント、docstring、単独の文として書かれた文字列リテラルを削除します。データとして使う文字列、シバン、文字コード宣言、リポジトリの URL、`--include-original` で挿入した原文は残ります。型チェッカーへの指示コメントも削除され、`__doc__` の値が変わることがあります。
+
+```sh
+./expander.sh --strip-comments main.py submission.py
+./expander.sh --include-original --strip-comments main.py submission.py
+```
+
 ## 検証
 
 `verify.sh` から `online-judge-verify-helper`（`oj-verify`）を呼び出して解答を検証します。

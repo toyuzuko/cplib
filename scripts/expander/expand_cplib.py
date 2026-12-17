@@ -83,8 +83,9 @@ def collect_module_uses(nodes: Sequence[ast.AST]) -> tuple[Set[str], list[tuple[
 class CplibExpander:
     """Expand requested cplib definitions and their dependencies."""
 
-    def __init__(self, cplib_path: Path) -> None:
+    def __init__(self, cplib_path: Path, *, strip_comments: bool = False) -> None:
         self.cplib_path = cplib_path
+        self.strip_comments = strip_comments
         self.symbols: ModuleSymbols | None = None
         self.module_variables: dict[str, str] = {}
         self.builtins_variable = ''
@@ -319,7 +320,10 @@ class {proxy_name}({type_name}):
         assignments = [helper]
         for module in sorted(modules, key=lambda name: (name.count('.'), name)):
             variable = self.module_variables[module]
-            doc = ast.get_docstring(self.symbols.trees[module]) if module in self.symbols.trees else None
+            # Module proxies carry their docstring as a constructor argument.
+            doc = None
+            if not self.strip_comments and module in self.symbols.trees:
+                doc = ast.get_docstring(self.symbols.trees[module])
             pairs = ', '.join(f'{name!r}: ({target!r}, {target})' for name, target in sorted(exports.get(module, {}).items()))
             assignments.append(f'{variable} = {proxy_name}({module!r}, {{{pairs}}}, {builtins_name}.globals(), {doc!r})')
             parent, _, child = module.rpartition('.')
@@ -688,6 +692,11 @@ def main() -> None:
         '--include-original', action='store_true',
         help='Include the original source as comments after the repository URL.',
     )
+    parser.add_argument(
+        '--strip-comments', action='store_true',
+        help='Remove comments, docstrings and standalone string literals from the expanded code. '
+             'Keep the header and any source included with --include-original.',
+    )
     parser.add_argument('input_file', type=Path, help='Python source file to expand.')
     parser.add_argument('output_file', nargs='?', help='Output path (default: ./tmp/<input stem>.expanded.py); use - for stdout.')
     args = parser.parse_args()
@@ -701,7 +710,7 @@ def main() -> None:
     else:
         output_file = Path(output)
     try:
-        expander = CplibExpander(resolve_cplib_path(Path(__file__)))
+        expander = CplibExpander(resolve_cplib_path(Path(__file__)), strip_comments=args.strip_comments)
         raw = expander.generate_minimal_code(str(input_file))
         boundary = next(node for node in ast.parse(raw).body if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant) and node.value.value == LIBRARY_END_MARKER)
         library = ''.join(raw.splitlines(keepends=True)[:boundary.lineno - 1])
@@ -714,7 +723,8 @@ def main() -> None:
                 print('Warning: formatting failed; using unformatted library code', file=sys.stderr)
                 formatted_file.write_text(library, encoding='utf-8')
             result = merge_library_with_original_main(
-                str(input_file), str(formatted_file), str(raw_file), include_original=args.include_original
+                str(input_file), str(formatted_file), str(raw_file),
+                include_original=args.include_original, strip_comments=args.strip_comments,
             )
         assert expander.symbols is not None
         generated_names = set(expander.symbols.names.values())

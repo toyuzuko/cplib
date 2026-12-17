@@ -474,6 +474,67 @@ print(read(), right(), Item.value, Alias.value, current.value)
             + default.removeprefix(prefix),
         )
 
+    def test_strip_comments_keeps_strings_used_as_data(self) -> None:
+        code, stdout = self.run_expander(
+            '''
+            """Remove the module docstring."""
+            import cplib.mathematics.utility as util
+
+            # Remove this whole line.
+            class Empty:
+                """Remove the class docstring."""
+
+            def solve():
+                """Remove the function docstring."""
+                text = """値 #1
+            #2"""  # Remove this inline comment.
+                print(text)
+                """Remove this standalone string too."""
+                print(util.sign(-3), util.sign.__doc__, util.__doc__)
+
+            solve()
+            ''',
+            options=('--strip-comments',),
+        )
+        self.assertEqual(stdout, '値 #1\n#2\n-1 None None\n')
+        self.assertNotIn('Remove', code)
+        self.assertIn('class Empty:\n    pass', code)
+        self.assertIn('text = """値 #1\n#2"""', code)
+
+    def test_strip_comments_with_original(self) -> None:
+        header = '#!/usr/bin/env python3\n# coding: utf-8\n'
+        source = header + (
+            'from __future__ import annotations\n'
+            'from cplib.mathematics.utility import sign\n'
+            '# 元のコメント\n'
+            "'''単独の文字列\nを削除'''\n"
+            "print(sign(3), '#')  # 行末\n"
+        )
+        code, stdout = self.run_expander(source, options=('--strip-comments', '--include-original'))
+        prefix = header + '# https://github.com/toyuzuko/cplib\n\n# Original source\n'
+        prefix += ''.join(f'# {line}\n' for line in source.splitlines()) + '\n'
+        self.assertTrue(code.startswith(prefix + 'from __future__ import annotations\n'))
+        body = code.removeprefix(prefix)
+        self.assertNotIn('元のコメント', body)
+        self.assertNotIn('単独の文字列', body)
+        self.assertNotIn('行末', body)
+        sign = next(n for n in ast.parse(body).body if isinstance(n, ast.FunctionDef))
+        self.assertIsNone(ast.get_docstring(sign))
+        self.assertEqual(stdout, '1 #\n')
+
+    def test_strip_comments_preserves_empty_suites_and_inline_statements(self) -> None:
+        from ast_utils import strip_code_comments
+
+        code = strip_code_comments(
+            'if True:\n'
+            '    "first"\n'
+            '    "second"\n'
+            'else: "unused"\n'
+            '名前 = "#"; "comment"; print(名前)  # trailing'
+        )
+        self.assertEqual(code, 'if True:\n    pass\nelse: pass\n名前 = "#"; pass; print(名前)')
+        self.assertEqual(strip_code_comments('x = 1; \\\n"note"\n'), 'x = 1; \\\npass\n')
+
     def test_in_place_expansion(self) -> None:
         with tempfile.TemporaryDirectory(prefix='cplib-expand-in-place-') as folder:
             path = Path(folder) / 'main.py'
@@ -511,7 +572,9 @@ print(read(), right(), Item.value, Alias.value, current.value)
             self.assertEqual(output.read_text(), 'previous output\n')
             self.assertEqual(set(root.iterdir()), {path, output})
 
-    def run_expander(self, source: str, input_text: str | None = None) -> tuple[str, str]:
+    def run_expander(
+        self, source: str, input_text: str | None = None, *, options: tuple[str, ...] = ()
+    ) -> tuple[str, str]:
         with tempfile.TemporaryDirectory(prefix="cplib-expander-test-") as tmpdir:
             tmpdir_path = Path(tmpdir)
             main_file = tmpdir_path / "main.py"
@@ -519,7 +582,7 @@ print(read(), right(), Item.value, Alias.value, current.value)
             main_file.write_text(textwrap.dedent(source), encoding="utf-8")
 
             subprocess.run(
-                ["bash", str(EXPANDER_SCRIPT), str(main_file), str(output_file)],
+                ["bash", str(EXPANDER_SCRIPT), *options, str(main_file), str(output_file)],
                 cwd=ROOT_DIR,
                 capture_output=True,
                 text=True,

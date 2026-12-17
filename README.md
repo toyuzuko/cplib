@@ -52,6 +52,17 @@ its comments, into a comment block just below the repository URL.
 ./expander.sh --include-original main.py submission.py
 ```
 
+`--strip-comments` removes `#` comments, docstrings and other standalone string
+literals from both the library and your solution. It keeps strings used as
+data, the script header, the repository URL and the copy added by
+`--include-original`. This removes type checker directives too and can change
+the value of `__doc__`.
+
+```sh
+./expander.sh --strip-comments main.py submission.py
+./expander.sh --include-original --strip-comments main.py submission.py
+```
+
 ## Verification
 
 Verification uses `online-judge-verify-helper` (`oj-verify`) through `verify.sh`.

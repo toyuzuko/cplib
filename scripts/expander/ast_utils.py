@@ -6,7 +6,7 @@ Shared AST helpers for the expander pipeline.
 import ast
 import io
 import tokenize
-from typing import Sequence, Set
+from typing import Sequence, Set, cast
 
 LIBRARY_END_MARKER = '__cplib_expander_library_end__'
 
@@ -84,13 +84,53 @@ def extract_loaded_names(node: ast.AST) -> Set[str]:
     return extractor.names
 
 
-def is_module_docstring(node: ast.stmt) -> bool:
-    """Return whether the node is the module docstring expression."""
+def is_string_statement(node: ast.stmt) -> bool:
+    """Return whether the statement is a string literal with no other use."""
     return (
         isinstance(node, ast.Expr)
         and isinstance(node.value, ast.Constant)
         and isinstance(node.value.value, str)
     )
+
+
+def strip_code_comments(source: str) -> str:
+    """Remove comments and standalone strings without reformatting executable code."""
+    # AST columns count UTF-8 bytes, whereas tokenize columns count characters.
+    # Keep line indices stable until all replacements have been made.
+    lines = source.encode('utf-8').splitlines(keepends=True)
+    for token in tokenize.generate_tokens(io.StringIO(source).readline):
+        if token.type != tokenize.COMMENT:
+            continue
+        row, column = token.start
+        prefix = token.line[:column].rstrip(' \t\f')
+        # An explicit line continuation still needs a terminating newline.
+        if prefix or (row > 1 and lines[row - 2].endswith(b'\\\n')):
+            lines[row - 1] = (prefix + token.line[token.end[1]:]).encode('utf-8')
+        else:
+            lines[row - 1] = b''
+
+    for parent in ast.walk(ast.parse(source)):
+        for field, items in ast.iter_fields(parent):
+            if field not in ('body', 'orelse', 'finalbody') or not isinstance(items, list):
+                continue
+            suite = cast(list[ast.stmt], items)
+            strings = [stmt for stmt in suite if is_string_statement(stmt)]
+            needs_pass = not isinstance(parent, ast.Module) and len(strings) == len(suite)
+            for stmt in reversed(strings):
+                assert stmt.end_lineno is not None and stmt.end_col_offset is not None
+                start, end = stmt.lineno - 1, stmt.end_lineno - 1
+                before = lines[start][:stmt.col_offset]
+                after = lines[end][stmt.end_col_offset:]
+                # Preserve one-line suites and semicolon-separated statements.
+                continued = start > 0 and lines[start - 1].endswith(b'\\\n')
+                if before.strip() or after.strip() or continued or (needs_pass and stmt is suite[0]):
+                    lines[start] = before + b'pass' + after
+                else:
+                    lines[start] = b''
+                for index in range(start + 1, end + 1):
+                    lines[index] = b''
+
+    return b''.join(lines).decode('utf-8').lstrip('\n')
 
 
 def assignment_target_names(node: ast.AST) -> list[str]:
@@ -114,7 +154,7 @@ def is_simple_name_assignment(node: ast.AST) -> bool:
 def split_initial_import_block(body: Sequence[ast.stmt]) -> tuple[list[ast.stmt], list[ast.stmt]]:
     """Split a module body into the leading docstring/import block and the remaining body."""
     index = 0
-    if body and is_module_docstring(body[0]):
+    if body and is_string_statement(body[0]):
         index = 1
 
     while index < len(body) and isinstance(body[index], (ast.Import, ast.ImportFrom)):
