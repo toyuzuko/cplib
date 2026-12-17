@@ -2,6 +2,7 @@
 
 import functools
 import json
+import math
 import platform
 import sys
 import time
@@ -91,7 +92,8 @@ class VerificationReport:
         record = self.current
         raw = self.directory / 'cases.pending.json'
         try:
-            self.original_exec_command([*command, '--log-file', str(raw)])
+            runner = Path(__file__).with_name('oj_test.py')
+            self.original_exec_command([sys.executable, str(runner), *command[1:], '--log-file', str(raw)])
         finally:
             try:
                 if not raw.exists():
@@ -165,7 +167,13 @@ class VerificationReport:
 def run() -> None:
     """Run verification with conservative dependencies and saved measurements."""
     args = sys.argv[1:]
-    parsed = get_parser().parse_args(args)
+    parser = get_parser()
+    parsed = parser.parse_args(args)
+    if parsed.subcommand in ('run', 'all'):
+        if not math.isfinite(parsed.tle) or parsed.tle <= 0:
+            parser.error('--tle must be positive and finite')
+        if parsed.jobs < 1:
+            parser.error('--jobs must be positive')
     if parsed.subcommand == 'all':
         args = ['--config-file', str(parsed.config_file), 'run', '--jobs', str(parsed.jobs), '--timeout', str(parsed.timeout), '--tle', str(parsed.tle)]
     if parsed.subcommand not in ('run', 'all'):

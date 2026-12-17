@@ -65,6 +65,31 @@ Saved times are in seconds, and memory values are converted to MiB.
 Memory measurements require GNU time (`gtime` on macOS). Unavailable measurements
 are recorded as `null`; files skipped by the verification cache are not measured.
 
+### Local process management
+
+On macOS and Linux, `verify.sh` uses `python3` to supervise the run. The
+default is one worker and a 60-second limit per case. Use `--tle` to change
+that limit. The separate `--timeout` option applies only in GitHub Actions.
+
+For a single benchmark input, use the same guard from the repository root.
+Repeat this command for each case when comparing implementations.
+
+```sh
+python3 scripts/run_guard.py --status
+PYTHONPATH=. python3 scripts/run_guard.py --tle 10 -- .venv/bin/python solution.py < case.in > result.out
+```
+
+The guard preserves standard streams and returns 124 on a benchmark timeout.
+Only one guarded run can hold the checkout lock at a time. A second run or
+status check returns 75 while the lock is held. The lock file can remain on
+disk after exit. Its presence alone does not indicate a running process.
+
+Interrupt the launcher with Ctrl+C to cancel. A separate supervisor stops
+the run's process group and registered judge and solution groups, escalating
+to SIGKILL if necessary. It also checks for leftover group members on normal
+exit. The guard cannot manage unrelated processes, programs that detach into
+their own unregistered sessions, or runs where the supervisor itself is killed.
+
 ## License
 
 Original contributions are dedicated to the public domain under

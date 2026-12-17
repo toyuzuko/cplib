@@ -25,7 +25,7 @@ Options for run/all:
 Examples:
   ./verify.sh run test/library_checker/unionfind.test.py
   ./verify.sh run test/aoj/ALDS1_2_C.test.py --tle 10
-  ./verify.sh all -j 4
+  python3 scripts/run_guard.py --status
   ./verify.sh run -h
 
 Paths are relative to the repository root. Unchanged, previously verified
@@ -33,7 +33,8 @@ files may be skipped. Test data is downloaded when needed.
 Statistics are saved in tmp/verify/<timestamp>/results.json and summary.md.
 Reports include case verdicts, elapsed seconds, and peak memory (MiB).
 Memory requires GNU time; unavailable measurements are left empty.
-Requires uv and the project Python environment; see README.md for setup.
+One guarded run per checkout. A busy guard exits with code 75.
+Requires python3, uv and the project environment. See README.md for setup.
 This help does not install dependencies or run verification.
 EOF
         exit 0
@@ -43,4 +44,4 @@ esac
 ROOT_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 cd "$ROOT_DIR"
 export PYTHONPATH="$ROOT_DIR${PYTHONPATH:+:$PYTHONPATH}"
-exec uv run --locked python "$ROOT_DIR/scripts/verify.py" "$@"
+exec python3 "$ROOT_DIR/scripts/run_guard.py" --verify "$@"

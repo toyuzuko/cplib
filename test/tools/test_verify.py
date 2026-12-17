@@ -66,6 +66,15 @@ class VerificationWrapperTest(unittest.TestCase):
         self.assertEqual(raised.exception.code, 0)
         self.assertFalse((self.root / 'tmp').exists())
 
+    def test_invalid_limits_are_rejected_before_starting(self) -> None:
+        for option, value in [('--tle', 'nan'), ('--tle', 'inf'), ('--tle', '0'), ('-j', '0')]:
+            with self.subTest(option=option, value=value), redirect_stderr(io.StringIO()):
+                with patch.object(verify.sys, 'argv', ['verify.py', 'all', option, value]):
+                    with self.assertRaises(SystemExit) as raised:
+                        verify.run()
+                self.assertEqual(raised.exception.code, 2)
+        self.assertFalse((self.root / 'tmp').exists())
+
     def test_case_statistics_and_unavailable_memory(self) -> None:
         report = verify.VerificationReport(['run', 'solution.test.py'])
 
