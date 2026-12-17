@@ -7,17 +7,34 @@ from typing import Any, cast
 from cplib.mathematics.weighted_automaton import WeightedAutomaton
 
 
+def _digits(value: int | str, base: int) -> tuple[int, ...]:
+    """Most significant digit first. Zero has the empty representation."""
+    if isinstance(value, str):
+        if not value or not value.isascii() or base > 36:
+            raise ValueError('expected a nonempty ASCII digit string in base 2..36')
+        # Parse one digit at a time, even for bounds with thousands of digits.
+        return tuple(int(c, base) for c in value.lstrip('0'))
+    n = index(value)
+    if n < 0:
+        raise ValueError('expected a nonnegative integer')
+    digits: list[int] = []
+    while n:
+        n, digit = divmod(n, base)
+        digits.append(digit)
+    return tuple(reversed(digits))
+
+
+def _columns(rows: Sequence[tuple[int, ...]], width: int) -> tuple[tuple[int, ...], ...]:
+    return tuple(zip(*((0,)*(width-len(row))+row for row in rows)))
+
+
 def encode_digits(point: Any, base: int, arity: int) -> tuple[tuple[int, ...], ...]:
-    if arity == 1 and not isinstance(point, (list, tuple)):
+    if isinstance(point, str) or (arity == 1 and not isinstance(point, (list, tuple))):
         point = (point,)
-    values = tuple(index(x) for x in cast(Sequence[Any], point))
-    if len(values) != arity or min(values) < 0:
-        raise ValueError('expected one nonnegative integer per coordinate')
-    columns: list[tuple[int, ...]] = []
-    while any(values):
-        columns.append(tuple(x % base for x in values))
-        values = tuple(x // base for x in values)
-    return tuple(reversed(columns))
+    rows = tuple(_digits(x, base) for x in cast(Sequence[int | str], point))
+    if len(rows) != arity:
+        raise ValueError('expected one nonnegative value per coordinate')
+    return _columns(rows, max(map(len, rows)))
 
 
 def decode_digits(word: Sequence[tuple[int, ...]], base: int, arity: int) -> tuple[int, ...]:
@@ -28,13 +45,32 @@ def decode_digits(word: Sequence[tuple[int, ...]], base: int, arity: int) -> tup
     return tuple(values)
 
 
-def digit_box(machine: WeightedAutomaton[Any], base: int, arity: int,
-               bounds: tuple[tuple[int, int], ...]) -> int:
-    if len(bounds) != arity or any(l < 0 or l > r for l, r in bounds):
-        raise ValueError('expected one nonnegative inclusive interval per coordinate')
-    lo = encode_digits(tuple(l for l, _ in bounds), base, arity)
-    hi = encode_digits(tuple(r for _, r in bounds), base, arity)
-    lo = ((0,)*arity,)*(len(hi)-len(lo))+lo
+def exclusive_mask(inclusive: object, arity: int) -> int:
+    if isinstance(inclusive, bool):
+        return 0 if inclusive else (1 << arity)-1
+    if not isinstance(inclusive, Sequence):
+        raise ValueError('inclusive must be a bool or a sequence of bools')
+    flags = cast(Sequence[object], inclusive)
+    if len(flags) != arity or not all(isinstance(flag, bool) for flag in flags):
+        raise ValueError('expected one bool per coordinate')
+    return sum(1 << i for i, closed in enumerate(flags) if not closed)
+
+
+def digit_box_state(machine: WeightedAutomaton[Any], base: int, arity: int,
+                    bounds: tuple[tuple[int | str, int | str], ...],
+                    inclusive: bool | Sequence[bool] = False) -> list[int]:
+    """Sum the states over a product of ranges before applying the output map."""
+    if len(bounds) != arity or any(isinstance(pair, str) for pair in bounds):
+        raise ValueError('expected one (l, r) pair per coordinate')
+    exclusive = exclusive_mask(inclusive, arity)
+    pairs = [(_digits(l, base), _digits(r, base)) for l, r in bounds]
+    if any((len(l), l) > (len(r), r) for l, r in pairs):
+        raise ValueError('expected one interval with 0 <= l <= r per coordinate')
+    if any(l == r and exclusive & (1 << i) for i, (l, r) in enumerate(pairs)):
+        return [0]*machine.dimension
+    width = max(len(r) for _, r in pairs)
+    lo = _columns([l for l, _ in pairs], width)
+    hi = _columns([r for _, r in pairs], width)
     # Each bit indicates that a coordinate still matches that endpoint.
     full = (1 << arity)-1
     dp = {(full, full): list(machine.initial)}
@@ -54,4 +90,7 @@ def digit_box(machine: WeightedAutomaton[Any], base: int, arity: int,
                 for j, value in enumerate(machine.step(row, digits)):
                     dest[j] = (dest[j]+value) % machine.mod
         dp = nxt
-    return sum(machine.output(row) for row in dp.values()) % machine.mod
+    # Exclude exact upper-bound matches only on the requested axes.
+    # This also works for zero and avoids arithmetic on digit strings.
+    rows = [row for (_, b), row in dp.items() if not b & exclusive]
+    return [sum(col) % machine.mod for col in zip(*rows)]

@@ -10,6 +10,7 @@ from cplib.tools.auto_dp import (
     auto_guess, auto_guess_fps, auto_guess_max_plus, auto_guess_tree, auto_guess_weights, auto_guess_word,
     auto_guess_weighted_fps,
 )
+from test.tools._dp_codegen import solver_body
 
 
 def trees():
@@ -28,12 +29,14 @@ class AutoDPTest(unittest.TestCase):
         self.addCleanup(FPS.set_mod, FPS.get_mod())
 
     def check_solver(self, result, n, value):
-        source = result.generate_code()
-        self.assertNotIn('auto_guess', source)
-        stdout = StringIO()
-        with patch('builtins.input', return_value=str(n)), redirect_stdout(stdout):
-            exec(source, {})
-        self.assertEqual(stdout.getvalue(), f'{value}\n')
+        for minimal in (False, True):
+            with self.subTest(minimal=minimal):
+                source = solver_body(self, result, minimal=minimal)
+                self.assertNotIn('auto_guess', source)
+                stdout = StringIO()
+                with patch('builtins.input', return_value=str(n)), redirect_stdout(stdout):
+                    exec(source, {})
+                self.assertEqual(stdout.getvalue(), f'{value}\n')
 
     def test_abc222h_adaptive_search(self):
         stream = trees()
@@ -127,6 +130,10 @@ class AutoDPTest(unittest.TestCase):
         self.assertEqual(r.method, 'polynomial')
         self.assertEqual(r.algebraic_relation, [[1], [100], [0, 1]])
         self.assertEqual(r.evaluate(99), comb(198, 99)//100 % 101)
+        self.check_solver(r, 0, 1)
+        self.check_solver(r, 99, r.evaluate(99))
+        with patch('builtins.input', return_value='100'), self.assertRaises(ValueError):
+            exec(solver_body(self, r, minimal=True), {})
         with self.assertRaises(ValueError):
             r.evaluate(100)
         for args in (dict(max_n=100), dict(checks=[(100, 1)])):

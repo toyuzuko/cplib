@@ -19,7 +19,7 @@ class _StateGraph:
         n = len(self.edges)
         row = [1]+[0]*(n-1)
         while True:
-            yield sum(x*y for x, y in zip(row, self.final)) % self.mod
+            yield sum(x * y for x, y in zip(row, self.final)) % self.mod
             nxt = [0]*n
             for x, edges in zip(row, self.edges):
                 if x:
@@ -87,10 +87,25 @@ class StateFit:
     def report(self) -> str:
         return 'finite transition matrix' if self.matrix else f'direct DP through {len(self.table)-1}'
 
-    def source(self) -> str:
+    def source(self, minimal: bool = False) -> str:
         m = self.matrix
         if m is None:
             return f'table = {self.table!r}\nprint(table[int(input())])\n'
+        if minimal:
+            return f'''mod = {m.mod}
+state = {m.initial!r}
+power = {m.matrices[0]!r}
+final = {m.final!r}
+n = int(input())
+while n > 0:
+    cols = list(zip(*power))
+    if n & 1:
+        state = [sum(x * y for x, y in zip(state, col)) % mod for col in cols]
+    n >>= 1
+    if n:
+        power = [[sum(x * y for x, y in zip(row, col)) % mod for col in cols] for row in power]
+print(sum(x * y for x, y in zip(state, final)) % mod)
+'''
         return ('from cplib.mathematics import WeightedAutomaton\n'
                 f'm = WeightedAutomaton({m.initial!r}, {m.matrices!r}, {m.final!r}, {m.mod})\n'
                 'print(m.evaluate_repeated((0,), int(input())))\n')
@@ -104,7 +119,7 @@ class CycleFit:
 
     def evaluate(self, n: int) -> list[int]:
         i, gain = self.cycle.reduce(n)
-        return [x+gain for x in self.states[i]]
+        return [x + gain for x in self.states[i]]
 
     def validate(self, checks: Iterable[tuple[int, Iterable[int]]]) -> bool:
         return all(self.evaluate(n) == list(y) for n, y in checks)
@@ -112,10 +127,20 @@ class CycleFit:
     def report(self) -> str:
         return repr(self.cycle)
 
-    def source(self) -> str:
+    def source(self, minimal: bool = False) -> str:
+        if minimal:
+            return f'''states = {self.states!r}
+start, period, gain = {tuple(self.cycle)!r}
+n = int(input())
+cycles = 0
+if n >= start:
+    cycles, offset = divmod(n - start, period)
+    n = start + offset
+print(*(x + cycles * gain for x in states[n]))
+'''
         return ('from cplib.mathematics import AffineCycle\n'
                 f'states = {self.states!r}\ni, gain = {self.cycle!r}.reduce(int(input()))\n'
-                'print(*(x+gain for x in states[i]))\n')
+                'print(*(x + gain for x in states[i]))\n')
 
 
 def simulate_vectors(step: Callable[[tuple[int, ...]], Iterable[int]], initial: Iterable[int], affine: bool,

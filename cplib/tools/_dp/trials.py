@@ -5,14 +5,36 @@ from dataclasses import dataclass, replace
 from itertools import islice, product
 from math import isqrt
 from random import Random
-from typing import TYPE_CHECKING, Any
+from typing import Any, Protocol
 
 from cplib.mathematics._tree_input import tree_case_counts
 
-if TYPE_CHECKING:
-    from cplib.tools.auto_dp import DPSearchOptions
-
 _Word = tuple[Any, ...]
+
+
+class WordSearchLimits(Protocol):
+    """Resolved bounds shared by the trial scheduler and the active learner."""
+
+    @property
+    def max_length(self) -> int: ...
+
+    @property
+    def max_nodes(self) -> int: ...
+
+    @property
+    def max_cases(self) -> int: ...
+
+    @property
+    def max_dimension(self) -> int: ...
+
+    @property
+    def max_degree(self) -> int: ...
+
+    @property
+    def max_weight_degree(self) -> int: ...
+
+    @property
+    def probes(self) -> int: ...
 
 
 @dataclass(frozen=True)
@@ -31,7 +53,7 @@ class Trial:
 
 
 def trial_schedule(methods: tuple[str, ...], alphabet: _Word, ops: _Word,
-                   opt: 'DPSearchOptions') -> list[Trial]:
+                   opt: WordSearchLimits) -> list[Trial]:
     trials: list[Trial] = []
     for method in methods:
         if method == 'tree':
@@ -55,7 +77,7 @@ def trial_schedule(methods: tuple[str, ...], alphabet: _Word, ops: _Word,
 
 
 def validation_words(
-    trial: Trial, alphabet: _Word, ops: _Word, opt: 'DPSearchOptions', rng: Random,
+    trial: Trial, alphabet: _Word, ops: _Word, opt: WordSearchLimits, rng: Random,
 ) -> Iterator[_Word]:
     if trial.method == 'weighted_fps':
         # Give unseen weights priority, even at the maximum word length.
@@ -105,7 +127,7 @@ def validation_words(
 
 def weighted_trials(
     alphabet: _Word, weights: Iterable[int] | None, checks: list[tuple[_Word, Any]],
-    opt: 'DPSearchOptions', prime: int, automatic: bool,
+    opt: WordSearchLimits, prime: int, automatic: bool,
 ) -> tuple[list[Trial], tuple[int, ...]]:
     # A large range need not be materialized. Even length two already
     # costs more than max_cases beyond this finite alphabet size.

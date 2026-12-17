@@ -37,9 +37,11 @@ assert yneos(7 in {3, 7}) == "Yes"
 
 ```python
 from itertools import product
+
 from cplib.tools.auto_dp import auto_dp
 
-def naive(pairs):
+
+def naive(pairs: tuple[tuple[int, int], ...]) -> int:
     return sum(x != y for x, y in pairs)
 
 r = auto_dp(naive, product(range(2), range(2)), mod=998244353,
@@ -48,7 +50,7 @@ print(r.report())
 if r.fit is not None:
     assert r.evaluate(zip([0, 1, 0], [0, 0, 1])) == 2
     assert r.validate([([(0, 1), (1, 1)], 1)])
-    source = r.generate_code(standalone=True)
+    source = r.generate_code(minimal=True)
 ```
 
 | 入力 | 探索方法 |
@@ -60,36 +62,99 @@ if r.fit is not None:
 | 重み付き記号 | 多項式を出力する場合に記号集合と `weights` を与えます。 |
 | 独立な選択 | 順位別の和を求める場合に `choices=k` を与えます。 |
 | 最適化 | `kind="max_plus"` または `kind="min_plus"` を指定します。得点やコストは元の符号のまま、到達不能は `None` で渡します。 |
-| 整数の判定 | `kind="digits"` と `base`、`arity` を指定します。`sum_ranges` に各変数の閉区間を渡します。 |
+| 整数の得点 | `kind="digits"` と `base`、`arity` を指定します。`sum_ranges` に変数ごとの区間を渡し、右端も含める場合は `inclusive=True` を指定します。 |
 | 各ステップで同じ遷移 | `kind="states"` に `initial` と必要に応じて `accept` を渡します。整数ベクトルが決定的に遷移する場合は `kind="simulation"` を使えます。 |
 | 部分集合のスコア | `kind="subsets"` に `size` と `choose` を指定すれば 1 個の係数、両方省略すると全係数を返します。 |
 | 複数の出力 | 固定長のスコア列なら `kind="vector"`、1 個のスコアのべき乗をまとめて学習するなら `kind="moments"` を使います。 |
 
 剰余を取る数え上げでは `mod` を指定してください。省略すると 998244353 を法とする数え上げに加え、整数の最適化も候補になります。`kind="word"` や `kind="fps"` を指定すると手法を限定できます。数列の `order_bound` や `equation`、列や木の `dimension_bound` には独立に証明できた条件を使ってください。重み付きDPの保証には、さらに次数の上界 `degree_bound` が必要です。
 
+`auto_dp` は `max_terms`、`max_dimension`、`max_degree` のうち省略した項目だけを自動調整します。既定の上限は順に 256、32、6 で、それぞれ `order_bound` の 2 倍、`dimension_bound`、`degree_bound` を下回らないように引き上げます。明示した上限や補間点、入力サイズと時間の制限は変わりません。
+
 入力ごとに愚直解の結果を保存し、数列の項数や列挙の深さを増やしながら次数を変えて探索します。長い入力、偏りのある入力、乱数のシードから生成した入力で追加検算し、候補間で予測が異なるものを優先します。見つけた反例は再探索でも使います。`VALIDATED` の外部検算には、学習と内部検算の範囲を超えるユーザー指定のサンプルだけを数えます。自動生成した検算例だけでは正しさを保証できません。
 
 既定の時間予算は10秒です。実行中の愚直解や推測処理が予算を超えることがあります。探索に成功するとその時点で終了し、時間切れなら `FAILED` を返します。愚直解が重い場合は [DPSearchOptions](docs/auto_dp.ja.md#dpsearchoptions) で追加検算を含む入力サイズの上限を指定できます。`verbose=True` で探索の経過を標準エラー出力に表示します。選択された推測結果は `r.fit` から取得できます。生成したコードに探索処理は含まれません。
 
-| 入力または目的 | `auto_dp` を使った AtCoder の実装例 |
-| --- | --- |
-| 数列 | [ABC247 F](../../test/atcoder/abc247f/auto.py)、[ARC066 D](../../test/atcoder/arc066b/auto.py) |
-| 二進文字列と整数の重み | [ABC310 E](../../test/atcoder/abc310e/auto.py)、[ABC288 F](../../test/atcoder/abc288f/auto.py)、[ARC116 B](../../test/atcoder/arc116b/auto.py) |
-| 最適化と木 | [ARC156 A](../../test/atcoder/arc156a/auto.py)、[DP P](../../test/atcoder/dpp/auto.py) |
-| 多項式出力と順位別の集計 | [ABC231 G](../../test/atcoder/abc231g/auto.py)、[ABC481 G](../../test/atcoder/abc481g/auto.py) |
+`FAILED` または `AMBIGUOUS` なら `r.fit` は `None` で、評価すると `ValueError` が発生します。`r.report()` で、どの検算や上限が探索に影響したかを確認できます。探索に成功した場合、`evaluate` は整数、整数のリスト、または到達不能を表す `None` を返します。計算や添字アクセスの前に型を確認してください。
 
-`strategy="active"` で反例を使って記号列モデルを改善できます。学習した線形モデルでは、`sum_choices` で独立な選択肢の総和、`expectation` で各行の重みを正規化した期待値、`sum_subsequences` で位置の選び方ごとの総和を求めます。`segment_tree` と `evaluate_runs` は線形、max-plus、min-plus の各記号列モデルで使えます。
+記号列、木、得点、FPS の遷移は [`r.automaton`](docs/auto_dp.ja.md#dpsearchresultautomaton) から取得できます。それ以外のモデルでは `None` です。モデル固有のメソッドを呼ぶ前に `isinstance` で型を確認してください。FPS の評価結果では末尾の 0 が省かれるため、指定した精度の範囲内でリストに含まれない次数の係数は 0 です。
 
-ワイルドカードの総和は [ABC104 D](../../test/atcoder/abc104d/auto.py)、区間クエリは [ABC473 F](../../test/atcoder/abc473f/auto.py)、桁の上下限は [ABC138 F](../../test/atcoder/abc138f/auto.py)、状態列挙は [ABC204 F](../../test/atcoder/abc204f/auto.py) を参照してください。[ABC471 E](../../test/atcoder/abc471e/auto.py) は部分集合の補完、[ARC231 E](../../test/atcoder/arc231e/auto.py) は単調増加する入力での補間の例です。
+`kind="states"` では、評価したい最大のステップ数を `max_n` に指定します。手法が `direct` の場合、`evaluate` で参照できるのは保存した範囲までです。`max_n` を超える検算例を渡すと、その最大のステップ数まで計算します。
+
+`kind="word"` と `kind="digits"` で出力が整数の場合、既定の `strategy="auto"` が能動学習と全列挙を組み合わせます。まず仮の規則を作ります。次に、記号の種類数と探索予算に応じて長さの上限を決め、そこまでの列を全て調べます。規則の予測が愚直解と違うたびに規則を修正します。両方の探索で同じ列に対する `naive` の答えを使い回します。
+
+短い列の答えだけから別の規則も作れる場合は、二つの規則を比較します。予測が異なる列があれば、そのうち最短のものを優先して検算します。手元の答えには両方が一致し、探索の上限内で区別できない場合は `AMBIGUOUS` が返り、評価はできません。二つの規則が一致しても、愚直解と常に同じ答えになるという証明にはなりません。
+
+`strategy="active"` は反例を探して規則を修正します。`strategy="exhaustive"` は列の長さの上限を少しずつ伸ばし、その長さまでの全ての列を使って規則を探します。`auto` で `DPSearchOptions(probes=0)` を指定すると、二つの探索を併用しません。愚直解の呼び出し回数は `max_cases`、入力の長さは `max_length` で制限できます。証明済みの次元上界 `dimension_bound` があれば、探索を早く終えられる場合があります。
+
+短い入力に対する答えが全て 0 になる場合は、答えが 0 以外になる検算例を `checks` に含めると、常に 0 を返す候補を除外できます。
+
+学習した線形モデルでは、`sum_choices` で独立な選択肢の総和、`expectation` で各行の重みを正規化した期待値、`sum_subsequences` で位置の選び方ごとの総和を求めます。`segment_tree` と `evaluate_runs` は線形、max-plus、min-plus の各記号列モデルで使えます。
+
+`kind="digits"` で 1 以上 K 未満の得点を合計するには `sum_ranges((1, K))`、1 以上 K 以下なら `sum_ranges((1, K), inclusive=True)` と書きます。2 変数の場合、`sum_ranges((L, R), (A, B), inclusive=(False, True))` は L 以上 R 未満の x と A 以上 B 以下の y の全ての組を対象にします。
+
+区間の端点、`evaluate` の引数、`checks` の入力には、整数または指定した基数（2～36）の数字列を使えます。`base=2` で `"0010"` は 2 を表します。`base=10` なら長い十進数を文字列のまま渡せます。愚直解が受け取る値は整数です。出力がベクトルの場合は能動学習を使い、`sum_ranges` は成分ごとに和を求めます。
+
+### 行動列の制約の学習
+
+得点表を受け取って最適値を返す関数には `choice_scores` を使えます。次の例では全ての行で同じ列を選びます。`restore=True` を指定すると、最適な行動列も取得できます。
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+
+def naive(rows: list[list[int]]) -> int:
+    return max(sum(row[a] for row in rows) for a in range(2))
+
+
+rows = [[4, 1], [2, 3]]
+r = auto_dp(naive, "AB", kind="max_plus", choice_scores=(1, 2), checks=[(rows, 6)])
+assert r.evaluate(rows) == 6
+assert r.best_choices(rows, restore=True) == (6, ["A", "A"])
+```
+
+`choice_scores=(1, 2)` で最大化すると、調べたい行動だけに 2 点、ほかに 1 点を与えます。n 行で 2n 点を取れる条件は、調べたい行動列を選べることです。`min_plus` では調べたい行動だけを 1 点にします。得点表を変えても選べる列が変わらず、目的が各行で選んだ得点の和に限られる場合に使います。未検査の列については推測を含むため、`checks` に実際の得点表とその答えを渡すと追加検算できます。
+
+行動列を採点する関数があれば `choice_scores` を省きます。このとき `r.evaluate(plan)` は指定した列を採点し、`r.best_choices(rows)` は各位置で選んだ得点も加えて最適な列を探します。各行はアルファベット順の得点列か、選べる行動をキーにした得点の辞書です。`r.generate_code(operation="best_choices")` が生成する軽量版は、表全体を Python のリテラル形式で 1 行で読みます。
+
+行動ごとに進む距離が異なる場合は `best_choices` に `steps` を渡します。位置 0 から始めて、位置 i に着地するときに `rows[i - 1]` の行動と得点を使います。飛び越した行の得点は加えません。`restore=True` で終点に到達できるときは最適値と行動列の組を返します。到達できないときは常に `None` を返します。
+
+### 提出用コードの軽量化
+
+`generate_code` に `operation="sum_choices"` と置換表を渡すと、置換後の全ての列の得点を合計するコードを生成できます。生成したプログラムは 1 行を読み込み、cplib や展開ツールがなくても実行できます。
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+
+def naive(word: str) -> int:
+    return word.count("1")
+
+
+r = auto_dp(naive, "01", kind="word", dimension_bound=2)
+assert r.status == "PROVEN", r.report()
+assert r.sum_choices("1?", choices={"?": "01"}) == 3
+source = r.generate_code(operation="sum_choices", choices={"?": "01"})
+print(source, end="")
+```
+
+全モードで `generate_code(minimal=True)` を指定すると、`evaluate` に相当する処理を単独で実行できるプログラムが得られます。簡単な遷移はループで出力します。漸化式の評価、形式的べき級数、順位統計などで数学ライブラリを使う場合は、生成時にリポジトリの `expander.sh` で必要な定義を展開します。生成したプログラムは cplib のない環境で動作し、学習時に固定したパラメーターを使います。
+
+集計操作を指定すると自動で軽量版になります。`word`、`vector`、`moments` では `sum_choices` を使えます。置換表を省いた場合の入力は `["1", "01"]` のような Python リテラルです。`word` では `sum_subsequences` と `sum_substrings` も使えます。
+
+`digits` の `r.generate_code(operation="sum_ranges", inclusive=True)` は、モデルの基数にかかわらず、十進数で `L1 R1 L2 R2 ...` の順に 1 行読み込みます。既定は半開区間です。`inclusive=(True, False)` のように指定すると、1 番目の区間だけ上端を含めます。ベクトルの各成分は空白区切りで 1 行に出力します。
 
 ## DP の第 n 項を高速に求める方法の探索
 
 [`auto_guess`](docs/auto_dp.ja.md#auto_guess) に、`dp[0]` から始まるイテレーターと、ほかのパラメーターを固定したときの既知の答えを渡します。この例では、空文字列を含め、1 が隣り合わない二進文字列の個数を求めます。
 
 ```python
+from collections.abc import Iterator
+
 from cplib.tools.auto_dp import auto_guess
 
-def counts():
+
+def counts() -> Iterator[int]:
     zero, one = 1, 0
     while True:
         yield zero + one
@@ -147,7 +212,7 @@ source = result.generate_code()
 ```python
 from cplib.tools.auto_dp import auto_guess_word
 
-result = auto_guess_word(sum, {1, 3, 7}, max_length=4, checks=[([7]*20, 140)])
+result = auto_guess_word(sum, {1, 3, 7}, max_length=4, checks=[([7] * 20, 140)])
 assert result.status == "VALIDATED"
 assert result.evaluate(iter([1, 7, 3])) == 11
 ```
@@ -167,11 +232,13 @@ assert result.evaluate([100, -20, 1]) == 81
 重み付きの記号から多項式を出力する場合は [auto_guess_weighted_fps](docs/auto_dp.ja.md#auto_guess_weighted_fps) を使います。愚直解は (記号, 重み) の組を並べたタプルを受け取ります。各重みに関する次数には `weight_degree`、出力変数に関する遷移の次数には `max_degree` を使います。生成コードは組を並べた Python のリストを1行で読み込みます。
 
 ```python
-from cplib.tools.auto_dp import auto_guess_weighted_fps
 from math import prod
 
-def naive(word):
-    return [0]*len(word) + [prod(w for _, w in word)]
+from cplib.tools.auto_dp import auto_guess_weighted_fps
+
+
+def naive(word: tuple[tuple[str, int], ...]) -> list[int]:
+    return [0] * len(word) + [prod(w for _, w in word)]
 
 r = auto_guess_weighted_fps(naive, "a", checks=[([("a", 3)], [0, 3])])
 assert r.status == "VALIDATED"
@@ -184,10 +251,12 @@ assert r.evaluate([("a", 5), ("a", 7)]) == [0, 0, 35]
 
 ```python
 from math import prod
+
 from cplib.tools.auto_dp import auto_dp
 
-def weighted(word):
-    return [0]*len(word) + [prod(w*w+1 for _, w in word)]
+
+def weighted(word: tuple[tuple[str, int], ...]) -> list[int]:
+    return [0] * len(word) + [prod(w * w + 1 for _, w in word)]
 
 r = auto_dp(weighted, "a", weights=range(10**9))
 assert r.evaluate([("a", 10)]) == [0, 101]
@@ -198,17 +267,19 @@ assert r.sum_products([("a", 2)], [(1, [2])]) == [0, 0, 25]
 
 ```python
 from itertools import product
+
 from cplib.tools.auto_dp import auto_dp
 
-def ranks(rows):
+
+def ranks(rows: list[tuple[int, ...]]) -> list[int]:
     columns = zip(*(sorted(values) for values in product(*rows)))
-    return [sum(x*x for x in col) for col in columns]
+    return [sum(x * x for x in col) for col in columns]
 
 r = auto_dp(ranks, choices=3)
 assert r.evaluate([(1, 2, 3)]) == [14]
 ```
 
-生成コードは n に続いて選択肢を n 行読み、末尾の 0 も含めて各順位の答えを 1 行ずつ出力します。[ABC481 G の実装例](../../test/atcoder/abc481g/auto.py) を参照してください。順位分布が分かっていれば、得点関数を指定して [sum_order_statistics](../mathematics/docs/power_sum.ja.md#sum_order_statistics) を直接呼べます。
+生成コードは n に続いて選択肢を n 行読み、末尾の 0 も含めて各順位の答えを 1 行ずつ出力します。順位分布が分かっていれば、得点関数を指定して [sum_order_statistics](../mathematics/docs/power_sum.ja.md#sum_order_statistics) を直接呼べます。
 
 ### 木、最適値、係数列への応用
 
@@ -219,7 +290,7 @@ from cplib.tools.auto_dp import auto_guess_tree, auto_guess_max_plus, auto_guess
 
 tree = auto_guess_tree(lambda t: t.count("x"), dimension_bound=2)
 assert tree.status == "PROVEN" and tree.evaluate("xxx**") == 3
-score = auto_guess_max_plus(lambda w: -w.count("b"), "ab", checks=[("b"*100, -100)])
+score = auto_guess_max_plus(lambda w: -w.count("b"), "ab", checks=[("b" * 100, -100)])
 assert score.status == "VALIDATED"
 series = auto_guess_fps(lambda w: [1, len(w)], "a")
 assert series.evaluate("aaa") == [1, 3]
@@ -236,9 +307,13 @@ assert series.evaluate("aaa") == [1, 3]
 ```python
 from cplib.tools.auto_dp import auto_dp
 
-# Count the children of the root.
-r = auto_dp(lambda g: len(g[0]), tree_format="adjacency",
-            checks=[([list(range(1, 21))] + [[0]]*20, 20)])
+
+def root_degree(graph: list[list[int]]) -> int:
+    return len(graph[0])
+
+
+r = auto_dp(root_degree, tree_format="adjacency",
+            checks=[([list(range(1, 21))] + [[0]] * 20, 20)])
 assert r.evaluate([[1], [0, 2], [1]]) == 1
 assert r.evaluate([(0, 1), (1, 2)], tree_format="edges", root=1) == 2
 assert r.evaluate([1, -1, 1], tree_format="parent") == 2
@@ -253,8 +328,8 @@ assert r.evaluate([1, -1, 1], tree_format="parent") == 2
 ```python
 from cplib.tools.auto_dp import auto_dp
 
-def total(edges, labels):
-    return sum(labels) + sum(w for u, v, w in edges)
+def total(edges: list[tuple[int, int, int]], labels: tuple[int, ...]) -> int:
+    return sum(labels) + sum(w for _, _, w in edges)
 
 r = auto_dp(total, [0, 1], operations=[0, 1], tree_format="edges",
             dimension_bound=2)

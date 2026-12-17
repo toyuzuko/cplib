@@ -1,21 +1,47 @@
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from itertools import count, product, repeat
-from math import comb
+from math import comb, prod
 import unittest
 from unittest.mock import patch
 
+from cplib.mathematics.weighted_automaton import WeightedAutomaton
 from cplib.tools.auto_dp import DPSearchOptions, auto_dp
+from test.tools._dp_codegen import solver_body
 
 
 class DPSearchTest(unittest.TestCase):
+    def test_selected_automaton(self):
+        result = auto_dp(len, 'ab', kind='word', dimension_bound=2)
+        self.assertIsInstance(result.automaton, WeightedAutomaton)
+        self.assertIs(result.automaton, result.fit.automaton)
+        self.assertEqual(result.automaton.evaluate('aba'), 3)
+        self.assertIsNone(auto_dp(count(), order_bound=2).automaton)
+        self.assertIsNone(auto_dp([], kind='sequence').automaton)
+
+    def test_extra_probes_are_not_external_checks(self):
+        seen = set()
+        def score(word):
+            seen.add(word)
+            return 1
+
+        result = auto_dp(score, 'ab', kind='max_plus', checks=[('aaa', 1)])
+        self.assertIn('aaa', seen)
+        self.assertEqual(result.status, 'CONJECTURED', result.report())
+        self.assertEqual(result.fit.external_checks, 0)
+        result = auto_dp(score, 'ab', kind='max_plus', checks=[('aaa', 1), ('a' * 30, 1)])
+        self.assertEqual(result.status, 'VALIDATED', result.report())
+        self.assertEqual(result.fit.external_checks, 1)
+
     def check_solver(self, fit, data, answer):
-        source = fit.generate_code()
-        self.assertNotIn('auto_dp', source)
-        out = StringIO()
-        with patch('builtins.input', return_value=data), redirect_stdout(out):
-            exec(source, {})
-        self.assertEqual(out.getvalue(), f'{answer}\n')
+        for minimal in (False, True):
+            with self.subTest(minimal=minimal):
+                source = solver_body(self, fit, minimal=minimal)
+                self.assertNotIn('auto_dp', source)
+                out = StringIO()
+                with patch('builtins.input', return_value=data), redirect_stdout(out):
+                    exec(source, {})
+                self.assertEqual(out.getvalue(), f'{answer}\n')
 
     def test_sequence_proofs(self):
         stream = count()
@@ -26,6 +52,34 @@ class DPSearchTest(unittest.TestCase):
         r = auto_dp(iter([1]), equation=[[1], [-1], [0, 1]], max_n=10**5)
         self.assertEqual((r.status, r.oracle_calls, r.evaluate(10)), ('PROVEN', 1, 16796))
         self.assertEqual(auto_dp([1, 1, 2], order_bound=1).status, 'FAILED')
+
+    def test_default_limits_follow_bounds(self):
+        options = DPSearchOptions(probes=0)
+        period = 129
+        r = auto_dp(lambda n: int(n % period == 0), order_bound=period, options=options)
+        self.assertEqual((r.status, r.oracle_calls, r.evaluate(1290)), ('PROVEN', 258, 1))
+        self.assertIn('max_terms=258', r.report())
+        r = auto_dp(lambda w: prod((x+1)**9 for x in w), kind='weights', degree_bound=9,
+                    dimension_bound=1, options=options)
+        self.assertEqual((r.status, r.evaluate([2, 3])), ('PROVEN', 12**9 % 998244353))
+        self.assertIn('max_degree=9', r.report())
+        self.assertIn('max_dimension=32', r.report())
+        self.assertEqual((options.max_terms, options.max_dimension, options.max_degree), (None, None, None))
+
+    def test_explicit_limits_take_priority(self):
+        # Explicitly supplying the historical default must still cap the search.
+        r = auto_dp(lambda n: int(n % 129 == 0), order_bound=129,
+                    options=DPSearchOptions(max_terms=256))
+        self.assertEqual((r.status, r.oracle_calls), ('FAILED', 256))
+        for options in (DPSearchOptions(max_degree=6), DPSearchOptions(max_cases=100)):
+            r = auto_dp(self.fail, kind='weights', degree_bound=9, dimension_bound=1, options=options)
+            self.assertEqual((r.status, r.oracle_calls), ('FAILED', 0))
+            self.assertIn('degree_bound=9', r.report())
+        with self.assertRaisesRegex(ValueError, 'insufficient nodes'):
+            auto_dp(self.fail, kind='weights', degree_bound=9, options=DPSearchOptions(nodes=range(9)))
+        for options in (dict(max_dimension=-1), dict(max_terms=0), dict(max_degree=-1)):
+            with self.assertRaises(ValueError):
+                DPSearchOptions(**options)
 
     def test_stream_counterexample(self):
         stream = (int(i % 25 == 24) for i in count())
@@ -74,6 +128,92 @@ class DPSearchTest(unittest.TestCase):
         self.assertEqual((r.method, r.status), ('word', 'PROVEN'))
         self.assertEqual(r.evaluate(zip([0, 1], [0, 0])), 1)
         self.check_solver(r, '[(1, 0), (1, 1)]', 1)
+
+    def test_zero_word_candidate(self):
+        seen = set()
+
+        def zero(word):
+            self.assertNotIn(word, seen)
+            seen.add(word)
+            return 0
+
+        # A zero on every word of length <= 2 can hide a rare nonzero triple.
+        options = DPSearchOptions(max_length=3, max_cases=40)
+        r = auto_dp(zero, (2, 1, 0), kind='word', options=options)
+        self.assertEqual(r.status, 'CONJECTURED')
+        self.assertEqual(seen, {w for n in range(4) for w in product(range(3), repeat=n)})
+        self.assertEqual(r.oracle_calls, len(seen))
+
+        for options, calls in [(DPSearchOptions(max_length=2), 13),
+                               (DPSearchOptions(max_cases=15), 15),
+                               (DPSearchOptions(probes=0), 13)]:
+            seen.clear()
+            r = auto_dp(zero, 'abc', kind='word', options=options)
+            self.assertEqual(r.evaluate('abc'), 0)
+            self.assertEqual(r.oracle_calls, calls)
+
+    def test_short_layers_survive_active_refinements(self):
+        seen = set()
+
+        def rare(word):
+            self.assertNotIn(word, seen)
+            seen.add(word)
+            return int('BACAA' in word)
+
+        check = 'BACAA'*10
+        r = auto_dp(rare, 'ABC', kind='word', checks=[(check, 1)])
+        self.assertEqual((r.status, r.oracle_calls), ('VALIDATED', len(seen)))
+        self.assertNotIn(check, seen)
+        self.assertTrue(all(''.join(w) in seen for n in range(6) for w in product('ABC', repeat=n)))
+        self.assertEqual(r.evaluate('ABCABACAA'), 1)
+        self.assertEqual(r.evaluate('ABCABACAB'), 0)
+        self.assertIn('active/exhaustive counterexample length=5', r.report())
+
+    def test_large_alphabet_mixed_probes(self):
+        # There is room to test single letters, but not all 10,000 pairs.
+        alphabet = tuple(range(100))
+        r = auto_dp(lambda w: int(w[:3] == (0, 1, 2)), alphabet,
+                    options=DPSearchOptions(max_cases=2000))
+        self.assertEqual(r.method, 'word')
+        self.assertEqual(r.evaluate([0, 1, 2, 99]), 1)
+        self.assertEqual(r.evaluate([99, 0, 1, 2]), 0)
+        self.assertLessEqual(r.oracle_calls, 2000)
+
+    def test_hybrid_disagreement_at_budget_limit(self):
+        # Both candidates agree on every word through length seven. Replace
+        # the second fit with a machine accepting exactly one longer word.
+        target = 'baabbaba'
+        n = len(target)
+        matrices = {c: [[int(j == i+1 and target[i:i+1] == c) for j in range(n+1)]
+                        for i in range(n+1)] for c in 'ab'}
+        other = WeightedAutomaton([1]+[0]*n, matrices, [0]*n+[1])
+        with patch('cplib.tools._dp.active.find_weighted_automaton', return_value=other):
+            seen = []
+            r = auto_dp(lambda w: seen.append(w) or 0, 'ab', kind='word',
+                        options=DPSearchOptions(max_cases=256))
+            self.assertEqual((r.status, r.oracle_calls, seen[-1]), ('CONJECTURED', 256, target))
+            self.assertEqual(r.evaluate(target), 0)
+            for opt in (DPSearchOptions(max_cases=255), DPSearchOptions(max_length=7)):
+                r = auto_dp(lambda w: 0, 'ab', kind='word', options=opt)
+                self.assertEqual((r.status, r.fit, r.oracle_calls), ('AMBIGUOUS', None, 255))
+                r = auto_dp(lambda w: 0, 'ab', kind='word', checks=[(target, 0)], options=opt)
+                self.assertEqual((r.status, r.oracle_calls), ('VALIDATED', 255))
+            r = auto_dp(lambda w: int(w == target), 'ab', kind='word',
+                        options=DPSearchOptions(max_length=20))
+            self.assertEqual(r.evaluate(target), 1)
+            self.assertTrue(r.fit.automaton.equivalent(other))
+
+    def test_word_strategy_selection(self):
+        r = auto_dp(len, 'ab', kind='word', dimension_bound=4)
+        self.assertEqual(r.status, 'PROVEN')
+        self.assertIn('active and exhaustive models are equivalent', r.report())
+        for strategy in ('active', 'exhaustive'):
+            other = auto_dp(len, 'ab', kind='word', strategy=strategy)
+            self.assertNotIn('combining active and exhaustive', other.report())
+            self.assertTrue(r.equivalent(other))
+        digits = auto_dp(int.bit_count, kind='digits')
+        self.assertIn('combining active and exhaustive', digits.report())
+        self.assertEqual(digits.evaluate(2**100-1), 100)
 
     def test_grid_counterexample_and_bounds(self):
         calls = set()
@@ -180,10 +320,14 @@ class DPSearchTest(unittest.TestCase):
         self.assertEqual(r.evaluate([]), [])
         self.assertFalse(r.validate([([(1, 998244352)], [])]))
         self.assertIn('choices=2', r.report())
-        out = StringIO()
-        with patch('builtins.input', side_effect=['3', '1000 3000', '5000 8000', '2000 9000']), redirect_stdout(out):
-            exec(r.generate_code(), {})
-        self.assertEqual(out.getvalue(), '14000\n36000\n62000\n')
+        for minimal in (False, True):
+            code = solver_body(self, r, minimal=minimal)
+            self.assertIn('sum_order_statistics', code)
+            for rows in (sample, [], [(1, 998244352)], [(i+1, i) for i in range(128)]):
+                lines = [str(len(rows))] + [f'{x} {y}' for x, y in rows]
+                with patch('builtins.input', side_effect=lines), redirect_stdout(StringIO()) as out:
+                    exec(code, {})
+                self.assertEqual(out.getvalue(), ''.join(f'{x}\n' for x in r.evaluate(rows)))
         for i in range(7):
             rows = [(1, 2)]*i+[(1, 3)]*(6-i)
             self.assertEqual(r.evaluate(rows), naive(rows))
@@ -326,17 +470,18 @@ class DPSearchTest(unittest.TestCase):
         self.assertIn('time limit', r.report())
 
     def test_reproducible_probes(self):
-        def run():
+        def run(seed):
             seen = []
             out = StringIO()
             with redirect_stderr(out):
                 r = auto_dp(lambda w: seen.append(w) or len(w), 'ab', kind='word',
-                            seed=123, verbose=True)
+                            seed=seed, verbose=True)
             self.assertEqual(r.oracle_calls, len(set(seen)))
             self.assertIn('extra probes', out.getvalue())
             return seen
 
-        self.assertEqual(run(), run())
+        self.assertEqual(run(123), run(123))
+        self.assertNotEqual(run(123), run(456))
 
     def test_domain_selection_and_score_sign(self):
         r = auto_dp(lambda w: -sum(w), [0, 1, 2], checks=[([2]*20, -40)])

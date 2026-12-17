@@ -41,9 +41,11 @@ For example, count differing bits in two arrays by reading pairs of bits.
 
 ```python
 from itertools import product
+
 from cplib.tools.auto_dp import auto_dp
 
-def naive(pairs):
+
+def naive(pairs: tuple[tuple[int, int], ...]) -> int:
     return sum(x != y for x, y in pairs)
 
 r = auto_dp(naive, product(range(2), range(2)), mod=998244353,
@@ -52,7 +54,7 @@ print(r.report())
 if r.fit is not None:
     assert r.evaluate(zip([0, 1, 0], [0, 0, 1])) == 2
     assert r.validate([([(0, 1), (1, 1)], 1)])
-    source = r.generate_code(standalone=True)
+    source = r.generate_code(minimal=True)
 ```
 
 | Input | Search mode |
@@ -64,7 +66,7 @@ if r.fit is not None:
 | Weighted labels | Give a label alphabet and `weights` for polynomial outputs. |
 | Independent choices | Give `choices=k` for sums by sorted rank. |
 | Optimization | Use `kind="max_plus"` or `kind="min_plus"` with the original scores and `None` for unreachable cases. |
-| Integer predicate | Use `kind="digits"`, `base` and `arity`. Call `sum_ranges` with one inclusive interval per coordinate. |
+| Integer scores | Use `kind="digits"`, `base` and `arity`. Pass one interval per coordinate to `sum_ranges`. Set `inclusive=True` to include the right endpoints. |
 | Stationary transitions | Use `kind="states"` with `initial` and optional `accept`, or `kind="simulation"` for deterministic integer vectors. |
 | Subset score | Use `kind="subsets"` and specify both `size` and `choose` for one coefficient. Omit both for all coefficients. |
 | Several outputs | Use `kind="vector"` for a fixed list of scores, or `kind="moments"` to learn powers of one score. |
@@ -74,6 +76,12 @@ as well as counting modulo 998244353. Explicit `kind="word"` and `kind="fps"`
 restrict the model family. A scalar `order_bound` or `equation`, or a
 `dimension_bound` for words and trees, must be independently justified.
 Weights also need a trusted `degree_bound` for a certificate.
+
+When a ceiling is omitted, `auto_dp` uses at least twice `order_bound` for
+`max_terms`, at least `dimension_bound` for `max_dimension` and at least
+`degree_bound` for `max_degree`. The usual limits are 256, 32 and 6.
+Explicit ceilings, interpolation nodes, input sizes and time budgets
+are preserved.
 
 The search caches each distinct oracle input, grows the prefix or enumeration
 depth and tries different degrees. It tests longer inputs, unusual patterns
@@ -89,16 +97,93 @@ to cap input sizes, including extra probes, for expensive oracles.
 Use `verbose=True` to follow the search on stderr. The underlying fit is
 available as `r.fit`. The generated solver contains no search loop.
 
-| Input or objective | AtCoder examples using `auto_dp` |
-| --- | --- |
-| Sequence | [ABC247 F](../../test/atcoder/abc247f/auto.py), [ARC066 D](../../test/atcoder/arc066b/auto.py) |
-| Binary word and integer weights | [ABC310 E](../../test/atcoder/abc310e/auto.py), [ABC288 F](../../test/atcoder/abc288f/auto.py), [ARC116 B](../../test/atcoder/arc116b/auto.py) |
-| Optimization and trees | [ARC156 A](../../test/atcoder/arc156a/auto.py), [DP P](../../test/atcoder/dpp/auto.py) |
-| Polynomial outputs and sorted ranks | [ABC231 G](../../test/atcoder/abc231g/auto.py), [ABC481 G](../../test/atcoder/abc481g/auto.py) |
+For `FAILED` or `AMBIGUOUS`, `r.fit` is `None` and evaluation raises `ValueError`. Read `r.report()` to see which checks or limits affected the search. A successful `evaluate` returns an integer, a list of integers or `None` for an unreachable score. Check the type before using the result in arithmetic or indexing it.
 
-Use `strategy="active"` to refine a word model with counterexamples. For a fitted linear word model, `sum_choices` expands independent alternatives, `expectation` normalizes each row of weights, and `sum_subsequences` counts position subsets. Use `segment_tree` or `evaluate_runs` with linear, max-plus or min-plus word models.
+Use [`r.automaton`](docs/auto_dp.md#dpsearchresultautomaton) to access the
+transitions of word, tree, score and FPS models. Other models return `None`.
+Check the type with `isinstance` before calling model-specific methods.
+FPS evaluation drops trailing zeros, so a missing coefficient within the
+requested precision is zero.
 
-See [ABC104 D](../../test/atcoder/abc104d/auto.py) for wildcard sums, [ABC473 F](../../test/atcoder/abc473f/auto.py) for interval queries, [ABC138 F](../../test/atcoder/abc138f/auto.py) for digit bounds and [ABC204 F](../../test/atcoder/abc204f/auto.py) for state enumeration. [ABC471 E](../../test/atcoder/abc471e/auto.py) and [ARC231 E](../../test/atcoder/arc231e/auto.py) illustrate subset padding and interpolation on increasing inputs.
+For `kind="states"`, set `max_n` to the largest step you need.
+If the selected method is `direct`, `evaluate` can only access the stored
+prefix. A check beyond `max_n` extends that prefix to the largest checked step.
+
+The default `strategy="auto"` combines active learning and exhaustive checks for scalar outputs in `kind="word"` and `kind="digits"`. It tests a tentative rule on all short words up to a length chosen from the alphabet size and the search budget. Each miss helps refine the rule. Both searches reuse the same answers from `naive`.
+
+When possible, the search also fits a second rule using only the short words. If the rules disagree, it checks a shortest word that distinguishes them before trying extra probes. If both rules still match the available answers and the limits prevent a decision, the result is `AMBIGUOUS` and has no evaluator. Agreement alone does not prove correctness.
+
+Use `strategy="active"` to refine a rule by finding counterexamples, or `strategy="exhaustive"` to fit rules on all words up to a growing length. In `auto`, `DPSearchOptions(probes=0)` disables the combined search. Use `max_cases` and `max_length` to limit calls and input lengths. A trusted `dimension_bound` can allow the search to finish early.
+
+If the oracle returns zero on all short inputs, include a known nonzero
+answer in `checks` to rule out a model that always returns zero.
+
+For a fitted linear word model, `sum_choices` expands independent alternatives, `expectation` normalizes each row of weights, and `sum_subsequences` counts position subsets. Use `segment_tree` or `evaluate_runs` with linear, max-plus or min-plus word models.
+
+For `kind="digits"`, `sum_ranges((1, K))` sums over 1 <= x < K. Use `sum_ranges((1, K), inclusive=True)` for 1 <= x <= K. With two coordinates, `sum_ranges((L, R), (A, B), inclusive=(False, True))` sums over L <= x < R and A <= y <= B.
+
+Bounds, `evaluate` and the inputs in `checks` accept integers or strings of
+digits in the model base (2 to 36). With `base=2`, `"0010"` means 2. With
+`base=10`, a long decimal input can be used directly. The oracle still
+receives integers. Vector digit outputs use active learning, and
+`sum_ranges` adds each component separately.
+
+### Learning constraints on action sequences
+
+Use `choice_scores` when the oracle takes a score table and returns the
+optimal total. Here the oracle requires the same column in every row.
+Use `restore=True` to recover an optimal action sequence.
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+
+def naive(rows: list[list[int]]) -> int:
+    return max(sum(row[a] for row in rows) for a in range(2))
+
+
+rows = [[4, 1], [2, 3]]
+r = auto_dp(naive, "AB", kind="max_plus", choice_scores=(1, 2), checks=[(rows, 6)])
+assert r.evaluate(rows) == 6
+assert r.best_choices(rows, restore=True) == (6, ["A", "A"])
+```
+
+With `choice_scores=(1, 2)`, the learner gives the proposed action 2 points and all others 1. A legal plan of length n scores exactly 2n on its own table. For `min_plus` it gives the proposed action 1 point instead. The legal plans must be independent of the scores and the objective must be the sum of the chosen entries. Only the tested plans are checked. Use `checks` for additional score tables.
+
+If you already have a function scoring action sequences, omit `choice_scores`. Then `r.evaluate(plan)` scores that fixed plan and `r.best_choices(rows)` adds the local scores and optimizes over plans. Each row is a sequence in alphabet order or a mapping of available actions to scores. The compact solver from `r.generate_code(operation="best_choices")` reads the whole table as a Python literal on one line.
+
+For variable jumps, pass `steps` to `best_choices`. Start at 0. A jump to position i uses the action and score from `rows[i - 1]`. Skipped rows contribute nothing. With `restore=True`, a reachable result is a pair of the optimal score and the actions taken. An unreachable result is always `None`.
+
+### Compact submission code
+
+Pass a replacement table to `generate_code` with `operation="sum_choices"`
+to sum the scores of all expansions. The generated program reads one
+line and runs without cplib or the expander.
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+
+def naive(word: str) -> int:
+    return word.count("1")
+
+
+r = auto_dp(naive, "01", kind="word", dimension_bound=2)
+assert r.status == "PROVEN", r.report()
+assert r.sum_choices("1?", choices={"?": "01"}) == 3
+source = r.generate_code(operation="sum_choices", choices={"?": "01"})
+print(source, end="")
+```
+
+Use `generate_code(minimal=True)` in any mode to emit a standalone program
+for `evaluate`. Simple models use a direct loop. For recurrence evaluation,
+formal power series and order statistics, the generator uses this checkout's
+`expander.sh` to include the required cplib math routines. The generated
+program runs without cplib and uses the parameters fixed at training time.
+
+A sum operation selects compact output automatically. Use `sum_choices` for `word`, `vector` and `moments`. Without a replacement table, supply a Python literal such as `["1", "01"]`. Scalar `word` also supports `sum_subsequences` and `sum_substrings`.
+
+For `digits`, `r.generate_code(operation="sum_ranges", inclusive=True)` reads decimal pairs `L1 R1 L2 R2 ...` on one line, even when the model uses another base. The default is half-open. A tuple such as `inclusive=(True, False)` includes only the first upper endpoint. Vector outputs are printed on one line.
 
 ## Finding a fast DP evaluator
 
@@ -107,9 +192,12 @@ Give [`auto_guess`](docs/auto_dp.md#auto_guess) an iterator starting at
 counts binary strings without adjacent ones, including the empty string.
 
 ```python
+from collections.abc import Iterator
+
 from cplib.tools.auto_dp import auto_guess
 
-def counts():
+
+def counts() -> Iterator[int]:
     zero, one = 1, 0
     while True:
         yield zero + one
@@ -190,7 +278,7 @@ can be lists or one-shot iterators.
 ```python
 from cplib.tools.auto_dp import auto_guess_word
 
-result = auto_guess_word(sum, {1, 3, 7}, max_length=4, checks=[([7]*20, 140)])
+result = auto_guess_word(sum, {1, 3, 7}, max_length=4, checks=[([7] * 20, 140)])
 assert result.status == "VALIDATED"
 assert result.evaluate(iter([1, 7, 3])) == 11
 ```
@@ -221,11 +309,13 @@ for the transition degree in the output variable. The generated solver
 reads a Python list of pairs on one line.
 
 ```python
-from cplib.tools.auto_dp import auto_guess_weighted_fps
 from math import prod
 
-def naive(word):
-    return [0]*len(word) + [prod(w for _, w in word)]
+from cplib.tools.auto_dp import auto_guess_weighted_fps
+
+
+def naive(word: tuple[tuple[str, int], ...]) -> list[int]:
+    return [0] * len(word) + [prod(w for _, w in word)]
 
 r = auto_guess_weighted_fps(naive, "a", checks=[([("a", 3)], [0, 3])])
 assert r.status == "VALIDATED"
@@ -245,10 +335,12 @@ probes by default. Include independent checks for extrapolation.
 
 ```python
 from math import prod
+
 from cplib.tools.auto_dp import auto_dp
 
-def weighted(word):
-    return [0]*len(word) + [prod(w*w+1 for _, w in word)]
+
+def weighted(word: tuple[tuple[str, int], ...]) -> list[int]:
+    return [0] * len(word) + [prod(w * w + 1 for _, w in word)]
 
 r = auto_dp(weighted, "a", weights=range(10**9))
 assert r.evaluate([("a", 10)]) == [0, 101]
@@ -266,20 +358,21 @@ prove independence or polynomiality.
 
 ```python
 from itertools import product
+
 from cplib.tools.auto_dp import auto_dp
 
-def ranks(rows):
+
+def ranks(rows: list[tuple[int, ...]]) -> list[int]:
     columns = zip(*(sorted(values) for values in product(*rows)))
-    return [sum(x*x for x in col) for col in columns]
+    return [sum(x * x for x in col) for col in columns]
 
 r = auto_dp(ranks, choices=3)
 assert r.evaluate([(1, 2, 3)]) == [14]
 ```
 
 The generated rank solver reads n followed by n rows and prints one
-answer per line. It retains trailing zeros. See the
-[ABC481 G example](../../test/atcoder/abc481g/auto.py). If the rank
-distribution is known, call
+answer per line. It retains trailing zeros. If the rank distribution
+is known, call
 [sum_order_statistics](../mathematics/docs/power_sum.md#sum_order_statistics)
 directly with a score function.
 
@@ -300,7 +393,7 @@ from cplib.tools.auto_dp import auto_guess_tree, auto_guess_max_plus, auto_guess
 
 tree = auto_guess_tree(lambda t: t.count("x"), dimension_bound=2)
 assert tree.status == "PROVEN" and tree.evaluate("xxx**") == 3
-score = auto_guess_max_plus(lambda w: -w.count("b"), "ab", checks=[("b"*100, -100)])
+score = auto_guess_max_plus(lambda w: -w.count("b"), "ab", checks=[("b" * 100, -100)])
 assert score.status == "VALIDATED"
 series = auto_guess_fps(lambda w: [1, len(w)], "a")
 assert series.evaluate("aaa") == [1, 3]
@@ -322,9 +415,13 @@ For an n-vertex tree, `max_nodes` counts the n-1 edges.
 ```python
 from cplib.tools.auto_dp import auto_dp
 
-# Count the children of the root.
-r = auto_dp(lambda g: len(g[0]), tree_format="adjacency",
-            checks=[([list(range(1, 21))] + [[0]]*20, 20)])
+
+def root_degree(graph: list[list[int]]) -> int:
+    return len(graph[0])
+
+
+r = auto_dp(root_degree, tree_format="adjacency",
+            checks=[([list(range(1, 21))] + [[0]] * 20, 20)])
 assert r.evaluate([[1], [0, 2], [1]]) == 1
 assert r.evaluate([(0, 1), (1, 2)], tree_format="edges", root=1) == 2
 assert r.evaluate([1, -1, 1], tree_format="parent") == 2
@@ -349,8 +446,8 @@ the oracle still takes just the tree.
 ```python
 from cplib.tools.auto_dp import auto_dp
 
-def total(edges, labels):
-    return sum(labels) + sum(w for u, v, w in edges)
+def total(edges: list[tuple[int, int, int]], labels: tuple[int, ...]) -> int:
+    return sum(labels) + sum(w for _, _, w in edges)
 
 r = auto_dp(total, [0, 1], operations=[0, 1], tree_format="edges",
             dimension_bound=2)

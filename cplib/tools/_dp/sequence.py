@@ -20,7 +20,7 @@ from cplib.mathematics import (
     find_regular_sequence,
     polynomial_roots,
 )
-from cplib.tools._dp.codegen import automaton_source
+from cplib.tools._dp.codegen import automaton_source, compact_word_source, export_dp_source
 
 
 @dataclass(frozen=True)
@@ -59,8 +59,24 @@ class _Model:
             return evaluate_polynomial_recurrence(self.coef, prefix, len(prefix))
         return self.at(len(prefix))
 
-    def source(self, mod: int) -> str:
+    def source(self, mod: int, *, standalone: bool, minimal: bool) -> str:
+        if minimal and self.method == 'linear' and len(self.init) <= 1:
+            if not self.init:
+                return 'input()\nprint(0)\n'
+            return f'n = int(input())\nprint({self.init[0]} * pow({self.coef[0][0]}, n, {mod}) % {mod})\n'
         if self.method == 'quasipolynomial':
+            if minimal:
+                return f"""mod = {mod}
+differences = {self.coef!r}
+q, r = divmod(int(input()), len(differences))
+q %= mod
+a = differences[r]
+num, den = a[-1], 1
+for i in range(len(a) - 2, -1, -1):
+    den = den * (i + 1) % mod
+    num = (num * (q - i) + den * a[i]) % mod
+print(num * pow(den, -1, mod) % mod)
+"""
             name = 'Quasipolynomial'
             expr = f'{name}({self.coef}, {mod}).evaluate(n)'
             setup = ''
@@ -70,7 +86,8 @@ class _Model:
             expr = f'{name}({self.coef[0] if linear else self.coef}, {self.init}, n)'
             name = f'FormalPowerSeriesMod, {name}'
             setup = f'FormalPowerSeriesMod.set_mod({mod})\n'
-        return f'from cplib.mathematics import {name}\n\n{setup}n = int(input())\nprint({expr})\n'
+        source = f'from cplib.mathematics import {name}\n\n{setup}n = int(input())\nprint({expr})\n'
+        return export_dp_source(source, standalone or minimal)
 
 
 @dataclass(frozen=True)
@@ -90,8 +107,13 @@ class _Digits:
     def next_term(self, prefix: list[int]) -> int:
         return self.at(len(prefix))
 
-    def source(self, mod: int) -> str:
-        return automaton_source(self.machine, True)
+    def source(self, mod: int, *, standalone: bool, minimal: bool) -> str:
+        if minimal:
+            prelude = (f'alphabet = {self.machine.alphabet!r}\nn = int(input())\ndigits: list[str] = []\n'
+                       'while n > 0:\n    n, i = divmod(n, len(alphabet))\n    digits.append(alphabet[i])\n')
+            return compact_word_source(self.machine, True, (self.machine.final,), 'evaluate', None,
+                                       input_spec=(prelude, 'reversed(digits)'))
+        return export_dp_source(automaton_source(self.machine, True), standalone)
 
 
 @dataclass(frozen=True)
@@ -112,10 +134,11 @@ class _Known:
     def next_term(self, prefix: list[int]) -> int:
         return self.at(len(prefix))
 
-    def source(self, mod: int) -> str:
-        return ('from cplib.mathematics import FormalPowerSeriesMod, KnownSequenceRelation\n\n'
-                f'FormalPowerSeriesMod.set_mod({mod})\n'
-                f'formula = {self.relation!r}\nprint(formula.evaluate(int(input())))\n')
+    def source(self, mod: int, *, standalone: bool, minimal: bool) -> str:
+        source = ('from cplib.mathematics import FormalPowerSeriesMod, KnownSequenceRelation\n\n'
+                  f'FormalPowerSeriesMod.set_mod({mod})\n'
+                  f'formula = {self.relation!r}\nprint(formula.evaluate(int(input())))\n')
+        return export_dp_source(source, standalone or minimal)
 
 
 SequenceCandidate = _Model | _Digits | _Known
