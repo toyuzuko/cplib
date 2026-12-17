@@ -42,6 +42,12 @@ assert uf.same(0, 1)
 ./expander.sh main.py -
 ```
 
+`--include-original` を指定すると、リポジトリの URL の直後に、展開前のコードを行ごとにコメントとして挿入します。元のファイルに書いたコメントも含まれます。
+
+```sh
+./expander.sh --include-original main.py submission.py
+```
+
 ## 検証
 
 `verify.sh` から `online-judge-verify-helper`（`oj-verify`）を呼び出して解答を検証します。

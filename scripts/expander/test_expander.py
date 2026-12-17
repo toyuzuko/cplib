@@ -434,6 +434,46 @@ print(read(), right(), Item.value, Alias.value, current.value)
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertEqual(run.stdout, '-1\n')
 
+    def test_include_original_preserves_source_and_expanded_body(self) -> None:
+        header = '#!/usr/bin/env python3\n# coding: utf-8\n'
+        source = header + (
+            'from __future__ import annotations\n'
+            'from cplib.mathematics.utility import sign\n'
+            '\n'
+            '# 符号を出力\n'
+            'if __name__ == "__main__":\n'
+            '    print(sign(-3))'
+        )
+        with tempfile.TemporaryDirectory(prefix='cplib-expand-original-') as folder:
+            path = Path(folder) / 'main.py'
+            path.write_text(source, encoding='utf-8')
+            default = subprocess.run(
+                [str(EXPANDER_SCRIPT), str(path), '-'], capture_output=True, text=True, check=True
+            ).stdout
+            subprocess.run(
+                [str(EXPANDER_SCRIPT), '--include-original', str(path), str(path)],
+                capture_output=True, text=True, check=True,
+            )
+            expanded = path.read_text(encoding='utf-8')
+
+        prefix = header + '# https://github.com/toyuzuko/cplib\n'
+        self.assertTrue(default.startswith(prefix + '\nfrom __future__ import annotations\n'))
+        self.assertNotIn('from cplib', default)
+        self.assertEqual(
+            expanded,
+            prefix
+            + '\n# Original source\n'
+            '# #!/usr/bin/env python3\n'
+            '# # coding: utf-8\n'
+            '# from __future__ import annotations\n'
+            '# from cplib.mathematics.utility import sign\n'
+            '#\n'
+            '# # 符号を出力\n'
+            '# if __name__ == "__main__":\n'
+            '#     print(sign(-3))\n'
+            + default.removeprefix(prefix),
+        )
+
     def test_in_place_expansion(self) -> None:
         with tempfile.TemporaryDirectory(prefix='cplib-expand-in-place-') as folder:
             path = Path(folder) / 'main.py'

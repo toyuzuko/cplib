@@ -684,6 +684,10 @@ def resolve_cplib_path(script_path: Path) -> Path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog='expander.sh', description='Expand cplib imports into a standalone Python file.')
+    parser.add_argument(
+        '--include-original', action='store_true',
+        help='Include the original source as comments after the repository URL.',
+    )
     parser.add_argument('input_file', type=Path, help='Python source file to expand.')
     parser.add_argument('output_file', nargs='?', help='Output path (default: ./tmp/<input stem>.expanded.py); use - for stdout.')
     args = parser.parse_args()
@@ -709,7 +713,9 @@ def main() -> None:
             if not format_code(str(library_file), str(formatted_file)):
                 print('Warning: formatting failed; using unformatted library code', file=sys.stderr)
                 formatted_file.write_text(library, encoding='utf-8')
-            result = merge_library_with_original_main(str(input_file), str(formatted_file), str(raw_file))
+            result = merge_library_with_original_main(
+                str(input_file), str(formatted_file), str(raw_file), include_original=args.include_original
+            )
         assert expander.symbols is not None
         generated_names = set(expander.symbols.names.values())
         generated_names.update(name for bindings in expander.symbols.storage.values() for name in bindings.values())

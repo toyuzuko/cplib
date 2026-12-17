@@ -1,5 +1,5 @@
 #!/bin/sh
-# Usage: ./expander.sh <input_file> [output_file|-]
+# Usage: ./expander.sh [--include-original] <input_file> [output_file|-]
 
 set -eu
 

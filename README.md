@@ -45,6 +45,13 @@ Pass an output path as the second argument, or `-` to write to stdout:
 ./expander.sh main.py -
 ```
 
+With `--include-original`, the expander copies the entire input file, including
+its comments, into a comment block just below the repository URL.
+
+```sh
+./expander.sh --include-original main.py submission.py
+```
+
 ## Verification
 
 Verification uses `online-judge-verify-helper` (`oj-verify`) through `verify.sh`.

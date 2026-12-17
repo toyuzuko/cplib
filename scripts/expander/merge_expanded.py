@@ -131,8 +131,10 @@ def _extract_non_cplib_imports(
     return future_imports, regular_imports
 
 
-def merge_library_with_original_main(original_file: str, library_file: str, expanded_file: str) -> str:
-    """Combine the library prefix and rewritten main, retaining the script header."""
+def merge_library_with_original_main(
+    original_file: str, library_file: str, expanded_file: str, *, include_original: bool = False
+) -> str:
+    """Combine the library and rewritten main, optionally commenting the input in the header."""
     original_code = Path(original_file).read_text(encoding='utf-8')
     library_code = Path(library_file).read_text(encoding='utf-8')
 
@@ -171,6 +173,11 @@ def merge_library_with_original_main(original_file: str, library_file: str, expa
 
     body = library_code.rstrip('\r\n') + '\n\n\n' + main_code if library_code and main_code else library_code + main_code
     script_header += '# https://github.com/toyuzuko/cplib\n'
+    if include_original and original_code:
+        script_header += '\n# Original source\n'
+        script_header += ''.join(
+            f'# {line}\n' if line else '#\n' for line in original_code.removesuffix('\n').split('\n')
+        )
     if body and not body.startswith('\n'):
         body = '\n' + body
 
