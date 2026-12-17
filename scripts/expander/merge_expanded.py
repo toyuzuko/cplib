@@ -170,7 +170,8 @@ def merge_library_with_original_main(original_file: str, library_file: str, expa
     main_code = main_prefix + ''.join(main_lines[prefix_end:])
 
     body = library_code.rstrip('\r\n') + '\n\n\n' + main_code if library_code and main_code else library_code + main_code
-    if script_header and body and not body.startswith('\n'):
+    script_header += '# https://github.com/toyuzuko/cplib\n'
+    if body and not body.startswith('\n'):
         body = '\n' + body
 
     return script_header + body

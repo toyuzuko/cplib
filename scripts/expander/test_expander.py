@@ -413,6 +413,7 @@ print(read(), right(), Item.value, Alias.value, current.value)
             self.assertEqual(output.read_text(), 'previous\n')
             main.write_text('from cplib.mathematics.utility import sign\nprint(sign(-3))\n')
             expanded = subprocess.run(['bash', str(EXPANDER_SCRIPT), str(main), '-'], capture_output=True, text=True, check=True)
+            self.assertTrue(expanded.stdout.startswith('# https://github.com/toyuzuko/cplib\n'))
             run = subprocess.run([sys.executable, '-S', '-c', expanded.stdout], capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertEqual(run.stdout, '-1\n')
@@ -814,7 +815,7 @@ print(get_type_hints(Left.pair)['return'] is Left, get_type_hints(Right.pair)['r
         )
 
         self.assertEqual(stdout.strip(), "False")
-        self.assertEqual(expanded_code.splitlines()[0], "from __future__ import annotations")
+        self.assertTrue(expanded_code.startswith("# https://github.com/toyuzuko/cplib\n\nfrom __future__ import annotations\n"))
         self.assertEqual(expanded_code.count("from __future__ import annotations\n"), 1)
         self.assertEqual(expanded_code.count("from collections import deque\n"), 1)
 
@@ -833,7 +834,7 @@ if __name__ == '__main__':
         )
 
         self.assertEqual(stdout.strip(), "3")
-        self.assertTrue(expanded_code.startswith("#!/usr/bin/env python3\n\n"))
+        self.assertTrue(expanded_code.startswith("#!/usr/bin/env python3\n# https://github.com/toyuzuko/cplib\n\n"))
         self.assertLess(
             expanded_code.index("#!/usr/bin/env python3"),
             expanded_code.index("from __future__ import annotations"),
