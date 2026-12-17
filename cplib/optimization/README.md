@@ -54,6 +54,8 @@ Projects selected in this list belong to every optimum.
 
 ## Combinatorial search
 
+Use `knapsack` directly for [EDPC D](../../test/atcoder/dpd/knapsack.py) and [EDPC E](../../test/atcoder/dpe/knapsack.py). For 0/1 items, use `limits` to bound the weight already selected in input order as in [EDPC X](../../test/atcoder/dpx/knapsack.py), or `groups` and `max_groups` to bound the number of colors as in [TDPC H](../../test/atcoder/tdpch/knapsack.py).
+
 ```python
 from cplib.optimization import ExactCover, MaxSatSolver
 

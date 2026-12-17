@@ -10,7 +10,7 @@
 
 ## `SubsetSumResult`
 
-[ソース](../knapsack.py#L12)
+[ソース](../knapsack.py#L13)
 
 半分全列挙で部分和問題を解いた結果。
 
@@ -37,7 +37,7 @@ result = subset_sum_meet_in_the_middle(values, 9)
 
 ## `subset_sum_meet_in_the_middle`
 
-[ソース](../knapsack.py#L46)
+[ソース](../knapsack.py#L47)
 
 和がちょうど ``target`` となる部分集合を 1 つ求めます。
 
@@ -69,7 +69,7 @@ subset_sum_meet_in_the_middle([2, 4], target=3) is None  # => True
 
 ## `maximum_subset_sum_at_most_meet_in_the_middle`
 
-[ソース](../knapsack.py#L85)
+[ソース](../knapsack.py#L86)
 
 和が ``limit`` 以下の部分集合のうち、和が最大のものを求めます。
 
@@ -103,7 +103,7 @@ maximum_subset_sum_at_most_meet_in_the_middle([3, 5, 9], limit=11)  # => SubsetS
 
 ## `KnapsackItem`
 
-[ソース](../knapsack.py#L128)
+[ソース](../knapsack.py#L129)
 
 ナップサック問題の各形式に共通する品物の情報。
 
@@ -141,7 +141,7 @@ knapsack([item], capacity=7)  # => 9
 
 ## `KnapsackResult`
 
-[ソース](../knapsack.py#L153)
+[ソース](../knapsack.py#L154)
 
 選んだ品物の個数も復元するナップサック問題の結果。
 
@@ -168,7 +168,7 @@ result.value, result.chosen  # => (10, [2, 0])
 
 ## `bounded_knapsack_small_values`
 
-[ソース](../knapsack.py#L174) · [AOJ · DPL_1_I](../../../test/aoj/DPL_1_I.test.py)
+[ソース](../knapsack.py#L175) · [AOJ · DPL_1_I](../../../test/aoj/DPL_1_I.test.py)
 
 各品物の価値が小さい場合に、個数制限付きナップサック問題の最適値を返します。
 
@@ -214,13 +214,13 @@ bounded_knapsack_small_values(items, capacity=8)  # => 10
 
 ## `knapsack`
 
-[ソース](../knapsack.py#L470)
+[ソース](../knapsack.py#L508)
 
 重さの合計が上限以下となる範囲で、価値の合計の最大値を返します。
 
 複数の形式のナップサック問題を同じ関数で解けます。各品物の個数は ``count`` に応じて、0 個または 1 個、上限付き、上限なしのいずれかです。
 
-問題を等価な 0/1 ナップサック問題に変換し、以下のいずれかの手法で解きます。
+追加の制約がない場合は、等価な 0/1 ナップサック問題に変換し、以下のいずれかの手法で解きます。
 
 - 品物数が少ない場合は半分全列挙
 - 容量の方が小さい場合は重さを添字とする DP
@@ -233,6 +233,9 @@ knapsack(
     *,
     restore: bool = False,
     mitm_threshold: int = 40,
+    limits: Sequence[int] | None = None,
+    groups: Sequence[Hashable] | None = None,
+    max_groups: int | None = None,
 ) -> int | KnapsackResult
 ```
 
@@ -252,6 +255,9 @@ knapsack(
 | `capacity` | `int` | 重さの合計の上限（0 以上）。 |
 | `restore` | `bool` | 元の各品物を選んだ個数も返すかどうか。 |
 | `mitm_threshold` | `int` | 展開後の 0/1 ナップサック問題の品物数がこのしきい値以下なら、半分全列挙を使います。 |
+| `limits` | `Sequence[int] \| None` | 品物を入力順に処理するとき、各品物を選ぶ直前に許される総重量の上限です。全品物で count=1 の場合に使えます。 |
+| `groups` | `Sequence[Hashable] \| None` | 各品物のグループ名です。全品物で count=1 の場合に max_groups と一緒に指定します。limits とは併用できません。 |
+| `max_groups` | `int \| None` | 選べるグループの種類数の上限です。0 以上の整数を指定します。 |
 
 **戻り値**
 
@@ -259,15 +265,15 @@ knapsack(
 
 | 例外 | 説明 |
 | --- | --- |
-| `ValueError` | ``capacity`` または ``mitm_threshold`` が負の場合、品物の重さまたは個数が不正な場合、あるいは重さ 0 で価値が正の品物を無制限に選べて最適値が非有界となる場合。 |
+| `ValueError` | ``capacity`` または ``mitm_threshold`` が負の場合、品物の重さまたは個数が不正な場合、あるいは重さ 0 で価値が正の品物を無制限に選べて最適値が非有界となる場合。追加制約の指定が不正な場合や、制約付きで選択可能な個数が 1 以外の品物を渡した場合も該当します。 |
 
 **時間計算量**
 
-展開後の 0/1 品物数を ``m`` とすると、半分全列挙は ``O(m 2^(m/2))``、DP は ``O(m * min(capacity, total_value))`` です。
+展開後の 0/1 品物数を ``m`` とすると、半分全列挙は ``O(m 2^(m/2))``、DP は ``O(m * min(capacity, total_value))`` です。選択直前の重量制限または有効なグループ数制限がある場合は O(n W G) です。W は容量に 1 を足した値、G は max_groups に 1 を足した値です。重量制限だけなら G = 1 です。復元時には n ビットの整数演算のコストも加わります。
 
 **空間計算量**
 
-半分全列挙は ``O(2^ceil(m/2) + n)``。最適値だけを求める DP は ``O(m + n + min(capacity, total_value))``。解を復元する DP は ``O(m + n + m * min(capacity, total_value))``。ここで ``n = len(items)`` です。
+半分全列挙は ``O(2^ceil(m/2) + n)``。最適値だけを求める DP は ``O(m + n + min(capacity, total_value))``。解を復元する DP は ``O(m + n + m * min(capacity, total_value))``。ここで ``n = len(items)`` です。選択直前の重量制限または有効なグループ数制限がある場合は O(n + W G) です。復元時は各状態につき n ビットの集合も保存します。
 
 **使用例**
 
@@ -280,11 +286,14 @@ items = [
 ]
 knapsack(items, capacity=10)  # => 14
 knapsack(items, capacity=10, restore=True)  # => KnapsackResult(value=14, chosen=[2, 2])
+items = [KnapsackItem(1, v) for v in (2, 3, 4)]
+knapsack(items, 3, groups='aab', max_groups=1)  # => 5
+knapsack(items, 3, limits=[0, 0, 1], restore=True)  # => KnapsackResult(value=7, chosen=[0, 1, 1])
 ```
 
 ## `fractional_knapsack`
 
-[ソース](../knapsack.py#L581) · [AOJ · ALDS1_15_B](../../../test/aoj/ALDS1_15_B.test.py)
+[ソース](../knapsack.py#L664) · [AOJ · ALDS1_15_B](../../../test/aoj/ALDS1_15_B.test.py)
 
 品物を分割して選べる場合に、価値の合計の最大値を返します。
 

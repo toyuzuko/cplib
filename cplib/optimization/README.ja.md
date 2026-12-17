@@ -36,6 +36,8 @@ for model in (LinearProgramming(2, exact=True), IntegerProgramming(2)):
 
 ## 組合せ探索
 
+[EDPC D](../../test/atcoder/dpd/knapsack.py) と [EDPC E](../../test/atcoder/dpe/knapsack.py) は `knapsack` を直接使います。各品物を 1 回だけ選べるときは、[EDPC X](../../test/atcoder/dpx/knapsack.py) のように選択直前の重量を `limits` で制限したり、[TDPC H](../../test/atcoder/tdpch/knapsack.py) のように使える色の数を `groups` と `max_groups` で制限したりできます。
+
 ```python
 from cplib.optimization import ExactCover, MaxSatSolver
 

@@ -10,7 +10,7 @@
 
 ## `SubsetSumResult`
 
-[Source](../knapsack.py#L12)
+[Source](../knapsack.py#L13)
 
 Result of a subset-sum style meet-in-the-middle query.
 
@@ -37,7 +37,7 @@ result = subset_sum_meet_in_the_middle(values, 9)
 
 ## `subset_sum_meet_in_the_middle`
 
-[Source](../knapsack.py#L46)
+[Source](../knapsack.py#L47)
 
 Find one subset whose sum is exactly ``target``.
 
@@ -70,7 +70,7 @@ subset_sum_meet_in_the_middle([2, 4], target=3) is None  # => True
 
 ## `maximum_subset_sum_at_most_meet_in_the_middle`
 
-[Source](../knapsack.py#L85)
+[Source](../knapsack.py#L86)
 
 Find a maximum-sum subset whose sum is at most ``limit``.
 
@@ -105,7 +105,7 @@ maximum_subset_sum_at_most_meet_in_the_middle([3, 5, 9], limit=11)  # => SubsetS
 
 ## `KnapsackItem`
 
-[Source](../knapsack.py#L128)
+[Source](../knapsack.py#L129)
 
 One item description for unified knapsack solving.
 
@@ -143,7 +143,7 @@ knapsack([item], capacity=7)  # => 9
 
 ## `KnapsackResult`
 
-[Source](../knapsack.py#L153)
+[Source](../knapsack.py#L154)
 
 Result of a knapsack query with reconstruction.
 
@@ -170,7 +170,7 @@ result.value, result.chosen  # => (10, [2, 0])
 
 ## `bounded_knapsack_small_values`
 
-[Source](../knapsack.py#L174) · [AOJ · DPL_1_I](../../../test/aoj/DPL_1_I.test.py)
+[Source](../knapsack.py#L175) · [AOJ · DPL_1_I](../../../test/aoj/DPL_1_I.test.py)
 
 Return the bounded-knapsack optimum for small item values.
 
@@ -221,14 +221,14 @@ bounded_knapsack_small_values(items, capacity=8)  # => 10
 
 ## `knapsack`
 
-[Source](../knapsack.py#L470)
+[Source](../knapsack.py#L508)
 
 Return the maximum obtainable value under a weight limit.
 
 This is a unified entry point for several knapsack variants. Each item may
 be 0/1, bounded, or unbounded depending on ``count``.
 
-Internally the function converts the instance to an equivalent 0/1 problem
+Without extra restrictions the function converts the instance to an equivalent 0/1 problem
 and then chooses one of:
 
 - meet-in-the-middle for small item count
@@ -242,6 +242,9 @@ knapsack(
     *,
     restore: bool = False,
     mitm_threshold: int = 40,
+    limits: Sequence[int] | None = None,
+    groups: Sequence[Hashable] | None = None,
+    max_groups: int | None = None,
 ) -> int | KnapsackResult
 ```
 
@@ -261,6 +264,9 @@ knapsack(
 | `capacity` | `int` | Non-negative total weight limit. |
 | `restore` | `bool` | Whether to also return the number of times each original item is chosen. |
 | `mitm_threshold` | `int` | Use meet-in-the-middle when the expanded 0/1 item count is at most this threshold. |
+| `limits` | `Sequence[int] \| None` | For 0/1 items, the maximum weight already chosen before taking each item in input order. |
+| `groups` | `Sequence[Hashable] \| None` | For 0/1 items, one group label per item. Supply with max_groups and without limits. |
+| `max_groups` | `int \| None` | Nonnegative upper bound on the number of distinct groups chosen. |
 
 **Returns**
 
@@ -270,18 +276,23 @@ multiplicity of ``items[i]``.
 
 | Exception | Description |
 | --- | --- |
-| `ValueError` | If ``capacity`` or ``mitm_threshold`` is negative, an item has invalid weight or multiplicity, or positive-value unbounded zero-weight items make the optimum unbounded. |
+| `ValueError` | If ``capacity`` or ``mitm_threshold`` is negative, an item has invalid weight or multiplicity, or positive-value unbounded zero-weight items make the optimum unbounded. Extra constraints must match the item count and require 0/1 items. |
 
 **Time**
 
 Meet-in-the-middle branch: ``O(m 2^(m/2))`` where ``m`` is the expanded
 0/1 item count. DP branches take ``O(m * min(capacity, total_value))``.
+With prefix limits or a binding group bound the weight DP takes O(n W G)
+for W = capacity + 1 and G = max_groups + 1 (G = 1 for prefix limits).
+Restoration in this branch also uses n-bit mask operations.
 
 **Space**
 
 Meet-in-the-middle: ``O(2^ceil(m/2) + n)``. Value-only DP:
 ``O(m + n + min(capacity, total_value))``. Restoring DP:
 ``O(m + n + m * min(capacity, total_value))``, where ``n = len(items)``.
+With prefix limits or a binding group bound use O(n + W G) space,
+plus an n-bit mask per state when restoring.
 
 **Examples**
 
@@ -294,11 +305,14 @@ items = [
 ]
 knapsack(items, capacity=10)  # => 14
 knapsack(items, capacity=10, restore=True)  # => KnapsackResult(value=14, chosen=[2, 2])
+items = [KnapsackItem(1, v) for v in (2, 3, 4)]
+knapsack(items, 3, groups='aab', max_groups=1)  # => 5
+knapsack(items, 3, limits=[0, 0, 1], restore=True)  # => KnapsackResult(value=7, chosen=[0, 1, 1])
 ```
 
 ## `fractional_knapsack`
 
-[Source](../knapsack.py#L581) · [AOJ · ALDS1_15_B](../../../test/aoj/ALDS1_15_B.test.py)
+[Source](../knapsack.py#L664) · [AOJ · ALDS1_15_B](../../../test/aoj/ALDS1_15_B.test.py)
 
 Return the maximum value obtainable when items can be split.
 

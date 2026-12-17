@@ -3,9 +3,10 @@
 from __future__ import annotations
 
 from bisect import bisect_right
-from collections.abc import Sequence
+from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 from functools import cmp_to_key
+from operator import index
 from typing import NamedTuple
 
 
@@ -467,13 +468,53 @@ def _knapsack_value_dp_restore(items: Sequence[tuple[int, int, int, int]], capac
     return KnapsackResult(best_value, chosen)
 
 
-def knapsack(items: Sequence[KnapsackItem], capacity: int, *, restore: bool = False, mitm_threshold: int = 40) -> int | KnapsackResult:
+def _knapsack_constrained(
+    items: Sequence[KnapsackItem], capacity: int, bounds: list[int],
+    groups: list[list[int]], count: int, restore: bool,
+) -> int | KnapsackResult:
+    # dp[g][w] is the optimum at EXACT weight w using at most g groups.
+    # Nonpositive items never help, so -1 is a safe unreachable marker.
+    dp = [[0]+[-1]*capacity for _ in range(count+1)]
+    masks = [[0]*(capacity+1) for _ in dp] if restore else []
+    for group in groups:
+        # The whole group costs one slot, even when we take several items.
+        for g in range(count, 0, -1):
+            active = dp[g-1].copy()
+            selected = masks[g-1].copy() if restore else []
+            for i in group:
+                w, v = items[i].weight, items[i].value
+                if w > capacity or v <= 0:
+                    continue
+                bit = 1 << i if restore else 0
+                for prev in range(min(capacity-w, bounds[i]), -1, -1):
+                    x = active[prev]
+                    if x >= 0 and x+v > active[prev+w]:
+                        active[prev+w] = x+v
+                        if restore:
+                            selected[prev+w] = selected[prev] | bit
+            old = dp[g]
+            for w, value in enumerate(active):
+                if value > old[w]:
+                    old[w] = value
+                    if restore:
+                        masks[g][w] = selected[w]
+    best = max(dp[count])
+    if not restore:
+        return best
+    mask = masks[count][dp[count].index(best)]
+    return KnapsackResult(best, [(mask >> i) & 1 for i in range(len(items))])
+
+
+def knapsack(
+    items: Sequence[KnapsackItem], capacity: int, *, restore: bool = False, mitm_threshold: int = 40,
+    limits: Sequence[int] | None = None, groups: Sequence[Hashable] | None = None, max_groups: int | None = None,
+) -> int | KnapsackResult:
     """Return the maximum obtainable value under a weight limit.
 
     This is a unified entry point for several knapsack variants. Each item may
     be 0/1, bounded, or unbounded depending on ``count``.
 
-    Internally the function converts the instance to an equivalent 0/1 problem
+    Without extra restrictions the function converts the instance to an equivalent 0/1 problem
     and then chooses one of:
 
     - meet-in-the-middle for small item count
@@ -487,6 +528,9 @@ def knapsack(items: Sequence[KnapsackItem], capacity: int, *, restore: bool = Fa
             is chosen.
         mitm_threshold: Use meet-in-the-middle when the expanded 0/1 item count
             is at most this threshold.
+        limits: For 0/1 items, the maximum weight already chosen before taking each item in input order.
+        groups: For 0/1 items, one group label per item. Supply with max_groups and without limits.
+        max_groups: Nonnegative upper bound on the number of distinct groups chosen.
 
     Returns:
         Maximum achievable total value. When ``restore=True``, returns
@@ -497,15 +541,21 @@ def knapsack(items: Sequence[KnapsackItem], capacity: int, *, restore: bool = Fa
         ValueError: If ``capacity`` or ``mitm_threshold`` is negative, an item
             has invalid weight or multiplicity, or positive-value unbounded
             zero-weight items make the optimum unbounded.
+            Extra constraints must match the item count and require 0/1 items.
 
     Time Complexity:
         Meet-in-the-middle branch: ``O(m 2^(m/2))`` where ``m`` is the expanded
         0/1 item count. DP branches take ``O(m * min(capacity, total_value))``.
+        With prefix limits or a binding group bound the weight DP takes O(n W G)
+        for W = capacity + 1 and G = max_groups + 1 (G = 1 for prefix limits).
+        Restoration in this branch also uses n-bit mask operations.
 
     Space Complexity:
         Meet-in-the-middle: ``O(2^ceil(m/2) + n)``. Value-only DP:
         ``O(m + n + min(capacity, total_value))``. Restoring DP:
         ``O(m + n + m * min(capacity, total_value))``, where ``n = len(items)``.
+        With prefix limits or a binding group bound use O(n + W G) space,
+        plus an n-bit mask per state when restoring.
 
     Examples:
         >>> items = [
@@ -516,12 +566,45 @@ def knapsack(items: Sequence[KnapsackItem], capacity: int, *, restore: bool = Fa
         14
         >>> knapsack(items, capacity=10, restore=True)
         KnapsackResult(value=14, chosen=[2, 2])
+        >>> items = [KnapsackItem(1, v) for v in (2, 3, 4)]
+        >>> knapsack(items, 3, groups='aab', max_groups=1)
+        5
+        >>> knapsack(items, 3, limits=[0, 0, 1], restore=True)
+        KnapsackResult(value=7, chosen=[0, 1, 1])
     """
 
     if capacity < 0:
         raise ValueError('capacity must be non-negative')
     if mitm_threshold < 0:
         raise ValueError('mitm_threshold must be non-negative')
+    if (groups is None) != (max_groups is None):
+        raise ValueError('supply groups and max_groups together')
+    if limits is not None and groups is not None:
+        raise ValueError('grouping would change the order used for prefix limits')
+    if limits is not None or groups is not None:
+        n = len(items)
+        if any(item.weight < 0 or item.count != 1 for item in items):
+            raise ValueError('extra constraints require nonnegative weights and count=1')
+        capacity = min(capacity, sum(item.weight for item in items))
+        if limits is not None:
+            bounds = list(map(index, limits))
+            if len(bounds) != n or any(x < 0 for x in bounds):
+                raise ValueError('expected one nonnegative prefix limit per item')
+            # The last chosen item bounds the total weight of a feasible subset.
+            upper = max((x+item.weight for x, item in zip(bounds, items)), default=0)
+            return _knapsack_constrained(items, min(capacity, upper), bounds, [list(range(n))], 1, restore)
+        assert groups is not None and max_groups is not None
+        budget = index(max_groups)
+        if budget < 0:
+            raise ValueError('max_groups must be nonnegative')
+        partition: dict[Hashable, list[int]] = {}
+        for i, group in zip(range(n), groups, strict=True):
+            partition.setdefault(group, []).append(i)
+        if not budget:
+            return KnapsackResult(0, [0]*n) if restore else 0
+        if budget < len(partition):
+            return _knapsack_constrained(items, capacity, [capacity]*n, list(partition.values()), budget, restore)
+        # All groups fit. Use the ordinary algorithm selection below.
     expanded: list[tuple[int, int]] = []
     expanded_restore: list[tuple[int, int, int, int]] = []
     base_value = 0
