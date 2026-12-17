@@ -16,6 +16,22 @@ EXPANDER_SCRIPT = ROOT_DIR / 'expander.sh'
 
 
 class ExpanderIntegrationTest(unittest.TestCase):
+    def test_dict_comprehension_scope(self) -> None:
+        from module_symbols import GlobalNameRewriter, LocalBindings
+
+        names = {'make': 'build', 'rows': 'data', 'x': 'external'}
+        bodies = ['x: make(x)']
+        if sys.version_info >= (3, 15):
+            bodies.append('**make(x)')
+        for body in bodies:
+            source = '{' + body + ' for x in rows}'
+            tree = ast.parse(source, mode='eval')
+            bindings = LocalBindings()
+            bindings.visit(tree)
+            self.assertEqual(bindings.local_names, set())
+            GlobalNameRewriter(names, {}).visit(tree)
+            self.assertEqual(ast.unparse(tree), source.replace('make', 'build').replace('rows', 'data'))
+
     def test_default_output_from_another_directory(self) -> None:
         from expand_cplib import resolve_cplib_path
 

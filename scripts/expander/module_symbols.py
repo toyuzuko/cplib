@@ -463,7 +463,9 @@ class LocalBindings(ast.NodeVisitor):
                 self.visit(condition)
         if isinstance(node, ast.DictComp):
             self.visit(node.key)
-            self.visit(node.value)
+            # In {**mapping for mapping in rows}, only the key field is set.
+            if node.value:
+                self.visit(node.value)
         else:
             self.visit(node.elt)
 
@@ -714,7 +716,9 @@ class GlobalNameRewriter(ast.NodeTransformer):
                 generator.iter = self.visit_expression(generator.iter)
             generator.ifs = [self.visit_expression(item) for item in generator.ifs]
         if isinstance(node, ast.DictComp):
-            node.key, node.value = self.visit_expression(node.key), self.visit_expression(node.value)
+            node.key = self.visit_expression(node.key)
+            if node.value:
+                node.value = self.visit_expression(node.value)
         else:
             node.elt = self.visit_expression(node.elt)
         self.scopes.pop()
