@@ -19,7 +19,7 @@ def naive(word: str) -> int:
 # increases the cost exactly when the old parity is even. Together with
 # the empty-word indicator and the total cost this gives six coordinates.
 # Length 5 only gives rank 5. Length 7 reaches the proven upper bound.
-machine = find_weighted_automaton(naive, '01?', 7, mod=10**9+7)
+machine = find_weighted_automaton(naive, '01?', 7, mod=10**9 + 7)
 assert machine is not None and machine.dimension == 6
 s = input()
 k = int(input())

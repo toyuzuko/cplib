@@ -12,7 +12,7 @@ def naive(word: str) -> int:
         s = stack.pop()
         for i in range(len(s) - 1):
             if s[i] == s[i + 1]:
-                t = s[:i] + ('b' if s[i] == 'a' else 'a') + s[i + 2:]
+                t = s[:i] + ('b' if s[i] == 'a' else 'a') + s[i + 2 :]
                 if t not in seen:
                     seen.add(t)
                     stack.append(t)
@@ -21,6 +21,6 @@ def naive(word: str) -> int:
 
 # Empirical reconstruction. Checking all words through length 8 and
 # reaching rank 12 does not by itself prove the dimension upper bound.
-machine = find_weighted_automaton(naive, 'ab', 8, mod=10**9+7)
+machine = find_weighted_automaton(naive, 'ab', 8, mod=10**9 + 7)
 assert machine is not None and machine.dimension == 12
 print(machine.evaluate(input()))

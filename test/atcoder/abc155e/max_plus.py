@@ -11,7 +11,7 @@ coins = [sum(map(int, str(x))) for x in range(2000)]
 
 def naive(word: str) -> int:
     n = int(word or '0')
-    return -min(coins[x] + coins[x-n] for x in range(n, 2 * 10**len(word)))
+    return -min(coins[x] + coins[x - n] for x in range(n, 2 * 10 ** len(word)))
 
 
 machine = find_max_plus_automaton(naive, '0123456789', 3)

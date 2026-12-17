@@ -33,8 +33,8 @@ machine = find_tree_automaton(naive, tree_format="adjacency", max_nodes=7, mod=M
 assert machine is not None and machine.dimension == 4
 n = int(input())
 graph: list[list[int]] = [[] for _ in range(n)]
-for _ in range(n-1):
+for _ in range(n - 1):
     u, v = map(int, sys.stdin.readline().split())
-    graph[u-1].append(v-1)
-    graph[v-1].append(u-1)
+    graph[u - 1].append(v - 1)
+    graph[v - 1].append(u - 1)
 print(machine.evaluate(graph) * pow(2, -n, MOD) % MOD)

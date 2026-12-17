@@ -1,7 +1,10 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc222/tasks/abc222_h
 
-from cplib.mathematics import algebraic_series_prefix, algebraic_to_recurrence, evaluate_polynomial_recurrence
-
+from cplib.mathematics import (
+    algebraic_series_prefix,
+    algebraic_to_recurrence,
+    evaluate_polynomial_recurrence,
+)
 
 # Let t count trees rooted at a one. A child slot is empty, a one, or a
 # zero with one or two nonempty one-rooted children. Thus t=x(1+3t+t²)².
