@@ -28,6 +28,10 @@ from cplib.tools.tester import run_tester
 # ----------------------------------------------------------------------
 CONFIG = dict(
     num_of_cases=100,        # number of testcases to generate
+    # solution="other.py", python_executable="pypy3",
+    # comparison="tokens", independent_case_seeds=True,
+    # generator_timeout=2.0, reference_timeout=2.0, judge_timeout=2.0,
+    # log_format="both", log_scope="failures",
     interactive=False,       # set True for interactive tasks
     judge="judge.py",        # path or import-path to judge module
     generator="generator.py",# path or import-path to generator module
@@ -36,7 +40,7 @@ CONFIG = dict(
     timeout=2.0,             # seconds per testcase
     random_seed=0,           # reproducibility
     verbose=False,           # print full I/O even for AC
-    stop_on_failure=False,   # abort on first non-AC
+    stop_on_failure=False,   # abort on first failure
 )
 
 

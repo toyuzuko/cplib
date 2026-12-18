@@ -6,17 +6,17 @@
 
 [Package guide](../README.md) · [Source](../tester.py)
 
-[`Result`](#result) · [`OutputType`](#outputtype) · [`Output`](#output) · [`CaseData`](#casedata) · [`MainRun`](#mainrun) · [`Tester`](#tester) · [`run_tester`](#run_tester) · [`record_cases`](#record_cases)
+[`Result`](#result) · [`OutputType`](#outputtype) · [`Output`](#output) · [`CaseData`](#casedata) · [`MainRun`](#mainrun) · [`CaseResult`](#caseresult) · [`RunReport`](#runreport) · [`TesterError`](#testererror) · [`Tester`](#tester) · [`run_tester`](#run_tester) · [`record_cases`](#record_cases)
 
 ## `Result`
 
-[Source](../tester.py#L109)
+[Source](../tester.py#L81)
 
 Outcome of one testcase executed by ``Tester``.
 
-The enum is used both in console summaries and in the per-case log files.
-The names follow standard competitive-programming verifier terminology.
-Each testcase is classified into exactly one of these outcomes.
+AC and UNCHECKED count as successful. Only AC confirms correctness.
+WA, RE, TLE and QLE indicate solver failures. GENERATOR_ERROR,
+REFERENCE_ERROR and JUDGE_ERROR identify helper failures.
 
 ```python
 class Result(Enum)
@@ -34,7 +34,7 @@ Result.TLE.name  # => 'TLE'
 
 ## `OutputType`
 
-[Source](../tester.py#L130)
+[Source](../tester.py#L108)
 
 Type of a log fragment captured during testcase execution.
 
@@ -60,7 +60,7 @@ entry.type is OutputType.error  # => True
 
 ## `Output`
 
-[Source](../tester.py#L154)
+[Source](../tester.py#L133)
 
 One typed log fragment collected during testcase execution.
 
@@ -89,7 +89,7 @@ entry.type.name, entry.value  # => ('output', '42')
 
 ## `CaseData`
 
-[Source](../tester.py#L179)
+[Source](../tester.py#L158)
 
 One non-interactive testcase input and optional expected output.
 
@@ -118,12 +118,19 @@ case.expected  # => '5'
 
 ## `MainRun`
 
-[Source](../tester.py#L203)
+[Source](../tester.py#L182)
 
-Result of one ``main.py`` subprocess execution.
+Result of one solution subprocess execution.
 
 ```python
-MainRun(out: str, elapsed: float, res: Result, logs: List[Output])
+MainRun(
+    out: str,
+    elapsed: float,
+    res: Result,
+    logs: List[Output],
+    stderr: str = '',
+    diagnostic: str | None = None,
+)
 ```
 
 | Attribute | Description |
@@ -132,6 +139,8 @@ MainRun(out: str, elapsed: float, res: Result, logs: List[Output])
 | `elapsed` | Runtime in seconds, ``timeout`` for TLE, or NaN for RE. |
 | `res` | ``AC`` when the subprocess completed before judge classification, otherwise ``TLE`` or ``RE``. |
 | `logs` | Log fragments produced by the subprocess runner. |
+| `stderr` | Captured solver stderr. |
+| `diagnostic` | Optional runner diagnostic. |
 
 **Space** — O(N), where N is the captured output or error length.
 
@@ -144,23 +153,172 @@ run = MainRun(out='5', elapsed=0.01, res=Result.AC, logs=[])
 run.res is Result.AC and run.out.strip() == '5'  # => True
 ```
 
+## `CaseResult`
+
+[Methods](#caseresult-methods) · [Source](../tester.py#L214)
+
+One case with its verdict, captured text and optional measurements.
+
+Times are seconds. None means unavailable. A dialogue is an ordered list
+of (sender, text) pairs. Diagnostics are separate from solver stderr.
+
+```python
+CaseResult(
+    case_id: int,
+    verdict: Result,
+    solution: str,
+    python_executable: str,
+    mode: str,
+    random_seed: int,
+    case_seed: int | None = None,
+    filename: str | None = None,
+    elapsed: float | None = None,
+    input_data: str | None = None,
+    expected_output: str | None = None,
+    output: str | None = None,
+    stderr: str = '',
+    stage: str | None = None,
+    diagnostic: str | None = None,
+    timed_out: bool = False,
+    peak_rss_bytes: int | None = None,
+    query_count: int | None = None,
+    query_limit: int | None = None,
+    final_answer: str | None = None,
+    dialogue: list[tuple[str, str]] = field(default_factory=list[tuple[str, str]]),
+)
+```
+
+**Space** — O(L) for L characters of captured text.
+
+### `CaseResult` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`passed`](#caseresultpassed) | Whether execution succeeded, including unchecked stress cases. | O(1). |
+
+### `CaseResult.passed`
+
+[CaseResult methods](#caseresult-methods) · [Source](../tester.py#L247)
+
+```python
+passed: bool
+```
+
+Whether execution succeeded, including unchecked stress cases.
+
+**Time** — O(1).
+
+## `RunReport`
+
+[Methods](#runreport-methods) · [Source](../tester.py#L257)
+
+Aggregate statistics and retained cases, in execution order.
+
+Counts include every executed case even when retention is disabled.
+
+```python
+RunReport(
+    planned: int,
+    executed: int = 0,
+    counts: dict[Result, int] = field(default_factory=lambda: {r: 0 for r in Result}),
+    cases: list[CaseResult] = field(default_factory=list[CaseResult]),
+    elapsed: float = 0.0,
+    slowest_case: int | None = None,
+    slowest_elapsed: float = 0.0,
+    stop_reason: str | None = None,
+    json_dir: str | None = None,
+    query_cases: int = 0,
+    query_min: int | None = None,
+    query_max: int | None = None,
+    query_mean: float | None = None,
+    query_total: int = 0,
+)
+```
+
+**Space** — O(1) plus retained case results.
+
+### `RunReport` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`failures`](#runreportfailures) | Return the retained failures. | O(N) for N retained cases. |
+| [`passed`](#runreportpassed) | Return the same success flag as Tester.run(). | O(1). |
+| [`add`](#runreportadd) | Accumulate one completed case. | O(1) amortized. |
+
+### `RunReport.failures`
+
+[RunReport methods](#runreport-methods) · [Source](../tester.py#L282)
+
+```python
+failures: list[CaseResult]
+```
+
+Return the retained failures.
+
+**Time** — O(N) for N retained cases.
+
+### `RunReport.passed`
+
+[RunReport methods](#runreport-methods) · [Source](../tester.py#L291)
+
+```python
+passed: bool
+```
+
+Return the same success flag as Tester.run().
+
+**Time** — O(1).
+
+### `RunReport.add`
+
+[RunReport methods](#runreport-methods) · [Source](../tester.py#L302)
+
+```python
+add(case: CaseResult, retain: str) -> None
+```
+
+Accumulate one completed case.
+
+**Time** — O(1) amortized.
+
+## `TesterError`
+
+[Source](../tester.py#L324)
+
+A failed helper call with its verdict, stage and timeout flag.
+
+```python
+TesterError(verdict: Result, stage: str, cause: BaseException)
+```
+
+**Space** — O(L) for a diagnostic of length L.
+
 ## `Tester`
 
-[Methods](#tester-methods) · [Source](../tester.py#L235)
+[Methods](#tester-methods) · [Source](../tester.py#L378)
 
 Run generated, fixed, or interactive local testcases.
 
-Helper files are loaded as independent modules registered in sys.modules;
-dotted module names follow normal Python import caching. Each testcase is
-logged, and failures also appear on stdout. stop_on_failure selects whether
-to continue after a failing testcase. Helpers execute trusted Python code.
+Helper files contain trusted Python code. File paths are reloaded for
+each suite. Dotted module names use normal Python import caching.
+Callbacks run in the caller by default. Setting a helper deadline
+isolates that helper in a persistent process, including module loading
+on its first call. A timeout discards its state.
 
 ```python
 Tester(
     *,
     num_of_cases: int = 100,
+    solution: str = 'main.py',
+    python_executable: str = sys.executable,
     timeout: float = 2.0,
+    generator_timeout: float | None = None,
+    reference_timeout: float | None = None,
     random_seed: int = 0,
+    independent_case_seeds: bool = False,
+    comparison: Comparison = 'auto',
+    abs_tol: float = 1e-09,
+    rel_tol: float = 1e-09,
     verbose: bool = False,
     stop_on_failure: bool = False,
     interactive: bool = False,
@@ -168,6 +326,10 @@ Tester(
     naive: str = 'naive.py',
     naive_script: bool = False,
     judge: str = 'judge.py',
+    judge_timeout: float | None = None,
+    log_dir: str = 'log',
+    log_format: Literal['text', 'json', 'both'] = 'text',
+    log_scope: Scope = 'all',
     mode: Mode = 'random',
     cases_dir: str = 'cases',
 )
@@ -177,11 +339,23 @@ Configure a test run; helper modules are loaded by run().
 
 | Parameter | Type | Description |
 | --- | --- | --- |
+| `solution` | `str` | Python solution path relative to the working directory. |
+| `python_executable` | `str` | Interpreter for the solution only. |
 | `num_of_cases` | `int` | Non-negative number of random, stress, or interactive cases. Ignored in fixed cases mode, which uses every input file. |
-| `timeout` | `float` | Positive finite seconds per solver subprocess. An interactive dialogue includes all pipe waits, process exit, and judge callback time. Callbacks must terminate; Python callbacks are not preempted. Non-interactive generator/reference/checker callbacks have no enforced timeout; reference scripts have a separate timeout. |
+| `timeout` | `float` | Positive seconds per solver including startup. In interactive mode this includes judge calls, pipe waits and process exit. |
+| `generator_timeout` | `float \| None` | Optional limit in seconds per generator call. |
+| `reference_timeout` | `float \| None` | Optional reference limit. Scripts default to timeout. |
+| `judge_timeout` | `float \| None` | Optional seconds per judge call, capped by the remaining dialogue time. |
+| `independent_case_seeds` | `bool` | Derive a separate seed per generated case. |
+| `comparison` | `Comparison` | auto uses is_accepted or exact equality. Explicit modes override is_accepted. |
+| `abs_tol` | `float` | Absolute tolerance for numeric comparison. |
+| `rel_tol` | `float` | Relative tolerance scaled by the expected magnitude. |
+| `log_dir` | `str` | Destination for text logs and per-run JSON directories. |
+| `log_format` | `Literal['text', 'json', 'both']` | Save text, json or both. |
+| `log_scope` | `Scope` | Save all cases, failures only or none. |
 | `random_seed` | `int` | Seed for randomized testcase generation. |
 | `verbose` | `bool` | Whether to print logs for accepted cases as well as failures. |
-| `stop_on_failure` | `bool` | Whether to stop after the first non-AC result. |
+| `stop_on_failure` | `bool` | Stop on the first failure. UNCHECKED does not stop the run. |
 | `interactive` | `bool` | Whether to use judge.InteractiveJudge instead of mode. |
 | `generator` | `str` | Generator .py file or dotted module name. |
 | `naive` | `str` | Reference .py file or dotted module; a script path if naive_script. |
@@ -200,8 +374,8 @@ Configure a test run; helper modules are loaded by run().
 
 **Space**
 
-O(L + F), where L is the largest testcase's I/O log and F is the total
-fixed-case input/output text loaded in cases mode (zero otherwise).
+O(L + F) for the largest case log and the list of fixed file paths,
+plus retained reports.
 
 **Examples**
 
@@ -217,30 +391,127 @@ Run from a directory containing main.py, judge.py and cases/*.in.
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`run`](#testerrun) | Execute all testcases and print a summary. | Depends on ``num_of_cases`` and on the costs of the user-provided generator, solver, naive solver, and judge. |
+| [`run`](#testerrun) | Run all cases and print the results. | Sum of case execution and judging costs. |
+| [`run_report`](#testerrun_report) | Run the suite and collect results without printing a summary. | Sum of case execution and judging costs. |
+| [`run_case`](#testerrun_case) | Replay one generated or fixed case without logging or running earlier cases. | One case plus directory listing for fixed cases. |
+| [`run_input`](#testerrun_input) | Judge a saved batch input without generation, reference execution or logging. | One solver execution and one output check. |
+| [`run_reference`](#testerrun_reference) | Return the reference output or raise TesterError on helper failure. | One reference execution. |
+| [`validate_input`](#testervalidate_input) | Call generator.is_valid_input, returning None if the hook is absent. | One input validation. |
+| [`check_output`](#testercheck_output) | Check supplied output. | One output check. |
 
 ### `Tester.run`
 
-[Tester methods](#tester-methods) · [Source](../tester.py#L330)
+[Tester methods](#tester-methods) · [Source](../tester.py#L507)
 
 ```python
 run() -> bool
 ```
 
-Execute all testcases and print a summary.
+Run all cases and print the results. Unchecked runs count as successful.
 
-**Returns** — True if all testcases pass, otherwise False.
+**Time** — Sum of case execution and judging costs.
 
-**Time**
+### `Tester.run_report`
 
-Depends on ``num_of_cases`` and on the costs of the user-provided
-generator, solver, naive solver, and judge.
+[Tester methods](#tester-methods) · [Source](../tester.py#L525)
 
-**Space** — Depends on the sizes of the generated testcases, outputs, and logs.
+```python
+run_report(
+    *,
+    retain: Scope = 'all',
+    on_case: Callable[[CaseResult], None] | None = None,
+) -> RunReport
+```
+
+Run the suite and collect results without printing a summary.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `retain` | `Scope` | Keep all cases, failures only, or none in memory. |
+| `on_case` | `Callable[[CaseResult], None] \| None` | Receive each result after logging, even without retention. |
+
+**Time** — Sum of case execution and judging costs.
+
+**Examples**
+
+```pycon
+>>> from cplib.tools.tester import Tester
+>>> report = Tester().run_report(retain='failures')  # doctest: +SKIP
+```
+
+### `Tester.run_case`
+
+[Tester methods](#tester-methods) · [Source](../tester.py#L578)
+
+```python
+run_case(case_id: int = 0, *, case_seed: int | None = None) -> CaseResult
+```
+
+Replay one generated or fixed case without logging or running earlier cases.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `case_id` | `int` | Zero-based case index. |
+| `case_seed` | `int \| None` | Explicit seed. Otherwise enable independent_case_seeds for generated cases. |
+
+**Time** — One case plus directory listing for fixed cases.
+
+### `Tester.run_input`
+
+[Tester methods](#tester-methods) · [Source](../tester.py#L599)
+
+```python
+run_input(input_data: str, *, expected_output: str | None = None) -> CaseResult
+```
+
+Judge a saved batch input without generation, reference execution or logging.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `input_data` | `str` | Exact solver input. |
+| `expected_output` | `str \| None` | Trusted answer. None uses is_valid or UNCHECKED. |
+
+**Time** — One solver execution and one output check.
+
+### `Tester.run_reference`
+
+[Tester methods](#tester-methods) · [Source](../tester.py#L614)
+
+```python
+run_reference(input_data: str) -> str
+```
+
+Return the reference output or raise TesterError on helper failure.
+
+**Time** — One reference execution.
+
+### `Tester.validate_input`
+
+[Tester methods](#tester-methods) · [Source](../tester.py#L623)
+
+```python
+validate_input(input_data: str) -> bool | None
+```
+
+Call generator.is_valid_input, returning None if the hook is absent.
+
+**Time** — One input validation.
+
+### `Tester.check_output`
+
+[Tester methods](#tester-methods) · [Source](../tester.py#L632)
+
+```python
+check_output(input_data: str, output: str, expected_output: str | None = None) -> bool | None
+```
+
+Check supplied output. Return None for unchecked output or raise TesterError on failure.
+
+**Time** — One output check.
 
 ## `run_tester`
 
-[Source](../tester.py#L361)
+[Source](../tester.py#L645)
 
 Run `Tester` with keyword arguments.
 
@@ -269,7 +540,7 @@ Run in a directory containing main.py, generator.py, naive.py and judge.py.
 
 ## `record_cases`
 
-[Source](../tester.py#L385)
+[Source](../tester.py#L669)
 
 Generate fixed input/output files for ``cases`` mode.
 
@@ -277,8 +548,13 @@ Generate fixed input/output files for ``cases`` mode.
 record_cases(
     *,
     num_of_cases: int = 100,
+    solution: str = 'main.py',
+    python_executable: str = sys.executable,
     timeout: float = 2.0,
+    generator_timeout: float | None = None,
+    reference_timeout: float | None = None,
     random_seed: int = 0,
+    independent_case_seeds: bool = False,
     generator: str = 'generator.py',
     naive: str = 'naive.py',
     naive_script: bool = False,
@@ -290,9 +566,14 @@ record_cases(
 
 | Parameter | Type | Description |
 | --- | --- | --- |
+| `solution` | `str` | Python solution path relative to the working directory. |
+| `python_executable` | `str` | Interpreter for the solution only. |
 | `num_of_cases` | `int` | Non-negative number of cases to record. |
 | `timeout` | `float` | Per-case timeout in seconds when running script solvers. |
+| `generator_timeout` | `float \| None` | Optional limit in seconds per generator call. |
+| `reference_timeout` | `float \| None` | Optional limit in seconds per reference call. |
 | `random_seed` | `int` | Seed for deterministic generation. |
+| `independent_case_seeds` | `bool` | Derive a separate seed per generated case. |
 | `generator` | `str` | Generator module path or dotted name. Uses generate_max_testcase if present, otherwise generate_testcase. |
 | `naive` | `str` | Trusted naive solver module path or script path. |
 | `naive_script` | `bool` | Whether ``naive`` should be executed as a script. |

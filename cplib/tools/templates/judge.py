@@ -57,8 +57,10 @@ class InteractiveJudge:
             returns the next line for the contestant, including its newline.
             The final reply is sent even when finished becomes True. Solver
             stdin is then closed. EOF before finished is a wrong answer.
-            Callbacks must terminate; their time counts toward the dialogue
-            deadline but the tester cannot preempt callback execution.
+            Use judge_timeout to enforce a separate callback deadline.
+            Optionally set query_count and query_limit for QLE. Count queries
+            here, excluding the final answer. Set final_answer to its text or
+            protocol_error to an explanation of a malformed command.
     """
 
     # ------------------------------------------------------------------

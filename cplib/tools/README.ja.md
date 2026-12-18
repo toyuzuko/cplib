@@ -352,6 +352,62 @@ assert r.validate([((edges, [0, 0, 1]), 2)])
 
 [`record_cases`](docs/tester.ja.md#record_cases) でテストの入力を保存しておくと、同じ条件で再実行できます。[`Comparable`](docs/type.ja.md#comparable) は、さまざまな型のキーを扱うアルゴリズムで必要になる比較演算を定義します。
 
+### 判定結果と再実行
+
+`run_tester()` と `Tester.run()` は従来どおり真偽値を返します。結果の詳細は `run_report()` で取得できます。期待出力と `is_valid` がどちらもないときは UNCHECKED とし、正しさを確認せずに実行成功として扱います。ケース処理中に補助関数で例外が起きた場合は、発生元に応じたエラーになります。結果を逐次処理するには `retain="none"` と `on_case` を組み合わせます。
+
+```python
+from cplib.tools.tester import Result, Tester
+
+tester = Tester(solution="other.py", python_executable="pypy3",
+                random_seed=42, independent_case_seeds=True,
+                log_format="both", log_scope="failures")
+report = tester.run_report(retain="failures")
+for case in report.failures:
+    print(case.case_id, case.verdict, case.stage, case.diagnostic)
+    if case.verdict is Result.WA and case.input_data is not None:
+        replay = tester.run_input(case.input_data, expected_output=case.expected_output)
+        regenerated = tester.run_case(case.case_id, case_seed=case.case_seed)
+```
+
+独立シードを使うと、入力生成または対話ジャッジの構築前に Python のグローバルな `random` を初期化します。モジュールの可変状態や他の乱数源、解答側の動作までは再現できません。反例を縮小するときは `validate_input(candidate) is True` を確認してから `run_reference(candidate)` と `run_input()` を呼びます。入力検査関数が未定義の場合は `None` が返ります。検査などを単独で呼び出して補助処理が失敗すると `TesterError` が発生します。
+
+JSON ログは実行ごとに `log_dir` の下に新しいディレクトリを作ります。`report.json_dir` にある `summary.json` と保存対象の `case_*.json` を参照してください。バージョン 1 では時間は秒、メモリはバイトで、未計測値は `null` です。テキストログは該当ケースのファイルだけを更新します。`log_scope="none"` で保存を無効にできます。
+
+### 出力比較
+
+期待出力がある場合、`comparison="auto"` は `judge.is_accepted` を使い、未定義なら完全一致で判定します。`exact`、`tokens`、`numeric`、`unordered_tokens`、`unordered_lines` を明示的に指定できます。順不同でも重複数を比較します。数値比較ではトークン数の一致と有限値を要求し、期待値 `y` に対して `abs(x-y) <= max(abs_tol, rel_tol * abs(y))` で判定します。
+
+最適解が複数ある場合は、制約と目的関数の値を検査します。次の例では最大値を取る添字をすべて正解とします。
+
+```python
+def is_accepted(inp: str, out: str, exp: str) -> bool:
+    values = list(map(int, inp.split()))
+    try:
+        index = int(out)
+    except ValueError:
+        return False
+    return 0 <= index < len(values) and values[index] == values[int(exp)]
+```
+
+### 対話式の判定と計測
+
+対話ジャッジには `query_count`、`query_limit`、`final_answer` を定義できます。`next_input` で質問だけを数えます。上限を超えると QLE になります。プロトコル違反による WA の理由は `protocol_error` に設定します。未計測のケースはクエリ数の統計から除外します。
+
+```sh
+python -m cplib.tools.tester --interactive --solution other.py --timeout 5 --judge-timeout 1 --log-format json
+```
+
+固定入力での逐次計測には [benchmark](docs/benchmark.ja.md#benchmark) を使います。インタプリタの起動時間を含めて計測し、出力は破棄します。正常終了した試行は UNCHECKED です。プロセスごとの計測に対応した環境ではピーク RSS も取得できます。
+
+```python
+from cplib.tools.benchmark import BenchmarkTarget, benchmark
+
+targets = [BenchmarkTarget(), BenchmarkTarget("other.py", "pypy3")]
+for result in benchmark(targets, ["cases/a.in"], repeat=3, timeout=2):
+    print(result.target, result.median, result.peak_rss_bytes)
+```
+
 ## API リファレンス
 
 ### [`auto_dp.py`](docs/auto_dp.ja.md)
@@ -375,6 +431,15 @@ assert r.validate([((edges, [0, 0, 1]), 2)])
 | [`DPSearchResult`](docs/auto_dp.ja.md#dpsearchresult) | class | auto_dp が選んだ推測結果、探索履歴、計測結果です。 |
 | [`auto_dp`](docs/auto_dp.ja.md#auto_dp) | function | 愚直解の答えを保存し、時間予算を目安にDPの高速な評価方法を探索します。 |
 
+### [`benchmark.py`](docs/benchmark.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`BenchmarkTarget`](docs/benchmark.ja.md#benchmarktarget) | class | 解答ファイルとインタプリタの組です。 |
+| [`Measurement`](docs/benchmark.ja.md#measurement) | class | 1 回分の計測結果です。 |
+| [`BenchmarkReport`](docs/benchmark.ja.md#benchmarkreport) | class | 各試行の結果と正常終了した試行の統計です。単位は秒とバイトです。 |
+| [`benchmark`](docs/benchmark.ja.md#benchmark) | function | 同じ入力ファイルを変更せず、各対象を順番に実行します。 |
+
 ### [`fastio.py`](docs/fastio.ja.md)
 
 | API | 種類 | 概要 |
@@ -395,7 +460,10 @@ assert r.validate([((edges, [0, 0, 1]), 2)])
 | [`OutputType`](docs/tester.ja.md#outputtype) | class | テストケース実行時に捕捉されたログ断片の種類。 |
 | [`Output`](docs/tester.ja.md#output) | class | テストケースの実行中に収集された、種別付きのログ断片 1 件。 |
 | [`CaseData`](docs/tester.ja.md#casedata) | class | 非対話型テストケースの入力と、必要に応じて指定する期待出力。 |
-| [`MainRun`](docs/tester.ja.md#mainrun) | class | ``main.py`` サブプロセスの実行結果。 |
+| [`MainRun`](docs/tester.ja.md#mainrun) | class | 解答プロセスを 1 回実行した結果です。 |
+| [`CaseResult`](docs/tester.ja.md#caseresult) | class | 1 ケースの判定結果、入出力、任意の計測値です。 |
+| [`RunReport`](docs/tester.ja.md#runreport) | class | 集計結果と、実行順に保持したケースです。 |
+| [`TesterError`](docs/tester.ja.md#testererror) | class | 補助処理の失敗を表す例外です。判定、発生箇所、時間超過の有無を保持します。 |
 | [`Tester`](docs/tester.ja.md#tester) | class | 自動生成したケース、固定ケース、対話型ケースをローカルで実行します。 |
 | [`run_tester`](docs/tester.ja.md#run_tester) | function | キーワード引数を指定して `Tester` を実行します。 |
 | [`record_cases`](docs/tester.ja.md#record_cases) | function | ``cases`` モードで使用する固定入力/出力ファイルを作成します。 |

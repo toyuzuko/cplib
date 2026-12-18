@@ -476,6 +476,62 @@ function [`run_tester`](docs/tester.md#run_tester).
 For reusable generic algorithms, [`Comparable`](docs/type.md#comparable)
 describes the ordering operation expected of keys.
 
+### Results and replay
+
+`run_tester()` and `Tester.run()` still return a boolean. For structured results use `run_report()`. A missing answer and missing `is_valid` give UNCHECKED, which passes without certifying correctness. Helper exceptions during a case produce a separate error verdict. For streaming, use `retain="none"` with `on_case`.
+
+```python
+from cplib.tools.tester import Result, Tester
+
+tester = Tester(solution="other.py", python_executable="pypy3",
+                random_seed=42, independent_case_seeds=True,
+                log_format="both", log_scope="failures")
+report = tester.run_report(retain="failures")
+for case in report.failures:
+    print(case.case_id, case.verdict, case.stage, case.diagnostic)
+    if case.verdict is Result.WA and case.input_data is not None:
+        replay = tester.run_input(case.input_data, expected_output=case.expected_output)
+        regenerated = tester.run_case(case.case_id, case_seed=case.case_seed)
+```
+
+Independent seeds reset Python's global `random` before generation or judge construction. They cannot restore mutable module state, other random sources or solver behavior. For shrinking, require `validate_input(candidate) is True`, then call `run_reference(candidate)` and `run_input()`. A missing validator returns `None`. Helper failures in standalone checks raise `TesterError`.
+
+JSON logs use a fresh directory per run under `log_dir`. Read `summary.json` and the saved `case_*.json` files from `report.json_dir`. Version 1 uses seconds, bytes and `null` for missing measurements. Text logs update matching case files only. Use `log_scope="none"` to disable files.
+
+### Output comparison
+
+With an expected output, `comparison="auto"` uses `judge.is_accepted` or exact equality. Explicit choices are `exact`, `tokens`, `numeric`, `unordered_tokens` and `unordered_lines`. Unordered modes preserve duplicates. Numeric comparison requires equal token counts and finite values satisfying `abs(x-y) <= max(abs_tol, rel_tol * abs(y))` for expected value `y`.
+
+When several optimal answers are possible, check feasibility and the objective. This checker accepts any index of a maximum element.
+
+```python
+def is_accepted(inp: str, out: str, exp: str) -> bool:
+    values = list(map(int, inp.split()))
+    try:
+        index = int(out)
+    except ValueError:
+        return False
+    return 0 <= index < len(values) and values[index] == values[int(exp)]
+```
+
+### Interactive judging and timing
+
+An interactive judge can expose `query_count`, `query_limit` and `final_answer`. Count only queries in `next_input`. Exceeding the limit gives QLE. Set `protocol_error` to a message to explain a protocol WA. Unmeasured counts are excluded from query statistics.
+
+```sh
+python -m cplib.tools.tester --interactive --solution other.py --timeout 5 --judge-timeout 1 --log-format json
+```
+
+Use [benchmark](docs/benchmark.md#benchmark) for sequential timing on fixed files. It includes interpreter startup and discards output. Successful trials are UNCHECKED. Peak RSS is reported where per-process measurements are available.
+
+```python
+from cplib.tools.benchmark import BenchmarkTarget, benchmark
+
+targets = [BenchmarkTarget(), BenchmarkTarget("other.py", "pypy3")]
+for result in benchmark(targets, ["cases/a.in"], repeat=3, timeout=2):
+    print(result.target, result.median, result.peak_rss_bytes)
+```
+
 <!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
      python3 scripts/generate_readmes.py --package tools
      Append --check to check for outdated files without writing. -->
@@ -504,6 +560,15 @@ describes the ordering operation expected of keys.
 | [`DPSearchResult`](docs/auto_dp.md#dpsearchresult) | class | Selected fit, search history and measurements from one auto_dp call. |
 | [`auto_dp`](docs/auto_dp.md#auto_dp) | function | Search for a DP evaluator under a soft time budget, caching oracle answers. |
 
+### [`benchmark.py`](docs/benchmark.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`BenchmarkTarget`](docs/benchmark.md#benchmarktarget) | class | One solution and interpreter pair. |
+| [`Measurement`](docs/benchmark.md#measurement) | class | One trial. |
+| [`BenchmarkReport`](docs/benchmark.md#benchmarkreport) | class | Measurements and successful-trial statistics in seconds and bytes. |
+| [`benchmark`](docs/benchmark.md#benchmark) | function | Run targets sequentially on the same unmodified files. |
+
 ### [`fastio.py`](docs/fastio.md)
 
 | API | Kind | Purpose |
@@ -524,7 +589,10 @@ describes the ordering operation expected of keys.
 | [`OutputType`](docs/tester.md#outputtype) | class | Type of a log fragment captured during testcase execution. |
 | [`Output`](docs/tester.md#output) | class | One typed log fragment collected during testcase execution. |
 | [`CaseData`](docs/tester.md#casedata) | class | One non-interactive testcase input and optional expected output. |
-| [`MainRun`](docs/tester.md#mainrun) | class | Result of one ``main.py`` subprocess execution. |
+| [`MainRun`](docs/tester.md#mainrun) | class | Result of one solution subprocess execution. |
+| [`CaseResult`](docs/tester.md#caseresult) | class | One case with its verdict, captured text and optional measurements. |
+| [`RunReport`](docs/tester.md#runreport) | class | Aggregate statistics and retained cases, in execution order. |
+| [`TesterError`](docs/tester.md#testererror) | class | A failed helper call with its verdict, stage and timeout flag. |
 | [`Tester`](docs/tester.md#tester) | class | Run generated, fixed, or interactive local testcases. |
 | [`run_tester`](docs/tester.md#run_tester) | function | Run `Tester` with keyword arguments. |
 | [`record_cases`](docs/tester.md#record_cases) | function | Generate fixed input/output files for ``cases`` mode. |
