@@ -17,7 +17,6 @@ def naive() -> Iterator[int]:
         i += 1
 
 
-if __name__ == '__main__':
-    n = int(input())
-    r = auto_dp(naive(), checks=[(222, 987355927), (222222, 675337738)], max_n=10**7)
-    print(r.evaluate(n))
+n = int(input())
+result = auto_dp(naive(), checks=[(222, 987355927), (222222, 675337738)], max_n=10**7)
+print(result.evaluate(n))

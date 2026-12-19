@@ -9,25 +9,21 @@ from string import ascii_lowercase
 import unittest
 
 from cplib.mathematics import FPSAutomaton, MaxPlusAutomaton
-from test.atcoder.ndpca import auto as polyomino
-from test.atcoder.ndpcc import auto as strings
-from test.atcoder.ndpcd import auto as banknote
-from test.atcoder.ndpcg import auto as mouth
-from test.atcoder.ndpci import auto as records
-from test.atcoder.ndpcj import auto as totals
-from test.atcoder.ndpcm import auto as numeral
+from test.tools._auto_dp_example import int_answer, run_example
 
 MOD = 998244353
 
 
 class NextDPTest(unittest.TestCase):
     def test_tilings(self):
-        rule = polyomino.fit()
+        case = run_example('ndpca', 4)
+        rule = case.result
         self.assertEqual(rule.status, 'PROVEN', rule.report())
         full, gap = [1, 1], [0, 0]
         for _ in range(2, 41):
             full.append(full[-1] + full[-2] + 2 * gap[-1])
             gap.append(gap[-1] + full[-3])
+        self.assertEqual(int(case.stdout), full[4])
         self.assertEqual([rule.evaluate(n) for n in range(41)], full)
 
     def test_subsequences(self):
@@ -36,14 +32,14 @@ class NextDPTest(unittest.TestCase):
             return all(ch in it for ch in pattern)
 
         for patterns in [('ab', 'ab', 'ab'), ('aa', 'bb', 'a'), ('ac', 'bc', 'ca')]:
-            rule = strings.fit(3, *patterns)
+            rule = run_example('ndpcc', 3, patterns).result
             for n in range(4):
                 count = sum(
                     not any(contains(w, pattern) for pattern in patterns)
                     for w in product(ascii_lowercase, repeat=n)
                 )
                 self.assertEqual(rule.evaluate(n), count)
-        self.assertEqual(strings.fit(1000, 'a', 'b', 'c').evaluate(1000), pow(23, 1000, MOD))
+        self.assertEqual(int_answer('ndpcc', 1000, 'a b c'), pow(23, 1000, MOD))
 
     def test_banknotes(self):
         # BFS over amounts. Both paying and receiving one note cost one step.
@@ -56,7 +52,9 @@ class NextDPTest(unittest.TestCase):
                 if 0 <= y <= 1000 and dist[y] < 0:
                     dist[y] = dist[x] + 1
                     queue.append(y)
-        rule = banknote.fit()
+        case = run_example('ndpcd', 2, 1, 99)
+        self.assertEqual(case.stdout, '1\n2\n')
+        rule = case.result
         self.assertEqual(rule.status, 'PROVEN', rule.report())
         self.assertEqual([rule.evaluate(n) for n in range(1001)], dist)
         self.assertEqual(rule.evaluate(str(10**18 - 1)), 2)
@@ -64,7 +62,7 @@ class NextDPTest(unittest.TestCase):
 
     def test_interval_language(self):
         # Prove closure on all four possible residual languages of 0*1*0*.
-        model = mouth.fit().automaton
+        model = run_example('ndpcg', (1, 1), [0], (1, 2)).result.automaton
         assert isinstance(model, MaxPlusAutomaton)
         before = list(model.initial)
         inside = model.step(before, '1')
@@ -85,7 +83,8 @@ class NextDPTest(unittest.TestCase):
         for n in (1, 2, 8):
             a = [0] * n
             queries = [(rng.randrange(n), rng.choice([0, 0, 1, 2, 10**9])) for _ in range(40)]
-            actual = mouth.solve(a[:], queries)
+            case = run_example('ndpcg', (n, len(queries)), a, *((i + 1, v) for i, v in queries))
+            actual = list(map(int, case.stdout.splitlines()))
             for (i, v), answer in zip(queries, actual, strict=True):
                 a[i] = v
                 expected = min(
@@ -108,13 +107,13 @@ class NextDPTest(unittest.TestCase):
             expected = Counter((count(p), count(p[::-1])) for p in set(permutations(a)))
             for l in range(1, len(set(a)) + 2):
                 for r in range(1, len(set(a)) + 2):
-                    self.assertEqual(records.solve(a, l, r), expected[l, r])
+                    self.assertEqual(int_answer('ndpci', (len(a), l, r), a), expected[l, r])
 
     def test_column_factors(self):
         # D² = (1 + x)D - xI for the dot matrix. A bar returns to
         # state zero with factors 2 and 1 + x after zero and one dot.
         # Hence a run of w dots and a bar multiplies by 1 + x**w.
-        model = totals.fit().automaton
+        model = run_example('ndpcj', (1, 1, 1), [1]).result.automaton
         assert isinstance(model, FPSAutomaton)
         self.assertEqual(model.final, ((1,), (1,)))
         self.assertEqual(model.matrices['.'], (((), (1,)), ((0, MOD - 1), (1, 1))))
@@ -128,9 +127,9 @@ class NextDPTest(unittest.TestCase):
                 if sum(values) == s
             )
             for t in (1, min(a) * s, sum(a), max(a) * s, max(a) * s + 1):
-                self.assertEqual(totals.solve(a, s, t), counts[t])
+                self.assertEqual(int_answer('ndpcj', (len(a), s, t), a), counts[t])
         s = 10**18
-        self.assertEqual(totals.solve([1] * 20, s, s), comb(s + 19, 19) % MOD)
+        self.assertEqual(int_answer('ndpcj', (20, s, s), [1] * 20), comb(s + 19, 19) % MOD)
 
     def test_submask_order(self):
         rng = Random(13)
@@ -140,4 +139,4 @@ class NextDPTest(unittest.TestCase):
             for mask in range(1 << n):
                 text = ''.join(s[i] for i in range(mask + 1) if i & mask == i)
                 answer += (int(text) % MOD) ^ mask
-            self.assertEqual(numeral.solve(n, s), answer)
+            self.assertEqual(int_answer('ndpcm', n, s), answer)

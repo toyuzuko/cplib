@@ -11,15 +11,9 @@ def naive(tree: str) -> int:
     return int(tree.replace('*', '')) % MOD
 
 
-def fit() -> DPSearchResult:
-    # The value, 10 ** length and a constant combine bilinearly.
-    return auto_dp(naive, '01', kind='tree', dimension_bound=3, mod=MOD)
-
-
-def solve(n: int, s: str) -> int:
-    rule = fit()
-    model = rule.automaton
-    assert isinstance(model, TreeAutomaton), rule.report()
+def solve(result: DPSearchResult, n: int, s: str) -> int:
+    model = result.automaton
+    assert isinstance(model, TreeAutomaton), result.report()
     # At fixed length, states are affine in the block value. Probe all
     # four pairs of 0 and 1 to specialize each join to p * left + right.
     zero, one = list(model.leaves['0']), list(model.leaves['1'])
@@ -44,5 +38,9 @@ def solve(n: int, s: str) -> int:
     return sum(x ^ i for i, x in enumerate(values))
 
 
-if __name__ == '__main__':
-    print(solve(int(input()), input().strip()))
+n = int(input())
+s = input()
+
+# The value, 10 ** length and a constant combine bilinearly.
+result = auto_dp(naive, '01', kind='tree', dimension_bound=3, mod=MOD)
+print(solve(result, n, s))

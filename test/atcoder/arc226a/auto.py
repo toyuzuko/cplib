@@ -1,9 +1,9 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/arc226/tasks/arc226_a
 
 from itertools import product
-import sys
 
-from cplib.tools.auto_dp import DPSearchResult, auto_dp
+from cplib.tools.auto_dp import auto_dp
+from cplib.tools.fastio import FastIO
 
 
 def naive(word: str) -> int:
@@ -26,17 +26,14 @@ def naive(word: str) -> int:
     return sum(all(w[i] != w[j] for i, j in conflicts) for w in product(range(2), repeat=n))
 
 
-def fit() -> DPSearchResult:
-    # With d active meetings a start has 2 - d choices and an end is
-    # forced. Only d = 0, 1, 2 can have nonzero counts.
-    return auto_dp(naive, '()', dimension_bound=3, checks=[('(()())()()', 8)])
+n = FastIO.read_int()
+# The 2n distinct endpoints are a permutation of 1..2n.
+events = [')'] * (2 * n)
+for _ in range(n):
+    s, t = FastIO.read_ints(2)
+    events[s - 1] = '('
 
-
-if __name__ == '__main__':
-    n = int(input())
-    # The 2n distinct endpoints are a permutation of 1..2n.
-    events = [')'] * (2 * n)
-    for _ in range(n):
-        s, t = map(int, sys.stdin.readline().split())
-        events[s - 1] = '('
-    print(fit().evaluate(events))
+# With d active meetings a start has 2 - d choices and an end is
+# forced. Only d = 0, 1, 2 can have nonzero counts.
+result = auto_dp(naive, '()', dimension_bound=3, checks=[('(()())()()', 8)])
+FastIO.writeln(str(result.evaluate(events)))

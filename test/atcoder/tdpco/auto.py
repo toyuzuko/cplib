@@ -21,28 +21,25 @@ def naive(counts: tuple[int, ...]) -> list[int]:
     return [x % MOD for x in result]
 
 
-def solve(counts: list[int]) -> int:
-    alphabet = sorted(set(counts) - {0})
-    result = auto_dp(
-        naive,
-        alphabet,
-        kind='fps',
-        mod=MOD,
-        options=DPSearchOptions(max_length=2, max_dimension=1, max_degree=10),
-    )
-    assert result.fit is not None, result.report()
-    # Check the recovered one-state factors against every possible letter.
-    assert result.evaluate([]) == [1]
-    assert all(result.evaluate([c]) == naive((c,)) for c in alphabet)
-    coeff = result.evaluate([c for c in counts if c])
-    assert isinstance(coeff, list)
-    fact, answer = 1, 0
-    for i, value in enumerate(coeff):
-        if i:
-            fact = fact * i % MOD
-        answer += fact * value
-    return answer % MOD
+counts = list(map(int, input().split()))
+alphabet = sorted(set(counts) - {0})
 
-
-if __name__ == '__main__':
-    print(solve(list(map(int, input().split()))))
+result = auto_dp(
+    naive,
+    alphabet,
+    output='fps',
+    mod=MOD,
+    options=DPSearchOptions(max_length=2, max_dimension=1, max_degree=10),
+)
+assert result.fit is not None, result.report()
+# Check the recovered one-state factors against every possible letter.
+assert result.evaluate([]) == [1]
+assert all(result.evaluate([c]) == naive((c,)) for c in alphabet)
+coeff = result.evaluate([c for c in counts if c])
+assert isinstance(coeff, list)
+fact, answer = 1, 0
+for i, value in enumerate(coeff):
+    if i:
+        fact = fact * i % MOD
+    answer += fact * value
+print(answer % MOD)

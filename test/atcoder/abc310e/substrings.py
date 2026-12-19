@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc310/tasks/abc310_e
 
-from cplib.tools.auto_dp import DPSearchResult, auto_dp
+from cplib.tools.auto_dp import auto_dp
 
 
 def naive(word: str) -> int:
@@ -12,11 +12,9 @@ def naive(word: str) -> int:
     return value
 
 
-def fit() -> DPSearchResult:
-    # Three states: empty, zero and one. The sum is smaller than this prime.
-    return auto_dp(naive, '01', kind='word', mod=2**61 - 1, dimension_bound=3)
+n = int(input())
+s = input()
 
-
-if __name__ == '__main__':
-    n = int(input())
-    print(fit().sum_substrings(input()))
+# Three states: empty, zero and one. The sum is smaller than this prime.
+result = auto_dp(naive, '01', kind='word', mod=2**61 - 1, dimension_bound=3)
+print(result.sum_substrings(s))

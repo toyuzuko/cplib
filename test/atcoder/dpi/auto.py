@@ -4,7 +4,7 @@ from itertools import product
 from math import prod
 
 from cplib.mathematics import FPSAutomaton
-from cplib.tools.auto_dp import DPSearchOptions, auto_dp
+from cplib.tools.auto_dp import DPSearchOptions, DPSearchResult, auto_dp
 
 MOD = 998244353
 
@@ -17,20 +17,12 @@ def naive(coins: tuple[tuple[str, int], ...]) -> list[int]:
     return [x % MOD for x in counts]
 
 
-def solve(points: list[int]) -> float:
-    r = auto_dp(
-        naive,
-        'C',
-        weights=[1, 50, 99],
-        kind='weighted_fps',
-        mod=MOD,
-        options=DPSearchOptions(max_length=3, max_degree=1, max_weight_degree=1),
-    )
-    m = r.automaton
-    assert isinstance(m, FPSAutomaton), r.report()
+def solve(result: DPSearchResult, points: list[int]) -> float:
+    m = result.automaton
+    assert isinstance(m, FPSAutomaton), result.report()
     # Verify the learned product on all possible individual inputs.
-    assert m.dimension == 1 and r.evaluate([]) == [1]
-    assert all(r.evaluate([('C', x)]) == [100 - x, x] for x in range(1, 100))
+    assert m.dimension == 1 and result.evaluate([]) == [1]
+    assert all(result.evaluate([('C', x)]) == [100 - x, x] for x in range(1, 100))
     # Four coins have 100^4 < MOD outcomes. Convert before the next block
     # to keep the correct real probability instead of a modular residue.
     dp = [1.0]
@@ -46,6 +38,15 @@ def solve(points: list[int]) -> float:
     return sum(dp[len(points) // 2 + 1 :])
 
 
-if __name__ == '__main__':
-    n = int(input())
-    print(solve([round(float(x) * 100) for x in input().split()]))
+n = int(input())
+points = [round(float(x) * 100) for x in input().split()]
+
+result = auto_dp(
+    naive,
+    'C',
+    weights=[1, 50, 99],
+    output='fps',
+    mod=MOD,
+    options=DPSearchOptions(max_length=3, max_degree=1, max_weight_degree=1),
+)
+print(solve(result, points))

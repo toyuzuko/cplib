@@ -36,7 +36,7 @@ from cplib.mathematics import (
 )
 from cplib.mathematics._alphabet import Symbol, distinct_symbols, tree_layers, tuple_oracle
 from cplib.mathematics._tree_input import GraphCodec, GraphFormat, GraphTree, TreeFormat
-from cplib.tools._dp.active import ActiveModel, WordValidation, learn_active
+from cplib.tools._dp.active import ActiveModel, WordValidation, independent_checks, learn_active
 from cplib.tools._dp.choices import ChoiceOracle, choice_optimum
 from cplib.tools._dp.codegen import (
     WordOperation, automaton_source, compact_choices_source, compact_digits_source, compact_scores_source,
@@ -1065,9 +1065,10 @@ class _SubsetFit:
         return export_dp_source(source, standalone or minimal)
 
 
-_Kind = Literal['auto', 'sequence', 'word', 'weights', 'tree', 'max_plus', 'min_plus', 'fps',
-                'weighted_fps', 'order_statistics', 'digits', 'states', 'simulation', 'subsets',
-                'vector', 'moments']
+_Kind = Literal['auto', 'sequence', 'word', 'weights', 'tree', 'digits', 'states', 'simulation']
+_Objective = Literal['auto', 'sum', 'max', 'min']
+_Output = Literal['auto', 'scalar', 'vector', 'fps']
+_WordMode = Literal['auto', 'word', 'weights', 'tree', 'max_plus', 'min_plus', 'fps', 'weighted_fps']
 _WordFit = WordGuessResult[Any] | WeightGuessResult | StructuredGuessResult[Any, Any]
 _Fit = GuessResult | _WordFit | OrderStatisticResult | _DigitFit | _VectorFit | _SubsetFit | StateFit | CycleFit
 _Word = tuple[Any, ...]
@@ -1086,6 +1087,11 @@ class DPSearchOptions:
     interpolation and test values in priority order. Omit it to use small
     nonnegative integers. probes controls additional deterministic and
     seeded tests. Set it to zero to use only holdouts and supplied checks.
+
+    For linear words and digits, extra probes combine prefixes and suffixes
+    and test longer runs and cycles for zero candidates. The sampled Hankel
+    rank gives a lower bound on the required dimension. The fit may still be
+    incorrect.
 
     For digits, max_cases counts words including leading zero columns.
     The oracle is called once per distinct tuple of integers. For states,
@@ -1194,7 +1200,7 @@ class DPWordTree:
 
 @dataclass(frozen=True)
 class DPSearchResult:
-    """Selected fit, search history and measurements from one auto_dp call.
+    """Selected fit, search history and measurements from a single search.
 
     fit is None for FAILED and AMBIGUOUS results. Inspect report() before
     retrying. For other results, evaluate returns an integer, a list of
@@ -1395,7 +1401,7 @@ class DPSearchResult:
         Examples:
             >>> def score(s: str) -> int | None:
             ...     return None if 'aa' in s else 0
-            >>> r = auto_dp(score, 'ab', kind='max_plus')
+            >>> r = auto_dp(score, 'ab', objective='max')
             >>> r.best_choices([[5, 1], [8, 2]])
             9
             >>> r.best_choices([[5, 1], [8, 2]], steps={'a': 2, 'b': 1}, restore=True)
@@ -1403,7 +1409,7 @@ class DPSearchResult:
         """
         machine, minimize = self._letters()
         if not isinstance(machine, MaxPlusAutomaton):
-            raise ValueError('best_choices requires max_plus or min_plus')
+            raise ValueError('best_choices requires objective="max" or "min"')
         return choice_optimum(machine, minimize, rows, steps, restore)
 
     def expectation(self, rows: Iterable[Mapping[Any, int]]) -> int | list[int]:
@@ -1507,6 +1513,8 @@ class _Deadline(Exception):
 
 class _Search:
     def __init__(self, seconds: float, options: _SearchLimits, verbose: bool) -> None:
+        if not isfinite(seconds) or seconds <= 0:
+            raise ValueError('time_limit must be finite and positive')
         self.start = perf_counter()
         self.strategy = "auto"
         self.deadline = self.start + seconds
@@ -1524,6 +1532,13 @@ class _Search:
     def tick(self) -> None:
         if perf_counter() >= self.deadline:
             raise _Deadline
+
+    def finish(self, method: str | None, fit: _Fit | None, *, timed_out: bool = False) -> DPSearchResult:
+        if timed_out:
+            self.log('time limit reached before completing validation')
+        status: _Status = fit.status if fit else 'AMBIGUOUS' if self.ambiguous else 'FAILED'
+        return DPSearchResult(status, method, fit, perf_counter() - self.start, self.calls, timed_out,
+                              tuple(self.history))
 
     def affordable(self, remaining_calls: int) -> bool:
         # Estimate from observed end-to-end cost, including fits. Check the
@@ -1798,15 +1813,19 @@ def _probe(
 
 
 def _methods(
-    kind: _Kind, oracle: _Oracle, symbols: _Word, expected: list[tuple[_Word, Any]],
-    mod: int | None, dimension_bound: int | None,
+    kind: _WordMode, oracle: _Oracle, symbols: _Word, expected: list[tuple[_Word, Any]],
+    mod: int | None, dimension_bound: int | None, output: _Output,
 ) -> tuple[str, ...]:
     prime = 998244353 if mod is None else mod
     opt = oracle.run.options
-    if kind == 'auto':
+    if kind in ('auto', 'word'):
         first = oracle(())
         if isinstance(first, tuple):
+            if output == 'scalar' or oracle.run.strategy != 'auto':
+                raise ValueError('expected a scalar score, use output="vector" or output="fps" for sequences')
             methods = ('fps',)
+        elif kind == 'word':
+            methods = ('word',)
         elif first is None or any(y is None for _, y in expected):
             methods = ('max_plus',)
         elif mod is not None or dimension_bound is not None or not opt.max_dimension:
@@ -1815,7 +1834,7 @@ def _methods(
             methods = ('word', 'max_plus')
         # A large finite integer alphabet can be much cheaper to probe on
         # an interpolation grid. Only query symbols in the supplied domain.
-        if ('word' in methods and dimension_bound is None and len(symbols) > 2
+        if (kind == 'auto' and 'word' in methods and dimension_bound is None and len(symbols) > 2
                 and all(type(x) is int for x in symbols)
                 and len(set(x % prime for x in symbols)) == len(symbols)):
             methods += ('weights',)
@@ -1831,7 +1850,7 @@ def _methods(
 
 
 def _active_search(
-    run: _Search, naive: Callable[[Any], Any], alphabet: Iterable[Any], kind: _Kind,
+    run: _Search, naive: Callable[[Any], Any], alphabet: Iterable[Any], kind: Literal['word', 'vector', 'moments'],
     checks: Iterable[tuple[Any, Any]], prime: int, bound: int | None, moments: int, rng: Random,
     oracle: _Oracle | None = None,
 ) -> WordGuessResult[Any] | _VectorFit | None:
@@ -1903,10 +1922,10 @@ def _active_search(
 
 
 def _word_search(
-    run: _Search, naive: Callable[[Any], Any], kind: _Kind, alphabet: Iterable[Any] | None,
+    run: _Search, naive: Callable[[Any], Any], kind: _WordMode, alphabet: Iterable[Any] | None,
     operations: Iterable[Any], checks: Iterable[tuple[Any, Any]], mod: int | None,
     dimension_bound: int | None, degree_bound: int | None, rng: Random,
-    weights: Iterable[int] | None, *, oracle: _Oracle | None = None,
+    weights: Iterable[int] | None, *, oracle: _Oracle | None = None, output: _Output = 'auto',
 ) -> tuple[str, _WordFit] | None:
     opt = run.options
     prime = 998244353 if mod is None else mod
@@ -1946,10 +1965,16 @@ def _word_search(
         agenda, weight_domain = weighted_trials(symbols, weights, expected, opt, prime, kind == 'auto')
         methods = tuple(dict.fromkeys(t.method for t in agenda))
     else:
-        methods = _methods(kind, oracle, symbols, expected, mod, dimension_bound)
         b = len(symbols)
         first_layer = 1+b+b*b
         large = b >= 8 and b**min(4, opt.max_length) > opt.max_cases
+        # A fixed alphabet cannot fall back to a smaller interpolation grid.
+        # Avoid even the empty-word probe if neither search can start.
+        if kind == 'word' and first_layer > opt.max_cases and not (
+            run.strategy == 'active' or (run.strategy == 'auto' and large)
+        ):
+            return None
+        methods = _methods(kind, oracle, symbols, expected, mod, dimension_bound, output)
         active = run.strategy == 'active'
         if run.strategy == 'auto':
             active = (large or first_layer <= opt.max_cases) if opt.probes else (large and 'weights' not in methods)
@@ -1973,7 +1998,7 @@ def _word_search(
                                         prime, dimension_bound, 0, rng, oracle)
             except _Unreachable:
                 if kind != 'auto':
-                    raise ValueError('unreachable scores require max_plus or min_plus') from None
+                    raise ValueError('unreachable scores require objective="max" or "min"') from None
                 result = None
             # A modular fit cannot represent an unbounded integer optimum.
             optimize = 'max_plus' in methods and any(
@@ -1999,7 +2024,7 @@ def _word_search(
 
 
 def _scheduled_search(
-    oracle: _Oracle, agenda: list[Trial], methods: tuple[str, ...], kind: _Kind,
+    oracle: _Oracle, agenda: list[Trial], methods: tuple[str, ...], kind: _WordMode,
     symbols: _Word, ops: _Word, expected: list[tuple[_Word, Any]], prime: int,
     dimension_bound: int | None, rng: Random, weight_domain: tuple[int, ...] = (),
 ) -> tuple[str, _WordFit] | None:
@@ -2044,7 +2069,7 @@ def _scheduled_search(
                 fit = _fit_trial(trial, oracle, trial_symbols, ops, expected, prime, dimension_bound)
             except _Unreachable:
                 if kind != 'auto':
-                    raise ValueError('unreachable scores require max_plus or min_plus') from None
+                    raise ValueError('unreachable scores require objective="max" or "min"') from None
                 continue
             run.tick()
             run.log(f'{desc}  {fit.status}  {fit.reason}')
@@ -2075,6 +2100,22 @@ def _scheduled_search(
         if candidates:
             run.tick()
             winner, best = min(candidates, key=lambda pair: (_cost(pair[1]), pair[0].method != 'word'))
+            if isinstance(best, WordGuessResult) and best.automaton is not None and opt.probes:
+                machine = best.automaton
+                try:
+                    bad, _ = independent_checks(
+                        symbols, opt, rng, winner.length, machine.dimension, prime,
+                        lambda w: (oracle.scalar(w) % prime,), lambda w: (machine.evaluate(w),),
+                        {w for w, _ in expected}, lambda: run.calls < opt.max_cases and run.affordable(1),
+                        run.log,
+                    )
+                except _Unreachable:
+                    if kind != 'auto':
+                        raise ValueError('unreachable scores require objective="max" or "min"') from None
+                    continue
+                if bad is not None:
+                    run.log(f'counterexample length={len(bad)} rejected word fit')
+                    continue
             # A rank-zero fit has seen no nonzero answer. A single word in
             # the next layer can refute it. If the layer fits in the usual
             # probe pool, finish it via the next exhaustive trial.
@@ -2245,7 +2286,7 @@ class _QueryLimit(Exception):
 
 
 def _transformed_search(
-    run: _Search, naive: Callable[[Any], int], kind: _Kind, checks: Iterable[tuple[Any, Any]],
+    run: _Search, naive: Callable[[Any], int], checks: Iterable[tuple[Any, Any]],
     prime: int, dimension: int | None, degree: int | None, rng: Random,
     domain: WeightDomain | None, size: int | None, choose: int | None,
 ) -> tuple[str, WeightGuessResult | _SubsetFit] | None:
@@ -2289,7 +2330,6 @@ def _transformed_search(
                         result = replace(result, status='CONJECTURED', reason='no independent external check')
                     return 'weights', result
             return None
-        assert kind == 'subsets'
         if choose is not None:
             assert size is not None
             if any(len(w) != size for w, _ in samples):
@@ -2385,6 +2425,7 @@ def _states_search(
 def _digit_search(
     run: _Search, naive: Callable[..., Any], checks: Iterable[tuple[Any, Any]],
     base: int, arity: int, prime: int, bound: int | None, rng: Random,
+    output: _Output, moments: int | None,
 ) -> _DigitFit | None:
     if arity > run.options.max_cases.bit_length() or base**arity > run.options.max_cases:
         raise ValueError('digit alphabet exceeds max_cases')
@@ -2412,10 +2453,16 @@ def _digit_search(
     # observation that determines the output shape in the learner.
     oracle = _Oracle(run, digits, False)
     try:
-        if isinstance(oracle(()), tuple):
+        vector = isinstance(oracle(()), tuple)
+        if moments is not None and vector:
+            raise ValueError('moments requires a scalar score')
+        if output != 'auto' and (output == 'vector') != (vector or moments is not None):
+            raise ValueError('digit score does not match the requested output')
+        if vector or moments is not None:
             if run.strategy == 'exhaustive':
                 raise ValueError('vector digit outputs require active or auto strategy')
-            learned = _active_search(run, digits, symbols, 'vector', samples, prime, bound, 0, rng, oracle)
+            learned = _active_search(run, digits, symbols, 'vector' if moments is None else 'moments',
+                                     samples, prime, bound, moments or 0, rng, oracle)
             if learned is None:
                 return None
             assert isinstance(learned, _VectorFit)
@@ -2442,22 +2489,63 @@ def _digit_search(
     return fit
 
 
+def auto_guess_order_statistics(
+    naive: Callable[[list[tuple[int, ...]]], Iterable[int]], *, choices: int = 2,
+    checks: Iterable[tuple[Any, Any]] = (), mod: int = 998244353, time_limit: float = 10.0,
+    options: DPSearchOptions | None = None, seed: int = 0, verbose: bool = False,
+) -> DPSearchResult:
+    """Learn sums by sorted rank for independent choices from each row.
+
+    Args:
+        naive: Given a list of rows, return one sum per sorted rank.
+        choices: Number of entries in each row.
+        checks: Additional pairs of rows and expected rank sums.
+        mod: Prime larger than the row width.
+        time_limit: Soft time budget in seconds.
+        options: Limits for the score degree, probes and validation.
+        seed: Random seed for additional checks.
+        verbose: Print search progress to stderr.
+
+    Returns:
+        A search result with the inferred polynomial score and rank factors on success.
+
+    Time Complexity:
+        Polynomial interpolation, rank recovery and validation within the search budget.
+
+    Space Complexity:
+        Cached inputs and answers plus the fitted score and rank factors.
+    """
+    limits = _SearchLimits.resolve(options or DPSearchOptions(), None, None, None)
+    run = _Search(time_limit, limits, verbose)
+    try:
+        fit = _rank_search(run, naive, index(choices), checks, mod, Random(seed))
+        run.tick()
+    except _RankMismatch as exc:
+        run.log(str(exc))
+        return run.finish(None, None)
+    except _Deadline:
+        return run.finish(None, None, timed_out=True)
+    return run.finish('order_statistics', fit)
+
+
 _NO_STATE = object()
 
 
 def auto_dp(
     naive: Iterable[int] | Callable[..., Any], alphabet: Iterable[Any] | None = None, *,
-    checks: Iterable[tuple[Any, Any]] = (), kind: _Kind = 'auto', mod: int | None = None,
+    checks: Iterable[tuple[Any, Any]] = (), kind: _Kind = 'auto',
+    objective: _Objective = 'auto', output: _Output = 'auto', mod: int | None = None,
     max_n: int | None = None, time_limit: float = 10.0, order_bound: int | None = None,
     dimension_bound: int | None = None, degree_bound: int | None = None,
     equation: Sequence[Sequence[int]] | None = None, operations: Iterable[Any] = '*',
     tree_format: TreeFormat = 'postfix', weights: Iterable[int] | None = None,
     initial: Any = _NO_STATE, accept: Callable[[Any], int] | None = None,
     canonicalize: Callable[[Any], Any] | None = None, affine: bool = False,
-    domain: WeightDomain | None = None, size: int | None = None, choose: int | None = None,
-    strategy: Literal['auto', 'active', 'exhaustive'] = 'auto', moments: int = 2,
+    domain: WeightDomain | None = None, subsets: bool = False,
+    size: int | None = None, choose: int | None = None,
+    strategy: Literal['auto', 'active', 'exhaustive'] = 'auto', moments: int | None = None,
     base: int = 2, arity: int = 1,
-    choices: int | None = None, choice_scores: tuple[int, int] | None = None,
+    choice_scores: tuple[int, int] | None = None,
     options: DPSearchOptions | None = None,
     seed: int = 0, verbose: bool = False,
 ) -> DPSearchResult:
@@ -2467,7 +2555,9 @@ def auto_dp(
         naive: Zero-based terms, a short-input oracle, a digit score or a state transition. For digits return an integer or a nonempty fixed-length vector of integers.
         alphabet: Finite symbols, tree leaves or interpolation nodes. A string gives a string oracle.
         checks: Trusted input and output pairs. A check already queried during fitting or validation does not count as external.
-        kind: auto, sequence, word, weights, tree, max_plus, min_plus, fps, weighted_fps, order_statistics, digits, states, simulation, subsets, vector or moments.
+        kind: Input structure. Choose auto, sequence, word, weights, tree, digits, states or simulation.
+        objective: Use sum for modular counting or max or min for integer optimization on words. The default is auto.
+        output: Use scalar for a single score, vector for fixed-width scores or fps for polynomial coefficients. The default is auto.
         mod: Prime for counting, default 998244353. Setting it disables automatic integer optimization.
         max_n: Largest required index for a sequence or step for states. Reject singular recurrences in this range. A direct state DP only stores values through the larger of max_n and the supplied check indices.
         time_limit: Positive seconds, checked between calls. One oracle call or fit can overrun.
@@ -2477,19 +2567,19 @@ def auto_dp(
         equation: Trusted scalar generating function equation as in auto_guess.
         operations: Binary postfix operations or the finite edge label set in graph formats.
         tree_format: Selecting adjacency, edges or parent implies kind="tree". With multiple vertex symbols use naive(tree, labels) and ((tree, labels), answer) checks.
-        weights: Integer probes for (label, weight) words. Try weighted FPS and finite-alphabet FPS.
+        weights: Integer probes for (label, weight) words. Set output="fps" to require interpolation in the weight.
         initial: Starting state for states or integer vector for simulation.
         accept: Terminal weight per state, default one. Yield a successor once per choice.
         canonicalize: Merge states preserving terminal weights and successor multiplicities.
         affine: Assert the deterministic step commutes with uniform integer shifts.
         domain: Legal weight grids for polynomial extension. Custom grids take position and node count.
+        subsets: Sum scores over subsets by cardinality. Supplying size and choose also enables this transformation.
         size: Fixed input length for subsets with a specified selection count.
-        choose: Selected positions for subsets. Omit both size and choose to return all counts.
+        choose: Number of selected positions. With subsets=True, omit size and choose for all counts.
         strategy: For scalar word and digit outputs, auto combines active learning with exhaustive checks when the budget permits. Vector outputs support auto and active only.
-        moments: Highest power for kind="moments". Output starts with power zero.
+        moments: Learn powers zero through this exponent of a scalar word or digit score.
         base: Radix of at least 2 for kind="digits". String inputs require a base up to 36. The oracle receives integers, including zero.
         arity: Number of nonnegative integer arguments read in parallel.
-        choices: Row width for independent choices. Infer a polynomial score and all sorted rank sums.
         choice_scores: Probe scores (low, high) for max_plus (default) or min_plus. The oracle optimizes the sum of one entry per row under score-independent constraints. Columns follow alphabet order. Supply score tables to checks and evaluate.
         options: Ceilings and validation settings for expensive oracles.
         seed: Seed for reproducible additional probes.
@@ -2510,12 +2600,12 @@ def auto_dp(
     Space Complexity:
         Cached inputs and answers up to the case or term limit, plus fitting workspace.
     """
-    if kind not in ('auto', 'sequence', 'word', 'weights', 'tree', 'max_plus', 'min_plus', 'fps',
-                    'weighted_fps', 'order_statistics', 'digits', 'states', 'simulation', 'subsets',
-                    'vector', 'moments'):
+    if kind not in ('auto', 'sequence', 'word', 'weights', 'tree', 'digits', 'states', 'simulation'):
         raise ValueError('unknown DP kind')
-    if not isfinite(time_limit) or time_limit <= 0:
-        raise ValueError('time_limit must be finite and positive')
+    if objective not in ('auto', 'sum', 'max', 'min'):
+        raise ValueError('unknown DP objective')
+    if output not in ('auto', 'scalar', 'vector', 'fps'):
+        raise ValueError('unknown DP output')
     limits = _SearchLimits.resolve(options or DPSearchOptions(), order_bound, dimension_bound, degree_bound)
     run = _Search(time_limit, limits, verbose)
     if order_bound is not None:
@@ -2525,51 +2615,81 @@ def auto_dp(
     if degree_bound is not None:
         run.log(f'degree_bound={degree_bound} max_degree={limits.max_degree}')
     indexed = max_n is not None or equation is not None or order_bound is not None
-    if strategy not in ('active', 'exhaustive', 'auto'):
-        raise ValueError('unknown strategy')
-    if strategy != 'auto' and kind == 'auto':
-        kind = 'word'
-    if strategy != 'auto' and kind not in ('word', 'digits', 'vector', 'moments'):
-        raise ValueError('word strategy requires a word or digit oracle')
-    if (kind != 'moments' and moments != 2) or moments < 0:
-        raise ValueError('invalid moments option')
-    run.strategy = strategy
-    if kind != 'digits' and (base != 2 or arity != 1):
-        raise ValueError('base and arity require digits')
+    automatic = kind == 'auto'
     if tree_format != 'postfix':
         if kind not in ('auto', 'tree'):
             raise ValueError('tree_format requires kind="tree"')
         kind = 'tree'
-    if choice_scores is not None:
-        if kind not in ('auto', 'max_plus', 'min_plus') or alphabet is None or not callable(naive):
-            raise ValueError('choice_scores requires a score table oracle and a finite action alphabet')
-        kind = 'min_plus' if kind == 'min_plus' else 'max_plus'
-        alphabet = distinct_symbols(alphabet)
-        run.log(f'learning legal action sequences with choice_scores={choice_scores}')
-    if choices is not None or kind == 'order_statistics':
-        if (kind not in ('auto', 'order_statistics') or alphabet is not None or weights is not None
-                or dimension_bound is not None or degree_bound is not None):
-            raise ValueError('order statistics require rows of choices without an alphabet or scalar bounds')
-        kind = 'order_statistics'
-        choices = 2 if choices is None else index(choices)
-    elif weights is not None or kind == 'weighted_fps':
-        if (kind not in ('auto', 'weighted_fps') or alphabet is None or indexed
-                or degree_bound is not None or dimension_bound is not None):
-            raise ValueError('weighted FPS requires a label alphabet and no scalar bounds')
-        if run.options.nodes is not None:
-            if weights is not None:
-                raise ValueError('supply either weights or nodes')
-            weights = run.options.nodes
     elif kind == 'auto':
         if not callable(naive) or indexed:
             kind = 'sequence'
         elif alphabet is None or degree_bound is not None:
             kind = 'weights'
+        else:
+            kind = 'word'
+
+    if strategy not in ('active', 'exhaustive', 'auto'):
+        raise ValueError('unknown strategy')
+    if strategy != 'auto' and kind not in ('word', 'digits'):
+        raise ValueError('word strategy requires a word or digit oracle')
+    run.strategy = strategy
+    if kind != 'digits' and (base != 2 or arity != 1):
+        raise ValueError('base and arity require digits')
+    if moments is not None:
+        if moments < 0 or kind not in ('word', 'digits') or output not in ('auto', 'vector'):
+            raise ValueError('moments requires a word or digit score and vector output')
+        output = 'vector'
+    if choice_scores is not None:
+        if objective == 'sum' or alphabet is None or not callable(naive):
+            raise ValueError('choice_scores requires a score table oracle and a finite action alphabet')
+        if objective == 'auto':
+            objective = 'max'
+        alphabet = distinct_symbols(alphabet)
+        run.log(f'learning legal action sequences with choice_scores={choice_scores}')
+    if objective in ('max', 'min'):
+        if kind != 'word' or output not in ('auto', 'scalar') or mod is not None or strategy != 'auto':
+            raise ValueError('integer optimization requires scalar words without a modulus or strategy')
+    if weights is not None:
+        if kind != 'word' or alphabet is None or output not in ('auto', 'fps') or objective in ('max', 'min'):
+            raise ValueError('weighted labels require an alphabet and polynomial output')
+        if run.options.nodes is not None:
+            raise ValueError('supply either weights or nodes')
+    if (output == 'fps' and kind == 'word') or weights is not None:
+        if dimension_bound is not None or strategy != 'auto':
+            raise ValueError('FPS models do not support dimension bounds or word strategies')
+    if output == 'vector' and strategy == 'exhaustive':
+        raise ValueError('vector outputs require active or auto strategy')
+
+    prime = mod if mod is not None else 998244353
+    if prime < 2:
+        raise ValueError('expected a prime modulus')
+    if degree_bound is not None and (kind != 'weights' or not 0 <= degree_bound < prime):
+        raise ValueError('degree_bound requires weights and a degree below the modulus')
+    if kind == 'weights' and dimension_bound is not None and degree_bound is None:
+        raise ValueError('certifying weights requires degree_bound as well as dimension_bound')
+    if domain is not None and (kind != 'weights' or alphabet is not None):
+        raise ValueError('domain requires weights without an alphabet')
+    subsets = subsets or size is not None or choose is not None
+    if subsets:
+        if kind != 'weights' or alphabet is not None or domain is not None or (size is None) != (choose is None):
+            raise ValueError('subsets requires integer weights and optional size and choose together')
+        if size is not None and choose is not None and not 0 <= choose <= size < prime:
+            raise ValueError('expected 0 <= choose <= size < mod')
+        if choose is None and degree_bound is not None:
+            raise ValueError('subset certificates require a fixed size and a degree bound')
+        if output != 'auto' and output != ('fps' if choose is None else 'scalar'):
+            raise ValueError('subsets returns all coefficients or one scalar for a fixed selection count')
+    elif output == 'vector' and kind not in ('word', 'digits', 'simulation'):
+        raise ValueError('vector scores require words, digits or simulation')
+    elif output == 'fps' and kind != 'word':
+        raise ValueError('polynomial output requires words')
     if kind in ('states', 'simulation'):
         if (initial is _NO_STATE or alphabet is not None or order_bound is not None or equation is not None
                 or dimension_bound is not None or (max_n is not None and max_n < 0)):
             raise ValueError('state models require an initial state and no inference bounds')
-        if kind == 'simulation' and (accept is not None or canonicalize is not None or mod is not None or max_n is not None):
+        if kind == 'simulation' and (objective != 'auto' or output not in ('auto', 'vector')
+                                     or accept is not None or canonicalize is not None
+                                     or mod is not None or max_n is not None):
             raise ValueError('simulation uses exact integer vectors')
         if kind == 'states' and affine:
             raise ValueError('affine requires simulation')
@@ -2577,26 +2697,8 @@ def auto_dp(
         raise ValueError('state options require states or simulation')
     if kind not in ('sequence', 'states') and indexed:
         raise ValueError('index bounds and equations require a sequence')
-    if dimension_bound is not None and (dimension_bound < 0 or kind in ('sequence', 'fps', 'max_plus', 'min_plus')):
+    if dimension_bound is not None and (dimension_bound < 0 or kind == 'sequence' or objective in ('max', 'min')):
         raise ValueError('invalid dimension bound')
-    prime = mod if mod is not None else 998244353
-    if prime < 2:
-        raise ValueError('expected a prime modulus')
-    if degree_bound is not None and (kind not in ('weights', 'subsets') or not 0 <= degree_bound < prime):
-        raise ValueError('degree_bound requires weights and a degree below the modulus')
-    if domain is not None and (kind != 'weights' or alphabet is not None):
-        raise ValueError('domain requires weights without an alphabet')
-    if kind == 'subsets':
-        if alphabet is not None or (size is None) != (choose is None):
-            raise ValueError('subsets takes numeric inputs and optional size and choose together')
-        if size is not None and choose is not None and not 0 <= choose <= size < prime:
-            raise ValueError('expected 0 <= choose <= size < mod')
-        if (dimension_bound is not None and degree_bound is None) or (choose is None and degree_bound is not None):
-            raise ValueError('subset certificates require a fixed size and a degree bound')
-    elif size is not None or choose is not None:
-        raise ValueError('size and choose require subsets')
-    if kind == 'weights' and dimension_bound is not None and degree_bound is None:
-        raise ValueError('certifying weights requires degree_bound as well as dimension_bound')
     if kind == 'sequence':
         if alphabet is not None or (order_bound is not None and order_bound < 1):
             raise ValueError('invalid sequence alphabet or order bound')
@@ -2604,22 +2706,23 @@ def auto_dp(
             raise ValueError('invalid index limit or conflicting certificates')
     fit: _Fit | None = None
     method = None
-    timed_out = False
     try:
         if degree_bound is not None and degree_bound > limits.max_degree:
             run.log(f'degree_bound={degree_bound} exceeds max_degree={limits.max_degree}')
         elif degree_bound is not None and 1+(degree_bound+1)+(degree_bound+1)**2 > limits.max_cases:
             run.log(f'interpolation for degree_bound={degree_bound} exceeds max_cases={limits.max_cases}')
-        elif kind in ('vector', 'moments'):
-            if alphabet is None or not callable(naive) or strategy == 'exhaustive':
-                raise ValueError('vector models require a finite alphabet and active search')
-            fit = _active_search(run, naive, alphabet, kind, checks, prime, dimension_bound, moments, Random(seed))
+        elif kind == 'word' and output == 'vector':
+            if alphabet is None or not callable(naive):
+                raise ValueError('vector models require a finite alphabet and an oracle')
+            vector_mode: Literal['vector', 'moments'] = 'vector' if moments is None else 'moments'
+            fit = _active_search(run, naive, alphabet, vector_mode, checks, prime, dimension_bound,
+                                 moments or 0, Random(seed))
             if fit is not None:
-                method = kind
-        elif kind == 'subsets' or domain is not None:
+                method = vector_mode
+        elif subsets or domain is not None:
             if not callable(naive):
                 raise ValueError('expected an oracle')
-            transformed = _transformed_search(run, naive, kind, checks, prime, dimension_bound,
+            transformed = _transformed_search(run, naive, checks, prime, dimension_bound,
                                               degree_bound, Random(seed), domain, size, choose)
             if transformed is not None:
                 method, fit = transformed
@@ -2645,17 +2748,10 @@ def auto_dp(
         elif kind == 'digits':
             if not callable(naive) or alphabet is not None or arity < 1 or base < 2:
                 raise ValueError('digits needs a callable, base >= 2 and arity >= 1')
-            fit = _digit_search(run, naive, checks, base, arity, prime, dimension_bound, Random(seed))
+            fit = _digit_search(run, naive, checks, base, arity, prime, dimension_bound, Random(seed),
+                                output, moments)
             if fit is not None:
                 method = 'digits'
-        elif kind == 'order_statistics':
-            if not callable(naive) or choices is None:
-                raise ValueError('expected a callable rank oracle')
-            try:
-                fit = _rank_search(run, naive, choices, checks, prime, Random(seed))
-                method = kind
-            except _RankMismatch as exc:
-                run.log(str(exc))
         elif kind == 'sequence':
             source = map(naive, count()) if callable(naive) else naive
             scalar = _sequence_search(run, source, checks, prime, max_n, order_bound, equation)
@@ -2667,15 +2763,29 @@ def auto_dp(
             codec = None
             if choice_scores is not None:
                 assert isinstance(alphabet, tuple)
-                naive = ChoiceOracle(naive, alphabet, choice_scores, kind == 'min_plus', checks)
+                naive = ChoiceOracle(naive, alphabet, choice_scores, objective == 'min', checks)
                 checks = ()
             if tree_format != 'postfix':
                 codec = GraphCodec(tree_format, 'x' if alphabet is None else alphabet, operations)
                 naive = codec.oracle(naive)
                 alphabet, operations = codec.vertices.values(), codec.edges.values()
                 checks = ((codec.encode(tree), y) for tree, y in checks)
-            found = _word_search(run, naive, kind, alphabet, operations, checks, mod,
-                                 dimension_bound, degree_bound, Random(seed), weights)
+            mode: _WordMode
+            if kind in ('weights', 'tree'):
+                mode = kind
+            elif objective in ('max', 'min'):
+                mode = 'max_plus' if objective == 'max' else 'min_plus'
+            elif weights is not None:
+                mode = 'weighted_fps' if output == 'fps' else 'auto'
+            elif output == 'fps':
+                mode = 'fps'
+            elif automatic and strategy == 'auto':
+                mode = 'auto'
+            else:
+                mode = 'word'
+            found = _word_search(run, naive, mode, alphabet, operations, checks,
+                                 prime if objective == 'sum' else mod,
+                                 dimension_bound, degree_bound, Random(seed), weights, output=output)
             if found is not None:
                 method, fit = found
                 # All cached probes and checks use postfix until selection is complete.
@@ -2684,9 +2794,5 @@ def auto_dp(
                     fit = _graph_result(fit, codec)
         run.tick()
     except _Deadline:
-        method, fit = None, None
-        timed_out = True
-        run.log('time limit reached before completing validation')
-    status: _Status = fit.status if fit else 'AMBIGUOUS' if run.ambiguous else 'FAILED'
-    return DPSearchResult(status, method, fit, perf_counter()-run.start, run.calls, timed_out,
-                          tuple(run.history))
+        return run.finish(None, None, timed_out=True)
+    return run.finish(method, fit)

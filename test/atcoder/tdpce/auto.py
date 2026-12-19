@@ -3,18 +3,18 @@
 from cplib.tools.auto_dp import auto_dp
 
 
-def solve(d: int, upper: str) -> int:
-    # The one-hot output exposes all d residues to the learner.
-    def naive(x: int) -> list[int]:
-        result = [0] * d
-        result[sum(map(int, str(x))) % d] = 1
-        return result
-
-    model = auto_dp(naive, kind='digits', base=10, dimension_bound=d, mod=10**9 + 7)
-    counts = model.sum_ranges((1, upper), inclusive=True)
-    assert isinstance(counts, list)
-    return counts[0]
+def naive(x: int) -> list[int]:
+    counts = [0] * d
+    counts[sum(map(int, str(x))) % d] = 1
+    return counts
 
 
-if __name__ == '__main__':
-    print(solve(int(input()), input().strip()))
+d = int(input())
+k = input()
+
+# Appending a digit updates the digit sum modulo d using only its
+# current residue. The d possible residues give a dimension bound.
+result = auto_dp(naive, kind='digits', base=10, mod=10**9 + 7, dimension_bound=d)
+counts = result.sum_ranges((1, k), inclusive=True)
+assert isinstance(counts, list)
+print(counts[0])

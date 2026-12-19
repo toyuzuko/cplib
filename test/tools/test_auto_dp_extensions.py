@@ -7,20 +7,20 @@ import unittest
 from unittest.mock import patch
 
 from cplib.tools.auto_dp import auto_dp
-from test.atcoder.abc104d import auto as abc
-from test.atcoder.abc473f import auto as insertion
-from test.atcoder.arc156a import auto as flips
+from test.tools._auto_dp_example import int_answer, run_example
 from test.tools._dp_codegen import solver_body
 
 
 class DPProductsTest(unittest.TestCase):
     def test_wildcards_without_search_hints(self):
+        abc = run_example('abc104d', 'A??C')
+        self.assertEqual(int(abc.stdout), 8)
         r = auto_dp(abc.naive, alphabet='ABC', kind='word', mod=10**9+7)
         self.assertEqual(r.status, 'CONJECTURED')
         self.assertEqual(r.evaluate('ABC'), 1)
         self.assertEqual(r.evaluate('AABBC'), 4)
         self.assertEqual(r.sum_choices('A??C', choices={'?': 'ABC'}), 8)
-        self.assertTrue(r.equivalent(abc.fit()))
+        self.assertTrue(r.equivalent(abc.result))
         self.assertLess(r.oracle_calls, 500)
         certified = auto_dp(abc.naive, 'ABC', mod=10**9+7, dimension_bound=4)
         self.assertEqual(certified.status, 'PROVEN')
@@ -28,6 +28,7 @@ class DPProductsTest(unittest.TestCase):
         self.assertLess(certified.oracle_calls, r.oracle_calls)
 
     def test_integer_subsequences_without_search_hints(self):
+        abc = run_example('abc104d', 'ABC')
         seen = set()
 
         def naive(w):
@@ -42,7 +43,8 @@ class DPProductsTest(unittest.TestCase):
             self.assertEqual(r.evaluate([0, 0, 1, 1, 2]), 4+offset)
 
     def test_sums(self):
-        r = abc.fit()
+        abc = run_example('abc104d', 'A?C?BC')
+        r = abc.result
         self.assertEqual(r.sum_choices('A?C?BC', choices={'?': iter('ABC')}),
                          sum(abc.naive('A'+x+'C'+y+'BC') for x in 'ABC' for y in 'ABC'))
         self.assertEqual(r.sum_choices(['AA', 'B', 'BC']), 2)
@@ -59,7 +61,11 @@ class DPProductsTest(unittest.TestCase):
             r.evaluate_runs([('A', -1)])
 
     def test_trees(self):
-        for result, s in [(abc.fit(), 'AABACBC'), (insertion.fit(), 'AABBABB'), (flips.fit(), '0011010')]:
+        abc = run_example('abc104d', 'AABACBC')
+        insertion = run_example('abc473f', 2, 'AB', 3, (2, 1, 2), (1, 1, 'B'), (2, 1, 2))
+        self.assertEqual(insertion.stdout, 'Yes\nNo\n')
+        flips = run_example('arc156a', 1, 7, '0011010')
+        for result, s in [(abc.result, 'AABACBC'), (insertion.result, 'AABBABB'), (flips.result, '0011010')]:
             tree = result.segment_tree(s)
             for i, c in enumerate(s[::-1]):
                 tree.set(i, c)
@@ -119,8 +125,9 @@ class DigitsTest(unittest.TestCase):
             self.assertEqual(r.evaluate('00101'), 5)
 
     def test_pairs(self):
-        from test.atcoder.abc138f import auto
-        r = auto.fit()
+        auto = run_example('abc138f', (2, 3))
+        self.assertEqual(int(auto.stdout), 3)
+        r = auto.result
         self.assertEqual(r.status, 'PROVEN')
         for l, u in [(0, 0), (2, 3), (0, 19), (10, 100)]:
             expected = sum(auto.naive(x, y) for x in range(l, u+1) for y in range(l, u+1))
@@ -181,10 +188,11 @@ class DigitsTest(unittest.TestCase):
             r.sum_ranges(('11', 2))
 
     def test_digit_sum(self):
-        from test.atcoder.dps import auto
         for k, d, answer in [(30, 4, 6), (1000000009, 1, 2),
                              (98765432109876543210, 58, 635270834), (99, 100, 0)]:
-            r = auto.fit(d)
+            case = run_example('dps', k, d)
+            self.assertEqual(int(case.stdout), answer)
+            r = case.result
             self.assertEqual((r.method, r.status), ('digits', 'PROVEN'))
             counts = r.sum_ranges((1, str(k)), inclusive=True)
             self.assertEqual((len(counts), counts[0]), (d, answer))
@@ -254,11 +262,10 @@ class DigitsTest(unittest.TestCase):
 
 class StateTest(unittest.TestCase):
     def test_tiling(self):
-        from test.atcoder.abc204f import auto
-        self.assertEqual(auto.fit(1).evaluate(6), 13)
-        self.assertEqual(auto.fit(2).evaluate(3), 22)
-        self.assertEqual(auto.fit(3).evaluate(3), 131)
-        self.assertEqual(auto.fit(6).status, 'PROVEN')
+        self.assertEqual(int_answer('abc204f', (1, 6)), 13)
+        self.assertEqual(int_answer('abc204f', (2, 3)), 22)
+        self.assertEqual(int_answer('abc204f', (3, 3)), 131)
+        self.assertEqual(run_example('abc204f', (6, 1)).result.status, 'PROVEN')
 
     def test_transitions(self):
         from cplib.tools.auto_dp import DPSearchOptions
@@ -305,28 +312,28 @@ class TransformTest(unittest.TestCase):
     def test_subsets(self):
         a = [1, 3, 4, 7, 20, 100]
         expected = [sum(sum(c) for c in combinations(a, k)) for k in range(len(a)+1)]
-        r = auto_dp(sum, kind='subsets')
+        r = auto_dp(sum, subsets=True)
         self.assertEqual(r.evaluate(a), expected)
         for k in range(len(a)+1):
-            r = auto_dp(sum, kind='subsets', size=len(a), choose=k)
+            r = auto_dp(sum, size=len(a), choose=k)
             self.assertEqual(r.evaluate(a), expected[k])
             with self.assertRaises(ValueError):
                 r.evaluate(a[:2])
 
     def test_fps_fallback(self):
         from math import prod, comb
-        r = auto_dp(prod, kind='subsets', size=100, choose=10,
+        r = auto_dp(prod, size=100, choose=10,
                     checks=[([1]*100, comb(100, 10))])
         self.assertEqual(r.method, 'weighted_fps')
         self.assertEqual(r.evaluate([2]*100), (2**10)*comb(100, 10) % 998244353)
 
     def test_moments(self):
-        r = auto_dp(lambda s: s.count('a'), 'ab', kind='moments', moments=2, dimension_bound=3)
+        r = auto_dp(lambda s: s.count('a'), 'ab', moments=2, dimension_bound=3)
         self.assertEqual(r.status, 'PROVEN')
         self.assertEqual(r.evaluate('abaa'), [1, 3, 9])
         self.assertEqual(r.sum_choices(['ab', 'ab']), [4, 4, 6])
         self.assertEqual(r.expectation([{'a': 1, 'b': 1}]*2), [1, 1, 499122178])
-        r = auto_dp(lambda w: (w.count(0), w.count(1)), [0, 1], kind='vector')
+        r = auto_dp(lambda w: (w.count(0), w.count(1)), [0, 1], output='vector')
         self.assertEqual(r.evaluate([1, 0, 1, 1]), [1, 3])
         self.assertEqual(r.evaluate([]), [0, 0])
 
@@ -352,7 +359,7 @@ class CompactCodeTest(unittest.TestCase):
         self.assertEqual(out.getvalue(), ' '.join(map(str, values))+'\n')
 
     def test_abc104d(self) -> None:
-        r = abc.fit()
+        r = run_example('abc104d', 'ABC').result
         self.assertIn('from cplib', r.generate_code())
         with patch('subprocess.run', side_effect=AssertionError('unnecessary expansion')):
             source = r.generate_code(standalone=True, minimal=True, operation='sum_choices',
@@ -382,20 +389,18 @@ class CompactCodeTest(unittest.TestCase):
         self.check_program(guessed.generate_code(minimal=True), 'abab', 4)
 
     def test_multiple_outputs_and_symbol_types(self) -> None:
-        r = auto_dp(lambda w: [w.count(1), w.count(2)], [1, 2], kind='vector')
+        r = auto_dp(lambda w: [w.count(1), w.count(2)], [1, 2], output='vector')
         self.check_program(r.generate_code(minimal=True), '2 2 1', [1, 2])
         code = r.generate_code(operation='sum_choices', choices={0: [1, 2]})
         self.check_program(code, '1 0 0', [8, 4])
         self.check_program(r.generate_code(operation='sum_choices'), '[[1], []]', [0, 0])
-        m = auto_dp(lambda w: w.count('a'), 'ab', kind='moments')
+        m = auto_dp(lambda w: w.count('a'), 'ab', moments=2)
         self.check_program(m.generate_code(operation='sum_choices', choices={'?': 'ab'}), '??', [4, 4, 6])
         pairs = auto_dp(lambda w: sum(x for x, _ in w), [(1, 0), (2, 0)], kind='word')
         self.check_program(pairs.generate_code(minimal=True), '[(1, 0), (2, 0)]', 3)
 
     def test_generated_ranges(self) -> None:
-        from test.atcoder.dps.auto import fit
-
-        r = fit(3)
+        r = run_example('dps', 30, 3).result
         closed = r.generate_code(operation='sum_ranges', inclusive=True)
         self.check_program(closed, '1 30', [10, 10, 10])
         self.check_program(closed, '0 00', [1, 0, 0])
@@ -414,21 +419,20 @@ class CompactCodeTest(unittest.TestCase):
 
     def test_generated_products(self) -> None:
         from math import comb, prod
-        from test.atcoder.abc204f.auto import fit
 
         modulus = 10**9+7
-        seq = fit(6)
+        seq = run_example('abc204f', (6, 1)).result
         code = solver_body(self, seq, minimal=True)
         self.assertIn('evaluate_linear_recurrence', code)
         self.check_program(code, '1000000000000', seq.evaluate(10**12))
-        r = auto_dp(prod, kind='subsets', mod=modulus)
+        r = auto_dp(prod, subsets=True, mod=modulus)
         code = solver_body(self, r, minimal=True)
         self.assertIn('WeightedFPSAutomaton', code)
         self.check_program(code, '', [1])
         self.check_program(code, '0 0 0', [1, 0, 0, 0])
         self.check_program(code, ' '.join(['-1']*128),
                            [(-1)**i*comb(128, i) % modulus for i in range(129)])
-        r = auto_dp(prod, kind='subsets', size=100, choose=10)
+        r = auto_dp(prod, size=100, choose=10)
         self.assertEqual(r.method, 'weighted_fps')
         self.check_program(solver_body(self, r, minimal=True), ' '.join(['2']*100), r.evaluate([2]*100))
 
@@ -442,7 +446,7 @@ class CompactCodeTest(unittest.TestCase):
             self.check_program(r.generate_code(minimal=True), str(n), r.evaluate(n))
 
     def test_invalid_requests(self) -> None:
-        r = abc.fit()
+        r = run_example('abc104d', 'ABC').result
         with self.assertRaises(ValueError):
             r.generate_code(choices={'?': 'ABC'})
         with self.assertRaises(ValueError):
@@ -452,7 +456,7 @@ class CompactCodeTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             r.generate_code(operation='unknown')
         with self.assertRaises(ValueError):
-            auto_dp(len, 'ab', kind='moments').generate_code(operation='sum_substrings')
+            auto_dp(len, 'ab', moments=2).generate_code(operation='sum_substrings')
         with self.assertRaises(ValueError):
             auto_dp(range(10), order_bound=2).generate_code(operation='sum_choices')
         with self.assertRaises(ValueError):
@@ -477,9 +481,9 @@ class ExtraChecksTest(unittest.TestCase):
             (auto_dp(lambda i: [i, i], kind='states', initial=0), '12', [4096]),
             (auto_dp(lambda i: [i, i], kind='states', initial=0, max_n=1), '1', [2]),
             (auto_dp(lambda s: (s[0]+3,), kind='simulation', initial=(1,), affine=True), '10', [31]),
-            (auto_dp(len, 'ab', kind='moments'), 'abba', [1, 4, 16]),
-            (auto_dp(sum, kind='subsets'), '1 2 3', [0, 6, 12, 6]),
-            (auto_dp(sum, kind='subsets', size=3, choose=2), '1 2 3', [12]),
+            (auto_dp(len, 'ab', moments=2), 'abba', [1, 4, 16]),
+            (auto_dp(sum, subsets=True), '1 2 3', [0, 6, 12, 6]),
+            (auto_dp(sum, size=3, choose=2), '1 2 3', [12]),
         ]
         for r, arg, expected in cases:
             for minimal in (False, True):
@@ -489,8 +493,8 @@ class ExtraChecksTest(unittest.TestCase):
 
     def test_bad_options(self):
         for options in [dict(kind='digits', base=1), dict(kind='states'), dict(kind='simulation', initial=()),
-                        dict(kind='subsets', size=5), dict(kind='subsets', size=0, choose=1),
-                        dict(kind='sequence', domain='positive'), dict(kind='vector', alphabet='ab'),
+                        dict(size=5), dict(size=0, choose=1),
+                        dict(kind='sequence', domain='positive'), dict(output='vector', alphabet='ab'),
                         dict(kind='word', alphabet='ab', affine=True)]:
             with self.assertRaises((ValueError, TypeError)):
                 auto_dp(len, **options)
@@ -548,7 +552,7 @@ class SearchReviewTest(unittest.TestCase):
             self.assertLessEqual(r.oracle_calls, 64)
             if not probes:
                 self.assertLess(r.oracle_calls, 32)
-            r = auto_dp(lambda w: (len(w), 1), 'ab', kind='vector', options=opt)
+            r = auto_dp(lambda w: (len(w), 1), 'ab', output='vector', options=opt)
             self.assertEqual(r.evaluate('abababa'), [7, 1])
             r = auto_dp(lambda x: x+1, kind='digits', strategy='active', options=opt)
             self.assertEqual(r.evaluate(100), 101)

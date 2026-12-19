@@ -53,21 +53,32 @@ if r.fit is not None:
     source = r.generate_code(minimal=True)
 ```
 
+`kind` で入力の構造、`objective` で計算の目的、`output` で出力形式を指定します。既定値はいずれも `"auto"` です。探索で選ばれた手法は結果の `method` で確認できます。
+
 | 入力 | 探索方法 |
 | --- | --- |
 | 0項目から始まる数列 | イテラブルを渡します。n の関数なら `kind="sequence"` を指定します。`max_n` には必要な最大の添字を指定します。 |
-| 関数とアルファベット | 線形遷移と max-plus を試します。整数のアルファベットでは一部の記号を使った補間も試します。答えが係数列なら FPS を選びます。 |
-| 整数の重み | アルファベットや添字の指定がない関数には `weights` を使います。愚直解に渡す重みを正の整数に限るには `options=DPSearchOptions(nodes=(1, 2, 3, 4))` のように指定します。 |
+| 有限アルファベット | 第 2 引数に記号集合を渡します。スカラーの得点に対して `kind="word"` を選ぶと、既定で線形遷移を探索します。`kind` を省略すると、整数の最適化や、記号が整数の場合は補間も候補になります。 |
+| 整数の重み | アルファベットや添字の指定がない関数には `kind="weights"` を使います。入力が正の整数に限られる場合は `domain="positive"` を指定します。 |
 | 木 | 後置記法なら `kind="tree"` を、根付き木なら `tree_format="adjacency"`、`"edges"`、`"parent"` のいずれかを指定します。頂点と辺にはラベルを付けられます。 |
-| 重み付き記号 | 多項式を出力する場合に記号集合と `weights` を与えます。 |
-| 独立な選択 | 順位別の和を求める場合に `choices=k` を与えます。 |
-| 最適化 | `kind="max_plus"` または `kind="min_plus"` を指定します。得点やコストは元の符号のまま、到達不能は `None` で渡します。 |
 | 整数の得点 | `kind="digits"` と `base`、`arity` を指定します。`sum_ranges` に変数ごとの区間を渡し、右端も含める場合は `inclusive=True` を指定します。 |
 | 各ステップで同じ遷移 | `kind="states"` に `initial` と必要に応じて `accept` を渡します。整数ベクトルが決定的に遷移する場合は `kind="simulation"` を使えます。 |
-| 部分集合のスコア | `kind="subsets"` に `size` と `choose` を指定すれば 1 個の係数、両方省略すると全係数を返します。 |
-| 複数の出力 | 固定長のスコア列なら `kind="vector"`、1 個のスコアのべき乗をまとめて学習するなら `kind="moments"` を使います。 |
 
-剰余を取る数え上げでは `mod` を指定してください。省略すると 998244353 を法とする数え上げに加え、整数の最適化も候補になります。`kind="word"` や `kind="fps"` を指定すると手法を限定できます。数列の `order_bound` や `equation`、列や木の `dimension_bound` には独立に証明できた条件を使ってください。重み付きDPの保証には、さらに次数の上界 `degree_bound` が必要です。
+剰余を取る数え上げでは `objective="sum"` または `mod` を指定します。法の既定値は 998244353 です。記号列上で整数の得点を最適化するときは、`mod` を省略し、`objective="max"` または `objective="min"` を指定します。愚直解は得点を元の符号のまま返し、到達不能なら `None` を返します。
+
+得点が 1 個なら `output="scalar"` を指定できます。記号列を受け取る愚直解がリストを返す場合、既定では多項式の係数列（`output="fps"`）として扱います。末尾の 0 を含めて固定長の得点列を扱う場合は `output="vector"` を指定します。桁 DP ではスカラーとベクトルを自動判別します。記号列や桁 DP の得点がスカラー x なら、`moments=k` で x の 0 乗から k 乗までをまとめて学習できます。
+
+整数列の部分集合について要素数ごとに得点を合計するには `subsets=True` を指定します。長さ n の入力から k 個の位置を選ぶ場合の和だけが必要なら `size=n, choose=k` を指定します。昇順の順位ごとの和には [`auto_guess_order_statistics`](docs/auto_dp.ja.md#auto_guess_order_statistics) を使います。
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+assert auto_dp(len, "ab", moments=2).evaluate("aba") == [1, 3, 9]
+assert auto_dp(sum, subsets=True).evaluate([1, 2, 3]) == [0, 6, 12, 6]
+assert auto_dp(sum, size=3, choose=2).evaluate([1, 2, 3]) == 12
+```
+
+数列の `order_bound` や `equation`、列や木の `dimension_bound` には独立に証明できた条件を使ってください。重み付き DP の保証には、さらに次数の上界 `degree_bound` が必要です。
 
 `auto_dp` は `max_terms`、`max_dimension`、`max_degree` のうち省略した項目だけを自動調整します。既定の上限は順に 256、32、6 で、それぞれ `order_bound` の 2 倍、`dimension_bound`、`degree_bound` を下回らないように引き上げます。明示した上限や補間点、入力サイズと時間の制限は変わりません。
 
@@ -87,13 +98,33 @@ if r.fit is not None:
 
 `strategy="active"` は反例を探して規則を修正します。`strategy="exhaustive"` は列の長さの上限を少しずつ伸ばし、その長さまでの全ての列を使って規則を探します。`auto` で `DPSearchOptions(probes=0)` を指定すると、二つの探索を併用しません。愚直解の呼び出し回数は `max_cases`、入力の長さは `max_length` で制限できます。証明済みの次元上界 `dimension_bound` があれば、探索を早く終えられる場合があります。
 
-短い入力に対する答えが全て 0 になる場合は、答えが 0 以外になる検算例を `checks` に含めると、常に 0 を返す候補を除外できます。
+記号列と桁 DP の線形モデルでは、追加検算で接頭辞と接尾辞を組み合わせて Hankel 行列を作ります。各要素を予測と照合し、観測した階数を必要な次元の下限として報告します。食い違いがあれば、反例を使って再学習することがあります。この内部検算は `VALIDATED` の根拠には含めません。
+
+得点が全て 0 なら、予算内で長い繰り返しや周期列も試します。それでも珍しい条件を見落とすことがあります。非零の例を `checks` に含め、その長さまで調べられるように `max_length` を設定してください。`probes=0` でこの 2 種類の追加検算を省けます。
 
 学習した線形モデルでは、`sum_choices` で独立な選択肢の総和、`expectation` で各行の重みを正規化した期待値、`sum_subsequences` で位置の選び方ごとの総和を求めます。`segment_tree` と `evaluate_runs` は線形、max-plus、min-plus の各記号列モデルで使えます。
 
 `kind="digits"` で 1 以上 K 未満の得点を合計するには `sum_ranges((1, K))`、1 以上 K 以下なら `sum_ranges((1, K), inclusive=True)` と書きます。2 変数の場合、`sum_ranges((L, R), (A, B), inclusive=(False, True))` は L 以上 R 未満の x と A 以上 B 以下の y の全ての組を対象にします。
 
 区間の端点、`evaluate` の引数、`checks` の入力には、整数または指定した基数（2～36）の数字列を使えます。`base=2` で `"0010"` は 2 を表します。`base=10` なら長い十進数を文字列のまま渡せます。愚直解が受け取る値は整数です。出力がベクトルの場合は能動学習を使い、`sum_ranges` は成分ごとに和を求めます。
+
+### 複数の得点をまとめて学習する
+
+求めたい合計に寄与する入力が少ないときは、`output="vector"` で分類ごとの値を返すと、短い入力からも分類間の遷移を学べます。次の例では、二進表記の 1 の個数が 3 以下なら、その個数を添字とする成分に整数自身を入れます。
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+
+def scores(x: int) -> list[int]:
+    return [x if x.bit_count() == k else 0 for k in range(4)]
+
+
+r = auto_dp(scores, kind="digits", base=2, output="vector")
+assert r.sum_ranges((1, 7), inclusive=True) == [0, 7, 14, 7]
+```
+
+一度学習すれば、どの分類や区間にも同じ規則を使えます。成分数は探索予算に収まるように選びます。追加したい成分が 1 個の得点の累乗なら `moments=k` が使えます。
 
 ### 行動列の制約の学習
 
@@ -108,12 +139,12 @@ def naive(rows: list[list[int]]) -> int:
 
 
 rows = [[4, 1], [2, 3]]
-r = auto_dp(naive, "AB", kind="max_plus", choice_scores=(1, 2), checks=[(rows, 6)])
+r = auto_dp(naive, "AB", objective="max", choice_scores=(1, 2), checks=[(rows, 6)])
 assert r.evaluate(rows) == 6
 assert r.best_choices(rows, restore=True) == (6, ["A", "A"])
 ```
 
-`choice_scores=(1, 2)` で最大化すると、調べたい行動だけに 2 点、ほかに 1 点を与えます。n 行で 2n 点を取れる条件は、調べたい行動列を選べることです。`min_plus` では調べたい行動だけを 1 点にします。得点表を変えても選べる列が変わらず、目的が各行で選んだ得点の和に限られる場合に使います。未検査の列については推測を含むため、`checks` に実際の得点表とその答えを渡すと追加検算できます。
+`choice_scores=(1, 2)` で最大化すると、調べたい行動だけに 2 点、ほかに 1 点を与えます。n 行で 2n 点を取れる条件は、調べたい行動列を選べることです。`objective="min"` では調べたい行動だけを 1 点にします。得点表を変えても選べる列が変わらず、目的が各行で選んだ得点の和に限られる場合に使います。未検査の列については推測を含むため、`checks` に実際の得点表とその答えを渡すと追加検算できます。
 
 行動列を採点する関数があれば `choice_scores` を省きます。このとき `r.evaluate(plan)` は指定した列を採点し、`r.best_choices(rows)` は各位置で選んだ得点も加えて最適な列を探します。各行はアルファベット順の得点列か、選べる行動をキーにした得点の辞書です。`r.generate_code(operation="best_choices")` が生成する軽量版は、表全体を Python のリテラル形式で 1 行で読みます。
 
@@ -247,7 +278,7 @@ assert r.evaluate([("a", 5), ("a", 7)]) == [0, 0, 35]
 
 ### 重み付き FPS と順位別の和の自動探索
 
-記号集合と `weights` を与えると、重みの次数と FPS の遷移の次数を別々に探索します。愚直解には（記号、整数）の組を並べたタプルを渡します。探索では重みの先頭から予算に応じた個数を優先して使います。素数を法として相異なる点を指定してください。少数の補間点を採用する前に、補間に使わなかった重みで検算します。重みが少ない場合は記号と重みの全組をアルファベットとする通常の FPS も試します。補間を使う手法に限定するには `kind="weighted_fps"` とします。この場合の既定の探索点は小さな非負整数です。外挿する場合は独立した検算例も与えてください。
+記号集合と `weights` を与えると、重みの次数と FPS の遷移の次数を別々に探索します。愚直解には（記号、整数）の組を並べたタプルを渡します。探索では重みの先頭から予算に応じた個数を優先して使います。素数を法として相異なる点を指定してください。少数の補間点を採用する前に、補間に使わなかった重みで検算します。重みが少ない場合は記号と重みの全組をアルファベットとする通常の FPS も試します。重みに関する補間を必須にするには、`weights` とともに `output="fps"` を指定します。外挿の検算には独立した入力と答えを用意してください。
 
 ```python
 from math import prod
@@ -258,24 +289,24 @@ from cplib.tools.auto_dp import auto_dp
 def weighted(word: tuple[tuple[str, int], ...]) -> list[int]:
     return [0] * len(word) + [prod(w * w + 1 for _, w in word)]
 
-r = auto_dp(weighted, "a", weights=range(10**9))
+r = auto_dp(weighted, "a", weights=range(10**9), output="fps")
 assert r.evaluate([("a", 10)]) == [0, 101]
 assert r.sum_products([("a", 2)], [(1, [2])]) == [0, 0, 25]
 ```
 
-各行から独立に選ぶ場合は `choices=k` または `kind="order_statistics"`（既定は k=2）を指定します。愚直解は長さ k のタプルのリストを受け取り、昇順の順位ごとの和を返します。探索時は各行が狭義単調増加する正整数列で、行をまたぐ同値を許します。法には k より大きな素数を使います。まず 1 行の入力から共通の得点多項式を補間します。次に、他の値との大小関係を保って 1 要素を動かし、出力の差から順位分布の一次因子を学習します。最後に別の入力で全順位の出力を検算します。有限回の検算では独立性や多項式であることは証明できません。
+各行から独立に 1 個ずつ選ぶ場合は `auto_guess_order_statistics(naive, choices=k)` を使います。既定は k=2 です。愚直解は長さ k のタプルのリストを受け取り、昇順の順位ごとの和を返します。探索時は各行が狭義単調増加する正整数列で、行をまたぐ同値を許します。法には k より大きな素数を使います。まず 1 行の入力から共通の得点多項式を補間します。次に、他の値との大小関係を保って 1 要素を動かし、出力の差から順位分布の一次因子を学習します。最後に別の入力で全順位の出力を検算します。有限回の検算では独立性や多項式であることは証明できません。
 
 ```python
 from itertools import product
 
-from cplib.tools.auto_dp import auto_dp
+from cplib.tools.auto_dp import auto_guess_order_statistics
 
 
 def ranks(rows: list[tuple[int, ...]]) -> list[int]:
     columns = zip(*(sorted(values) for values in product(*rows)))
     return [sum(x * x for x in col) for col in columns]
 
-r = auto_dp(ranks, choices=3)
+r = auto_guess_order_statistics(ranks, choices=3)
 assert r.evaluate([(1, 2, 3)]) == [14]
 ```
 
@@ -428,7 +459,8 @@ for result in benchmark(targets, ["cases/a.in"], repeat=3, timeout=2):
 | [`OrderStatisticResult`](docs/auto_dp.ja.md#orderstatisticresult) | class | 独立な選択に対して復元した得点多項式と順位分布の因子です。 |
 | [`DPSearchOptions`](docs/auto_dp.ja.md#dpsearchoptions) | class | 追加検算の入力も含めた auto_dp の探索上限を指定します。 |
 | [`DPWordTree`](docs/auto_dp.ja.md#dpwordtree) | class | 数え上げ、最大化、最小化を行う記号列モデルの遷移積を更新しながら管理します。 |
-| [`DPSearchResult`](docs/auto_dp.ja.md#dpsearchresult) | class | auto_dp が選んだ推測結果、探索履歴、計測結果です。 |
+| [`DPSearchResult`](docs/auto_dp.ja.md#dpsearchresult) | class | 1 回の探索で選ばれたモデル、探索履歴、計測結果です。 |
+| [`auto_guess_order_statistics`](docs/auto_dp.ja.md#auto_guess_order_statistics) | function | 各行から独立に選ぶときの昇順の順位ごとの和を学習します。 |
 | [`auto_dp`](docs/auto_dp.ja.md#auto_dp) | function | 愚直解の答えを保存し、時間予算を目安にDPの高速な評価方法を探索します。 |
 
 ### [`benchmark.py`](docs/benchmark.ja.md)

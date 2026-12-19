@@ -17,18 +17,12 @@ def naive(word: str) -> list[int]:
     return counts
 
 
-def fit() -> DPSearchResult:
-    return auto_dp(
-        naive, '.|', kind='fps', mod=MOD, options=DPSearchOptions(max_degree=1, max_length=6)
-    )
-
-
-def solve(a: list[int], s: int, t: int) -> int:
+def solve(result: DPSearchResult, a: list[int], s: int, t: int) -> int:
     # Encode (count, total) as count * stride + total. Adding one
     # column to a carry cannot overflow the low part.
     stride = 2 * (sum(a) + 1)
     word = ''.join('.' * (stride + x) + '|' for x in a)
-    counts = fit().evaluate(word)
+    counts = result.evaluate(word)
     assert isinstance(counts, list)
 
     def parity(i: int) -> int:
@@ -54,6 +48,10 @@ def solve(a: list[int], s: int, t: int) -> int:
     return dp[0]
 
 
-if __name__ == '__main__':
-    n, s, t = map(int, input().split())
-    print(solve(list(map(int, input().split())), s, t))
+n, s, t = map(int, input().split())
+a = list(map(int, input().split()))
+
+result = auto_dp(
+    naive, '.|', output='fps', mod=MOD, options=DPSearchOptions(max_degree=1, max_length=6)
+)
+print(solve(result, a, s, t))

@@ -1,19 +1,17 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/dp/tasks/dp_r
 
 from cplib.tools.auto_dp import auto_dp
+from cplib.tools.fastio import FastIO
 
 
-def solve(graph: list[list[int]], k: int) -> int:
-    # One extra step chooses the initial vertex. The last vertex is free.
-    n = len(graph)
-    edges = [[v for v, flag in enumerate(row) if flag] for row in graph]
-    edges.append(list(range(n)))
-    result = auto_dp(edges.__getitem__, kind='states', initial=n, mod=10**9 + 7)
-    answer = result.evaluate(k + 1)
-    assert isinstance(answer, int)
-    return answer
+def naive(u: int) -> list[int]:
+    return edges[u]
 
 
-if __name__ == '__main__':
-    n, k = map(int, input().split())
-    print(solve([list(map(int, input().split())) for _ in range(n)], k))
+n, k = FastIO.read_ints(2)
+edges = [[v for v, flag in enumerate(FastIO.read_ints(n)) if flag] for _ in range(n)]
+# One extra step chooses the initial vertex. The last vertex is free.
+edges.append(list(range(n)))
+
+result = auto_dp(naive, kind='states', initial=n, mod=10**9 + 7)
+FastIO.writeln(str(result.evaluate(k + 1)))

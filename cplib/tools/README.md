@@ -57,23 +57,44 @@ if r.fit is not None:
     source = r.generate_code(minimal=True)
 ```
 
+Choose the input structure with `kind`, the calculation with `objective` and the
+result format with `output`. All three default to `"auto"`. The result's
+`method` reports the algorithm selected by the search.
+
 | Input | Search mode |
 | --- | --- |
 | Terms from index zero | Pass an iterable, or use `kind="sequence"` for a function of n. Set `max_n` to the largest required index. |
-| Function and alphabet | Try linear transitions, max-plus scores and, for integer alphabets, interpolation on a subset of the symbols. Coefficient lists select FPS. |
-| Integer weights | A function without an alphabet or index hint selects `weights`. Set `options=DPSearchOptions(nodes=(1, 2, 3, 4))` to restrict the oracle to positive weights. |
+| Finite alphabet | Pass the alphabet as the second argument. For scalar scores, `kind="word"` selects linear transitions by default. Leaving `kind` out also allows integer optimization and interpolation on integer alphabets. |
+| Integer weights | A function without an alphabet or index hint selects `kind="weights"`. Use `domain="positive"` for positive integers. |
 | Tree | Use `kind="tree"` for postfix trees, or select `tree_format="adjacency"`, `"edges"` or `"parent"` for rooted trees with optional vertex and edge labels. |
-| Weighted labels | Give a label alphabet and `weights` for polynomial outputs. |
-| Independent choices | Give `choices=k` for sums by sorted rank. |
-| Optimization | Use `kind="max_plus"` or `kind="min_plus"` with the original scores and `None` for unreachable cases. |
 | Integer scores | Use `kind="digits"`, `base` and `arity`. Pass one interval per coordinate to `sum_ranges`. Set `inclusive=True` to include the right endpoints. |
 | Stationary transitions | Use `kind="states"` with `initial` and optional `accept`, or `kind="simulation"` for deterministic integer vectors. |
-| Subset score | Use `kind="subsets"` and specify both `size` and `choose` for one coefficient. Omit both for all coefficients. |
-| Several outputs | Use `kind="vector"` for a fixed list of scores, or `kind="moments"` to learn powers of one score. |
 
-Specify `mod` for modular counting. Omitting it allows integer optimization
-as well as counting modulo 998244353. Explicit `kind="word"` and `kind="fps"`
-restrict the model family. A scalar `order_bound` or `equation`, or a
+Use `objective="sum"` or specify `mod` for modular counting (default modulus
+998244353). For integer optimization on words, use `objective="max"` or
+`objective="min"` without `mod`. Return the original score and use `None` for
+unreachable cases.
+
+Use `output="scalar"` for one score. A list returned by a word oracle is
+interpreted as polynomial coefficients (`output="fps"`) by default. Choose
+`output="vector"` for fixed-width scores, including trailing zeros. Digit
+oracles infer scalar or vector output. For a scalar word or digit score x,
+`moments=k` learns the vector of powers from 0 through k.
+
+For integer weights, `subsets=True` sums a score over subsets of every size.
+Pass `size=n, choose=k` to get only the sum over k selected positions in an
+input of length n. For sums by sorted rank, use
+[`auto_guess_order_statistics`](docs/auto_dp.md#auto_guess_order_statistics).
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+assert auto_dp(len, "ab", moments=2).evaluate("aba") == [1, 3, 9]
+assert auto_dp(sum, subsets=True).evaluate([1, 2, 3]) == [0, 6, 12, 6]
+assert auto_dp(sum, size=3, choose=2).evaluate([1, 2, 3]) == 12
+```
+
+A scalar `order_bound` or `equation`, or a
 `dimension_bound` for words and trees, must be independently justified.
 Weights also need a trusted `degree_bound` for a certificate.
 
@@ -115,8 +136,9 @@ When possible, the search also fits a second rule using only the short words. If
 
 Use `strategy="active"` to refine a rule by finding counterexamples, or `strategy="exhaustive"` to fit rules on all words up to a growing length. In `auto`, `DPSearchOptions(probes=0)` disables the combined search. Use `max_cases` and `max_length` to limit calls and input lengths. A trusted `dimension_bound` can allow the search to finish early.
 
-If the oracle returns zero on all short inputs, include a known nonzero
-answer in `checks` to rule out a model that always returns zero.
+For linear word and digit models, extra checks combine prefixes and suffixes into a Hankel matrix. The search compares each sampled entry with the prediction and reports the observed rank as a lower bound on the required dimension. A mismatch can trigger another round of learning. These internal checks do not count towards `VALIDATED`.
+
+If all scores are zero, the search also tries longer runs and cycles within the probe budget. A rare event can still go unseen. Include a nonzero example in `checks` and set `max_length` high enough to reach it. `probes=0` disables both extra checks.
 
 For a fitted linear word model, `sum_choices` expands independent alternatives, `expectation` normalizes each row of weights, and `sum_subsequences` counts position subsets. Use `segment_tree` or `evaluate_runs` with linear, max-plus or min-plus word models.
 
@@ -127,6 +149,24 @@ digits in the model base (2 to 36). With `base=2`, `"0010"` means 2. With
 `base=10`, a long decimal input can be used directly. The oracle still
 receives integers. Vector digit outputs use active learning, and
 `sum_ranges` adds each component separately.
+
+### Learning several scores at once
+
+If only a few inputs contribute to the requested total, return one component per category with `output="vector"`. Short inputs can then reveal transitions between categories. Here each integer contributes its value to the component indexed by its number of set bits, up to three.
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+
+def scores(x: int) -> list[int]:
+    return [x if x.bit_count() == k else 0 for k in range(4)]
+
+
+r = auto_dp(scores, kind="digits", base=2, output="vector")
+assert r.sum_ranges((1, 7), inclusive=True) == [0, 7, 14, 7]
+```
+
+The same fit handles every category and interval. Keep the vector small enough to fit the search budget. Use `moments=k` when the extra components are powers of a single score.
 
 ### Learning constraints on action sequences
 
@@ -143,12 +183,12 @@ def naive(rows: list[list[int]]) -> int:
 
 
 rows = [[4, 1], [2, 3]]
-r = auto_dp(naive, "AB", kind="max_plus", choice_scores=(1, 2), checks=[(rows, 6)])
+r = auto_dp(naive, "AB", objective="max", choice_scores=(1, 2), checks=[(rows, 6)])
 assert r.evaluate(rows) == 6
 assert r.best_choices(rows, restore=True) == (6, ["A", "A"])
 ```
 
-With `choice_scores=(1, 2)`, the learner gives the proposed action 2 points and all others 1. A legal plan of length n scores exactly 2n on its own table. For `min_plus` it gives the proposed action 1 point instead. The legal plans must be independent of the scores and the objective must be the sum of the chosen entries. Only the tested plans are checked. Use `checks` for additional score tables.
+With `choice_scores=(1, 2)`, the learner gives the proposed action 2 points and all others 1. A legal plan of length n scores exactly 2n on its own table. For `objective="min"` it gives the proposed action 1 point instead. The legal plans must be independent of the scores and the objective must be the sum of the chosen entries. Only the tested plans are checked. Use `checks` for additional score tables.
 
 If you already have a function scoring action sequences, omit `choice_scores`. Then `r.evaluate(plan)` scores that fixed plan and `r.best_choices(rows)` adds the local scores and optimizes over plans. Each row is a sequence in alphabet order or a mapping of available actions to scores. The compact solver from `r.generate_code(operation="best_choices")` reads the whole table as a Python literal on one line.
 
@@ -330,8 +370,8 @@ FPS transition degree independently. The oracle receives a tuple of
 in priority order. Choose points distinct modulo the prime. It tests
 unused weights before accepting a smaller grid. With few weights it can
 also fit an ordinary FPS over the full product alphabet. Set
-`kind="weighted_fps"` to require interpolation, with small nonnegative
-probes by default. Include independent checks for extrapolation.
+`output="fps"` together with `weights` to require interpolation. Include
+independent checks for extrapolation.
 
 ```python
 from math import prod
@@ -342,12 +382,12 @@ from cplib.tools.auto_dp import auto_dp
 def weighted(word: tuple[tuple[str, int], ...]) -> list[int]:
     return [0] * len(word) + [prod(w * w + 1 for _, w in word)]
 
-r = auto_dp(weighted, "a", weights=range(10**9))
+r = auto_dp(weighted, "a", weights=range(10**9), output="fps")
 assert r.evaluate([("a", 10)]) == [0, 101]
 assert r.sum_products([("a", 2)], [(1, [2])]) == [0, 0, 25]
 ```
 
-For independent choices, set `choices=k` or `kind="order_statistics"`
+For independent choices, call `auto_guess_order_statistics(naive, choices=k)`
 with default k=2. The oracle receives a list of k-tuples and returns one
 sum per sorted rank. Probes use increasing positive entries within each
 row and allow ties between rows. Use a prime larger than k. The solver
@@ -359,14 +399,14 @@ prove independence or polynomiality.
 ```python
 from itertools import product
 
-from cplib.tools.auto_dp import auto_dp
+from cplib.tools.auto_dp import auto_guess_order_statistics
 
 
 def ranks(rows: list[tuple[int, ...]]) -> list[int]:
     columns = zip(*(sorted(values) for values in product(*rows)))
     return [sum(x * x for x in col) for col in columns]
 
-r = auto_dp(ranks, choices=3)
+r = auto_guess_order_statistics(ranks, choices=3)
 assert r.evaluate([(1, 2, 3)]) == [14]
 ```
 
@@ -557,7 +597,8 @@ for result in benchmark(targets, ["cases/a.in"], repeat=3, timeout=2):
 | [`OrderStatisticResult`](docs/auto_dp.md#orderstatisticresult) | class | Recovered score polynomial and rank factors for independent choices. |
 | [`DPSearchOptions`](docs/auto_dp.md#dpsearchoptions) | class | Optional ceilings for auto_dp, including extra validation inputs. |
 | [`DPWordTree`](docs/auto_dp.md#dpwordtree) | class | Dynamic transition products for word, max-plus and min-plus models. |
-| [`DPSearchResult`](docs/auto_dp.md#dpsearchresult) | class | Selected fit, search history and measurements from one auto_dp call. |
+| [`DPSearchResult`](docs/auto_dp.md#dpsearchresult) | class | Selected fit, search history and measurements from a single search. |
+| [`auto_guess_order_statistics`](docs/auto_dp.md#auto_guess_order_statistics) | function | Learn sums by sorted rank for independent choices from each row. |
 | [`auto_dp`](docs/auto_dp.md#auto_dp) | function | Search for a DP evaluator under a soft time budget, caching oracle answers. |
 
 ### [`benchmark.py`](docs/benchmark.md)

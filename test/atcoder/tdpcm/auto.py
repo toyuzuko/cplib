@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 
 from cplib.tools.auto_dp import auto_dp
+from cplib.tools.fastio import FastIO
 
 MOD = 10**9 + 7
 
@@ -43,22 +44,17 @@ def one_floor(graph: list[list[int]]) -> list[list[int]]:
     return matrix
 
 
-def solve(h: int, graph: list[list[int]]) -> int:
-    n = len(graph)
-    matrix = one_floor(graph)
-
-    def terms() -> Iterator[int]:
-        counts = [1] + [0] * (n - 1)
-        while True:
-            yield counts[0]
-            counts = [sum(a * b for a, b in zip(row, counts)) % MOD for row in matrix]
-
-    # Matrix dimension bounds the recurrence order. Include both end floors.
-    answer = auto_dp(terms(), mod=MOD, order_bound=n, max_n=h).evaluate(h)
-    assert isinstance(answer, int)
-    return answer
+def naive(matrix: list[list[int]]) -> Iterator[int]:
+    counts = [1] + [0] * (len(matrix) - 1)
+    while True:
+        yield counts[0]
+        counts = [sum(a * b for a, b in zip(row, counts)) % MOD for row in matrix]
 
 
-if __name__ == '__main__':
-    h, r = map(int, input().split())
-    print(solve(h, [list(map(int, input().split())) for _ in range(r)]))
+h, r = FastIO.read_ints(2)
+graph = [FastIO.read_ints(r) for _ in range(r)]
+matrix = one_floor(graph)
+
+# Matrix dimension bounds the recurrence order. Include both end floors.
+result = auto_dp(naive(matrix), mod=MOD, order_bound=r, max_n=h)
+FastIO.writeln(str(result.evaluate(h)))

@@ -1,9 +1,9 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc473/tasks/abc473_f
 
 from functools import cache
-import sys
 
-from cplib.tools.auto_dp import DPSearchResult, auto_dp
+from cplib.tools.auto_dp import auto_dp
+from cplib.tools.fastio import FastIO
 
 
 @cache
@@ -22,16 +22,16 @@ def naive(s: str) -> int:
     return next(i for i in range(len(s) + 1) if valid('A' * i + s))
 
 
-def fit() -> DPSearchResult:
-    return auto_dp(naive, 'AB', kind='max_plus', checks=[('BBBBBB', 6), ('BAAABBBB', 2)])
+n = FastIO.read_int()
+s = FastIO.read()
+q = FastIO.read_int()
 
-
-if __name__ == '__main__':
-    n = int(input())
-    tree = fit().segment_tree(input())
-    for _ in range(int(input())):
-        op, i, x = sys.stdin.readline().split()
-        if op == '1':
-            tree.set(int(i) - 1, x)
-        else:
-            print('Yes' if tree.evaluate(int(i) - 1, int(x)) == 0 else 'No')
+result = auto_dp(naive, 'AB', objective='max', checks=[('BBBBBB', 6), ('BAAABBBB', 2)])
+tree = result.segment_tree(s)
+for _ in range(q):
+    op, i = FastIO.read_ints(2)
+    if op == 1:
+        tree.set(i - 1, FastIO.read())
+    else:
+        j = FastIO.read_int()
+        FastIO.writeln('Yes' if tree.evaluate(i - 1, j) == 0 else 'No')

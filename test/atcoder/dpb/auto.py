@@ -1,27 +1,24 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/dp/tasks/dp_b
 
-from cplib.tools.auto_dp import DPSearchOptions, auto_dp
+from cplib.tools.auto_dp import DPSearchOptions, DPSearchResult, auto_dp
 
 
-def solve(h: list[int], k: int) -> int:
+def naive(s: str) -> list[int]:
     # 0 skips a stone, 1 lands. Expose the age of the last landing
     # as a one-hot output. Invalid histories have the all-zero output.
-    def naive(s: str) -> list[int]:
-        result = [0] * k
-        if '0' * k not in s:
-            result[len(s) - 1 - s.rfind('1')] = 1
-        return result
+    ages = [0] * k
+    if '0' * k not in s:
+        ages[len(s) - 1 - s.rfind('1')] = 1
+    return ages
 
-    r = auto_dp(
-        naive, '01', kind='vector', dimension_bound=k, options=DPSearchOptions(max_length=2 * k + 1)
-    )
-    assert r.status == 'PROVEN', r.report()
+
+def solve(result: DPSearchResult, h: list[int], k: int) -> int:
     # The prefix of i skips represents age i. Read transitions from the
     # output for each possible next action, independently of the learned basis.
     edges: list[tuple[int, int, bool]] = []
     for i in range(k):
         for c in '01':
-            row = r.evaluate('0' * i + c)
+            row = result.evaluate('0' * i + c)
             assert isinstance(row, list) and sum(row) <= 1
             if 1 in row:
                 edges.append((i, row.index(1), c == '1'))
@@ -39,6 +36,15 @@ def solve(h: list[int], k: int) -> int:
     return dp[0]
 
 
-if __name__ == '__main__':
-    n, k = map(int, input().split())
-    print(solve(list(map(int, input().split())), k))
+n, k = map(int, input().split())
+h = list(map(int, input().split()))
+
+result = auto_dp(
+    naive,
+    '01',
+    output='vector',
+    dimension_bound=k,
+    options=DPSearchOptions(max_length=2 * k + 1),
+)
+assert result.status == 'PROVEN', result.report()
+print(solve(result, h, k))

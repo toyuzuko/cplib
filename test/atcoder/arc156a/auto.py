@@ -1,9 +1,9 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/arc156/tasks/arc156_a
 
 from functools import cache
-import sys
 
-from cplib.tools.auto_dp import DPSearchOptions, DPSearchResult, auto_dp
+from cplib.tools.auto_dp import DPSearchOptions, auto_dp
+from cplib.tools.fastio import FastIO
 
 
 @cache
@@ -28,20 +28,17 @@ def naive(word: str) -> int | None:
     return distances(len(word))[int(word or '0', 2)]
 
 
-def fit() -> DPSearchResult:
-    # None denotes unreachable configurations during inference.
-    return auto_dp(
-        naive,
-        '01',
-        kind='min_plus',
-        options=DPSearchOptions(max_length=10),
-        checks=[('011', None), ('0110', 3), ('111011100110101100101000000111', 8)],
-    )
+t = FastIO.read_int()
 
-
-if __name__ == '__main__':
-    result = fit()
-    for _ in range(int(input())):
-        n = int(sys.stdin.readline())
-        answer = result.evaluate(sys.stdin.readline().strip())
-        print(-1 if answer is None else answer)
+# None denotes unreachable configurations during inference.
+result = auto_dp(
+    naive,
+    '01',
+    objective='min',
+    options=DPSearchOptions(max_length=10),
+    checks=[('011', None), ('0110', 3), ('111011100110101100101000000111', 8)],
+)
+for _ in range(t):
+    n = FastIO.read_int()
+    answer = result.evaluate(FastIO.read())
+    FastIO.writeln('-1' if answer is None else str(answer))

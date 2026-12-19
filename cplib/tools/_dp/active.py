@@ -1,8 +1,9 @@
 """Counterexample-guided recovery of scalar and vector-valued word functions."""
 
-from collections.abc import Callable, Iterable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from itertools import chain, product
+from math import isqrt
 from random import Random
 from typing import Any
 
@@ -42,6 +43,97 @@ def _challenges(symbols: _Word, length: int, probes: int, rng: Random) -> Iterab
             yield tuple(symbols[i % len(symbols)] for i in range(n))
             for _ in range(probes):
                 yield tuple(rng.choice(symbols) for _ in range(n))
+
+
+def _zero_probes(symbols: _Word, depth: int, opt: WordSearchLimits) -> Iterator[_Word]:
+    # A constant run tests thresholds. Cycles cover all symbols, including
+    # a zero digit away from the leading position. Grow lengths gradually.
+    b = len(symbols)
+    for n in range(depth + 1, min(opt.max_length, depth + opt.probes) + 1):
+        yield (symbols[-1],) * n
+        if b > 1:
+            yield (symbols[0],) * n
+            yield tuple(symbols[i % b] for i in range(n))
+            yield tuple(symbols[(i + 1) % b] for i in range(n))
+            yield tuple(symbols[-1 - i % b] for i in range(n))
+
+
+def _fragments(symbols: _Word, length: int, size: int, rng: Random) -> list[_Word]:
+    # Include the boundaries and, for small alphabets, vary one symbol
+    # systematically. Use the rest of the budget for distinct mixed words.
+    b = len(symbols)
+    total = b ** length
+    if total <= 2 * size:
+        words = list(product(symbols, repeat=length))
+        return words if total <= size else [words[0], words[-1], *rng.sample(words[1:-1], size - 2)]
+    pad = (symbols[0],) * (length - 1)
+    sample = dict.fromkeys(((symbols[0],) * length, (symbols[-1],) * length))
+    if 2 * b <= size:
+        for c in symbols[1:]:
+            sample[pad + (c,)] = None
+            sample[(c,) + pad] = None
+    while len(sample) < size:
+        sample[tuple(rng.choice(symbols) for _ in range(length))] = None
+    return list(sample)
+
+
+def independent_checks(
+    symbols: _Word, opt: WordSearchLimits, rng: Random, depth: int, dimension: int, mod: int,
+    read: Callable[[_Word], _Vector], predict: Callable[[_Word], Sequence[int]],
+    checks: Collection[_Word], can_probe: Callable[[], bool], log: Callable[[str], None],
+    *, retries: int = 0, support: _Word = (),
+) -> tuple[_Word | None, int]:
+    """Check a fresh prefix/suffix grid. Return a witness and a rank lower bound."""
+    if not opt.probes or depth >= opt.max_length or not can_probe():
+        return None, 0
+    if dimension == 0:
+        log('zero model: probing longer runs and cycles')
+        for w in _zero_probes(symbols, depth, opt):
+            if not can_probe():
+                break
+            if w not in checks and any(read(w)):
+                return w, 1
+
+    # Each row is the concatenation of f(prefix + suffix) for all suffixes,
+    # including every component of vector answers. Its rank cannot exceed
+    # the dimension of any correct linear model. Check entries as well:
+    # equal ranks need not imply equal functions.
+    target = max(8, 2 * dimension + 1, 3 * len(symbols))
+    size = min(3 * opt.probes, 2 * target if retries else target, isqrt(opt.max_cases))
+    if size < 2:
+        return None, 0
+    length = min(opt.max_length, max(4, depth + 1) + retries)
+    prefixes = _fragments(symbols, length // 2, size, rng)
+    suffixes = _fragments(symbols, length - length // 2, size, rng)
+    # With sparse scores, most random words can be rejected by a single
+    # symbol. Mix in fragments made entirely of letters seen in successes.
+    if support and size >= 4:
+        half = size // 2
+        prefixes = prefixes[:half] + _fragments(support, length // 2, half, rng)
+        suffixes = suffixes[:half] + _fragments(support, length - length // 2, half, rng)
+        prefixes = list(dict.fromkeys(prefixes))
+        suffixes = list(dict.fromkeys(suffixes))
+    span = RowSpan(mod)
+    bad = None
+    for prefix in prefixes:
+        row: list[int] = []
+        complete = True
+        for suffix in suffixes:
+            w = prefix + suffix
+            if w in checks:
+                complete = False
+                continue
+            if not can_probe():
+                return bad, len(span.pivots)
+            y = read(w)
+            if bad is None and tuple(predict(w)) != y:
+                bad = w
+            row.extend(y)
+        if complete:
+            span.add(row)
+    rank = len(span.pivots)
+    log(f'Hankel check rows={span.size} suffixes={len(suffixes)} rank={rank} dimension={dimension}')
+    return bad, rank
 
 
 class WordValidation:
@@ -176,6 +268,7 @@ def learn_active(query: Callable[[_Word], _Vector], symbols: _Word, mod: int,
     # Reuse challenges after refinement. A failed prediction is never
     # treated as an independent validation sample in a later round.
     challenges = iter(_challenges(symbols, max_length, probes, rng))
+    grids = 0
     while True:
         tick()
         span = RowSpan(mod)
@@ -247,7 +340,39 @@ def learn_active(query: Callable[[_Word], _Vector], symbols: _Word, mod: int,
             if bad is not None and (len(bad) > max_length or read(bad) != checks[bad]):
                 log('external check mismatch')
                 return None
+        if bad is None and d != bound and probes:
+            # After a counterexample the entire block is training data.
+            # Require a fresh check before trusting the refined hypothesis.
+            if grids >= probes:
+                log('Hankel checks exhausted during refinement')
+                return None
+            before = len(observed)
+            if validation_plan is not None:
+                depth = validation_plan.depth
+            else:
+                # Skip the short words already exhausted by _challenges.
+                depth = 1
+                if len(symbols) > 1:
+                    while depth < max_length and len(symbols) ** (depth + 1) <= 64:
+                        depth += 1
+            support = ()
+            if grids:
+                used = {c for w, y in observed.items() if any(y) for c in w}
+                if 1 < len(used) < len(symbols):
+                    support = tuple(c for c in symbols if c in used)
+            bad, rank = independent_checks(symbols, opt, rng, depth, d, mod, read, candidate.evaluate,
+                                            checks, can_probe, log, retries=grids, support=support)
+            if grids and not validation and len(observed) == before:
+                log('no fresh Hankel checks left after refinement')
+                return None
+            grids += 1
+            validation += len(observed) - before
+            if rank > max_dimension or (bound is not None and rank > bound):
+                log('Hankel check exceeds the dimension limit')
+                return None
         if bad is None:
+            if not d and d != bound:
+                log('no nonzero answer observed; supply a nonzero check if possible')
             return candidate, validation
         # A counterexample witnesses a missing column. Pick one that
         # actually separates a row from its current coordinates.

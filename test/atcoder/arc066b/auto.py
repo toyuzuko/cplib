@@ -1,24 +1,16 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/arc066/tasks/arc066_b
 
-from cplib.tools.auto_dp import DPSearchResult, auto_dp
+from cplib.tools.auto_dp import auto_dp
 
 
-def naive(n: int) -> int:
-    return len({(a ^ b, a + b) for a in range(n + 1) for b in range(n - a + 1)})
+def naive(total: int) -> int:
+    return len({a ^ (total - a) for a in range(total + 1)})
 
 
-def fit() -> DPSearchResult:
-    # Distinct pairs are determined by u = a XOR b and c = a AND b.
-    # They satisfy u & c = 0 and u + 2 * c <= n. Reading binary digits
-    # gives a regular sequence. Let the search discover the base and rank.
-    return auto_dp(
-        naive,
-        kind='sequence',
-        mod=10**9 + 7,
-        max_n=10**18,
-        checks=[(1422, 52277), (10**18, 787014179)],
-    )
+n = int(input())
 
-
-if __name__ == '__main__':
-    print(fit().evaluate(int(input())))
+# Each distinct (XOR, sum) determines disjoint XOR and AND masks.
+# In sum = XOR + 2 * AND each bit contributes 0, 1 or 2 units.
+# Thus f(2n) = f(n) + f(n - 1), f(2n + 1) = f(n), with f(-1) = 0.
+result = auto_dp(naive, kind='digits', dimension_bound=2, mod=10**9 + 7)
+print(result.sum_ranges((0, n), inclusive=True))

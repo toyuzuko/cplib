@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc288/tasks/abc288_f
 
-from cplib.tools.auto_dp import DPSearchResult, auto_dp
+from cplib.tools.auto_dp import auto_dp
 
 
 def naive(digits: tuple[int, ...]) -> int:
@@ -19,15 +19,10 @@ def naive(digits: tuple[int, ...]) -> int:
     return total
 
 
-def fit() -> DPSearchResult:
-    # Digits 1..9 are both a finite alphabet and interpolation nodes.
-    # Given the current answer F and G = 1 + the sum of answers over
-    # nonempty prefixes, appending x gives F' = 10F + xG, G' = G + F'.
-    return auto_dp(
-        naive, range(1, 10), mod=998244353, checks=[(tuple(map(int, '998244353')), 258280134)]
-    )
+n = int(input())
+digits = input()
 
-
-if __name__ == '__main__':
-    n = int(input())
-    print(fit().evaluate(map(int, input())))
+# Given the current answer F and G = 1 + the sum of answers over
+# nonempty prefixes, appending x gives F' = 10F + xG, G' = G + F'.
+result = auto_dp(naive, dimension_bound=2, degree_bound=1)
+print(result.evaluate(map(int, digits)))

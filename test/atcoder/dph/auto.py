@@ -1,7 +1,8 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/dp/tasks/dp_h
 
 from cplib.mathematics import WeightedAutomaton
-from cplib.tools.auto_dp import auto_dp
+from cplib.tools.auto_dp import DPSearchResult, auto_dp
+from cplib.tools.fastio import FastIO
 
 MOD = 10**9 + 7
 
@@ -12,11 +13,9 @@ def naive(row: str) -> int:
     return sum(c == '1' and '#' not in row[j:] for j, c in enumerate(row))
 
 
-def solve(grid: list[str]) -> int:
-    # Only a constant and the number of paths to the current cell are needed.
-    r = auto_dp(naive, '01#', kind='word', dimension_bound=2, mod=MOD)
-    m = r.automaton
-    assert isinstance(m, WeightedAutomaton), r.report()
+def solve(result: DPSearchResult, grid: list[str]) -> int:
+    m = result.automaton
+    assert isinstance(m, WeightedAutomaton), result.report()
     dp = [1] + [0] * (len(grid[0]) - 1)
     for row in grid:
         state = list(m.initial)
@@ -32,6 +31,9 @@ def solve(grid: list[str]) -> int:
     return dp[-1]
 
 
-if __name__ == '__main__':
-    h, w = map(int, input().split())
-    print(solve([input().strip() for _ in range(h)]))
+h, w = FastIO.read_ints(2)
+grid = [FastIO.read() for _ in range(h)]
+
+# Only a constant and the number of paths to the current cell are needed.
+result = auto_dp(naive, '01#', kind='word', dimension_bound=2, mod=MOD)
+FastIO.writeln(str(solve(result, grid)))

@@ -5,24 +5,7 @@ from math import prod
 from random import Random
 import unittest
 
-from cplib.tools.auto_dp import auto_dp
-from test.atcoder.dpa.auto import naive as frog_naive, solve as frog_two
-from test.atcoder.dpb.auto import solve as frog
-from test.atcoder.dpc.auto import naive as vacation_naive, solve as vacation
-from test.atcoder.dph.auto import solve as paths
-from test.atcoder.dpi.auto import solve as coins
-from test.atcoder.dpr.auto import solve as walks
-from test.atcoder.dpv.auto import solve as connected
-from test.atcoder.tdpca.auto import solve as scores
-from test.atcoder.tdpcd.auto import solve as dice
-from test.atcoder.tdpce.auto import solve as numbers
-from test.atcoder.tdpcf.auto import solve as stops
-from test.atcoder.tdpcm.auto import solve as house
-from test.atcoder.tdpco.auto import solve as strings
-from test.atcoder.tdpcp.auto import solve as eels
-from test.atcoder.tdpcq.auto import solve as joined
-from test.atcoder.tdpcs.auto import solve as grids
-from test.atcoder.tdpct.auto import solve as fibonacci
+from test.tools._auto_dp_example import int_answer, run_example
 
 MOD = 10**9+7
 
@@ -38,17 +21,17 @@ class ContestExamplesTest(unittest.TestCase):
                     route = [0]+[i+1 for i in range(n-2) if mask >> i & 1]+[n-1]
                     if max(b-a for a, b in zip(route, route[1:])) <= k:
                         costs.append(sum(abs(h[b]-h[a]) for a, b in zip(route, route[1:])))
-                self.assertEqual(frog(h, k), min(costs))
+                self.assertEqual(int_answer('dpb', (n, k), h), min(costs))
                 if k == 2:
-                    self.assertEqual(frog_two(h), min(costs))
+                    self.assertEqual(int_answer('dpa', n, h), min(costs))
         days = [[rng.randrange(1, 100) for _ in range(3)] for _ in range(6)]
         expected = max(sum(row[j] for row, j in zip(days, seq))
                        for seq in product(range(3), repeat=6)
                        if all(a != b for a, b in zip(seq, seq[1:])))
-        self.assertEqual(vacation(days), expected)
+        self.assertEqual(int_answer('dpc', len(days), *days), expected)
 
     def test_skip_transitions(self):
-        rule = auto_dp(frog_naive, '01', kind='max_plus')
+        rule = run_example('dpa', 3, [1, 5, 3]).result
         machine = rule.fit.automaton
         landed = list(machine.initial)
         skipped = machine.step(landed, '1')
@@ -60,7 +43,7 @@ class ContestExamplesTest(unittest.TestCase):
     def test_vacation_transitions(self):
         # Every prefix is empty, ends with one of the three actions, or
         # contains an illegal repetition. Verify closure on all five cases.
-        rule = auto_dp(vacation_naive, 'ABC', choice_scores=(1, 2))
+        rule = run_example('dpc', 1, (1, 2, 3)).result
         self.assertEqual(rule.method, 'max_plus')
         m = rule.fit.automaton
         states = {c: m.step(m.initial, c) for c in 'ABC'}
@@ -85,23 +68,24 @@ class ContestExamplesTest(unittest.TestCase):
                     break
             else:
                 count += 1
-        self.assertEqual(paths(grid), count)
+        self.assertEqual(int_answer('dph', (4, 4), *grid), count)
 
     def test_probabilities(self):
         points = [1, 15, 90, 2, 78, 55, 99, 39, 61]
         hits = sum(prod(p if b else 100-p for p, b in zip(points, bits))
                    for bits in product(range(2), repeat=9) if sum(bits) >= 5)
-        self.assertAlmostEqual(coins(points), hits/100**9)
+        case = run_example('dpi', len(points), [f'0.{p:02d}' for p in points])
+        self.assertAlmostEqual(float(case.stdout), hits / 100**9)
         for d in (1, 7, 18, 100):
-            self.assertAlmostEqual(dice(4, d), sum(prod(a) % d == 0 for a in
-                                   product(range(1, 7), repeat=4))/6**4)
+            expected = sum(prod(a) % d == 0 for a in product(range(1, 7), repeat=4)) / 6**4
+            self.assertAlmostEqual(float(run_example('tdpcd', (4, d)).stdout), expected)
 
     def test_walks(self):
-        self.assertEqual(walks([[0, 0], [0, 0]], 10**18), 0)
-        self.assertEqual(walks([[0, 1], [1, 0]], 10**18), 2)
-        self.assertEqual(house(10**9, [[0]]), 1)
+        self.assertEqual(int_answer('dpr', (2, 10**18), [0, 0], [0, 0]), 0)
+        self.assertEqual(int_answer('dpr', (2, 10**18), [0, 1], [1, 0]), 2)
+        self.assertEqual(int_answer('tdpcm', (10**9, 1), [0]), 1)
         # A triangle has two simple routes between distinct rooms.
-        self.assertEqual(house(3, [[0, 1, 1], [1, 0, 1], [1, 1, 0]]), 41)
+        self.assertEqual(int_answer('tdpcm', (3, 3), [0, 1, 1], [1, 0, 1], [1, 1, 0]), 41)
 
     def test_subtrees(self):
         edges = [(0, 3), (3, 1), (1, 2), (3, 4), (2, 6), (5, 2), (7, 3)]
@@ -117,34 +101,36 @@ class ContestExamplesTest(unittest.TestCase):
             if seen == nodes:
                 for i in nodes:
                     counts[i] += 1
-        self.assertEqual(connected(n, 12, edges), [x % 12 for x in counts])
+        case = run_example('dpv', (n, 12), *((u + 1, v + 1) for u, v in edges))
+        self.assertEqual(list(map(int, case.stdout.splitlines())), [x % 12 for x in counts])
+        self.assertEqual(int_answer('tdpcp', (3, 2), (1, 2), (2, 3)), 0)
         # Two paths correspond to any four endpoints on a line.
-        self.assertEqual(eels(8, 2, [(i, i+1) for i in range(7)]), 70)
-        self.assertEqual(eels(8, 2, [(0, i) for i in range(1, 8)]), 0)
+        self.assertEqual(int_answer('tdpcp', (8, 2), *((i, i + 1) for i in range(1, 8))), 70)
+        self.assertEqual(int_answer('tdpcp', (8, 2), *((1, i) for i in range(2, 9))), 0)
 
     def test_stationary(self):
         for k in (2, 3, 5, 9):
             expected = sum('1'*k not in '1'+''.join(s)+'1' for s in product('01', repeat=7))
-            self.assertEqual(stops(9, k), expected)
-        self.assertEqual(stops(513, 513), (pow(2, 511, MOD)-1) % MOD)
-        self.assertEqual(fibonacci(1000, 1), 1)
-        self.assertEqual(fibonacci(4, 7), 13)
-        self.assertEqual(numbers(7, '1200'), sum(sum(map(int, str(x))) % 7 == 0
+            self.assertEqual(int_answer('tdpcf', (9, k)), expected)
+        self.assertEqual(int_answer('tdpcf', (513, 513)), (pow(2, 511, MOD)-1) % MOD)
+        self.assertEqual(int_answer('tdpct', (1000, 1)), 1)
+        self.assertEqual(int_answer('tdpct', (4, 7)), 13)
+        self.assertEqual(int_answer('tdpce', 7, '1200'), sum(sum(map(int, str(x))) % 7 == 0
                                                for x in range(1, 1201)))
 
     def test_products(self):
-        self.assertEqual(scores([100]*100), 101)
-        self.assertEqual(scores([2, 2, 7]), 6)
+        self.assertEqual(int_answer('tdpca', 100, [100] * 100), 101)
+        self.assertEqual(int_answer('tdpca', 3, [2, 2, 7]), 6)
         for s in ('aaaa', 'abca', 'aabbcc', 'aaabbbc'):
             expected = sum(all(a != b for a, b in zip(p, p[1:])) for p in set(permutations(s)))
-            self.assertEqual(strings([s.count(c) for c in 'abc']), expected)
+            self.assertEqual(int_answer('tdpco', [s.count(c) for c in 'abc'] + [0] * 23), expected)
 
     def test_concatenation(self):
         for words in (['0'], ['0', '1', '01', '00'], ['000', '001', '10', '101']):
             generated = {''}
             for _ in range(8):
                 generated |= {s+t for s in generated for t in words if len(s+t) <= 8}
-            self.assertEqual(joined(words, 8), sum(len(s) == 8 for s in generated))
+            self.assertEqual(int_answer('tdpcq', (len(words), 8), *words), sum(len(s) == 8 for s in generated))
 
     def test_connectivity(self):
         h, w = 3, 4
@@ -160,4 +146,4 @@ class ContestExamplesTest(unittest.TestCase):
                         seen.add(p)
                         todo.append(p)
             total += (h-1, w-1) in seen
-        self.assertEqual(grids(h, w), total)
+        self.assertEqual(int_answer('tdpcs', (h, w)), total)

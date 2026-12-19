@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/ndpc/tasks/ndpc2026_a
 
-from cplib.tools.auto_dp import DPSearchResult, auto_dp
+from cplib.tools.auto_dp import auto_dp
 
 
 def naive(n: int) -> int:
@@ -18,12 +18,10 @@ def naive(n: int) -> int:
     return count((1 << (2 * n)) - 1)
 
 
-def fit() -> DPSearchResult:
-    # Only the two cells of the next column can already be occupied.
-    # Appending a vertical domino is injective, so the sample at 40
-    # bounds every answer and the modulus never changes the result.
-    return auto_dp(naive, kind='sequence', order_bound=4, mod=2**61 - 1)
+n = int(input())
 
-
-if __name__ == '__main__':
-    print(fit().evaluate(int(input())))
+# Only the two cells of the next column can already be occupied.
+# Appending a vertical domino is injective, so the sample at 40
+# bounds every answer and the modulus never changes the result.
+result = auto_dp(naive, kind='sequence', order_bound=4, mod=2**61 - 1)
+print(result.evaluate(n))

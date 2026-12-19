@@ -21,16 +21,7 @@ def naive(word: str) -> list[int]:
     return [x * factorial(k) * factorial(c) // factorial(k + c - 2) for x in counts]
 
 
-def fit() -> DPSearchResult:
-    # Each normalized count chooses two distinct labeled endpoints.
-    # Polynomials in k and c of total degree at most two span six dimensions.
-    return auto_dp(naive, 'HL', kind='vector', mod=MOD, dimension_bound=6)
-
-
-def solve(a: list[int], left: int, right: int) -> int:
-    if left + right > len(a) + 1:
-        return 0
-    model = fit()
+def solve(result: DPSearchResult, a: list[int], left: int, right: int) -> int:
     groups = sorted(Counter(a).items(), reverse=True)
     # The maximum contributes one record on each side, even if repeated.
     k = groups[0][1]
@@ -38,7 +29,7 @@ def solve(a: list[int], left: int, right: int) -> int:
     dp[0][0] = 1
     scale = 1
     for step, (_, c) in enumerate(groups[1:], 1):
-        weights = model.evaluate('H' * (k - 1) + 'L' * (c - 1))
+        weights = result.evaluate('H' * (k - 1) + 'L' * (c - 1))
         assert isinstance(weights, list)
         same, r, l, both = weights
         # Undo the normalization once per group, independently of the endpoints.
@@ -58,6 +49,13 @@ def solve(a: list[int], left: int, right: int) -> int:
     return scale * dp[-1][-1] % MOD
 
 
-if __name__ == '__main__':
-    n, left, right = map(int, input().split())
-    print(solve(list(map(int, input().split())), left, right))
+n, left, right = map(int, input().split())
+a = list(map(int, input().split()))
+
+if left + right > n + 1:
+    print(0)
+else:
+    # Each normalized count chooses two distinct labeled endpoints.
+    # Polynomials in k and c of total degree at most two span six dimensions.
+    result = auto_dp(naive, 'HL', output='vector', mod=MOD, dimension_bound=6)
+    print(solve(result, a, left, right))

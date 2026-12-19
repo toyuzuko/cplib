@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/abc310/tasks/abc310_e
 
-from cplib.tools.auto_dp import DPSearchResult, auto_dp
+from cplib.tools.auto_dp import auto_dp
 
 
 def naive(word: str) -> int:
@@ -14,12 +14,10 @@ def naive(word: str) -> int:
     return total
 
 
-def fit() -> DPSearchResult:
-    # Track the constant 1, counts of suffixes evaluating to 0 and 1,
-    # and the running sum. Choose a prime above N * (N + 1) / 2 for exact output.
-    return auto_dp(naive, '01', mod=2**61 - 1, dimension_bound=4)
+n = int(input())
+s = input()
 
-
-if __name__ == '__main__':
-    n = int(input())
-    print(fit().evaluate(input()))
+# Track the constant 1, counts of suffixes evaluating to 0 and 1,
+# and the running sum. Choose a prime above N * (N + 1) / 2 for exact output.
+result = auto_dp(naive, '01', mod=2**61 - 1, dimension_bound=4)
+print(result.evaluate(s))

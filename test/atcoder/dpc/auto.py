@@ -1,9 +1,9 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/dp/tasks/dp_c
 
 from itertools import product
-import sys
 
 from cplib.tools.auto_dp import auto_dp
+from cplib.tools.fastio import FastIO
 
 
 def naive(days: list[list[int]]) -> int:
@@ -14,14 +14,11 @@ def naive(days: list[list[int]]) -> int:
     )
 
 
-def solve(days: list[list[int]]) -> int:
-    # The learner probes short schedules with 1 and 2 points per action.
-    rule = auto_dp(naive, 'ABC', kind='max_plus', choice_scores=(1, 2))
-    answer = rule.best_choices(days)
-    assert answer is not None
-    return answer
+n = FastIO.read_int()
+days = [FastIO.read_ints(3) for _ in range(n)]
 
-
-if __name__ == '__main__':
-    n = int(input())
-    print(solve([list(map(int, sys.stdin.readline().split())) for _ in range(n)]))
+# The learner probes short schedules with 1 and 2 points per action.
+result = auto_dp(naive, 'ABC', objective='max', choice_scores=(1, 2))
+answer = result.best_choices(days)
+assert answer is not None
+FastIO.writeln(str(answer))

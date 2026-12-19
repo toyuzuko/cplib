@@ -1,30 +1,67 @@
 """Independent checks for the auto_dp contest examples."""
 
 from itertools import combinations, combinations_with_replacement, permutations, product
-from math import prod
+from math import comb, prod
 from random import Random
 import unittest
 
-from test.atcoder.abc231g import auto as boxes
-from test.atcoder.abc247f import auto as cards
-from test.atcoder.abc288f import auto as division
-from test.atcoder.abc310e import substrings
-from test.atcoder.abc310e import auto as nand
-from test.atcoder.abc471e import auto as squares
-from test.atcoder.abc473g import auto as wipeout
-from test.atcoder.agc075d import auto as max_prod
-from test.atcoder.arc066b import auto as xor_sum
-from test.atcoder.arc116b import auto as min_max
-from test.atcoder.arc156a import auto as flips
-from test.atcoder.arc225b import auto as nim
-from test.atcoder.arc226a import auto as meetings
-from test.atcoder.arc231e import auto as inversions
-from test.atcoder.dpp import auto as independent
+from test.tools._auto_dp_example import int_answer, run_example
+
+MOD = 998244353
 
 
 class AutoDPExamplesTest(unittest.TestCase):
+    def test_binary_trees(self):
+        self.assertEqual(int_answer('abc222h', 222), 987355927)
+
+    def test_sum_equals_xor(self):
+        case = run_example('abc129e', '10')
+        self.assertEqual(int(case.stdout), 5)
+        r = case.result
+        self.assertEqual((r.method, r.status), ('digits', 'PROVEN'), r.report())
+        for n in range(32):
+            expected = sum(a + b <= n and a & b == 0 for a, b in product(range(n + 1), repeat=2))
+            self.assertEqual(r.sum_ranges((0, f'{n:b}'), inclusive=True), expected)
+        # With an all-ones bound each bit permits 00, 01 or 10.
+        bits = 100_001
+        self.assertEqual(r.sum_ranges((0, '1' * bits), inclusive=True), pow(3, bits, 10**9 + 7))
+
+    def test_nim_triples(self):
+        for n in (1, 7, 8, 13, 50, 100):
+            for a, b, c in ((1, 1, 1), (2, 3, 5), (3, 8, 4), (10, 10, 9)):
+                expected = sum(
+                    1 <= x ^ y <= n and (x ^ y) % c == 0
+                    for x in range(a, n + 1, a)
+                    for y in range(b, n + 1, b)
+                )
+                self.assertEqual(int_answer('abc317f', (n, a, b, c)), expected, (n, a, b, c))
+        self.assertEqual(int_answer('abc317f', (10**18, 1, 1, 1)), 426724011)
+        self.assertEqual(int_answer('abc317f', (31415926535897932, 3, 8, 4)), 759934997)
+        # Independently checked from low bits to high bits, excluding zero by inclusion-exclusion.
+        self.assertEqual(int_answer('abc317f', (10**18, 10, 10, 9)), 830489998)
+
+    def test_popcount_sums(self):
+        case = run_example('abc406e', 2, (7, 1), (1234567890, 17))
+        self.assertEqual(case.stdout, '7\n382730918\n')
+        r = case.result
+        self.assertEqual((r.method, r.status), ('digits', 'PROVEN'), r.report())
+        for n in (1, 20, 255, 1000):
+            sums = [0] * 61
+            for x in range(1, n + 1):
+                sums[x.bit_count()] += x
+            self.assertEqual(r.sum_ranges((1, n), inclusive=True), sums)
+        sample = r.sum_ranges((1, 1234567890), inclusive=True)
+        assert isinstance(sample, list)
+        self.assertEqual(sample[17], 382730918)
+        n = (1 << 60) - 1
+        # Each bit occurs in C(59, k - 1) numbers with k set bits.
+        expected = [0] + [n * comb(59, k - 1) % 998244353 for k in range(1, 61)]
+        self.assertEqual(r.sum_ranges((1, n), inclusive=True), expected)
+
     def test_independent_nim(self):
-        r = nim.fit()
+        case = run_example('arc225b', 2, 2, [1, 1], 2, [1, 0])
+        self.assertEqual(case.stdout, 'Bob\nAlice\n')
+        r = case.result
         self.assertEqual((r.method, r.status), ('word', 'PROVEN'))
         for n in range(12):
             for bits in product('01', repeat=n):
@@ -32,7 +69,9 @@ class AutoDPExamplesTest(unittest.TestCase):
                 self.assertEqual(r.evaluate(word), all(len(run) == 2 for run in word.split('0') if run))
 
     def test_meetings(self):
-        r = meetings.fit()
+        case = run_example('arc226a', 1, (1, 2))
+        self.assertEqual(int(case.stdout), 2)
+        r = case.result
         self.assertEqual((r.method, r.status), ('word', 'PROVEN'))
 
         def pairings(points):
@@ -55,16 +94,17 @@ class AutoDPExamplesTest(unittest.TestCase):
                 self.assertEqual(r.evaluate(events), expected)
 
     def test_squared_sums(self):
-        self.assertEqual(squares.fit(10, 3).status, 'PROVEN')
         values = [998244353, 1, 10**9, 1, 10, 20, 30, 40, 50, 60]
         for n in (1, 5, 6, 10):
             for k in range(1, n+1):
                 expected = sum(sum(t)**2 for t in combinations(values[:n], k))
-                self.assertEqual(squares.solve(values[:n], k), expected % squares.MOD)
+                case = run_example('abc471e', (n, k), values[:n])
+                self.assertEqual(case.result.status, 'PROVEN')
+                self.assertEqual(int(case.stdout), expected % MOD)
 
     def test_wipeout(self):
-        r = wipeout.fit()
-        self.assertEqual(r.method, 'weighted_fps')
+        r = run_example('abc473g', (2, 2)).result
+        self.assertEqual((r.method, r.status), ('weighted_fps', 'VALIDATED'))
         for n in range(1, 8):
             counts = [0]*(2*n+1)
             for cards in permutations(range(1, n+1)):
@@ -81,32 +121,39 @@ class AutoDPExamplesTest(unittest.TestCase):
                         flips += 1
                         target += 1
                 counts[flips] += 1
-            inv = pow(sum(counts), -1, wipeout.MOD)
+            inv = pow(sum(counts), -1, MOD)
             for k in range(n, 2*n+1):
-                self.assertEqual(wipeout.solve(r, n, k), counts[k]*inv % wipeout.MOD)
+                self.assertEqual(int_answer('abc473g', (n, k)), counts[k] * inv % MOD)
+        # Missing at every possible stage has probability (n - 1)! / n!.
+        self.assertEqual(int_answer('abc473g', (50, 99)), pow(50, -1, MOD))
 
     def test_odd_inversion(self):
-        r = inversions.fit()
-        self.assertEqual((r.method, r.status), ('weights', 'PROVEN'))
+        lines = []
+        answers = []
         for n in range(1, 8):
             for bounds in combinations_with_replacement(range(1, 5), n):
                 expected = sum(sum(x > y for x, y in combinations(word, 2)) % 2
                                for word in product(*(range(a) for a in bounds)))
-                self.assertEqual(inversions.solve(r, list(bounds)), expected)
+                lines.extend((n, bounds))
+                answers.append(expected)
+        case = run_example('arc231e', len(answers), *lines)
+        self.assertEqual((case.result.method, case.result.status), ('weights', 'PROVEN'))
+        self.assertEqual(list(map(int, case.stdout.splitlines())), answers)
 
     def test_max_prod_plus(self):
-        self.assertEqual(max_prod.fit(1, 2, 3).method, 'linear')
+        self.assertEqual(run_example('agc075d', (5, 3, 7)).result.method, 'linear')
         for n in range(3, 7):
             for m in range(1, 5):
                 scores = [max(x*y+z for x, y, z in combinations(word, 3))
                           for word in product(range(1, m+1), repeat=n)]
                 for k in range(1, m*m+m+1):
-                    self.assertEqual(max_prod.solve(n, m, k), sum(s <= k for s in scores))
-        self.assertEqual(max_prod.solve(10**9, 10000, 10000), 855626126)
+                    self.assertEqual(int_answer('agc075d', (n, m, k)), sum(s <= k for s in scores))
+        self.assertEqual(int_answer('agc075d', (10**9, 10000, 10000)), 855626126)
 
     def test_boxes(self):
-        result = boxes.fit()
-        self.assertEqual(result.method, 'weighted_fps')
+        result = run_example('abc231g', (2, 1), [2, 7]).result
+        self.assertEqual((result.method, result.status), ('weighted_fps', 'VALIDATED'))
+        self.assertEqual(result.evaluate([0, 2, 7]), [1, 9, 14, 0])
         # Check the actual expectation, including more throws than boxes.
         for a in ([0], [0, 1], [3, 5, 8], [998244354, 2, 0, 4]):
             n = len(a)
@@ -117,13 +164,13 @@ class AutoDPExamplesTest(unittest.TestCase):
                     for i in throws:
                         b[i] += 1
                     total += prod(b)
-                expected = total * pow(n, -k, boxes.MOD) % boxes.MOD
-                self.assertEqual(boxes.solve(result, a, k), expected)
-        self.assertEqual(boxes.solve(result, [0]*1000, 999), 0)
+                expected = total * pow(n, -k, MOD) % MOD
+                self.assertEqual(int_answer('abc231g', (n, k), a), expected)
+        self.assertEqual(int_answer('abc231g', (1000, 999), [0] * 1000), 0)
 
     def test_cards(self):
         rng = Random(247)
-        self.assertEqual(cards.fit().method, 'linear')
+        self.assertEqual(run_example('abc247f', 1, [1], [1]).result.method, 'linear')
         for n in range(1, 9):
             p = list(range(1, n+1))
             for _ in range(5):
@@ -135,12 +182,20 @@ class AutoDPExamplesTest(unittest.TestCase):
                         if mask >> i & 1:
                             seen.update((p[i], q[i]))
                     expected += len(seen) == n
-                self.assertEqual(cards.solve(p, q), expected)
+                self.assertEqual(int_answer('abc247f', n, p, q), expected)
 
     def test_weight_sequences(self):
         rng = Random(288)
-        digits, ends = division.fit(), min_max.fit()
-        self.assertEqual((digits.method, ends.status), ('weights', 'PROVEN'))
+        division = run_example('abc288f', 9, '998244353')
+        self.assertEqual(int(division.stdout), 258280134)
+        digits = division.result
+        case = run_example('arc116b', 3, [3, 1, 2])
+        self.assertEqual(int(case.stdout), 28)
+        ends = case.result
+        for r in (digits, ends):
+            self.assertEqual((r.method, r.status), ('weights', 'PROVEN'), r.report())
+        self.assertEqual(digits.evaluate(map(int, '998244353')), 258280134)
+        self.assertEqual(ends.evaluate([2, 2, 2]), 28)
         for n in range(1, 11):
             word = tuple(rng.randrange(1, 10) for _ in range(n))
             self.assertEqual(digits.evaluate(word), division.naive(word) % 998244353)
@@ -150,8 +205,11 @@ class AutoDPExamplesTest(unittest.TestCase):
             self.assertEqual(ends.evaluate(sorted(a)), expected % 998244353)
 
     def test_nand(self):
-        r = nand.fit()
-        single = substrings.fit()
+        nand = run_example('abc310e', 3, '010')
+        substrings = run_example('abc310e', 3, '010', script='substrings')
+        self.assertEqual(nand.stdout, '4\n')
+        self.assertEqual(substrings.stdout, nand.stdout)
+        r, single = nand.result, substrings.result
         self.assertEqual(single.status, 'PROVEN')
         self.assertEqual(r.status, 'PROVEN')
         for w in product('01', repeat=9):
@@ -162,19 +220,25 @@ class AutoDPExamplesTest(unittest.TestCase):
         self.assertEqual(r.evaluate('0'*n), n*(n-1)//2)
 
     def test_xor_sum(self):
-        r = xor_sum.fit()
-        self.assertEqual(r.method, 'regular')
+        case = run_example('arc066b', 1)
+        self.assertEqual(int(case.stdout), 2)
+        r = case.result
+        self.assertEqual((r.method, r.status), ('digits', 'PROVEN'), r.report())
         # In a+b = (a XOR b) + 2*(a AND b), the two bit sets are
         # disjoint. The low bit contributes 0, 1 or 2 to the sum.
         mod = 10**9+7
         f = [1]
         for n in range(1, 1001):
             f.append(sum(f[(n-i)//2] for i in range(min(n, 2)+1)) % mod)
-            self.assertEqual(r.evaluate(n), f[-1])
-        self.assertEqual(r.evaluate(10**18), 787014179)
+            self.assertEqual(r.evaluate(n), (f[-1] - f[-2]) % mod)
+            self.assertEqual(r.sum_ranges((0, n), inclusive=True), f[-1])
+        self.assertEqual(r.sum_ranges((0, 1422), inclusive=True), 52277)
+        self.assertEqual(r.sum_ranges((0, 10**18), inclusive=True), 787014179)
 
     def test_flips(self):
-        r = flips.fit()
+        flips = run_example('arc156a', 2, 3, '011', 4, '0110')
+        self.assertEqual(flips.stdout, '-1\n3\n')
+        r = flips.result
         self.assertEqual(r.method, 'min_plus')
         for n in range(3, 11):
             for mask, expected in enumerate(flips.distances(n)):
@@ -205,7 +269,9 @@ class AutoDPExamplesTest(unittest.TestCase):
                     seen.add(key)
 
     def test_independent_set(self):
-        r = independent.fit()
+        independent = run_example('dpp', 3, (1, 2), (1, 3))
+        self.assertEqual(int(independent.stdout), 5)
+        r = independent.result
         self.assertEqual(r.status, 'PROVEN')
         rng = Random(23)
         for n in range(1, 12):

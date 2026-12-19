@@ -1,9 +1,10 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/dp/tasks/dp_v
 
-import sys
-
 from cplib.mathematics import TreeAutomaton
-from cplib.tools.auto_dp import DPSearchOptions, auto_dp
+from cplib.tools.auto_dp import DPSearchOptions, DPSearchResult, auto_dp
+from cplib.tools.fastio import FastIO
+
+PRIME = 10**9 + 7
 
 
 def naive(edges: list[tuple[int, int]], labels: str) -> int:
@@ -16,26 +17,14 @@ def naive(edges: list[tuple[int, int]], labels: str) -> int:
     )
 
 
-def solve(n: int, mod: int, edges: list[tuple[int, int]]) -> list[int]:
-    # Three states: empty, connected through the root, connected below it.
-    # The basis trees '.', '+', '..*' have vectors (1,1,0), (0,1,0),
-    # (1,2,1), determinant 1. Thus their coordinates are integral.
-    prime = 10**9 + 7
-    r = auto_dp(
-        naive,
-        '.+',
-        tree_format='edges',
-        mod=prime,
-        dimension_bound=3,
-        options=DPSearchOptions(max_cases=22000),
-    )
-    m = r.automaton
-    assert isinstance(m, TreeAutomaton), r.report()
+def solve(result: DPSearchResult, n: int, mod: int, edges: list[tuple[int, int]]) -> list[int]:
+    m = result.automaton
+    assert isinstance(m, TreeAutomaton), result.report()
     assert m.final == (1, 1, 3)
     # Each basis product contains <= 4 vertices, so the signed lift is
     # unambiguous and can be evaluated even modulo a composite number.
     terms = [
-        (i, j, k, x if x <= prime // 2 else x - prime)
+        (i, j, k, x if x <= PRIME // 2 else x - PRIME)
         for i, row in enumerate(m.tensors['*'])
         for j, col in enumerate(row)
         for k, x in enumerate(col)
@@ -78,10 +67,19 @@ def solve(n: int, mod: int, edges: list[tuple[int, int]]) -> list[int]:
     return [sum(x * y for x, y in zip(row, m.leaves['+'])) % mod for row in context]
 
 
-if __name__ == '__main__':
-    n, mod = map(int, input().split())
-    edges: list[tuple[int, int]] = []
-    for line in sys.stdin:
-        u, v = map(int, line.split())
-        edges.append((u - 1, v - 1))
-    print(*solve(n, mod, edges), sep='\n')
+n, mod = FastIO.read_ints(2)
+edges = [(FastIO.read_int() - 1, FastIO.read_int() - 1) for _ in range(n - 1)]
+
+# Three states: empty, connected through the root, connected below it.
+# The basis trees '.', '+', '..*' have vectors (1,1,0), (0,1,0),
+# (1,2,1), determinant 1. Thus their coordinates are integral.
+result = auto_dp(
+    naive,
+    '.+',
+    tree_format='edges',
+    mod=PRIME,
+    dimension_bound=3,
+    options=DPSearchOptions(max_cases=22000),
+)
+for answer in solve(result, n, mod, edges):
+    FastIO.writeln(str(answer))

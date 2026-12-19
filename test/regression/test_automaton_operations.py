@@ -92,7 +92,7 @@ class CompositionTest(unittest.TestCase):
             a + WeightedAutomaton([], {'a': []}, [], 3)
         with self.assertRaises(ValueError):
             a * WeightedAutomaton([], {'b': []}, [], 4)
-        r = auto_dp(len, 'ab', kind='max_plus')
+        r = auto_dp(len, 'ab', objective='max')
         with self.assertRaises(ValueError):
             r.sum_substrings('abb')
         with self.assertRaises(ValueError):

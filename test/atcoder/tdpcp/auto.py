@@ -1,7 +1,8 @@
 # verification-helper: PROBLEM https://atcoder.jp/contests/tdpc/tasks/tdpc_eel
 
 from cplib.mathematics import TreeAutomaton
-from cplib.tools.auto_dp import DPSearchOptions, auto_dp
+from cplib.tools.auto_dp import DPSearchOptions, DPSearchResult, auto_dp
+from cplib.tools.fastio import FastIO
 
 MOD = 10**9 + 7
 
@@ -19,21 +20,9 @@ def naive(edges: list[tuple[int, int]], labels: str) -> int:
     return ans
 
 
-def solve(n: int, k: int, edges: list[tuple[int, int]]) -> int:
-    if 2 * k > n:
-        return 0
-    # A root can be queried with 0, 1 or 2 extra incident edges.
-    # Attaching a child either adds no edge or uses one at both roots.
-    r = auto_dp(
-        naive,
-        '-+',
-        tree_format='edges',
-        mod=MOD,
-        dimension_bound=3,
-        options=DPSearchOptions(max_cases=22000),
-    )
-    m = r.automaton
-    assert isinstance(m, TreeAutomaton), r.report()
+def solve(result: DPSearchResult, n: int, k: int, edges: list[tuple[int, int]]) -> int:
+    m = result.automaton
+    assert isinstance(m, TreeAutomaton), result.report()
     graph: list[list[int]] = [[] for _ in range(n)]
     for u, v in edges:
         graph[u].append(v)
@@ -65,10 +54,20 @@ def solve(n: int, k: int, edges: list[tuple[int, int]]) -> int:
     return m.output(dp[0][2 * k])
 
 
-if __name__ == '__main__':
-    n, k = map(int, input().split())
-    edges: list[tuple[int, int]] = []
-    for _ in range(n - 1):
-        u, v = map(int, input().split())
-        edges.append((u - 1, v - 1))
-    print(solve(n, k, edges))
+n, k = FastIO.read_ints(2)
+edges = [(FastIO.read_int() - 1, FastIO.read_int() - 1) for _ in range(n - 1)]
+
+if 2 * k > n:
+    FastIO.writeln('0')
+else:
+    # A root can be queried with 0, 1 or 2 extra incident edges.
+    # Attaching a child either adds no edge or uses one at both roots.
+    result = auto_dp(
+        naive,
+        '-+',
+        tree_format='edges',
+        mod=MOD,
+        dimension_bound=3,
+        options=DPSearchOptions(max_cases=22000),
+    )
+    FastIO.writeln(str(solve(result, n, k, edges)))
