@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../monge.py)
 
-[`smawk`](#smawk) · [`min_plus_convolution_convex`](#min_plus_convolution_convex)
+[`smawk`](#smawk) · [`min_plus_convolution_convex`](#min_plus_convolution_convex) · [`min_plus_convolution_convex_convex`](#min_plus_convolution_convex_convex) · [`aliens_minimize`](#aliens_minimize) · [`monotone_minima`](#monotone_minima)
 
 ## `smawk`
 
-[Source](../monge.py#L8)
+[Source](../monge.py#L9)
 
 Return each row's leftmost minimizing column in an implicit matrix.
 
@@ -36,7 +36,7 @@ smawk(4, 3, lambda i, j: (i - j)**2)  # => [0, 1, 2, 2]
 
 ## `min_plus_convolution_convex`
 
-[Source](../monge.py#L60)
+[Source](../monge.py#L61)
 
 Return c[k] = min(a[j] + b[k-j]) over valid indices, with convex b.
 
@@ -57,4 +57,169 @@ min_plus_convolution_convex(a: Sequence[int], b: Sequence[int]) -> list[int]
 from cplib.optimization import min_plus_convolution_convex
 
 min_plus_convolution_convex([3, 0, 4], [1, 0, 1])  # => [4, 1, 0, 1, 5]
+```
+
+## `min_plus_convolution_convex_convex`
+
+[Source](../monge.py#L108) · [Library Checker · min_plus_convolution_convex_convex](../../../test/library_checker/min_plus_convolution_convex_convex.test.py)
+
+Compute min-plus convolution of two discrete convex sequences.
+
+```python
+min_plus_convolution_convex_convex(
+    a: Sequence[ConvexValueT],
+    b: Sequence[ConvexValueT],
+) -> list[ConvexValueT]
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `a` | `Sequence[ConvexValueT]` | Sequence with nondecreasing adjacent differences. |
+| `b` | `Sequence[ConvexValueT]` | Sequence with nondecreasing adjacent differences. |
+
+**Returns**
+
+``c[k] = min(a[i] + b[j] for i + j == k)`` over valid indices,
+or an empty list if either input is empty. Negative values and equal
+slopes are supported. This is not a general min-plus convolution.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If either sequence is not convex, even if the other is empty. |
+
+**Notes**
+
+Merge the sorted adjacent differences. Taking the smallest ``k`` slopes
+respects each sequence's prefix constraint, yielding the minimum cost
+at index ``k``. Values must support addition, subtraction, and a
+translation-invariant order. Use exact values, such as integers or
+fractions, to avoid round-off in comparisons of adjacent slopes.
+
+**Examples**
+
+```python
+from cplib.optimization import min_plus_convolution_convex_convex
+
+min_plus_convolution_convex_convex([3, 1, 2], [0, 0, 4])  # => [3, 1, 1, 2, 6]
+min_plus_convolution_convex_convex([], [5])  # => []
+from fractions import Fraction
+min_plus_convolution_convex_convex([Fraction(0), Fraction(1, 2)], [Fraction(1, 3)])  # => [Fraction(1, 3), Fraction(5, 6)]
+```
+
+**Time** — O(n + m) arithmetic/comparison operations.
+
+**Space** — O(n + m) for the result; O(1) auxiliary values.
+
+## `aliens_minimize`
+
+[Source](../monge.py#L172)
+
+Recover an exact-count minimum from a penalized solver (Alien Trick).
+
+Let ``f(k)`` be the original minimum cost for exactly k choices. Its
+feasible counts must form a contiguous interval, and the signed integer
+costs must be discretely convex: consecutive differences of ``f`` are
+nondecreasing. The caller must establish these conditions; this function
+cannot verify them from the callback.
+
+```python
+aliens_minimize(
+    target_count: int,
+    penalty_low: int,
+    penalty_high: int,
+    solve: Callable[[int], tuple[int, int]],
+) -> int
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `target_count` | `int` | Desired feasible count (non-negative). |
+| `penalty_low` | `int` | Inclusive lower integer penalty bound. |
+| `penalty_high` | `int` | Inclusive upper integer penalty bound. |
+| `solve` | `Callable[[int], tuple[int, int]]` | For a penalty p, return ``(min_k(f(k) + p*k), k)`` with any attaining k. Both endpoints must bracket the target: the count returned at penalty_low is at least target_count, and the count returned at penalty_high is at most target_count. |
+
+**Returns** — The exact cost ``f(target_count)``, not an attaining assignment.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the target is negative, the interval is reversed, or the endpoint counts do not bracket the target. |
+
+**Notes**
+
+The callback need not use a particular tie rule and may skip the
+target count at every queried penalty. In that case the maximum
+of the two bounds ``h(p) - p*target_count`` across the adjacent
+penalties where the count crosses the target is exact.
+
+**Time**
+
+O(1 + log(penalty_high - penalty_low + 1)) callback evaluations and
+arithmetic operations, excluding integer bit complexity.
+
+**Space** — O(1), excluding the callback.
+
+**Examples**
+
+```python
+from cplib.optimization import aliens_minimize
+
+def penalized(p):
+    return min((4 - 2*k + p*k, k) for k in range(5))
+aliens_minimize(2, -10, 10, penalized)  # => 0
+```
+
+## `monotone_minima`
+
+[Source](../monge.py#L249) · [Library Checker · min_plus_convolution_convex_arbitrary.monotone](../../../test/library_checker/min_plus_convolution_convex_arbitrary.monotone.test.py)
+
+Find the leftmost minimum column of every row of a monotone matrix.
+
+The leftmost row-minimum indices must be nondecreasing with the row
+index. This precondition is not checked. A rectangular Monge matrix is
+sufficient, but total monotonicity is not required. Values need only
+support a consistent strict ordering via ``<``; equivalent values tie
+in favor of the smaller column index.
+
+All entries of the rectangular domain must be defined, and ``value``
+must return stable values independently of evaluation order. Rows are
+evaluated in divide-and-conquer order, not increasing order. In
+particular, this is not an online Monge-DP solver: a callback must not
+depend on earlier rows being solved first. Triangular or staircase
+domains are not implicitly supported. Padding invalid entries is safe
+only if the resulting full matrix still satisfies these preconditions.
+
+```python
+monotone_minima(n_rows: int, n_cols: int, value: Callable[[int, int], Comparable]) -> list[int]
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n_rows` | `int` | Number of rows, indexed from zero. |
+| `n_cols` | `int` | Number of columns, indexed from zero. |
+| `value` | `Callable[[int, int], Comparable]` | Callback returning the entry at a row and column. |
+
+**Returns**
+
+Leftmost minimum column indices in row order. For zero rows,
+returns an empty list without calling ``value``.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If either dimension is negative, or there are positive rows but no columns. |
+
+**Time**
+
+O(n_rows + n_cols * log(n_rows + 1)) callback evaluations and
+comparisons, assuming each costs O(1).
+
+**Space** — O(n_rows) for the result and O(log(n_rows + 1)) auxiliary space.
+
+**Examples**
+
+```python
+from cplib.optimization import monotone_minima
+
+monotone_minima(4, 5, lambda i, j: (i - j) ** 2)  # => [0, 1, 2, 3]
+monotone_minima(3, 4, lambda i, j: 0)  # => [0, 0, 0]
+monotone_minima(0, 0, lambda i, j: 0)  # => []
 ```

@@ -141,6 +141,8 @@ assert bit_lcs_length("abcde", "ace") == 3
 | [`lis`](docs/subseq.ja.md#lis) | function | 最長増加部分列を 1 つ返します。 |
 | [`number_of_subsequences`](docs/subseq.ja.md#number_of_subsequences) | function | 異なる部分列の個数を ``mod`` で割った余りを求めます。 |
 | [`bitonic_length`](docs/subseq.ja.md#bitonic_length) | function | 増加してから減少する最長の部分列の長さを返します。 |
+| [`minimum_non_adjacent_sums`](docs/subseq.ja.md#minimum_non_adjacent_sums) | function | 隣接する要素を選ばない条件で、選べる個数ごとに和の最小値を求めます。 |
+| [`maximum_non_adjacent_sums`](docs/subseq.ja.md#maximum_non_adjacent_sums) | function | 隣接する要素を選ばない条件で、選べる個数ごとに和の最大値を求めます。 |
 
 ### [`window.py`](docs/window.ja.md)
 

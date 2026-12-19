@@ -6,7 +6,7 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../shortest.py)
 
-[`dijkstra_with_prev`](#dijkstra_with_prev) · [`radix_dijkstra_with_prev`](#radix_dijkstra_with_prev) · [`simplify_graph`](#simplify_graph) · [`dijkstra`](#dijkstra) · [`radix_dijkstra`](#radix_dijkstra) · [`bfs`](#bfs) · [`bellman_ford`](#bellman_ford) · [`ShortestPathResult`](#shortestpathresult) · [`shortest_path`](#shortest_path) · [`warshall_floyd`](#warshall_floyd) · [`report_and_run`](#report_and_run) · [`update_dist_matrix`](#update_dist_matrix)
+[`dijkstra_with_prev`](#dijkstra_with_prev) · [`radix_dijkstra_with_prev`](#radix_dijkstra_with_prev) · [`zero_one_bfs_with_prev`](#zero_one_bfs_with_prev) · [`zero_one_bfs`](#zero_one_bfs) · [`simplify_graph`](#simplify_graph) · [`dijkstra`](#dijkstra) · [`radix_dijkstra`](#radix_dijkstra) · [`bfs`](#bfs) · [`bellman_ford`](#bellman_ford) · [`ShortestPathResult`](#shortestpathresult) · [`shortest_path`](#shortest_path) · [`warshall_floyd`](#warshall_floyd) · [`report_and_run`](#report_and_run) · [`update_dist_matrix`](#update_dist_matrix)
 
 ## `dijkstra_with_prev`
 
@@ -86,9 +86,81 @@ graph.add_edge(0, 1, 3)
 radix_dijkstra_with_prev(graph, 0)  # => ([0, 3], [-1, 0])
 ```
 
+## `zero_one_bfs_with_prev`
+
+[ソース](../shortest.py#L136)
+
+辺の重みが 0 または 1 のグラフで最短距離と直前の頂点を求めます。
+
+```python
+zero_one_bfs_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `graph` | `Graph` | すべての辺の重みが 0 または 1 の有向または無向グラフ。 |
+| `source` | `Node` | 始点。 |
+
+**戻り値**
+
+各頂点への距離と直前の頂点。到達不能な頂点の距離は ``Graph.dst_inf``、始点と到達不能な頂点の直前の頂点は ``-1`` です。同距離の場合、ダイクストラ法と異なる最短路木を返すことがあります。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | 始点が ``[0, graph.n)`` の範囲外の場合。 |
+| `ValueError` | 到達不能な辺も含め、重みが 0 でも 1 でもない辺がある場合。 |
+
+**注意点**
+
+重みが 0 または 1 に限られるときに明示的に呼び出します。``shortest_path`` はこの条件を自動判定しません。
+
+**時間計算量** — すべての辺の重みの検査を含めて O(n + m)。
+
+**空間計算量** — キュー内の距離候補も含めて O(n + m)。
+
+**使用例**
+
+```python
+from cplib.graph import Graph, zero_one_bfs_with_prev
+
+g = Graph(3, is_directed=True)
+g.add_edge(0, 1, 1)
+g.add_edge(0, 2, 0)
+g.add_edge(2, 1, 0)
+zero_one_bfs_with_prev(g, 0)  # => ([0, 0, 0], [-1, 2, 0])
+```
+
+## `zero_one_bfs`
+
+[ソース](../shortest.py#L195)
+
+辺の重みが 0 または 1 のグラフで最短距離を求めます。
+
+`zero_one_bfs_with_prev` と同じ入力検査と距離の番兵値を使います。``shortest_path`` はこの関数を自動選択しません。
+
+```python
+zero_one_bfs(graph: Graph, source: Node) -> list[Weight]
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `graph` | `Graph` | すべての辺の重みが 0 または 1 の有向または無向グラフ。 |
+| `source` | `Node` | 始点。 |
+
+**戻り値** — 最短距離の一覧。到達不能な頂点には ``Graph.dst_inf`` を使います。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | 始点が ``[0, graph.n)`` の範囲外の場合。 |
+| `ValueError` | 辺の重みが 0 でも 1 でもない場合。 |
+
+**時間計算量** — O(n + m)
+
+**空間計算量** — O(n + m)
+
 ## `simplify_graph`
 
-[ソース](../shortest.py#L212)
+[ソース](../shortest.py#L297)
 
 自己ループを除き、平行辺は最小重みの辺にまとめます。
 
@@ -125,7 +197,7 @@ simplified.m, simplified.wt  # => (1, [2])
 
 ## `dijkstra`
 
-[ソース](../shortest.py#L257) · [AOJ · ALDS1_12_B](../../../test/aoj/ALDS1_12_B.test.py) · [AOJ · ALDS1_12_C](../../../test/aoj/ALDS1_12_C.test.py) · [AOJ · GRL_1_A](../../../test/aoj/GRL_1_A.test.py)
+[ソース](../shortest.py#L342) · [AOJ · ALDS1_12_B](../../../test/aoj/ALDS1_12_B.test.py) · [AOJ · ALDS1_12_C](../../../test/aoj/ALDS1_12_C.test.py) · [AOJ · GRL_1_A](../../../test/aoj/GRL_1_A.test.py)
 
 Dijkstra 法で ``source`` からの最短距離を返します。
 
@@ -160,7 +232,7 @@ dijkstra(graph, 0)  # => [0, 7]
 
 ## `radix_dijkstra`
 
-[ソース](../shortest.py#L287)
+[ソース](../shortest.py#L372)
 
 基数ヒープを使った Dijkstra 法で ``source`` からの最短距離を求めます。
 
@@ -195,7 +267,7 @@ radix_dijkstra(graph, 0)  # => [0, 7]
 
 ## `bfs`
 
-[ソース](../shortest.py#L316) · [AOJ · ALDS1_11_C](../../../test/aoj/ALDS1_11_C.test.py)
+[ソース](../shortest.py#L401) · [AOJ · ALDS1_11_C](../../../test/aoj/ALDS1_11_C.test.py)
 
 重みなしグラフで ``source`` からの最短距離を返します。
 
@@ -229,7 +301,7 @@ bfs(graph, 0)  # => [0, 1, 2]
 
 ## `bellman_ford`
 
-[ソース](../shortest.py#L346) · [AOJ · GRL_1_B](../../../test/aoj/GRL_1_B.test.py)
+[ソース](../shortest.py#L431) · [AOJ · GRL_1_B](../../../test/aoj/GRL_1_B.test.py)
 
 Bellman-Ford 法で ``source`` からの最短距離を返します。
 
@@ -263,7 +335,7 @@ bellman_ford(graph, 0)  # => [0, 2, 1]
 
 ## `ShortestPathResult`
 
-[ソース](../shortest.py#L376)
+[ソース](../shortest.py#L461)
 
 最短経路計算の結果。
 
@@ -297,7 +369,7 @@ result.distance, result.path  # => (5, [0, 1, 2])
 
 ## `shortest_path`
 
-[ソース](../shortest.py#L405) · [Library Checker · shortest_path.csr](../../../test/library_checker/shortest_path.csr.test.py) · [Library Checker · shortest_path](../../../test/library_checker/shortest_path.test.py)
+[ソース](../shortest.py#L490) · [Library Checker · shortest_path.csr](../../../test/library_checker/shortest_path.csr.test.py) · [Library Checker · shortest_path](../../../test/library_checker/shortest_path.test.py)
 
 ``source`` から ``target`` への最短経路を 1 つ返します。
 
@@ -344,7 +416,7 @@ ValueError: No path exists from the source to the target
 
 ## `warshall_floyd`
 
-[ソース](../shortest.py#L464) · [AOJ · GRL_1_C](../../../test/aoj/GRL_1_C.test.py)
+[ソース](../shortest.py#L549) · [AOJ · GRL_1_C](../../../test/aoj/GRL_1_C.test.py)
 
 全頂点対間の最短距離を返します。
 
@@ -379,7 +451,7 @@ dist[0][2], dist[2][0] == Graph.dst_inf  # => (5, True)
 
 ## `report_and_run`
 
-[ソース](../shortest.py#L696) · [AOJ · GRL_1_C.report_and_run](../../../test/aoj/GRL_1_C.report_and_run.test.py)
+[ソース](../shortest.py#L781) · [AOJ · GRL_1_C.report_and_run](../../../test/aoj/GRL_1_C.report_and_run.test.py)
 
 ブロック化した Report-and-Run 法で全頂点対間の最短距離を返します。
 
@@ -424,7 +496,7 @@ dist[0][2], dist[2][0] == Graph.dst_inf  # => (5, True)
 
 ## `update_dist_matrix`
 
-[ソース](../shortest.py#L780)
+[ソース](../shortest.py#L865)
 
 辺を 1 本追加した後の全頂点対間距離行列を更新します。
 

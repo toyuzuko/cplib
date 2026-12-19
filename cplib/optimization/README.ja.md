@@ -113,6 +113,7 @@ assert sat.solve().value == 10
 | [`bounded_knapsack_small_values`](docs/knapsack.ja.md#bounded_knapsack_small_values) | function | 各品物の価値が小さい場合に、個数制限付きナップサック問題の最適値を返します。 |
 | [`knapsack`](docs/knapsack.ja.md#knapsack) | function | 重さの合計が上限以下となる範囲で、価値の合計の最大値を返します。 |
 | [`fractional_knapsack`](docs/knapsack.ja.md#fractional_knapsack) | function | 品物を分割して選べる場合に、価値の合計の最大値を返します。 |
+| [`subset_sum_bitset`](docs/knapsack.ja.md#subset_sum_bitset) | function | ``limit`` 以下の実現可能な部分和を Python の整数の各ビットで表します。 |
 
 ### [`linear.py`](docs/linear.ja.md)
 
@@ -130,6 +131,9 @@ assert sat.solve().value == 10
 | --- | --- | --- |
 | [`smawk`](docs/monge.ja.md#smawk) | function | 関数で与えられる行列の各行について、最小値を取る最も左の列を返します。 |
 | [`min_plus_convolution_convex`](docs/monge.ja.md#min_plus_convolution_convex) | function | 有効な添字 j について c[k] = min(a[j] + b[k-j]) を計算します。b は凸な数列とします。 |
+| [`min_plus_convolution_convex_convex`](docs/monge.ja.md#min_plus_convolution_convex_convex) | function | 離散凸な 2 列の min-plus 畳み込みを計算します。 |
+| [`aliens_minimize`](docs/monge.ja.md#aliens_minimize) | function | ペナルティ付きの最適化から選択数を指定した最小値を求めます（Alien Trick）。 |
+| [`monotone_minima`](docs/monge.ja.md#monotone_minima) | function | 単調行列の各行で最小値をとる最も左の列を求めます。 |
 
 ### [`project_selection.py`](docs/project_selection.ja.md)
 
@@ -137,6 +141,8 @@ assert sat.solve().value == 10
 | --- | --- | --- |
 | [`ProjectSelectionResult`](docs/project_selection.ja.md#projectselectionresult) | class | 最大純利益と、プロジェクト ID ごとの選択の有無を示す真偽値の列。 |
 | [`ProjectSelection`](docs/project_selection.ja.md#projectselection) | class | 前提条件を満たす選択のうち、符号付きの利益の合計から選択の不一致に伴うコストを引いた値を最大化します。 |
+| [`BinarySubmodularResult`](docs/project_selection.ja.md#binarysubmodularresult) | class | 最小費用と、それを達成するビットの割り当ての一例。 |
+| [`BinarySubmodularMinimizer`](docs/project_selection.ja.md#binarysubmodularminimizer) | class | 二値変数に対する有限の整数費用の総和を最小化します。負の費用も扱えます。 |
 
 ### [`sat.py`](docs/sat.ja.md)
 

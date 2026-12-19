@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../shortest.py)
 
-[`dijkstra_with_prev`](#dijkstra_with_prev) · [`radix_dijkstra_with_prev`](#radix_dijkstra_with_prev) · [`simplify_graph`](#simplify_graph) · [`dijkstra`](#dijkstra) · [`radix_dijkstra`](#radix_dijkstra) · [`bfs`](#bfs) · [`bellman_ford`](#bellman_ford) · [`ShortestPathResult`](#shortestpathresult) · [`shortest_path`](#shortest_path) · [`warshall_floyd`](#warshall_floyd) · [`report_and_run`](#report_and_run) · [`update_dist_matrix`](#update_dist_matrix)
+[`dijkstra_with_prev`](#dijkstra_with_prev) · [`radix_dijkstra_with_prev`](#radix_dijkstra_with_prev) · [`zero_one_bfs_with_prev`](#zero_one_bfs_with_prev) · [`zero_one_bfs`](#zero_one_bfs) · [`simplify_graph`](#simplify_graph) · [`dijkstra`](#dijkstra) · [`radix_dijkstra`](#radix_dijkstra) · [`bfs`](#bfs) · [`bellman_ford`](#bellman_ford) · [`ShortestPathResult`](#shortestpathresult) · [`shortest_path`](#shortest_path) · [`warshall_floyd`](#warshall_floyd) · [`report_and_run`](#report_and_run) · [`update_dist_matrix`](#update_dist_matrix)
 
 ## `dijkstra_with_prev`
 
@@ -88,9 +88,85 @@ graph.add_edge(0, 1, 3)
 radix_dijkstra_with_prev(graph, 0)  # => ([0, 3], [-1, 0])
 ```
 
+## `zero_one_bfs_with_prev`
+
+[Source](../shortest.py#L136)
+
+Find shortest paths for edge weights zero or one, with predecessors.
+
+```python
+zero_one_bfs_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `graph` | `Graph` | Directed or undirected graph with all weights in ``{0, 1}``. |
+| `source` | `Node` | Source vertex. |
+
+**Returns**
+
+Distances and predecessor vertices. Unreachable distances are
+``Graph.dst_inf``; source and unreachable predecessors are ``-1``.
+Ties may choose a different predecessor tree from Dijkstra.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If the source is outside ``[0, graph.n)``. |
+| `ValueError` | If any edge, including an unreachable edge, has another weight. |
+
+**Notes**
+
+Select this function explicitly when weights are binary. The automatic
+``shortest_path`` dispatch is unchanged and does not scan for this case.
+
+**Time** — O(n + m), including validation of all edge weights.
+
+**Space** — O(n + m), including queued distance candidates.
+
+**Examples**
+
+```python
+from cplib.graph import Graph, zero_one_bfs_with_prev
+
+g = Graph(3, is_directed=True)
+g.add_edge(0, 1, 1)
+g.add_edge(0, 2, 0)
+g.add_edge(2, 1, 0)
+zero_one_bfs_with_prev(g, 0)  # => ([0, 0, 0], [-1, 2, 0])
+```
+
+## `zero_one_bfs`
+
+[Source](../shortest.py#L195)
+
+Return distances for a graph whose edge weights are zero or one.
+
+Uses `zero_one_bfs_with_prev`, with the same validation and distance
+sentinels. Select explicitly; ``shortest_path`` keeps its existing dispatch.
+
+```python
+zero_one_bfs(graph: Graph, source: Node) -> list[Weight]
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `graph` | `Graph` | Directed or undirected graph with all weights in ``{0, 1}``. |
+| `source` | `Node` | Source vertex. |
+
+**Returns** — Shortest distances, with ``Graph.dst_inf`` for unreachable vertices.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If the source is outside ``[0, graph.n)``. |
+| `ValueError` | If any edge weight is not zero or one. |
+
+**Time** — O(n + m)
+
+**Space** — O(n + m)
+
 ## `simplify_graph`
 
-[Source](../shortest.py#L212)
+[Source](../shortest.py#L297)
 
 Remove self-loops and merge parallel edges by minimum weight.
 
@@ -127,7 +203,7 @@ simplified.m, simplified.wt  # => (1, [2])
 
 ## `dijkstra`
 
-[Source](../shortest.py#L257) · [AOJ · ALDS1_12_B](../../../test/aoj/ALDS1_12_B.test.py) · [AOJ · ALDS1_12_C](../../../test/aoj/ALDS1_12_C.test.py) · [AOJ · GRL_1_A](../../../test/aoj/GRL_1_A.test.py)
+[Source](../shortest.py#L342) · [AOJ · ALDS1_12_B](../../../test/aoj/ALDS1_12_B.test.py) · [AOJ · ALDS1_12_C](../../../test/aoj/ALDS1_12_C.test.py) · [AOJ · GRL_1_A](../../../test/aoj/GRL_1_A.test.py)
 
 Return shortest distances from ``source`` using Dijkstra's algorithm.
 
@@ -162,7 +238,7 @@ dijkstra(graph, 0)  # => [0, 7]
 
 ## `radix_dijkstra`
 
-[Source](../shortest.py#L287)
+[Source](../shortest.py#L372)
 
 Return shortest distances from ``source`` using radix-heap Dijkstra.
 
@@ -197,7 +273,7 @@ radix_dijkstra(graph, 0)  # => [0, 7]
 
 ## `bfs`
 
-[Source](../shortest.py#L316) · [AOJ · ALDS1_11_C](../../../test/aoj/ALDS1_11_C.test.py)
+[Source](../shortest.py#L401) · [AOJ · ALDS1_11_C](../../../test/aoj/ALDS1_11_C.test.py)
 
 Return shortest distances from ``source`` in an unweighted graph.
 
@@ -231,7 +307,7 @@ bfs(graph, 0)  # => [0, 1, 2]
 
 ## `bellman_ford`
 
-[Source](../shortest.py#L346) · [AOJ · GRL_1_B](../../../test/aoj/GRL_1_B.test.py)
+[Source](../shortest.py#L431) · [AOJ · GRL_1_B](../../../test/aoj/GRL_1_B.test.py)
 
 Return shortest distances from ``source`` using Bellman-Ford.
 
@@ -266,7 +342,7 @@ bellman_ford(graph, 0)  # => [0, 2, 1]
 
 ## `ShortestPathResult`
 
-[Source](../shortest.py#L376)
+[Source](../shortest.py#L461)
 
 Result of shortest path computation.
 
@@ -302,7 +378,7 @@ result.distance, result.path  # => (5, [0, 1, 2])
 
 ## `shortest_path`
 
-[Source](../shortest.py#L405) · [Library Checker · shortest_path.csr](../../../test/library_checker/shortest_path.csr.test.py) · [Library Checker · shortest_path](../../../test/library_checker/shortest_path.test.py)
+[Source](../shortest.py#L490) · [Library Checker · shortest_path.csr](../../../test/library_checker/shortest_path.csr.test.py) · [Library Checker · shortest_path](../../../test/library_checker/shortest_path.test.py)
 
 Return one shortest path from ``source`` to ``target``.
 
@@ -350,7 +426,7 @@ ValueError: No path exists from the source to the target
 
 ## `warshall_floyd`
 
-[Source](../shortest.py#L464) · [AOJ · GRL_1_C](../../../test/aoj/GRL_1_C.test.py)
+[Source](../shortest.py#L549) · [AOJ · GRL_1_C](../../../test/aoj/GRL_1_C.test.py)
 
 Return all-pairs shortest-path distances.
 
@@ -387,7 +463,7 @@ dist[0][2], dist[2][0] == Graph.dst_inf  # => (5, True)
 
 ## `report_and_run`
 
-[Source](../shortest.py#L696) · [AOJ · GRL_1_C.report_and_run](../../../test/aoj/GRL_1_C.report_and_run.test.py)
+[Source](../shortest.py#L781) · [AOJ · GRL_1_C.report_and_run](../../../test/aoj/GRL_1_C.report_and_run.test.py)
 
 Return all-pairs shortest distances using blocked Report-and-Run.
 
@@ -438,7 +514,7 @@ dist[0][2], dist[2][0] == Graph.dst_inf  # => (5, True)
 
 ## `update_dist_matrix`
 
-[Source](../shortest.py#L780)
+[Source](../shortest.py#L865)
 
 Update an all-pairs distance matrix after inserting one edge.
 

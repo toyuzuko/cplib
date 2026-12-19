@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../knapsack.py)
 
-[`SubsetSumResult`](#subsetsumresult) · [`subset_sum_meet_in_the_middle`](#subset_sum_meet_in_the_middle) · [`maximum_subset_sum_at_most_meet_in_the_middle`](#maximum_subset_sum_at_most_meet_in_the_middle) · [`KnapsackItem`](#knapsackitem) · [`KnapsackResult`](#knapsackresult) · [`bounded_knapsack_small_values`](#bounded_knapsack_small_values) · [`knapsack`](#knapsack) · [`fractional_knapsack`](#fractional_knapsack)
+[`SubsetSumResult`](#subsetsumresult) · [`subset_sum_meet_in_the_middle`](#subset_sum_meet_in_the_middle) · [`maximum_subset_sum_at_most_meet_in_the_middle`](#maximum_subset_sum_at_most_meet_in_the_middle) · [`KnapsackItem`](#knapsackitem) · [`KnapsackResult`](#knapsackresult) · [`bounded_knapsack_small_values`](#bounded_knapsack_small_values) · [`knapsack`](#knapsack) · [`fractional_knapsack`](#fractional_knapsack) · [`subset_sum_bitset`](#subset_sum_bitset)
 
 ## `SubsetSumResult`
 
@@ -342,3 +342,45 @@ from cplib.optimization import fractional_knapsack
 
 fractional_knapsack([(10, 2), (12, 4)], capacity=3)  # 10 + 12/4  => 13.0
 ```
+
+## `subset_sum_bitset`
+
+[Source](../knapsack.py#L716)
+
+Encode achievable 0/1 subset sums up to ``limit`` in a Python integer.
+
+```python
+subset_sum_bitset(values: Sequence[int], limit: int) -> int
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `values` | `Sequence[int]` | Non-negative integer values; each occurrence may be used once. |
+| `limit` | `int` | Inclusive non-negative upper bound on represented sums. |
+
+**Returns**
+
+A bit mask whose bit ``s`` is set iff a subset sums to ``s``.
+Bit zero is always set, representing the empty subset. This does not
+restore the selected indices; use the meet-in-the-middle routine when
+restoration or negative input values are needed.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If ``limit`` or any input value is negative. |
+
+**Examples**
+
+```python
+from cplib.optimization import subset_sum_bitset
+
+bits = subset_sum_bitset([2, 3, 3], 6)
+[s for s in range(7) if (bits >> s) & 1]  # => [0, 2, 3, 5, 6]
+```
+
+**Time**
+
+O(n ceil((L + 1) / w)) machine-word operations, where
+``L = min(limit, sum(values))`` and ``w`` is the integer digit width.
+
+**Space** — O(ceil((L + 1) / w)) machine words, excluding the input.

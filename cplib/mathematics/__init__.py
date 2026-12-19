@@ -14,6 +14,7 @@ from cplib.mathematics.bigint import BigInt, BigIntHex
 from cplib.mathematics.bit import (
     bit_reverse,
     filllower,
+    XorBasis,
     fillupper,
     lmbit,
     lzcount,
@@ -158,6 +159,7 @@ from cplib.mathematics.subset import (
 from cplib.mathematics.utility import (
     absolute,
     clamp,
+    floor_sum,
     generate_quotient,
     sign,
     xorshift64,
@@ -245,6 +247,7 @@ __all__ = [
     'extended_gcd',
     'extrapolate_linear_recurrence',
     'filllower',
+    'XorBasis',
     'fillupper',
     'find_affine_cycle',
     'find_algebraic_generating_function',
@@ -262,6 +265,7 @@ __all__ = [
     'find_weighted_automaton',
     'find_weighted_fps_automaton',
     'format_bitmask',
+    'floor_sum',
     'generate_quotient',
     'interval_intersection',
     'interval_union',

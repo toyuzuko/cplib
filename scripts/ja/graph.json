@@ -1840,5 +1840,16 @@
   "Directed graph with non-negative edge weights.": "辺の重みが非負の有向グラフ。",
   "Number of walk lengths to enumerate.": "列挙する歩道の長さの数。",
   "list[Weight]: The first ``k`` walk lengths in sorted order.": "短い順に並べた最初の ``k`` 個の歩道の長さ（list[Weight]）。",
-  "If the graph contains a negative edge.": "グラフに負の重みの辺が含まれている場合。"
+  "If the graph contains a negative edge.": "グラフに負の重みの辺が含まれている場合。",
+  "Find shortest paths for edge weights zero or one, with predecessors.": "辺の重みが 0 または 1 のグラフで最短距離と直前の頂点を求めます。",
+  "Return distances for a graph whose edge weights are zero or one.": "辺の重みが 0 または 1 のグラフで最短距離を求めます。",
+  "Directed or undirected graph with all weights in ``{0, 1}``.": "すべての辺の重みが 0 または 1 の有向または無向グラフ。",
+  "Distances and predecessor vertices. Unreachable distances are ``Graph.dst_inf``; source and unreachable predecessors are ``-1``. Ties may choose a different predecessor tree from Dijkstra.": "各頂点への距離と直前の頂点。到達不能な頂点の距離は ``Graph.dst_inf``、始点と到達不能な頂点の直前の頂点は ``-1`` です。同距離の場合、ダイクストラ法と異なる最短路木を返すことがあります。",
+  "If the source is outside ``[0, graph.n)``.": "始点が ``[0, graph.n)`` の範囲外の場合。",
+  "If any edge, including an unreachable edge, has another weight.": "到達不能な辺も含め、重みが 0 でも 1 でもない辺がある場合。",
+  "Select this function explicitly when weights are binary. The automatic ``shortest_path`` dispatch is unchanged and does not scan for this case.": "重みが 0 または 1 に限られるときに明示的に呼び出します。``shortest_path`` はこの条件を自動判定しません。",
+  "O(n + m), including validation of all edge weights.": "すべての辺の重みの検査を含めて O(n + m)。",
+  "Uses `zero_one_bfs_with_prev`, with the same validation and distance sentinels. Select explicitly; ``shortest_path`` keeps its existing dispatch.": "`zero_one_bfs_with_prev` と同じ入力検査と距離の番兵値を使います。``shortest_path`` はこの関数を自動選択しません。",
+  "Shortest distances, with ``Graph.dst_inf`` for unreachable vertices.": "最短距離の一覧。到達不能な頂点には ``Graph.dst_inf`` を使います。",
+  "If any edge weight is not zero or one.": "辺の重みが 0 でも 1 でもない場合。"
 }

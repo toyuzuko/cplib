@@ -379,6 +379,7 @@ require a prime modulus.
 | [`lmbit`](docs/bit.md#lmbit) | function | Extract the leftmost set bit in the low 32 bits. |
 | [`filllower`](docs/bit.md#filllower) | function | Set all low-32-bit positions at or below the leftmost set bit. |
 | [`fillupper`](docs/bit.md#fillupper) | function | Set all low-32-bit positions at or above the rightmost set bit. |
+| [`XorBasis`](docs/bit.md#xorbasis) | class | Maintain the span of nonnegative integers under XOR. |
 
 ### [`combinatorics.py`](docs/combinatorics.md)
 
@@ -593,6 +594,7 @@ require a prime modulus.
 | [`clamp`](docs/utility.md#clamp) | function | Clamp an arbitrary integer to the inclusive interval [a, b]. |
 | [`xorshift64`](docs/utility.md#xorshift64) | function | Advance a 64-bit xorshift generator by one step. |
 | [`generate_quotient`](docs/utility.md#generate_quotient) | function | Generates all distinct quotients of floor(n/i) for i in range [1, n]. |
+| [`floor_sum`](docs/utility.md#floor_sum) | function | Return sum((a * i + b) // m for i in range(n)). |
 
 ### [`weighted_automaton.py`](docs/weighted_automaton.md)
 

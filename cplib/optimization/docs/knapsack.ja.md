@@ -6,7 +6,7 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../knapsack.py)
 
-[`SubsetSumResult`](#subsetsumresult) · [`subset_sum_meet_in_the_middle`](#subset_sum_meet_in_the_middle) · [`maximum_subset_sum_at_most_meet_in_the_middle`](#maximum_subset_sum_at_most_meet_in_the_middle) · [`KnapsackItem`](#knapsackitem) · [`KnapsackResult`](#knapsackresult) · [`bounded_knapsack_small_values`](#bounded_knapsack_small_values) · [`knapsack`](#knapsack) · [`fractional_knapsack`](#fractional_knapsack)
+[`SubsetSumResult`](#subsetsumresult) · [`subset_sum_meet_in_the_middle`](#subset_sum_meet_in_the_middle) · [`maximum_subset_sum_at_most_meet_in_the_middle`](#maximum_subset_sum_at_most_meet_in_the_middle) · [`KnapsackItem`](#knapsackitem) · [`KnapsackResult`](#knapsackresult) · [`bounded_knapsack_small_values`](#bounded_knapsack_small_values) · [`knapsack`](#knapsack) · [`fractional_knapsack`](#fractional_knapsack) · [`subset_sum_bitset`](#subset_sum_bitset)
 
 ## `SubsetSumResult`
 
@@ -323,3 +323,41 @@ from cplib.optimization import fractional_knapsack
 
 fractional_knapsack([(10, 2), (12, 4)], capacity=3)  # 10 + 12/4  => 13.0
 ```
+
+## `subset_sum_bitset`
+
+[ソース](../knapsack.py#L716)
+
+``limit`` 以下の実現可能な部分和を Python の整数の各ビットで表します。
+
+```python
+subset_sum_bitset(values: Sequence[int], limit: int) -> int
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `values` | `Sequence[int]` | 非負整数の列。各要素は 1 回ずつ使用できます。 |
+| `limit` | `int` | 表現する和の上限（非負、上限を含む）。 |
+
+**戻り値**
+
+部分和 ``s`` が実現可能な場合に限りビット ``s`` が立つ整数。空集合を表すビット 0 は常に立ちます。添字の復元や負数の入力には半分全列挙を使います。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | ``limit`` または入力値が負の場合。 |
+
+**使用例**
+
+```python
+from cplib.optimization import subset_sum_bitset
+
+bits = subset_sum_bitset([2, 3, 3], 6)
+[s for s in range(7) if (bits >> s) & 1]  # => [0, 2, 3, 5, 6]
+```
+
+**時間計算量**
+
+``L = min(limit, sum(values))``、整数の 1 桁のビット幅を ``w`` として O(n ceil((L + 1) / w)) 回のワード演算。
+
+**空間計算量** — 入力を除いて O(ceil((L + 1) / w)) ワード。

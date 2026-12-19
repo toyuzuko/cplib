@@ -18,6 +18,7 @@ from cplib.optimization.knapsack import (
     bounded_knapsack_small_values,
     fractional_knapsack,
     knapsack,
+    subset_sum_bitset,
     maximum_subset_sum_at_most_meet_in_the_middle,
     subset_sum_meet_in_the_middle,
 )
@@ -29,8 +30,19 @@ from cplib.optimization.linear import (
     linear_programming_2d,
     linear_programming_3d,
 )
-from cplib.optimization.monge import min_plus_convolution_convex, smawk
-from cplib.optimization.project_selection import ProjectSelection, ProjectSelectionResult
+from cplib.optimization.monge import (
+    aliens_minimize,
+    min_plus_convolution_convex,
+    min_plus_convolution_convex_convex,
+    monotone_minima,
+    smawk,
+)
+from cplib.optimization.project_selection import (
+    BinarySubmodularMinimizer,
+    BinarySubmodularResult,
+    ProjectSelection,
+    ProjectSelectionResult,
+)
 from cplib.optimization.sat import (
     CnfSatResult,
     CnfSatSolver,
@@ -49,10 +61,13 @@ __all__ = [
     'DifferenceConstraints',
     'KnapsackItem', 'KnapsackResult', 'SubsetSumResult',
     'bounded_knapsack_small_values', 'fractional_knapsack', 'knapsack',
+    'subset_sum_bitset',
     'maximum_subset_sum_at_most_meet_in_the_middle', 'subset_sum_meet_in_the_middle',
     'IntegerProgramming', 'LinearProgramming', 'LPNumber', 'OptimizationResult',
     'linear_programming_2d', 'linear_programming_3d',
+    'aliens_minimize', 'min_plus_convolution_convex_convex', 'monotone_minima',
     'min_plus_convolution_convex', 'smawk',
+    'BinarySubmodularMinimizer', 'BinarySubmodularResult',
     'ProjectSelection', 'ProjectSelectionResult',
     'CnfSatResult', 'CnfSatSolver', 'MaxSatResult', 'MaxSatSolver',
     'ThreeSatResult', 'ThreeSatSolver', 'TwoSatResult', 'TwoSatSolver',

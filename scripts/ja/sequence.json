@@ -269,5 +269,11 @@
   "O(min(n, k)) for positive k": "正の k の場合、O(min(n, k))",
   "Return the longest contiguous length with no repeated value.": "同じ値が 2 回以上現れない、最長の連続部分配列の長さを返します。",
   "O(d) for d distinct values": "値の種類数を d として O(d)。",
-  "Sum the number of distinct values over all nonempty subarrays.": "空でないすべての連続部分配列について、含まれる値の種類数の総和を求めます。"
+  "Sum the number of distinct values over all nonempty subarrays.": "空でないすべての連続部分配列について、含まれる値の種類数の総和を求めます。",
+  "Return minimum sums for every feasible non-adjacent selection size.": "隣接する要素を選ばない条件で、選べる個数ごとに和の最小値を求めます。",
+  "Return maximum sums for every feasible non-adjacent selection size.": "隣接する要素を選ばない条件で、選べる個数ごとに和の最大値を求めます。",
+  "Integer weights on a path. Negative weights are allowed.": "パス上の整数の重み。負数も指定できます。",
+  "A list whose entry ``k`` is the minimum sum of exactly ``k`` elements with no two selected indices consecutive. It contains ``(len(values) + 1) // 2 + 1`` entries and starts with zero. The input is not modified.": "隣接しない ``k`` 要素の和の最小値を添字 ``k`` に格納したリスト。長さは ``(len(values) + 1) // 2 + 1`` で先頭は 0 です。入力は変更しません。",
+  "O(n log(n + 1)), where ``n`` is ``len(values)``.": "``n`` を ``len(values)`` として O(n log(n + 1))。",
+  "A list whose entry ``k`` is the maximum sum of exactly ``k`` elements with no two selected indices consecutive. It contains ``(len(values) + 1) // 2 + 1`` entries and starts with zero. The input is not modified.": "隣接しない ``k`` 要素の和の最大値を添字 ``k`` に格納したリスト。長さは ``(len(values) + 1) // 2 + 1`` で先頭は 0 です。入力は変更しません。"
 }

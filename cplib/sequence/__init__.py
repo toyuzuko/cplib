@@ -54,6 +54,8 @@ from cplib.sequence.subseq import (
     lis_lengths_ending_at,
     lis_lengths_starting_at,
     lis_membership,
+    maximum_non_adjacent_sums,
+    minimum_non_adjacent_sums,
     number_of_subsequences,
     offline_prefix_lis,
 )
@@ -117,6 +119,8 @@ __all__ = [
     'next_greater_indices',
     'next_permutation',
     'next_smaller_indices',
+    'maximum_non_adjacent_sums',
+    'minimum_non_adjacent_sums',
     'number_of_subsequences',
     'offline_prefix_lis',
     'permutation_cycles',

@@ -163,6 +163,7 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 | [`bounded_knapsack_small_values`](docs/knapsack.md#bounded_knapsack_small_values) | function | Return the bounded-knapsack optimum for small item values. |
 | [`knapsack`](docs/knapsack.md#knapsack) | function | Return the maximum obtainable value under a weight limit. |
 | [`fractional_knapsack`](docs/knapsack.md#fractional_knapsack) | function | Return the maximum value obtainable when items can be split. |
+| [`subset_sum_bitset`](docs/knapsack.md#subset_sum_bitset) | function | Encode achievable 0/1 subset sums up to ``limit`` in a Python integer. |
 
 ### [`linear.py`](docs/linear.md)
 
@@ -180,6 +181,9 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 | --- | --- | --- |
 | [`smawk`](docs/monge.md#smawk) | function | Return each row's leftmost minimizing column in an implicit matrix. |
 | [`min_plus_convolution_convex`](docs/monge.md#min_plus_convolution_convex) | function | Return c[k] = min(a[j] + b[k-j]) over valid indices, with convex b. |
+| [`min_plus_convolution_convex_convex`](docs/monge.md#min_plus_convolution_convex_convex) | function | Compute min-plus convolution of two discrete convex sequences. |
+| [`aliens_minimize`](docs/monge.md#aliens_minimize) | function | Recover an exact-count minimum from a penalized solver (Alien Trick). |
+| [`monotone_minima`](docs/monge.md#monotone_minima) | function | Find the leftmost minimum column of every row of a monotone matrix. |
 
 ### [`project_selection.py`](docs/project_selection.md)
 
@@ -187,6 +191,8 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 | --- | --- | --- |
 | [`ProjectSelectionResult`](docs/project_selection.md#projectselectionresult) | class | Maximum net profit and a Boolean selection indexed by project ID. |
 | [`ProjectSelection`](docs/project_selection.md#projectselection) | class | Maximize signed project profits subject to prerequisites and disagreement costs. |
+| [`BinarySubmodularResult`](docs/project_selection.md#binarysubmodularresult) | class | Minimum cost and one attaining assignment of bits. |
+| [`BinarySubmodularMinimizer`](docs/project_selection.md#binarysubmodularminimizer) | class | Minimize a sum of finite signed integer costs over binary variables. |
 
 ### [`sat.py`](docs/sat.md)
 

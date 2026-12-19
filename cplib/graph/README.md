@@ -228,6 +228,8 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`dijkstra_with_prev`](docs/shortest.md#dijkstra_with_prev) | function | Run Dijkstra's algorithm and keep predecessor information. |
 | [`radix_dijkstra_with_prev`](docs/shortest.md#radix_dijkstra_with_prev) | function | Run Dijkstra's algorithm with a radix heap. |
+| [`zero_one_bfs_with_prev`](docs/shortest.md#zero_one_bfs_with_prev) | function | Find shortest paths for edge weights zero or one, with predecessors. |
+| [`zero_one_bfs`](docs/shortest.md#zero_one_bfs) | function | Return distances for a graph whose edge weights are zero or one. |
 | [`simplify_graph`](docs/shortest.md#simplify_graph) | function | Remove self-loops and merge parallel edges by minimum weight. |
 | [`dijkstra`](docs/shortest.md#dijkstra) | function | Return shortest distances from ``source`` using Dijkstra's algorithm. |
 | [`radix_dijkstra`](docs/shortest.md#radix_dijkstra) | function | Return shortest distances from ``source`` using radix-heap Dijkstra. |

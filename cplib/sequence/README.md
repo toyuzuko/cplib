@@ -164,6 +164,8 @@ window. The new function returns 1 if a single element meets the bound and 0 oth
 | [`lis`](docs/subseq.md#lis) | function | Return one longest increasing subsequence. |
 | [`number_of_subsequences`](docs/subseq.md#number_of_subsequences) | function | Count distinct subsequences modulo ``mod``. |
 | [`bitonic_length`](docs/subseq.md#bitonic_length) | function | Return the longest subsequence length that increases then decreases. |
+| [`minimum_non_adjacent_sums`](docs/subseq.md#minimum_non_adjacent_sums) | function | Return minimum sums for every feasible non-adjacent selection size. |
+| [`maximum_non_adjacent_sums`](docs/subseq.md#maximum_non_adjacent_sums) | function | Return maximum sums for every feasible non-adjacent selection size. |
 
 ### [`window.py`](docs/window.md)
 

@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../project_selection.py)
 
-[`ProjectSelectionResult`](#projectselectionresult) · [`ProjectSelection`](#projectselection)
+[`ProjectSelectionResult`](#projectselectionresult) · [`ProjectSelection`](#projectselection) · [`BinarySubmodularResult`](#binarysubmodularresult) · [`BinarySubmodularMinimizer`](#binarysubmodularminimizer)
 
 ## `ProjectSelectionResult`
 
@@ -116,3 +116,143 @@ Return the optimal profit and the inclusion-minimal optimal selection.
 
 O(V^2 E + V) using Dinic, where V = n+2 and E is the number
 of network edges. Restoring the selection takes O(V + E).
+
+## `BinarySubmodularResult`
+
+[Source](../project_selection.py#L133)
+
+Minimum cost and one attaining assignment of bits.
+
+```python
+BinarySubmodularResult(cost: int, assignment: list[int])
+```
+
+| Attribute | Description |
+| --- | --- |
+| `cost` | Minimum total cost (possibly negative). |
+| `assignment` | Bits (0 or 1) in variable-index order. Ties are unspecified. |
+
+**Space** — O(n)
+
+## `BinarySubmodularMinimizer`
+
+[Methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L147)
+
+Minimize a sum of finite signed integer costs over binary variables.
+
+Unary costs are unrestricted. Each pairwise table on distinct variables
+must satisfy ``c00 + c11 <= c01 + c10`` in the chosen bit labeling.
+If the condition fails, a problem-specific relabeling may help; this
+class does not search for one. Terms on the same variables are additive.
+For hard implications and integer profits, see ``ProjectSelection``.
+
+```python
+BinarySubmodularMinimizer(n: int)
+```
+
+Create a model with no cost terms.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n` | `int` | Number of variables. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n is negative. |
+
+**Construction time** — O(n)
+
+**Space** — O(n + m), where m is the number of pairwise terms.
+
+**Examples**
+
+```python
+from cplib.optimization.project_selection import BinarySubmodularMinimizer, Node
+
+solver = BinarySubmodularMinimizer(2)
+solver.add_unary(Node(0), 0, -4)
+solver.add_unary(Node(1), 0, 2)
+solver.add_pairwise(Node(0), Node(1), 0, 0, 5, 0)
+solver.solve()  # => BinarySubmodularResult(cost=-2, assignment=[1, 1])
+```
+
+### `BinarySubmodularMinimizer` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`add_unary`](#binarysubmodularminimizeradd_unary) | Add a cost depending on one bit. | O(1) |
+| [`add_pairwise`](#binarysubmodularminimizeradd_pairwise) | Add a submodular cost table in (u, v) order. | O(1) amortized. |
+| [`solve`](#binarysubmodularminimizersolve) | Return a minimum cost and an attaining bit assignment. | O((n + 2)**2 * (n + m) + n), using Dinic maximum flow. |
+
+### `BinarySubmodularMinimizer.add_unary`
+
+[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L193)
+
+```python
+add_unary(v: Node, c0: int, c1: int) -> None
+```
+
+Add a cost depending on one bit.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `Node` | Variable index. |
+| `c0` | `int` | Cost for bit zero. |
+| `c1` | `int` | Cost for bit one. |
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If v is outside the variable range. |
+
+**Time** — O(1)
+
+### `BinarySubmodularMinimizer.add_pairwise`
+
+[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L211)
+
+```python
+add_pairwise(u: Node, v: Node, c00: int, c01: int, c10: int, c11: int) -> None
+```
+
+Add a submodular cost table in (u, v) order.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `u` | `Node` | Index of the first variable (row). |
+| `v` | `Node` | Index of the second variable (column). |
+| `c00` | `int` | Cost for bits (0, 0). |
+| `c01` | `int` | Cost for bits (0, 1). |
+| `c10` | `int` | Cost for bits (1, 0). |
+| `c11` | `int` | Cost for bits (1, 1). |
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If either variable is outside the variable range. |
+| `ValueError` | If distinct variables have c00 + c11 > c01 + c10. |
+
+**Notes**
+
+If u equals v, only c00 and c11 can occur, so the term is unary
+and the unused off-diagonal entries are ignored.
+
+**Time** — O(1) amortized.
+
+### `BinarySubmodularMinimizer.solve`
+
+[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L250)
+
+```python
+solve() -> BinarySubmodularResult
+```
+
+Return a minimum cost and an attaining bit assignment.
+
+**Returns** — Minimum total cost and the assignment in index order.
+
+**Notes**
+
+Each solve builds a fresh network. Adding terms and solving again
+is supported, and previously returned assignments are independent.
+Integer costs are unbounded; no fixed infinity is used.
+
+**Time** — O((n + 2)**2 * (n + m) + n), using Dinic maximum flow.

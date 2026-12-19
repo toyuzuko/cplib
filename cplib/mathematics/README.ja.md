@@ -232,6 +232,7 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`lmbit`](docs/bit.ja.md#lmbit) | function | 下位 32 ビットのうち、最も上位にある 1 のビットだけを残します。 |
 | [`filllower`](docs/bit.ja.md#filllower) | function | 下位 32 ビットのうち、最も上位にある 1 から最下位ビットまでをすべて 1 にします。 |
 | [`fillupper`](docs/bit.ja.md#fillupper) | function | 下位 32 ビットのうち、最も下位にある 1 から最上位ビットまでをすべて 1 にします。 |
+| [`XorBasis`](docs/bit.ja.md#xorbasis) | class | 非負整数の XOR で生成される線形空間を管理します。 |
 
 ### [`combinatorics.py`](docs/combinatorics.ja.md)
 
@@ -446,6 +447,7 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`clamp`](docs/utility.ja.md#clamp) | function | 任意の整数を閉区間 [a, b] に収めます。 |
 | [`xorshift64`](docs/utility.ja.md#xorshift64) | function | 64 ビット xorshift 乱数生成器を 1 ステップ進めます。 |
 | [`generate_quotient`](docs/utility.ja.md#generate_quotient) | function | [1, n] の各 i に対する floor(n/i) の異なる値をすべて生成します。 |
+| [`floor_sum`](docs/utility.ja.md#floor_sum) | function | sum((a * i + b) // m for i in range(n)) を返します。 |
 
 ### [`weighted_automaton.py`](docs/weighted_automaton.ja.md)
 

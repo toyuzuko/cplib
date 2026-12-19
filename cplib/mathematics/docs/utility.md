@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../utility.py)
 
-[`absolute`](#absolute) · [`sign`](#sign) · [`clamp`](#clamp) · [`xorshift64`](#xorshift64) · [`generate_quotient`](#generate_quotient)
+[`absolute`](#absolute) · [`sign`](#sign) · [`clamp`](#clamp) · [`xorshift64`](#xorshift64) · [`generate_quotient`](#generate_quotient) · [`floor_sum`](#floor_sum)
 
 ## `absolute`
 
@@ -181,3 +181,37 @@ This means:
 **Time** — ``O(sqrt(n))``
 
 **Space** — O(1) auxiliary space
+
+## `floor_sum`
+
+[Source](../utility.py#L168) · [Library Checker · sum_of_floor_of_linear](../../../test/library_checker/sum_of_floor_of_linear.test.py)
+
+Return sum((a * i + b) // m for i in range(n)).
+
+```python
+floor_sum(n: int, m: int, a: int, b: int) -> int
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n` | `int` | Number of terms; must be nonnegative. |
+| `m` | `int` | Positive divisor. |
+| `a` | `int` | Integer slope, including negative values. |
+| `b` | `int` | Integer intercept, including negative values. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n < 0 or m <= 0. |
+
+**Examples**
+
+```python
+from cplib.mathematics import floor_sum
+
+floor_sum(4, 10, 6, 3)  # => 3
+floor_sum(3, 5, -2, -1)  # => -3
+```
+
+**Time** — O(log(m + 1)) integer operations, excluding operand bit complexity.
+
+**Space** — O(1) auxiliary integers.

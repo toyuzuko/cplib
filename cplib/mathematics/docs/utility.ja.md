@@ -6,7 +6,7 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../utility.py)
 
-[`absolute`](#absolute) · [`sign`](#sign) · [`clamp`](#clamp) · [`xorshift64`](#xorshift64) · [`generate_quotient`](#generate_quotient)
+[`absolute`](#absolute) · [`sign`](#sign) · [`clamp`](#clamp) · [`xorshift64`](#xorshift64) · [`generate_quotient`](#generate_quotient) · [`floor_sum`](#floor_sum)
 
 ## `absolute`
 
@@ -178,3 +178,37 @@ list(generate_quotient(10))  # => [(1, 6, 11), (2, 4, 6), (3, 3, 4), (5, 2, 3), 
 **時間計算量** — ``O(sqrt(n))``
 
 **空間計算量** — O(1) の補助記憶領域
+
+## `floor_sum`
+
+[ソース](../utility.py#L168) · [Library Checker · sum_of_floor_of_linear](../../../test/library_checker/sum_of_floor_of_linear.test.py)
+
+sum((a * i + b) // m for i in range(n)) を返します。
+
+```python
+floor_sum(n: int, m: int, a: int, b: int) -> int
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `n` | `int` | 項数（非負）。 |
+| `m` | `int` | 正の除数。 |
+| `a` | `int` | 傾き（負数を含む整数）。 |
+| `b` | `int` | 切片（負数を含む整数）。 |
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | n < 0 または m <= 0 の場合。 |
+
+**使用例**
+
+```python
+from cplib.mathematics import floor_sum
+
+floor_sum(4, 10, 6, 3)  # => 3
+floor_sum(3, 5, -2, -1)  # => -3
+```
+
+**時間計算量** — ビット長の影響を除き、O(log(m + 1)) 回の整数演算。
+
+**空間計算量** — 補助変数として O(1) 個の整数を使います。

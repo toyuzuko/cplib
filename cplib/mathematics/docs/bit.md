@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../bit.py)
 
-[`sum_of_all_pairs_of_xor`](#sum_of_all_pairs_of_xor) · [`popcount`](#popcount) · [`bit_reverse`](#bit_reverse) · [`tzcount`](#tzcount) · [`lzcount`](#lzcount) · [`rmbit`](#rmbit) · [`lmbit`](#lmbit) · [`filllower`](#filllower) · [`fillupper`](#fillupper)
+[`sum_of_all_pairs_of_xor`](#sum_of_all_pairs_of_xor) · [`popcount`](#popcount) · [`bit_reverse`](#bit_reverse) · [`tzcount`](#tzcount) · [`lzcount`](#lzcount) · [`rmbit`](#rmbit) · [`lmbit`](#lmbit) · [`filllower`](#filllower) · [`fillupper`](#fillupper) · [`XorBasis`](#xorbasis)
 
 ## `sum_of_all_pairs_of_xor`
 
-[Source](../bit.py#L4)
+[Source](../bit.py#L6)
 
 Sum XOR over all unordered pairs of distinct positions.
 
@@ -38,7 +38,7 @@ sum_of_all_pairs_of_xor([1, 2, 3])  # => 6
 
 ## `popcount`
 
-[Source](../bit.py#L37)
+[Source](../bit.py#L39)
 
 Count set bits in the low 32 bits.
 
@@ -66,7 +66,7 @@ popcount(5)  # => 2
 
 ## `bit_reverse`
 
-[Source](../bit.py#L59)
+[Source](../bit.py#L61)
 
 Reverse the low 32 bits.
 
@@ -94,7 +94,7 @@ bit_reverse(2)  # => 1073741824
 
 ## `tzcount`
 
-[Source](../bit.py#L86)
+[Source](../bit.py#L88)
 
 Count trailing zeros in the low 32 bits.
 
@@ -122,7 +122,7 @@ tzcount(8)  # => 3
 
 ## `lzcount`
 
-[Source](../bit.py#L109)
+[Source](../bit.py#L111)
 
 Count leading zeros in the low 32 bits.
 
@@ -150,7 +150,7 @@ lzcount(2)  # => 30
 
 ## `rmbit`
 
-[Source](../bit.py#L131)
+[Source](../bit.py#L133)
 
 Extract the rightmost set bit using Python's integer bit operations.
 
@@ -178,7 +178,7 @@ rmbit(10)  # => 2
 
 ## `lmbit`
 
-[Source](../bit.py#L153)
+[Source](../bit.py#L155)
 
 Extract the leftmost set bit in the low 32 bits.
 
@@ -206,7 +206,7 @@ lmbit(10)  # => 8
 
 ## `filllower`
 
-[Source](../bit.py#L176)
+[Source](../bit.py#L178)
 
 Set all low-32-bit positions at or below the leftmost set bit.
 
@@ -234,7 +234,7 @@ filllower(10)  # => 15
 
 ## `fillupper`
 
-[Source](../bit.py#L198)
+[Source](../bit.py#L200)
 
 Set all low-32-bit positions at or above the rightmost set bit.
 
@@ -259,3 +259,124 @@ fillupper(10)  # => 4294967294
 **Time** — O(1) for fixed-width integers.
 
 **Space** — O(1).
+
+## `XorBasis`
+
+[Methods](#xorbasis-methods) · [Source](../bit.py#L223)
+
+Maintain the span of nonnegative integers under XOR.
+
+Duplicate values and zero do not increase the rank. Integers have no fixed
+width. Negative values are rejected: Python's signed XOR has no finite
+highest pivot. The empty subset is included in all queries.
+
+```python
+XorBasis(values: Iterable[int] = ())
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `values` | `Iterable[int]` | Initial bit vectors (optional). |
+
+**Examples**
+
+```python
+from cplib.mathematics import XorBasis
+
+basis = XorBasis([3, 5, 6])
+len(basis)  # => 2
+basis.add(6)  # => False
+6 in basis, 1 in basis  # => (True, False)
+basis.max_xor(), basis.min_xor(7)  # => (6, 1)
+```
+
+**Time**
+
+O(r) integer operations per insertion or query, where r is the rank.
+Construction takes O(k r) for k input values. Integer operations also
+depend on the operand bit lengths.
+
+**Space** — O(r) integers, each at most the maximum input bit length.
+
+### `XorBasis` methods
+
+| Member | Purpose |
+| --- | --- |
+| [`add`](#xorbasisadd) | Insert value; return True exactly when it increases the rank. |
+| [`contains`](#xorbasiscontains) | Return whether value is in the span; negative values are rejected. |
+| [`min_xor`](#xorbasismin_xor) | Minimize value XOR s over s in the span. |
+| [`max_xor`](#xorbasismax_xor) | Maximize value XOR s over s in the span. |
+| [`__len__`](#xorbasis__len__) | Return the rank (number of independent vectors) in O(1) time. |
+| [`__contains__`](#xorbasis__contains__) | Equivalent to contains(value). |
+
+### `XorBasis.add`
+
+[XorBasis methods](#xorbasis-methods) · [Source](../bit.py#L262)
+
+```python
+add(value: int) -> bool
+```
+
+Insert value; return True exactly when it increases the rank.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If value is negative. |
+
+### `XorBasis.contains`
+
+[XorBasis methods](#xorbasis-methods) · [Source](../bit.py#L281)
+
+```python
+contains(value: int) -> bool
+```
+
+Return whether value is in the span; negative values are rejected.
+
+### `XorBasis.min_xor`
+
+[XorBasis methods](#xorbasis-methods) · [Source](../bit.py#L289)
+
+```python
+min_xor(value: int = 0) -> int
+```
+
+Minimize value XOR s over s in the span.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If value is negative. |
+
+### `XorBasis.max_xor`
+
+[XorBasis methods](#xorbasis-methods) · [Source](../bit.py#L301)
+
+```python
+max_xor(value: int = 0) -> int
+```
+
+Maximize value XOR s over s in the span.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If value is negative. |
+
+### `XorBasis.__len__`
+
+[XorBasis methods](#xorbasis-methods) · [Source](../bit.py#L258)
+
+```python
+__len__() -> int
+```
+
+Return the rank (number of independent vectors) in O(1) time.
+
+### `XorBasis.__contains__`
+
+[XorBasis methods](#xorbasis-methods) · [Source](../bit.py#L285)
+
+```python
+__contains__(value: int) -> bool
+```
+
+Equivalent to contains(value).

@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../subseq.py)
 
-[`lis_length`](#lis_length) · [`lis_lengths_ending_at`](#lis_lengths_ending_at) · [`lis_lengths_starting_at`](#lis_lengths_starting_at) · [`lis_membership`](#lis_membership) · [`offline_prefix_lis`](#offline_prefix_lis) · [`lis`](#lis) · [`number_of_subsequences`](#number_of_subsequences) · [`bitonic_length`](#bitonic_length)
+[`lis_length`](#lis_length) · [`lis_lengths_ending_at`](#lis_lengths_ending_at) · [`lis_lengths_starting_at`](#lis_lengths_starting_at) · [`lis_membership`](#lis_membership) · [`offline_prefix_lis`](#offline_prefix_lis) · [`lis`](#lis) · [`number_of_subsequences`](#number_of_subsequences) · [`bitonic_length`](#bitonic_length) · [`minimum_non_adjacent_sums`](#minimum_non_adjacent_sums) · [`maximum_non_adjacent_sums`](#maximum_non_adjacent_sums)
 
 ## `lis_length`
 
-[ソース](../subseq.py#L17)
+[ソース](../subseq.py#L18)
 
 最長増加部分列の長さを返します。strict=False であれば最長非減少部分列の長さを返します。
 
@@ -33,7 +33,7 @@ lis_length([1, 1, 3], strict=False)  # => 3
 
 ## `lis_lengths_ending_at`
 
-[ソース](../subseq.py#L38)
+[ソース](../subseq.py#L39)
 
 各添字で終わる最長増加部分列の長さを返します。
 
@@ -57,7 +57,7 @@ lis_lengths_ending_at([1, 4, 2, 3])  # => [1, 2, 2, 3]
 
 ## `lis_lengths_starting_at`
 
-[ソース](../subseq.py#L57)
+[ソース](../subseq.py#L58)
 
 各添字から始まる最長増加部分列の長さを返します。
 
@@ -81,7 +81,7 @@ lis_lengths_starting_at([1, 4, 2, 3])  # => [3, 1, 2, 1]
 
 ## `lis_membership`
 
-[ソース](../subseq.py#L78)
+[ソース](../subseq.py#L79)
 
 配列全体の LIS のうち、少なくとも 1 つに含まれる添字に印を付けます。
 
@@ -105,7 +105,7 @@ lis_membership([1, 4, 2, 2, 3])  # => [True, False, True, True, True]
 
 ## `offline_prefix_lis`
 
-[ソース](../subseq.py#L99)
+[ソース](../subseq.py#L100)
 
 接頭辞のうち指定した上限以下の値を使って作れる LIS の長さを求めます。
 
@@ -138,7 +138,7 @@ offline_prefix_lis([2, 4, 1, 3], [(2, 4), (4, 2), (0, 3)])  # => [2, 1, 0]
 
 ## `lis`
 
-[ソース](../subseq.py#L134) · [AOJ · DPL_1_D](../../../test/aoj/DPL_1_D.test.py) · [Library Checker · longest_increasing_subsequence](../../../test/library_checker/longest_increasing_subsequence.test.py)
+[ソース](../subseq.py#L135) · [AOJ · DPL_1_D](../../../test/aoj/DPL_1_D.test.py) · [Library Checker · longest_increasing_subsequence](../../../test/library_checker/longest_increasing_subsequence.test.py)
 
 最長増加部分列を 1 つ返します。
 
@@ -173,7 +173,7 @@ lis([10, 9, 2, 5, 3, 7, 101, 18], return_idx=True)  # => [2, 4, 5, 7]
 
 ## `number_of_subsequences`
 
-[ソース](../subseq.py#L173) · [Library Checker · number_of_subsequences](../../../test/library_checker/number_of_subsequences.test.py)
+[ソース](../subseq.py#L174) · [Library Checker · number_of_subsequences](../../../test/library_checker/number_of_subsequences.test.py)
 
 異なる部分列の個数を ``mod`` で割った余りを求めます。
 
@@ -211,7 +211,7 @@ number_of_subsequences([1, 2, 1], 100)  # => 7
 
 ## `bitonic_length`
 
-[ソース](../subseq.py#L212)
+[ソース](../subseq.py#L213)
 
 増加してから減少する最長の部分列の長さを返します。
 
@@ -232,3 +232,67 @@ from cplib.sequence import bitonic_length
 
 bitonic_length([1, 4, 2, 3, 1])  # One choice is 1, 2, 3, 1.  => 4
 ```
+
+## `minimum_non_adjacent_sums`
+
+[ソース](../subseq.py#L234)
+
+隣接する要素を選ばない条件で、選べる個数ごとに和の最小値を求めます。
+
+```python
+minimum_non_adjacent_sums(values: Sequence[int]) -> list[int]
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `values` | `Sequence[int]` | パス上の整数の重み。負数も指定できます。 |
+
+**戻り値**
+
+隣接しない ``k`` 要素の和の最小値を添字 ``k`` に格納したリスト。長さは ``(len(values) + 1) // 2 + 1`` で先頭は 0 です。入力は変更しません。
+
+**使用例**
+
+```python
+from cplib.sequence import minimum_non_adjacent_sums
+
+minimum_non_adjacent_sums([3, 1, 4, 1, 5])  # => [0, 1, 2, 12]
+minimum_non_adjacent_sums([-5, -8, -5])  # => [0, -8, -10]
+minimum_non_adjacent_sums([])  # => [0]
+```
+
+**時間計算量** — ``n`` を ``len(values)`` として O(n log(n + 1))。
+
+**空間計算量** — O(n)
+
+## `maximum_non_adjacent_sums`
+
+[ソース](../subseq.py#L306)
+
+隣接する要素を選ばない条件で、選べる個数ごとに和の最大値を求めます。
+
+```python
+maximum_non_adjacent_sums(values: Sequence[int]) -> list[int]
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `values` | `Sequence[int]` | パス上の整数の重み。負数も指定できます。 |
+
+**戻り値**
+
+隣接しない ``k`` 要素の和の最大値を添字 ``k`` に格納したリスト。長さは ``(len(values) + 1) // 2 + 1`` で先頭は 0 です。入力は変更しません。
+
+**使用例**
+
+```python
+from cplib.sequence import maximum_non_adjacent_sums
+
+maximum_non_adjacent_sums([3, 1, 4, 1, 5])  # => [0, 5, 9, 12]
+maximum_non_adjacent_sums([-5, -8, -5])  # => [0, -5, -10]
+maximum_non_adjacent_sums([])  # => [0]
+```
+
+**時間計算量** — ``n`` を ``len(values)`` として O(n log(n + 1))。
+
+**空間計算量** — O(n)

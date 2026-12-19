@@ -219,6 +219,8 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`dijkstra_with_prev`](docs/shortest.ja.md#dijkstra_with_prev) | function | Dijkstra 法を実行し、直前頂点の情報も保持します。 |
 | [`radix_dijkstra_with_prev`](docs/shortest.ja.md#radix_dijkstra_with_prev) | function | 基数ヒープを使って Dijkstra 法を実行します。 |
+| [`zero_one_bfs_with_prev`](docs/shortest.ja.md#zero_one_bfs_with_prev) | function | 辺の重みが 0 または 1 のグラフで最短距離と直前の頂点を求めます。 |
+| [`zero_one_bfs`](docs/shortest.ja.md#zero_one_bfs) | function | 辺の重みが 0 または 1 のグラフで最短距離を求めます。 |
 | [`simplify_graph`](docs/shortest.ja.md#simplify_graph) | function | 自己ループを除き、平行辺は最小重みの辺にまとめます。 |
 | [`dijkstra`](docs/shortest.ja.md#dijkstra) | function | Dijkstra 法で ``source`` からの最短距離を返します。 |
 | [`radix_dijkstra`](docs/shortest.ja.md#radix_dijkstra) | function | 基数ヒープを使った Dijkstra 法で ``source`` からの最短距離を求めます。 |
