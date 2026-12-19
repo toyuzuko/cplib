@@ -24,6 +24,15 @@ class MinimumSpanningTreeResult(NamedTuple):
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> graph.add_edge(0, 2, 8)
+        >>> result = minimum_spanning_tree(graph)
+        >>> result.weight, sorted(result.edges)
+        (5, [0, 1])
     """
 
     edges: list[EdgeNum]
@@ -106,6 +115,14 @@ def directed_minimum_spanning_tree(graph: Graph, root: Node) -> MinimumSpanningT
 
     Time Complexity:
         O((n + m) log n)
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> graph.add_edge(0, 2, 8)
+        >>> directed_minimum_spanning_tree(graph, root=0).weight
+        5
     """
 
     if not graph.is_directed:
@@ -182,6 +199,14 @@ class MinimumDiameterSpanningTreeResult(NamedTuple):
 
     Space Complexity:
         - ``O(n)``
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> result = minimum_diameter_spanning_tree(graph)
+        >>> result.diameter, sorted(result.edges)
+        (5, [0, 1])
     """
 
     edges: list[EdgeNum]
@@ -207,6 +232,14 @@ def minimum_diameter_spanning_tree(graph: Graph) -> MinimumDiameterSpanningTreeR
 
     Space Complexity:
         - ``O(n^2)``
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> minimum_diameter_spanning_tree(graph).diameter
+        2
     """
 
     if graph.is_directed:

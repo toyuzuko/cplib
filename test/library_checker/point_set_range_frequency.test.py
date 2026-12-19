@@ -5,7 +5,7 @@ from math import isqrt
 
 
 N, Q = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 M = isqrt(N) + 1
 

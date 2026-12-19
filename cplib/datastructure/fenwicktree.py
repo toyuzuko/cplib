@@ -415,7 +415,7 @@ class RangeAddPointGet:
     Supports efficient range addition and point queries using the difference array technique.
     Instead of storing actual values, stores differences between consecutive elements.
 
-    Time Complexities:
+    Time Complexity:
         - range_add: O(log n)
         - get: O(log n)
 
@@ -536,7 +536,6 @@ class GroupRangeAddPointGet(Generic[ValueT]):
 
     The structure stores a difference array inside a :class:`GroupFenwickTree`
     and exposes the usual half-open range addition API.
-
 
     Time Complexity:
         - Construction: ``O(n)``
@@ -663,7 +662,7 @@ class RangeSetBIT:
     - Checking membership
     - Finding predecessors/successors
 
-    Time Complexities:
+    Time Complexity:
         - add/discard: O(log n)
         - __contains__: O(log n)
         - __getitem__ (k-th element): O(log n)
@@ -1072,7 +1071,7 @@ class RangeMultisetBIT:
     - Checking membership
     - Order statistics
 
-    Time Complexities:
+    Time Complexity:
         - add/discard: O(log n)
         - __contains__: O(log n)
         - __getitem__ (k-th element): O(log n)
@@ -1536,7 +1535,7 @@ class SortedSetBIT(Generic[KeyT]):
         variables: A sorted list of all possible values that can be in the set.
         bit: A Fenwick Tree that tracks which variables are currently in the set.
 
-    Time Complexities:
+    Time Complexity:
         - add/discard: O(log n)
         - __contains__: O(log n)
         - __getitem__ (k-th element): O(log n)
@@ -1978,7 +1977,7 @@ class SortedMultisetBIT(Generic[KeyT]):
         variables: Sorted list of possible values that can be stored
         bit: Fenwick Tree to maintain counts of each variable
 
-    Time Complexities:
+    Time Complexity:
         - add/discard: O(log n)
         - __contains__: O(log n)
         - __getitem__ (k-th element): O(log n)

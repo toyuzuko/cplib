@@ -7,7 +7,7 @@ from operator import add
 
 
 N, Q = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 seq = ImplicitTreap(add, 0, lambda f, value: value, lambda f, g: 0, 0, commutative=True)
 seq.build(A)

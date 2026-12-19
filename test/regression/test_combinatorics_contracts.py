@@ -12,7 +12,7 @@ from cplib.mathematics.combinatorics import (
     enumerate_partition_number, enumerate_stirling_number_first,
     enumerate_stirling_number_second,
 )
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod
 
 
@@ -40,7 +40,7 @@ class CombinatoricsContractsTest(unittest.TestCase):
         if FormalPowerSeriesMod.get_mod() != self.modulus:
             FormalPowerSeriesMod.set_mod(self.modulus)
         if ConvolutionMod.get_mod() != self.transform:
-            ConvolutionMod.set_mod(self.transform)
+            set_convolution_mod(self.transform)
 
     def test_twelvefold_distributions(self) -> None:
         for balls, boxes, restriction in product((False, True), (False, True), ('any', 'at_most_one', 'at_least_one')):
@@ -90,7 +90,7 @@ class CombinatoricsContractsTest(unittest.TestCase):
                     method(-1, None)
         # Another helper may have changed the shared transform modulus.
         FormalPowerSeriesMod.set_mod(998244353)
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         self.assertEqual(enumerate_bell_number(5), [1, 1, 2, 5, 15, 52])
 
     def test_partitions_and_bernoulli(self) -> None:

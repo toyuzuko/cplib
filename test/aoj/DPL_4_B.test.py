@@ -5,6 +5,6 @@ from cplib.tools.fastio import FastIO
 
 
 N, K, L, R = FastIO.read_ints(4)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 FastIO.writeln(f'{count_subset_sums_with_size_in_range(A, K, L, R)}')

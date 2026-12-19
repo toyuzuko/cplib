@@ -3,7 +3,7 @@ import itertools
 import random
 import unittest
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.string.hashing import DynamicRollingHashMersenneMod, RollingHashMersenneMod, find_2d_pattern
 from cplib.string.matching import AhoCorasick, knuth_morris_pratt, wildcard_pattern_matching, z_algorithm
 from cplib.string.palindrome import PalindromicTree, manacher
@@ -85,7 +85,7 @@ class StringBoundariesTest(unittest.TestCase):
         original_mod = ConvolutionMod.get_mod()
         try:
             for mod in (2, 3, 998244353):
-                ConvolutionMod.set_mod(mod)
+                set_convolution_mod(mod)
                 for _ in range(65):
                     text = ''.join(rng.choice('ab*\0あ') for _ in range(rng.randrange(18)))
                     pattern = ''.join(rng.choice('ab*\0あ') for _ in range(rng.randrange(len(text) + 1)))
@@ -101,7 +101,7 @@ class StringBoundariesTest(unittest.TestCase):
                         z.append(length)
                     self.assertEqual(z_algorithm(text), z)
         finally:
-            ConvolutionMod.set_mod(original_mod)
+            set_convolution_mod(original_mod)
 
     def test_aho_and_trie_duplicate_empty_and_large_counts(self) -> None:
         rng = random.Random(0)
@@ -172,6 +172,11 @@ class StringBoundariesTest(unittest.TestCase):
             expected = [(i, j) for i in range(h - r + 1) for j in range(w - c + 1) if all(grid[i + k][j:j + c] == pattern[k] for k in range(r))] if h and w and r and c else []
             self.assertEqual(find_2d_pattern(grid, pattern, row_base=1, col_base=1), expected)
 
+    def test_runs_sharing_a_left_endpoint(self) -> None:
+        self.assertEqual(enumerate_runs('abaababaab'), [
+            (1, 2, 4), (1, 7, 9), (2, 3, 8), (3, 0, 6), (5, 0, 10),
+        ])
+
     def test_palindromes_and_periods_against_substrings(self) -> None:
         rng = random.Random(0)
         strings = [''.join(chars) for n in range(8) for chars in itertools.product('ab', repeat=n)]
@@ -191,7 +196,7 @@ class StringBoundariesTest(unittest.TestCase):
                     if r - l >= 2 * p and (l == 0 or s[l - 1] != s[l - 1 + p]) and (r == n or s[r] != s[r - p]):
                         runs.add((p, l, r))
             self.assertEqual(manacher(s), centers)
-            self.assertEqual(set(enumerate_runs(s)), runs)
+            self.assertEqual(enumerate_runs(s), sorted(runs))
             tree = PalindromicTree(s)
             counts = tree.build_occurrence_counts()
             self.assertEqual(tree.build_occurrence_counts(), counts)

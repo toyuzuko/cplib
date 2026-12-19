@@ -2,8 +2,8 @@ import random
 import unittest
 from fractions import Fraction
 
-from cplib.algorithm import min_plus_convolution_convex_convex, subset_sum_bitset
-from cplib.sequence import longest_common_subsequence_length, longest_common_subsequence_length_bitset
+from cplib.optimization import min_plus_convolution_convex_convex, subset_sum_bitset
+from cplib.sequence import lcs_length, bit_lcs_length
 
 
 class BitparallelDPContractsTest(unittest.TestCase):
@@ -32,18 +32,18 @@ class BitparallelDPContractsTest(unittest.TestCase):
             for _ in range(160):
                 a = [rng.randrange(alphabet) for _ in range(rng.randrange(50))]
                 b = [rng.randrange(alphabet) for _ in range(rng.randrange(50))]
-                expected = longest_common_subsequence_length(a, b)
-                self.assertEqual(longest_common_subsequence_length_bitset(a, b), expected)
-                self.assertEqual(longest_common_subsequence_length_bitset(b, a), expected)
+                expected = lcs_length(a, b)
+                self.assertEqual(bit_lcs_length(a, b), expected)
+                self.assertEqual(bit_lcs_length(b, a), expected)
 
     def test_lcs_domains(self) -> None:
         for a, b in (('', 'abc'), ('🍊ゆずこ🍊', 'ゆ🍊ずこ'), ('a' * 400, 'a' * 500)):
-            self.assertEqual(longest_common_subsequence_length_bitset(a, b), longest_common_subsequence_length(a, b))
-        self.assertEqual(longest_common_subsequence_length_bitset(b'abcde', b'ace'), 3)
-        self.assertEqual(longest_common_subsequence_length_bitset([(1, 2), (3, 4)], [(3, 4)]), 1)
+            self.assertEqual(bit_lcs_length(a, b), lcs_length(a, b))
+        self.assertEqual(bit_lcs_length(b'abcde', b'ace'), 3)
+        self.assertEqual(bit_lcs_length([(1, 2), (3, 4)], [(3, 4)]), 1)
         # Existing equality-only API still supports unhashable elements.
-        self.assertEqual(longest_common_subsequence_length([[1], [2]], [[2]]), 1)
-        self.assertEqual(longest_common_subsequence_length_bitset(list(range(1000)), list(range(999, -1, -1))), 1)
+        self.assertEqual(lcs_length([[1], [2]], [[2]]), 1)
+        self.assertEqual(bit_lcs_length(list(range(1000)), list(range(999, -1, -1))), 1)
 
     def test_convex_random(self) -> None:
         rng = random.Random(773)

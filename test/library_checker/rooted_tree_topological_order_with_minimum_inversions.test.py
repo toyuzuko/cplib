@@ -15,8 +15,8 @@ for i in range(1, N):
 
 tree.build(Node(0))
 
-weight = list(FastIO.read_ints(N))
-proc_time = list(FastIO.read_ints(N))
+weight = FastIO.read_ints(N)
+proc_time = FastIO.read_ints(N)
 
 x, perm = optimal_scheduling_on_tree(tree, proc_time, weight)
 

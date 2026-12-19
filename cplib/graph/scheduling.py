@@ -140,7 +140,6 @@ def optimal_scheduling_on_dag(g: Graph, proc_time: list[int], weight: list[int])
 
     Solves the single-machine weighted completion time minimization problem
     (1 | prec(DAG) | Σ w_j C_j) using subset dynamic programming.
-    Time complexity: O(2^n * n^2), Space complexity: O(2^n).
 
     Args:
         g (Graph): Directed acyclic graph representing job precedence constraints.

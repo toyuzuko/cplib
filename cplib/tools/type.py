@@ -35,12 +35,18 @@ class Comparable(Protocol):
     Any type implementing this protocol must provide ``__lt__``. That is
     enough for generic code that only needs to compare values or sort them.
 
-    Examples:
-        A custom key type can implement ``Comparable`` and then be used with
-        algorithms that require orderability.
+    Space Complexity:
+        The protocol adds no storage to the implementing type.
 
-    This protocol is intentionally minimal so generic containers can accept a
-    wide range of user-defined ordered types.
-    It matches the expectations of the sorting and ordered-set utilities in cplib.
+    Examples:
+        >>> class Key:
+        ...     def __init__(self, value):
+        ...         self.value = value
+        ...     def __lt__(self, other):
+        ...         return self.value < other.value
+        >>> def smaller(a: Comparable, b: Comparable) -> bool:
+        ...     return a < b
+        >>> smaller(Key(1), Key(3))
+        True
     """
     def __lt__(self: KeyT, other: KeyT, /) -> bool: ...

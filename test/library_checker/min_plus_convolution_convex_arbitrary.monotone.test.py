@@ -1,6 +1,6 @@
 # verification-helper: PROBLEM https://judge.yosupo.jp/problem/min_plus_convolution_convex_arbitrary
 
-from cplib.algorithm import monotone_minima
+from cplib.optimization import monotone_minima
 from cplib.tools.fastio import FastIO
 
 

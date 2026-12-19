@@ -3,7 +3,7 @@ from math import isqrt
 from random import Random
 import unittest
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod as FPS, coefficient_of_rational_polynomial
 from cplib.mathematics.recurrence import berlekamp_massey, evaluate_linear_recurrence, enumerate_linear_recurrence, find_linear_recurrence
 from cplib.mathematics.subset import (
@@ -149,7 +149,7 @@ class RecurrenceContractsTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         if FPS.get_mod() != self.mod: FPS.set_mod(self.mod)
-        if ConvolutionMod.get_mod() != self.transform: ConvolutionMod.set_mod(self.transform)
+        if ConvolutionMod.get_mod() != self.transform: set_convolution_mod(self.transform)
 
     def test_recurrence_against_iteration(self) -> None:
         rng = Random(2)

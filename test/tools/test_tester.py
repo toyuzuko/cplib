@@ -242,17 +242,17 @@ class InteractiveJudge:
         judge = 'class InteractiveJudge:\n    init_input = ""\n    finished = False\n    accepted = False\n    def next_input(self, line):\n        raise ValueError("judge failed")\n'
         result, log = self.run_interaction('import time\nprint("answer", flush=True)\ntime.sleep(5)\n', judge)
         self.assertEqual(result.returncode, 1, result.stdout+result.stderr)
-        self.assertIn('RE  : 1', result.stdout)
+        self.assertIn('JUDGE_ERROR: 1', result.stdout)
         self.assertIn('judge failed', log)
 
-    def test_non_string_judge_messages_are_runtime_errors(self) -> None:
+    def test_non_string_judge_messages_are_judge_errors(self) -> None:
         for judge in (
             self.one_line_judge().replace("init_input = ''", 'init_input = 1'),
             self.one_line_judge().replace("return ''", 'return 1'),
         ):
             result, log = self.run_interaction('import time\nprint("answer", flush=True)\ntime.sleep(5)\n', judge)
             self.assertEqual(result.returncode, 1, result.stdout+result.stderr)
-            self.assertIn('RE  : 1', result.stdout)
+            self.assertIn('JUDGE_ERROR: 1', result.stdout)
             self.assertIn('must', log)
 
     def test_initially_finished_judge(self) -> None:

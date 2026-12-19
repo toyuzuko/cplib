@@ -78,6 +78,10 @@ def discrete_logarithm(base: int, value: int, mod: int) -> int:
 
     Space Complexity:
         O(sqrt(mod))
+
+    Examples:
+        >>> discrete_logarithm(2, 8, 13)
+        3
     """
     if mod <= 0:
         raise ValueError('mod must be positive')
@@ -379,6 +383,10 @@ def chinese_remainder_theorem(rems: Sequence[int], mods: Sequence[int]) -> "tupl
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> chinese_remainder_theorem([2, 3], [3, 5])
+        (8, 15)
     """
     assert len(rems) == len(mods)
     assert all(mod >= 1 for mod in mods)
@@ -560,6 +568,11 @@ def kth_root_mod(k: int, y: int, mod: int) -> int:
     Space Complexity:
         ``O(sqrt(q))`` for the largest prime factor ``q`` handled in one
         prime-power root step.
+
+    Examples:
+        >>> root = kth_root_mod(2, 4, 7)
+        >>> pow(root, 2, 7)
+        4
     """
     if k < 0:
         raise ValueError('exponent must be nonnegative')

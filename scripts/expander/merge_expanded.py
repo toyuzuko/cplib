@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-from ast_utils import LIBRARY_END_MARKER, find_initial_import_block_end_line, split_initial_import_block, type_checking_comments, unparse_with_comments
+from ast_utils import LIBRARY_END_MARKER, find_initial_import_block_end_line, split_initial_import_block, strip_code_comments, type_checking_comments, unparse_with_comments
 from module_symbols import is_cplib_module
 
 
@@ -86,7 +86,9 @@ def _extract_script_header(lines: list[str]) -> tuple[str, int]:
     return "".join(header_lines), index
 
 
-def _extract_non_cplib_imports(code: str) -> tuple[list[str], list[str]]:
+def _extract_non_cplib_imports(
+    code: str, bindings: dict[str, tuple[int, str | None, str]]
+) -> tuple[list[str], list[str]]:
     tree = ast.parse(code)
     import_block, _ = split_initial_import_block(tree.body)
 
@@ -102,18 +104,38 @@ def _extract_non_cplib_imports(code: str) -> tuple[list[str], list[str]]:
             if node.module == "__future__":
                 future_imports.append(ast.unparse(node))
             elif not is_cplib_module(node.module):
-                regular_imports.append(unparse_with_comments(node, comments))
+                # The formatter groups library imports. A separate import in
+                # main can otherwise rebind a Final such as math.pi.
+                kept: list[ast.alias] = []
+                for alias in node.names:
+                    name = alias.asname or alias.name
+                    source = (node.level, node.module, alias.name)
+                    if name == '*':
+                        bindings.clear()
+                    elif bindings.get(name) == source:
+                        continue
+                    else:
+                        bindings[name] = source
+                    kept.append(alias)
+                if kept:
+                    node.names = kept
+                    regular_imports.append(unparse_with_comments(node, comments))
             continue
 
         kept_aliases = [alias for alias in node.names if not is_cplib_module(alias.name)]
         if kept_aliases:
+            for alias in kept_aliases:
+                bindings.pop(alias.asname or alias.name.split('.')[0], None)
             regular_imports.append(unparse_with_comments(ast.copy_location(ast.Import(names=kept_aliases), node), comments))
 
     return future_imports, regular_imports
 
 
-def merge_library_with_original_main(original_file: str, library_file: str, expanded_file: str) -> str:
-    """Combine the library prefix and rewritten main, retaining the script header."""
+def merge_library_with_original_main(
+    original_file: str, library_file: str, expanded_file: str, *,
+    include_original: bool = False, strip_comments: bool = False,
+) -> str:
+    """Combine the library and rewritten main, optionally commenting the input in the header."""
     original_code = Path(original_file).read_text(encoding='utf-8')
     library_code = Path(library_file).read_text(encoding='utf-8')
 
@@ -133,8 +155,9 @@ def merge_library_with_original_main(original_file: str, library_file: str, expa
     library_import_block_end = find_initial_import_block_end_line(library_code)
     library_body = ''.join(library_lines[library_import_block_end:])
 
-    original_future_imports, original_regular_imports = _extract_non_cplib_imports(original_code)
-    library_future_imports, library_regular_imports = _extract_non_cplib_imports(library_code)
+    bindings: dict[str, tuple[int, str | None, str]] = {}
+    library_future_imports, library_regular_imports = _extract_non_cplib_imports(library_code, bindings)
+    original_future_imports, original_regular_imports = _extract_non_cplib_imports(original_code, bindings)
 
     merged_imports = _render_import_block(
         library_future_imports + original_future_imports,
@@ -150,7 +173,16 @@ def merge_library_with_original_main(original_file: str, library_file: str, expa
     main_code = main_prefix + ''.join(main_lines[prefix_end:])
 
     body = library_code.rstrip('\r\n') + '\n\n\n' + main_code if library_code and main_code else library_code + main_code
-    if script_header and body and not body.startswith('\n'):
+    if strip_comments:
+        body = strip_code_comments(body)
+
+    script_header += '# https://github.com/toyuzuko/cplib\n'
+    if include_original and original_code:
+        script_header += '\n# Original source\n'
+        script_header += ''.join(
+            f'# {line}\n' if line else '#\n' for line in original_code.removesuffix('\n').split('\n')
+        )
+    if body and not body.startswith('\n'):
         body = '\n' + body
 
     return script_header + body

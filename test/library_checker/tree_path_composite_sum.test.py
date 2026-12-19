@@ -10,7 +10,7 @@ MOD = 998244353
 MASK = (1 << 30) - 1
 
 N = FastIO.read_int()
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 B: list[int] = []
 C: list[int] = []
 

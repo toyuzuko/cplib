@@ -5,7 +5,7 @@ from cplib.tools.fastio import FastIO
 
 
 N, Q = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 sx = sorted(set(A))
 cx = {x: i for i, x in enumerate(sx)}

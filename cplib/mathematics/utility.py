@@ -105,6 +105,10 @@ def xorshift64(state: int) -> int:
 
     Space Complexity:
         O(1) auxiliary space
+
+    Examples:
+        >>> xorshift64(1)
+        129
     """
     if not 0 <= state < 1 << 64:
         raise ValueError('state must be an unsigned 64-bit integer')

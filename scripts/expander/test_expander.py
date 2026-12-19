@@ -16,6 +16,22 @@ EXPANDER_SCRIPT = ROOT_DIR / 'expander.sh'
 
 
 class ExpanderIntegrationTest(unittest.TestCase):
+    def test_dict_comprehension_scope(self) -> None:
+        from module_symbols import GlobalNameRewriter, LocalBindings
+
+        names = {'make': 'build', 'rows': 'data', 'x': 'external'}
+        bodies = ['x: make(x)']
+        if sys.version_info >= (3, 15):
+            bodies.append('**make(x)')
+        for body in bodies:
+            source = '{' + body + ' for x in rows}'
+            tree = ast.parse(source, mode='eval')
+            bindings = LocalBindings()
+            bindings.visit(tree)
+            self.assertEqual(bindings.local_names, set())
+            GlobalNameRewriter(names, {}).visit(tree)
+            self.assertEqual(ast.unparse(tree), source.replace('make', 'build').replace('rows', 'data'))
+
     def test_default_output_from_another_directory(self) -> None:
         from expand_cplib import resolve_cplib_path
 
@@ -413,9 +429,111 @@ print(read(), right(), Item.value, Alias.value, current.value)
             self.assertEqual(output.read_text(), 'previous\n')
             main.write_text('from cplib.mathematics.utility import sign\nprint(sign(-3))\n')
             expanded = subprocess.run(['bash', str(EXPANDER_SCRIPT), str(main), '-'], capture_output=True, text=True, check=True)
+            self.assertTrue(expanded.stdout.startswith('# https://github.com/toyuzuko/cplib\n'))
             run = subprocess.run([sys.executable, '-S', '-c', expanded.stdout], capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertEqual(run.stdout, '-1\n')
+
+    def test_include_original_preserves_source_and_expanded_body(self) -> None:
+        header = '#!/usr/bin/env python3\n# coding: utf-8\n'
+        source = header + (
+            'from __future__ import annotations\n'
+            'from cplib.mathematics.utility import sign\n'
+            '\n'
+            '# 符号を出力\n'
+            'if __name__ == "__main__":\n'
+            '    print(sign(-3))'
+        )
+        with tempfile.TemporaryDirectory(prefix='cplib-expand-original-') as folder:
+            path = Path(folder) / 'main.py'
+            path.write_text(source, encoding='utf-8')
+            default = subprocess.run(
+                [str(EXPANDER_SCRIPT), str(path), '-'], capture_output=True, text=True, check=True
+            ).stdout
+            subprocess.run(
+                [str(EXPANDER_SCRIPT), '--include-original', str(path), str(path)],
+                capture_output=True, text=True, check=True,
+            )
+            expanded = path.read_text(encoding='utf-8')
+
+        prefix = header + '# https://github.com/toyuzuko/cplib\n'
+        self.assertTrue(default.startswith(prefix + '\nfrom __future__ import annotations\n'))
+        self.assertNotIn('from cplib', default)
+        self.assertEqual(
+            expanded,
+            prefix
+            + '\n# Original source\n'
+            '# #!/usr/bin/env python3\n'
+            '# # coding: utf-8\n'
+            '# from __future__ import annotations\n'
+            '# from cplib.mathematics.utility import sign\n'
+            '#\n'
+            '# # 符号を出力\n'
+            '# if __name__ == "__main__":\n'
+            '#     print(sign(-3))\n'
+            + default.removeprefix(prefix),
+        )
+
+    def test_strip_comments_keeps_strings_used_as_data(self) -> None:
+        code, stdout = self.run_expander(
+            '''
+            """Remove the module docstring."""
+            import cplib.mathematics.utility as util
+
+            # Remove this whole line.
+            class Empty:
+                """Remove the class docstring."""
+
+            def solve():
+                """Remove the function docstring."""
+                text = """値 #1
+            #2"""  # Remove this inline comment.
+                print(text)
+                """Remove this standalone string too."""
+                print(util.sign(-3), util.sign.__doc__, util.__doc__)
+
+            solve()
+            ''',
+            options=('--strip-comments',),
+        )
+        self.assertEqual(stdout, '値 #1\n#2\n-1 None None\n')
+        self.assertNotIn('Remove', code)
+        self.assertIn('class Empty:\n    pass', code)
+        self.assertIn('text = """値 #1\n#2"""', code)
+
+    def test_strip_comments_with_original(self) -> None:
+        header = '#!/usr/bin/env python3\n# coding: utf-8\n'
+        source = header + (
+            'from __future__ import annotations\n'
+            'from cplib.mathematics.utility import sign\n'
+            '# 元のコメント\n'
+            "'''単独の文字列\nを削除'''\n"
+            "print(sign(3), '#')  # 行末\n"
+        )
+        code, stdout = self.run_expander(source, options=('--strip-comments', '--include-original'))
+        prefix = header + '# https://github.com/toyuzuko/cplib\n\n# Original source\n'
+        prefix += ''.join(f'# {line}\n' for line in source.splitlines()) + '\n'
+        self.assertTrue(code.startswith(prefix + 'from __future__ import annotations\n'))
+        body = code.removeprefix(prefix)
+        self.assertNotIn('元のコメント', body)
+        self.assertNotIn('単独の文字列', body)
+        self.assertNotIn('行末', body)
+        sign = next(n for n in ast.parse(body).body if isinstance(n, ast.FunctionDef))
+        self.assertIsNone(ast.get_docstring(sign))
+        self.assertEqual(stdout, '1 #\n')
+
+    def test_strip_comments_preserves_empty_suites_and_inline_statements(self) -> None:
+        from ast_utils import strip_code_comments
+
+        code = strip_code_comments(
+            'if True:\n'
+            '    "first"\n'
+            '    "second"\n'
+            'else: "unused"\n'
+            '名前 = "#"; "comment"; print(名前)  # trailing'
+        )
+        self.assertEqual(code, 'if True:\n    pass\nelse: pass\n名前 = "#"; pass; print(名前)')
+        self.assertEqual(strip_code_comments('x = 1; \\\n"note"\n'), 'x = 1; \\\npass\n')
 
     def test_in_place_expansion(self) -> None:
         with tempfile.TemporaryDirectory(prefix='cplib-expand-in-place-') as folder:
@@ -454,7 +572,9 @@ print(read(), right(), Item.value, Alias.value, current.value)
             self.assertEqual(output.read_text(), 'previous output\n')
             self.assertEqual(set(root.iterdir()), {path, output})
 
-    def run_expander(self, source: str, input_text: str | None = None) -> tuple[str, str]:
+    def run_expander(
+        self, source: str, input_text: str | None = None, *, options: tuple[str, ...] = ()
+    ) -> tuple[str, str]:
         with tempfile.TemporaryDirectory(prefix="cplib-expander-test-") as tmpdir:
             tmpdir_path = Path(tmpdir)
             main_file = tmpdir_path / "main.py"
@@ -462,7 +582,7 @@ print(read(), right(), Item.value, Alias.value, current.value)
             main_file.write_text(textwrap.dedent(source), encoding="utf-8")
 
             subprocess.run(
-                ["bash", str(EXPANDER_SCRIPT), str(main_file), str(output_file)],
+                ["bash", str(EXPANDER_SCRIPT), *options, str(main_file), str(output_file)],
                 cwd=ROOT_DIR,
                 capture_output=True,
                 text=True,
@@ -507,7 +627,7 @@ print(read(), right(), Item.value, Alias.value, current.value)
     def test_library_method_with_local_cplib_import(self) -> None:
         code, stdout = self.run_expander(
             """
-            from cplib.sequence.rangestat import OfflineStaticRangeInversionsQuery
+            from cplib.sequence.rangeoffline import OfflineStaticRangeInversionsQuery
 
             solver = OfflineStaticRangeInversionsQuery([3, 1, 2, 0])
             print(solver.solve([(0, 4), (0, 2), (1, 3), (2, 2)]))
@@ -814,7 +934,7 @@ print(get_type_hints(Left.pair)['return'] is Left, get_type_hints(Right.pair)['r
         )
 
         self.assertEqual(stdout.strip(), "False")
-        self.assertEqual(expanded_code.splitlines()[0], "from __future__ import annotations")
+        self.assertTrue(expanded_code.startswith("# https://github.com/toyuzuko/cplib\n\nfrom __future__ import annotations\n"))
         self.assertEqual(expanded_code.count("from __future__ import annotations\n"), 1)
         self.assertEqual(expanded_code.count("from collections import deque\n"), 1)
 
@@ -833,7 +953,7 @@ if __name__ == '__main__':
         )
 
         self.assertEqual(stdout.strip(), "3")
-        self.assertTrue(expanded_code.startswith("#!/usr/bin/env python3\n\n"))
+        self.assertTrue(expanded_code.startswith("#!/usr/bin/env python3\n# https://github.com/toyuzuko/cplib\n\n"))
         self.assertLess(
             expanded_code.index("#!/usr/bin/env python3"),
             expanded_code.index("from __future__ import annotations"),
@@ -905,6 +1025,17 @@ if __name__ == '__main__':
         self.assertEqual(expanded_code.count("from collections import deque\n"), 1)
         self.assertEqual(expanded_code.count("from math import gcd\n"), 1)
 
+    def test_circle_union_and_main_share_math_constants(self) -> None:
+        code, stdout = self.run_expander("""
+            from math import pi, pi as half_turn, tau
+            from cplib.geometry.floating import Circle, Point, circle_union_area
+
+            area = circle_union_area([Circle(Point(0, 0), 1)])
+            print(area == pi == half_turn == tau / 2)
+        """)
+        self.assertEqual(stdout, 'True\n')
+        self.assert_strict_types(code)
+
     def test_stdlib_import_used_only_in_main_is_preserved(self) -> None:
         expanded_code, stdout = self.run_expander(
             """
@@ -937,8 +1068,9 @@ if __name__ == '__main__':
         )
 
         self.assertEqual(stdout.strip(), "2 2")
-        self.assertEqual(sum(isinstance(node, ast.FunctionDef) and node.name.endswith('z_algorithm') for node in ast.parse(expanded_code).body), 1)
-        self.assertIn("def knuth_morris_pratt(text: str, pattern: str) -> list[int]:", expanded_code)
+        functions = [node.name for node in ast.parse(expanded_code).body if isinstance(node, ast.FunctionDef)]
+        for name in ('z_algorithm', 'knuth_morris_pratt'):
+            self.assertEqual(sum(fn.endswith(name) for fn in functions), 1, name)
 
     def test_module_import_without_alias(self) -> None:
         expanded_code, stdout = self.run_expander(

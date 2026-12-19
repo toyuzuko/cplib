@@ -32,6 +32,12 @@ class LinearEquationResult(NamedTuple):
 
     Space Complexity:
         ``O(nm)`` for the stored solution vectors.
+
+    Examples:
+        >>> matrix = LinearAlgebraFp(1, 2, [[1, 0]])
+        >>> result = matrix.linear_equations([2])
+        >>> result.dimension, result.particular_solution, result.basis_vectors
+        (1, [2, 0], [[0, 1]])
     """
     dimension: int
     particular_solution: list[int]
@@ -50,6 +56,11 @@ class DiagonalizationResult(NamedTuple):
 
     Space Complexity:
         ``O(n^2)``
+
+    Examples:
+        >>> matrix = LinearAlgebraFp(2, 2, [[3, 0], [0, 2]])
+        >>> sorted(matrix.diagonalize().eigenvalues)
+        [2, 3]
     """
     eigenvalues: list[int]
     transform: 'LinearAlgebraFp'
@@ -68,6 +79,11 @@ class FrobeniusCyclicForm(NamedTuple):
 
     Space Complexity:
         ``O(n^2)``
+
+    Examples:
+        >>> matrix = LinearAlgebraFp(2, 2, [[0, 0], [1, 0]])
+        >>> matrix.cyclic_frobenius_form().characteristic_polynomial
+        [0, 0, 1]
     """
     characteristic_polynomial: list[int]
     transform: 'LinearAlgebraFp'
@@ -87,6 +103,11 @@ class FrobeniusForm(NamedTuple):
 
     Space Complexity:
         ``O(n^2)``
+
+    Examples:
+        >>> matrix = LinearAlgebraFp(2, 2, [[0, 0], [0, 0]])
+        >>> matrix.frobenius_form().polynomials
+        [[0, 1], [0, 1]]
     """
     polynomials: list[list[int]]
     transform: 'LinearAlgebraFp'
@@ -104,6 +125,11 @@ class KrylovBlockForm(NamedTuple):
 
     Space Complexity:
         ``O(n^2)``
+
+    Examples:
+        >>> matrix = LinearAlgebraFp(2, 2, [[0, 0], [1, 0]])
+        >>> matrix.krylov_block_decomposition(max_retry=0).block_ranges
+        [(0, 2)]
     """
     transform: 'LinearAlgebraFp'
     action: 'LinearAlgebraFp'
@@ -514,6 +540,11 @@ class LinearAlgebraFp(MatrixMod):
 
     Space Complexity:
         ``O(nm)``
+
+    Examples:
+        >>> matrix = LinearAlgebraFp(2, 2, [[1, 2], [1, 3]])
+        >>> matrix.linear_equations([5, 7]).particular_solution
+        [1, 2]
     """
 
     def transpose(self) -> 'LinearAlgebraFp':
@@ -2080,6 +2111,11 @@ class SparseMatrixMod:
         ``n`` and ``m`` are the numbers of rows and columns, ``nnz`` is the
         number of non-zero entries, ``e`` is the number of input coordinate
         entries, and ``R`` is ``max_retry`` for randomized methods.
+
+    Examples:
+        >>> matrix = SparseMatrixMod(2, 2, [(0, 1, 7)])
+        >>> matrix.matvec([1, 2])
+        [14, 0]
     """
 
     _mod = 998244353
@@ -2791,6 +2827,12 @@ class BitSet:
 
     Complexity Notation:
         ``word_size`` is the number of bits in each packed word.
+
+    Examples:
+        >>> bits = BitSet(8)
+        >>> bits.add(3)
+        >>> 3 in bits
+        True
     """
     def __init__(self, n: int, bit_size: int = 63):
         """Create an empty bitset with logical length n.

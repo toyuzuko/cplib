@@ -18,6 +18,16 @@ class SegmentTree(Generic[ValueT]):
 
     Space Complexity:
         O(n + 1).
+
+    Examples:
+        >>> from operator import add
+        >>> tree = SegmentTree(4, add, 0)
+        >>> tree.build([2, 1, 4, 3])
+        >>> tree.prod(1, 3)
+        5
+        >>> tree.set(2, 6)
+        >>> tree.all_prod(), tree.max_right(0, lambda total: total <= 7)
+        (12, 2)
     """
 
     def __init__(self, n: int, op: Callable[[ValueT, ValueT], ValueT], e: ValueT) -> None:
@@ -248,6 +258,13 @@ class RangeMinPointSet(SegmentTree[int]):
 
     Space Complexity:
         O(n + 1). See inherited methods for operation costs.
+
+    Examples:
+        >>> tree = RangeMinPointSet(3)
+        >>> tree.build([4, 1, 7])
+        >>> tree.set(1, 5)
+        >>> tree.prod(0, 2)
+        4
     """
 
     def __init__(self, n: int, inf: int = 1 << 30) -> None:
@@ -283,6 +300,12 @@ class RangeLinearAddRangeMin:
 
     Space Complexity:
         ``O(n)``
+
+    Examples:
+        >>> tree = RangeLinearAddRangeMin([5, 3, 7])
+        >>> tree.range_linear_add(1, 3, b=2, c=-1)  # Add 2*i - 1.
+        >>> tree.get(2), tree.range_min(0, 3)
+        (10, 4)
     """
 
     def __init__(self, values: Sequence[int], block_size: int | None = None) -> None:
@@ -541,6 +564,14 @@ class SegmentTreeBeats:
 
     Space Complexity:
         O(n + 1). Integer arithmetic is counted as O(1).
+
+    Examples:
+        >>> tree = SegmentTreeBeats(4)
+        >>> tree.build([1, 7, 4, 9])
+        >>> tree.range_chmin(1, 4, 5)
+        >>> tree.range_chmax(0, 2, 3)
+        >>> tree.all_min(), tree.all_max(), tree.range_sum(0, 4)
+        (3, 5, 17)
     """
 
     # Empty-query return values only; real elements may exceed these bounds.
@@ -1054,6 +1085,13 @@ class SegmentTree2D(Generic[ValueT]):
 
     Space Complexity:
         O((n + 1) * (m + 1)).
+
+    Examples:
+        >>> from operator import add
+        >>> tree = SegmentTree2D(2, 3, add, 0)
+        >>> tree.build([[1, 2, 3], [4, 5, 6]])
+        >>> tree.prod(0, 2, 1, 3)  # Both rows, last two columns.
+        16
     """
 
     def __init__(self, n: int, m: int, op: Callable[[ValueT, ValueT], ValueT], e: ValueT) -> None:
@@ -1272,6 +1310,14 @@ class DualSegmentTree(Generic[ValueT]):
 
     Space Complexity:
         O(n + 1).
+
+    Examples:
+        >>> from operator import add
+        >>> tree = DualSegmentTree(4, add, 0, commutative=True)
+        >>> tree.range_apply(0, 3, 5)
+        >>> tree.range_apply(2, 4, 1)
+        >>> tree.get_all()
+        [5, 5, 6, 1]
     """
 
     def __init__(self, n: int, op: Callable[[ValueT, ValueT], ValueT], id: ValueT, commutative: bool = False) -> None:
@@ -1437,6 +1483,20 @@ class LazySegmentTree(Generic[ValueT, ActionT]):
 
     Space Complexity:
         O(n + 1).
+
+    Examples:
+        Store (sum, length) so a range increment scales with the segment length.
+
+        >>> from operator import add
+        >>> tree = LazySegmentTree(
+        ...     3, op=lambda a, b: (a[0] + b[0], a[1] + b[1]), e=(0, 0),
+        ...     mapping=lambda delta, x: (x[0] + delta * x[1], x[1]),
+        ...     composition=add, id=0,
+        ... )
+        >>> tree.build([(v, 1) for v in [2, 3, 5]])
+        >>> tree.range_apply(1, 3, 4)
+        >>> tree.prod(0, 3)
+        (18, 3)
     """
 
     def __init__(self, n: int, op: Callable[[ValueT, ValueT], ValueT], e: ValueT, mapping: Callable[[ActionT, ValueT], ValueT], composition: Callable[[ActionT, ActionT], ActionT], id: ActionT) -> None:
@@ -1774,6 +1834,13 @@ class RangeAffineRangeSum:
 
     Space Complexity:
         O(n + 1).
+
+    Examples:
+        >>> tree = RangeAffineRangeSum(3, mod=lambda: 17)
+        >>> tree.build([1, 2, 3])
+        >>> tree.range_affine(0, 2, 3, 4)  # [7, 10, 3]
+        >>> tree.range_sum(0, 3)
+        3
     """
 
     def __init__(self, n: int, mod: Callable[[], int]) -> None:
@@ -1907,6 +1974,13 @@ class MergeSortTree(Generic[KeyT]):
 
     Space Complexity:
         O(n log(n + 1) + 1) after build; O(n + 1) before build.
+
+    Examples:
+        >>> from operator import add
+        >>> tree = MergeSortTree(4, add, 0)
+        >>> tree.build([4, 2, 1, 5])
+        >>> tree.prod_le(0, 4, 3)  # Count and sum of values <= 3.
+        (2, 3)
     """
 
     def __init__(self, n: int, op: Callable[[KeyT, KeyT], KeyT], e: KeyT) -> None:

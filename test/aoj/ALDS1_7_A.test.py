@@ -10,7 +10,7 @@ parent = [-1] * N
 for _ in range(N):
     v = FastIO.read_int()
     k = FastIO.read_int()
-    children[v] = list(FastIO.read_ints(k))
+    children[v] = FastIO.read_ints(k)
     for u in children[v]:
         parent[u] = v
 

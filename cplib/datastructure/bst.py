@@ -20,6 +20,13 @@ class BinarySearchTree(Generic[KeyT]):
         Deleted node slots are reused on insertion. Their old key references
         remain until the slots are reused. The tree is not balanced; its
         height can be linear in the number of stored values.
+
+    Examples:
+        >>> tree = BinarySearchTree()
+        >>> tree.add(3), tree.add(1), tree.add(4)
+        (True, True, True)
+        >>> tree.preorder(), tree.inorder()
+        ([3, 1, 4], [1, 3, 4])
     """
     def __init__(self) -> None:
         """

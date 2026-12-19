@@ -1,8 +1,37 @@
 # cplib.graph
 
+[日本語](README.ja.md)
+
 `cplib.graph` contains graph and tree algorithms.
 
 Use `cplib.graph` as the common import entry point for graph and tree APIs. Direct imports from individual modules are also supported.
+
+See the [API reference](#api-reference) for signatures, examples and operation costs.
+
+## Quick start
+
+[`Graph`](docs/core.md#graph) uses zero-based vertices. For nonnegative
+edge weights, [`dijkstra_with_prev`](docs/shortest.md#dijkstra_with_prev)
+returns both distances and predecessors. Here the best route from 0 to 2
+passes through vertex 1.
+
+```python
+from cplib.graph import Graph, dijkstra_with_prev
+
+graph = Graph(3)
+graph.add_edge(0, 2, 9)
+graph.add_edge(0, 1, 4)
+graph.add_edge(1, 2, 2)
+distance, previous = dijkstra_with_prev(graph, 0)
+assert distance[2] == 6 and previous[2] == 1
+```
+
+For unweighted distances use [`bfs`](docs/shortest.md#bfs). With negative
+edges, see [`bellman_ford`](docs/shortest.md#bellman_ford). Keep finite
+path sums strictly between `-Graph.dst_inf` and `Graph.dst_inf`.
+The [base module](base.py) defines the shared vertex, edge and weight types.
+
+## Choosing a graph algorithm
 
 - `core`: graph and tree containers; `base`: shared types.
 - `walk`: DFS, cycles, and walks; `reachability`: SCC, DAG order, reachability, and dominators.
@@ -30,259 +59,258 @@ Static `tree_value()` uses the fixed root; dynamic `tree_value(vertex)` changes 
 from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, StaticTopTree, TopTree
 ```
 
-## Modules
+<!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
+     python3 scripts/generate_readmes.py --package graph
+     Append --check to check for outdated files without writing. -->
+<!-- BEGIN GENERATED API -->
 
-### `base.py`
+## API reference
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
+### [`connectivity.py`](docs/connectivity.md)
 
-### `connectivity.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`UndoableDSUWithComponentAggregate`](docs/connectivity.md#undoabledsuwithcomponentaggregate) | class | Undoable Disjoint Set Union with component aggregate support. |
+| [`UndoableDSUWithLazyAggregate`](docs/connectivity.md#undoabledsuwithlazyaggregate) | class | Undoable DSU supporting vertex updates and component lazy updates. |
+| [`OfflineDynamicConnectivity`](docs/connectivity.md#offlinedynamicconnectivity) | class | Offline dynamic connectivity with queries. |
+| [`SimpleOnlineDynamicConnectivity`](docs/connectivity.md#simpleonlinedynamicconnectivity) | class | Simple online dynamic connectivity with component aggregates. |
+| [`HDLTOnlineDynamicConnectivity`](docs/connectivity.md#hdltonlinedynamicconnectivity) | class | HDLT-style online dynamic connectivity with component aggregates. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `UndoableDSUWithComponentAggregate` | class | `UndoableDSUWithComponentAggregate(n: int, op: Callable[[ValueT, ValueT], ValueT], inv: Callable…` | Undoable Disjoint Set Union with component aggregate support. | Space: O(n + h) |
-| `UndoableDSUWithLazyAggregate` | class | `UndoableDSUWithLazyAggregate(values: list[VertexValueT], op: Callable[[AggregateT, AggregateT],…` | Undoable DSU supporting vertex updates and component lazy updates. | Space: O(n + h) |
-| `OfflineDynamicConnectivity` | class | `OfflineDynamicConnectivity(n: int, time_max: int, values: list[VertexValueT] \| None = None, op:…` | Offline dynamic connectivity with queries. | Space: O(n + time_max + q + k log time_max), where ``q`` is the number of stored point queries and ``k`` is the number of edge-active intervals |
-| `SimpleOnlineDynamicConnectivity` | class | `SimpleOnlineDynamicConnectivity(n: int, e: ValueT, op: Callable[[ValueT, ValueT], ValueT], valu…` | Simple online dynamic connectivity with component aggregates. | Space: O(n + m) |
-| `HDLTOnlineDynamicConnectivity` | class | `HDLTOnlineDynamicConnectivity(n: int, e: ValueT, op: Callable[[ValueT, ValueT], ValueT], values…` | HDLT-style online dynamic connectivity with component aggregates. | Space: O((n + m) log n) |
+### [`core.py`](docs/core.md)
 
-### `core.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`Graph`](docs/core.md#graph) | class | Graph data structure for competitive programming. |
+| [`CSRGraph`](docs/core.md#csrgraph) | class | Static graph representation using Compressed Sparse Row layout. |
+| [`Tree`](docs/core.md#tree) | class | Rooted tree container with parent, depth, and subtree metadata. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `Graph` | class | `Graph(n: int, is_directed: bool = False, connectivity_check: bool = False)` | Graph data structure for competitive programming. | Space: ``O(n + m)`` |
-| `CSRGraph` | class | `CSRGraph(n: int, edges: Sequence[tuple[Node, Node] \| tuple[Node, Node, Weight]], is_directed: b…` | Static graph representation using Compressed Sparse Row layout. | Space: O(n + m) |
-| `Tree` | class | `Tree(n: int, connectivity_check: bool = False)` | Rooted tree container with parent, depth, and subtree metadata. | Space: ``O(n)`` |
+### [`counting.py`](docs/counting.md)
 
-### `counting.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`chromatic_number`](docs/counting.md#chromatic_number) | function | Return the chromatic number of a simple undirected graph. |
+| [`chromatic_polynomial`](docs/counting.md#chromatic_polynomial) | function | Return the chromatic polynomial coefficients modulo ``mod``. |
+| [`count_spanning_trees`](docs/counting.md#count_spanning_trees) | function | Alias for `kirchhoff_theorem` to count spanning trees in an undirected graph. |
+| [`count_rooted_arborescences`](docs/counting.md#count_rooted_arborescences) | function | Alias for `kirchhoff_theorem` to count rooted arborescences in a directed graph. |
+| [`kirchhoff_theorem`](docs/counting.md#kirchhoff_theorem) | function | Count spanning trees using Kirchhoff's matrix-tree theorem. |
+| [`induced_subgraph`](docs/counting.md#induced_subgraph) | function | Return the subgraph induced by a subset of vertices. |
+| [`count_eulerian_circuits`](docs/counting.md#count_eulerian_circuits) | function | Alias for `best_theorem` to count Eulerian circuits in a directed graph. |
+| [`best_theorem`](docs/counting.md#best_theorem) | function | Count Eulerian circuits in a directed graph using the BEST theorem. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `chromatic_number` | function | `chromatic_number(graph: Graph) -> int` | Return the chromatic number of a simple undirected graph. | Time: ``O(n 2^n)`` |
-| `chromatic_polynomial` | function | `chromatic_polynomial(graph: Graph, mod: int = 998244353) -> FormalPowerSeriesMod` | Return the chromatic polynomial coefficients modulo ``mod``. | Time: ``O(n^3 2^n)`` via subset-convolution-based power projection |
-| `count_spanning_trees` | function | `count_spanning_trees(graph: Graph, mod: int = 998244353) -> int` | Alias for :func:`kirchhoff_theorem` to count spanning trees in an undirected graph. | Time: ``O(n^3)`` |
-| `count_rooted_arborescences` | function | `count_rooted_arborescences(graph: Graph, root: Node, mod: int = 998244353) -> int` | Alias for :func:`kirchhoff_theorem` to count rooted arborescences in a directed graph. | Time: ``O(n^3)`` |
-| `kirchhoff_theorem` | function | `kirchhoff_theorem(graph: Graph, root: Node \| None = None, mod: int = 998244353) -> int` | Count spanning trees using Kirchhoff's matrix-tree theorem. | Time: Dominated by determinant computation: typically ``O(n^3)`` |
-| `induced_subgraph` | function | `induced_subgraph(graph: Graph, vertices: list[Node]) -> Graph` | Return the subgraph induced by a subset of vertices. | Time: ``O(\sum_{v \in S} \deg(v))``, where ``S`` is ``vertices`` |
-| `count_eulerian_circuits` | function | `count_eulerian_circuits(graph: Graph, mod: int = 998244353) -> int` | Alias for :func:`best_theorem` to count Eulerian circuits in a directed graph. | Time: ``O(n^3 + m)`` |
-| `best_theorem` | function | `best_theorem(graph: Graph, mod: int = 998244353) -> int` | Count Eulerian circuits in a directed graph using the BEST theorem. | Time: Dominated by Kirchhoff on the non-isolated subgraph: typically ``O(n^3)`` |
+### [`eulertourtree.py`](docs/eulertourtree.md)
 
-### `eulertourtree.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`EulerTourTree`](docs/eulertourtree.md#eulertourtree) | class | Euler Tour Tree for dynamic forests with component aggregates. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `EulerTourTree` | class | `EulerTourTree(n: int, e: ValueT, op: Callable[[ValueT, ValueT], ValueT])` | Euler Tour Tree for dynamic forests with component aggregates. | Space: O(n) |
+### [`families.py`](docs/families.md)
 
-### `families.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`FunctionalGraph`](docs/families.md#functionalgraph) | class | Functional graph with cycle decomposition and optional walk aggregation. |
+| [`Namori`](docs/families.md#namori) | class | Connected undirected graph with exactly one simple cycle. |
+| [`Pseudoforest`](docs/families.md#pseudoforest) | class | Undirected graph whose every connected component has at most one cycle. |
+| [`CactusGraph`](docs/families.md#cactusgraph) | class | Undirected cactus graph decomposition. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `FunctionalGraph` | class | `FunctionalGraph(to: Sequence[int], start_values: Sequence[ValueT] \| None = None, step_values: S…` | Functional graph with cycle decomposition and optional walk aggregation. | Space: O(n) |
-| `Namori` | class | `Namori(graph: Graph)` | Connected undirected graph with exactly one simple cycle. | Space: O(n log n) |
-| `Pseudoforest` | class | `Pseudoforest(graph: Graph)` | Undirected graph whose every connected component has at most one cycle. | Space: O(n log n), including binary-lifting tables for branch LCA. |
-| `CactusGraph` | class | `CactusGraph(graph: Graph)` | Undirected cactus graph decomposition. | Space: O(n + m) |
+### [`flow.py`](docs/flow.md)
 
-### `flow.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`MaximumFlowEdge`](docs/flow.md#maximumflowedge) | class | Edge information in maximum flow result. |
+| [`MaximumFlowResult`](docs/flow.md#maximumflowresult) | class | Result of maximum flow computation. |
+| [`MinimumCostBFlowEdge`](docs/flow.md#minimumcostbflowedge) | class | Edge information in minimum cost b-flow result. |
+| [`MinimumCostBFlowResult`](docs/flow.md#minimumcostbflowresult) | class | Result of minimum cost b-flow computation. |
+| [`MaximumFlow`](docs/flow.md#maximumflow) | class | Maximum flow solver using Dinic's algorithm with current-edge optimization. |
+| [`BipartiteMatching`](docs/flow.md#bipartitematching) | class | Bipartite matching solver using maximum flow. |
+| [`MinimumCostBFlow`](docs/flow.md#minimumcostbflow) | class | Minimum cost b-flow solver using cost-scaling algorithm. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `MaximumFlowEdge` | class | `MaximumFlowEdge(...)` | Edge information in maximum flow result. | Space: O(1) |
-| `MaximumFlowResult` | class | `MaximumFlowResult(...)` | Result of maximum flow computation. | Space: O(m), where m is the number of reported edges |
-| `MinimumCostBFlowEdge` | class | `MinimumCostBFlowEdge(...)` | Edge information in minimum cost b-flow result. | Space: O(1) |
-| `MinimumCostBFlowResult` | class | `MinimumCostBFlowResult(...)` | Result of minimum cost b-flow computation. | Space: O(m), where m is the number of reported edges |
-| `MaximumFlow` | class | `MaximumFlow(n: int)` | Maximum flow solver using Dinic's algorithm with current-edge optimization. | Space: O(n + m) |
-| `BipartiteMatching` | class | `BipartiteMatching(n1: int, n2: int)` | Bipartite matching solver using maximum flow. | Space: O(n1 + n2 + m) |
-| `MinimumCostBFlow` | class | `MinimumCostBFlow(n: int)` | Minimum cost b-flow solver using cost-scaling algorithm. | Space: O(n + m) |
+### [`grid.py`](docs/grid.md)
 
-### `grid.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`GridComponentsResult`](docs/grid.md#gridcomponentsresult) | class | Connected components of passable cells in a grid. |
+| [`grid_index`](docs/grid.md#grid_index) | function | Convert a grid coordinate to a flat index. |
+| [`grid_position`](docs/grid.md#grid_position) | function | Convert a flat index to a grid coordinate. |
+| [`grid_neighbors4`](docs/grid.md#grid_neighbors4) | function | Iterate over 4-neighbor cells inside the grid. |
+| [`grid_neighbors8`](docs/grid.md#grid_neighbors8) | function | Iterate over 8-neighbor cells inside the grid. |
+| [`grid_bfs`](docs/grid.md#grid_bfs) | function | Return unweighted shortest distances on an implicit grid graph. |
+| [`grid_connected_components`](docs/grid.md#grid_connected_components) | function | Compute connected components of passable cells in an implicit grid graph. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `GridComponentsResult` | class | `GridComponentsResult(...)` | Connected components of passable cells in a grid. | Space: O(hw), where ``h`` and ``w`` are grid dimensions. |
-| `grid_index` | function | `grid_index(row: int, col: int, width: int) -> int` | Convert a grid coordinate to a flat index. | Time: O(1) |
-| `grid_position` | function | `grid_position(index: int, width: int) -> tuple[int, int]` | Convert a flat index to a grid coordinate. | Time: O(1) |
-| `grid_neighbors4` | function | `grid_neighbors4(row: int, col: int, height: int, width: int) -> Iterator[tuple[int, int]]` | Iterate over 4-neighbor cells inside the grid. | Time: O(1) |
-| `grid_neighbors8` | function | `grid_neighbors8(row: int, col: int, height: int, width: int) -> Iterator[tuple[int, int]]` | Iterate over 8-neighbor cells inside the grid. | Time: O(1) |
-| `grid_bfs` | function | `grid_bfs(grid: Sequence[Sequence[CellT]], starts: Iterable[tuple[int, int]], passable: Callable…` | Return unweighted shortest distances on an implicit grid graph. | Time: O(hw), where ``h`` and ``w`` are grid dimensions. |
-| `grid_connected_components` | function | `grid_connected_components(grid: Sequence[Sequence[CellT]], passable: Callable[[CellT], bool] \|…` | Compute connected components of passable cells in an implicit grid graph. | Time: O(hw), where ``h`` and ``w`` are grid dimensions. |
+### [`linkcut.py`](docs/linkcut.md)
 
-### `linkcut.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`LinkCutTree`](docs/linkcut.md#linkcuttree) | class | Link-cut tree for dynamic forests with orientation-insensitive path folds. |
+| [`BidirectionalLinkCutTree`](docs/linkcut.md#bidirectionallinkcuttree) | class | Link-cut tree for dynamic forests with orientation-aware path folds. |
+| [`LazyPathLinkCutTree`](docs/linkcut.md#lazypathlinkcuttree) | class | Link-cut tree with lazy path updates and path queries. |
+| [`LazySubtreeLinkCutTree`](docs/linkcut.md#lazysubtreelinkcuttree) | class | Link-cut tree with lazy subtree updates and commutative aggregates. |
+| [`DynamicTreeAddTreeSum`](docs/linkcut.md#dynamictreeaddtreesum) | class | Dynamic tree for subtree-add and subtree-sum queries. |
+| [`RerootingLinkCutTree`](docs/linkcut.md#rerootinglinkcuttree) | class | Link-cut tree for dynamic rerooting-style tree aggregation. |
+| [`RerootingLinkCutTreeWithEdges`](docs/linkcut.md#rerootinglinkcuttreewithedges) | class | Rerooting link-cut forest with values on vertices and edges. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `LinkCutTree` | class | `LinkCutTree(n: int, e: ValueT, op: Callable[[ValueT, ValueT], ValueT])` | Link-cut tree for dynamic forests with orientation-insensitive path folds. | Space: O(n) |
-| `BidirectionalLinkCutTree` | class | `BidirectionalLinkCutTree(n: int, e: ValueT, op: Callable[[ValueT, ValueT], ValueT])` | Link-cut tree for dynamic forests with orientation-aware path folds. | Space: O(n) |
-| `LazyPathLinkCutTree` | class | `LazyPathLinkCutTree(n: int, e: ValueT, op: Callable[[ValueT, ValueT], ValueT], mapping: Callabl…` | Link-cut tree with lazy path updates and path queries. | Space: O(n) |
-| `LazySubtreeLinkCutTree` | class | `LazySubtreeLinkCutTree(n: int, e: ValueT, op: Callable[[ValueT, ValueT], ValueT], inv: Callable…` | Link-cut tree with lazy subtree updates and commutative aggregates. | Space: O(n) |
-| `DynamicTreeAddTreeSum` | class | `DynamicTreeAddTreeSum(n: int)` | Dynamic tree for subtree-add and subtree-sum queries. | Space: O(n) |
-| `RerootingLinkCutTree` | class | `RerootingLinkCutTree(values: Sequence[ValueT], point_identity: PointT, add_vertex: Callable[[Po…` | Link-cut tree for dynamic rerooting-style tree aggregation. | Space: O(n) |
-| `RerootingLinkCutTreeWithEdges` | class | `RerootingLinkCutTreeWithEdges(n: int, point_identity: PointT, add_vertex: Callable[[PointT, Val…` | Rerooting link-cut forest with values on vertices and edges. | Space: O(n + m), for n original vertices and m registered edge slots. |
+### [`lowlink.py`](docs/lowlink.md)
 
-### `lowlink.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`LowLinkResult`](docs/lowlink.md#lowlinkresult) | class | Result of lowlink analysis on an undirected graph. |
+| [`LowLinkAnalysisResult`](docs/lowlink.md#lowlinkanalysisresult) | class | Lowlink analysis including vertex-biconnected components. |
+| [`analyze_lowlink`](docs/lowlink.md#analyze_lowlink) | function | Run lowlink analysis, including vertex-biconnected components. |
+| [`lowlink`](docs/lowlink.md#lowlink) | function | Compute lowlink information for an undirected graph. |
+| [`BlockCutTreeResult`](docs/lowlink.md#blockcuttreeresult) | class | Result of block-cut forest construction. |
+| [`BridgeTreeResult`](docs/lowlink.md#bridgetreeresult) | class | Result of bridge-forest construction. |
+| [`biconnected_components`](docs/lowlink.md#biconnected_components) | function | Enumerate biconnected components as vertex sets. |
+| [`block_cut_tree`](docs/lowlink.md#block_cut_tree) | function | Build the block-cut forest of an undirected graph. |
+| [`two_edge_connected_components`](docs/lowlink.md#two_edge_connected_components) | function | Enumerate two-edge-connected components. |
+| [`bridge_tree`](docs/lowlink.md#bridge_tree) | function | Build the bridge forest of an undirected graph. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `LowLinkResult` | class | `LowLinkResult(...)` | Result of lowlink analysis on an undirected graph. | Space: ``O(n + b)``, where ``b`` is the number of bridges. |
-| `LowLinkAnalysisResult` | class | `LowLinkAnalysisResult(...)` | Lowlink analysis including vertex-biconnected components. | Space: O(n + m) for n vertices and m edges. |
-| `analyze_lowlink` | function | `analyze_lowlink(graph: Graph) -> LowLinkAnalysisResult` | Run lowlink analysis, including vertex-biconnected components. | Time: ``O(n + m)`` |
-| `lowlink` | function | `lowlink(graph: Graph) -> LowLinkResult` | Compute lowlink information for an undirected graph. | Time: ``O(n + m)`` |
-| `BlockCutTreeResult` | class | `BlockCutTreeResult(...)` | Result of block-cut forest construction. | Space: O(n + m), including component memberships and vertex mappings. |
-| `BridgeTreeResult` | class | `BridgeTreeResult(...)` | Result of bridge-forest construction. | Space: O(n), including component memberships and the bridge forest. |
-| `biconnected_components` | function | `biconnected_components(graph: Graph) -> list[list[Node]]` | Enumerate biconnected components as vertex sets. | Time: ``O(n + m)`` |
-| `block_cut_tree` | function | `block_cut_tree(graph: Graph) -> BlockCutTreeResult` | Build the block-cut forest of an undirected graph. | Time: ``O(n + m)`` |
-| `two_edge_connected_components` | function | `two_edge_connected_components(graph: Graph) -> list[list[Node]]` | Enumerate two-edge-connected components. | Time: ``O(n + m)`` |
-| `bridge_tree` | function | `bridge_tree(graph: Graph) -> BridgeTreeResult` | Build the bridge forest of an undirected graph. | Time: ``O(n + m)`` |
+### [`matching.py`](docs/matching.md)
 
-### `matching.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`MatchingSuccess`](docs/matching.md#matchingsuccess) | class | Successful matching result. |
+| [`MatchingFailure`](docs/matching.md#matchingfailure) | class | Failed matching result. |
+| [`MaximumWeightMatching`](docs/matching.md#maximumweightmatching) | class | General weighted matching algorithm for undirected graphs. |
+| [`MinimumWeightPerfectMatching`](docs/matching.md#minimumweightperfectmatching) | class | Minimum‑weight **perfect** matching for general (non‑bipartite) graphs. |
+| [`BipartiteMaximumMatching`](docs/matching.md#bipartitemaximummatching) | class | Maximum bipartite matching solver using augmenting path algorithm with DFS. |
+| [`BipartiteMinimumWeightMaximumMatching`](docs/matching.md#bipartiteminimumweightmaximummatching) | class | Minimum weight maximum bipartite matching solver using the Hungarian algorithm. |
+| [`BipartiteMaximumWeightMatching`](docs/matching.md#bipartitemaximumweightmatching) | class | Maximum weight bipartite matching solver using Hungarian algorithm. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `MatchingSuccess` | class | `MatchingSuccess(...)` | Successful matching result. | Space: O(k), where k is the number of matched edges. |
-| `MatchingFailure` | class | `MatchingFailure(...)` | Failed matching result. | Space: O(1) |
-| `MaximumWeightMatching` | class | `MaximumWeightMatching(n: int)` | General weighted matching algorithm for undirected graphs. | Space: O(n^2) |
-| `MinimumWeightPerfectMatching` | class | `MinimumWeightPerfectMatching(n: int)` | Minimum‑weight **perfect** matching for general (non‑bipartite) graphs. | Space: O(n^2 + m) |
-| `BipartiteMaximumMatching` | class | `BipartiteMaximumMatching(n1: int, n2: int)` | Maximum bipartite matching solver using augmenting path algorithm with DFS. | Space: O(n1 + n2 + m) |
-| `BipartiteMinimumWeightMaximumMatching` | class | `BipartiteMinimumWeightMaximumMatching(n1: int, n2: int)` | Minimum weight maximum bipartite matching solver using the Hungarian algorithm. | Space: O(n1 n2) |
-| `BipartiteMaximumWeightMatching` | class | `BipartiteMaximumWeightMatching(n1: int, n2: int)` | Maximum weight bipartite matching solver using Hungarian algorithm. | Space: O(n1 n2) |
+### [`optimization.py`](docs/optimization.md)
 
-### `optimization.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`maximum_independent_set`](docs/optimization.md#maximum_independent_set) | function | Find one maximum independent set of a simple undirected graph. |
+| [`maximum_clique`](docs/optimization.md#maximum_clique) | function | Find one maximum clique of a simple undirected graph. |
+| [`minimum_vertex_cover`](docs/optimization.md#minimum_vertex_cover) | function | Find one minimum vertex cover of a simple undirected graph. |
+| [`bounded_vertex_cover`](docs/optimization.md#bounded_vertex_cover) | function | Find a vertex cover of size at most ``k`` by bounded search tree. |
+| [`MinimumSteinerTreeResult`](docs/optimization.md#minimumsteinertreeresult) | class | Result of a minimum Steiner tree query. |
+| [`minimum_steiner_tree`](docs/optimization.md#minimum_steiner_tree) | function | Find the minimum Steiner tree connecting all terminal vertices. |
+| [`undirected_chinese_postman_problem`](docs/optimization.md#undirected_chinese_postman_problem) | function | Return the shortest closed walk length that traverses every edge. |
+| [`bitonic_tsp`](docs/optimization.md#bitonic_tsp) | function | Return the length of a shortest bitonic tour through planar points. |
+| [`TravelingSalesmanResult`](docs/optimization.md#travelingsalesmanresult) | class | Result of one traveling salesman query. |
+| [`traveling_salesman_problem`](docs/optimization.md#traveling_salesman_problem) | function | Solve the traveling salesman problem starting and ending at vertex ``0``. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `maximum_independent_set` | function | `maximum_independent_set(graph: Graph) -> list[Node]` | Find one maximum independent set of a simple undirected graph. | Time: Exponential in ``n`` in the worst case. |
-| `maximum_clique` | function | `maximum_clique(graph: Graph) -> list[Node]` | Find one maximum clique of a simple undirected graph. | Time: Exponential in ``n`` in the worst case. |
-| `minimum_vertex_cover` | function | `minimum_vertex_cover(graph: Graph) -> list[Node]` | Find one minimum vertex cover of a simple undirected graph. | Time: Exponential in ``n`` in the worst case. |
-| `bounded_vertex_cover` | function | `bounded_vertex_cover(graph: Graph, k: int) -> list[Node] \| None` | Find a vertex cover of size at most ``k`` by bounded search tree. | Time: O(2^k n m) in the worst case. |
-| `MinimumSteinerTreeResult` | class | `MinimumSteinerTreeResult(...)` | Result of a minimum Steiner tree query. | Space: ``O(e)``, where ``e`` is the number of reported edges. |
-| `minimum_steiner_tree` | function | `minimum_steiner_tree(graph: Graph, terminals: list[Node]) -> MinimumSteinerTreeResult` | Find the minimum Steiner tree connecting all terminal vertices. | Time: ``O(3^k n + 2^k m log n)``, where ``k = len(terminals)`` |
-| `undirected_chinese_postman_problem` | function | `undirected_chinese_postman_problem(graph: Graph) -> Weight` | Return the shortest closed walk length that traverses every edge. | Time: O(n^3 + k^2 2^k), where ``k`` is the number of odd-degree vertices. |
-| `bitonic_tsp` | function | `bitonic_tsp(points: list[tuple[float, float]]) -> float` | Return the length of a shortest bitonic tour through planar points. | Time: O(n^2), where ``n`` is ``len(points)``. |
-| `TravelingSalesmanResult` | class | `TravelingSalesmanResult(...)` | Result of one traveling salesman query. | Space: ``O(n)`` |
-| `traveling_salesman_problem` | function | `traveling_salesman_problem(graph: Graph) -> TravelingSalesmanResult` | Solve the traveling salesman problem starting and ending at vertex ``0``. | Time: ``O(m + n^2 2^n)`` |
-| `MaximumWeightClosureResult` | class | `MaximumWeightClosureResult(...)` | Optimal project selection. | Space: O(n) |
-| `maximum_weight_closure` | function | `maximum_weight_closure(profits: Sequence[int], implications: Sequence[tuple[Node, Node]]) -> Ma…` | Maximize selected integer profits subject to hard implications. | Time: O((n + 2)**2 * (n + m)), using Dinic maximum flow. |
-| `BinarySubmodularResult` | class | `BinarySubmodularResult(...)` | Minimum cost and one attaining assignment of bits. | Space: O(n) |
-| `BinarySubmodularMinimizer` | class | `BinarySubmodularMinimizer(n: int)` | Minimize a sum of finite signed integer costs over binary variables. | Space: O(n + m), where m is the number of pairwise terms. |
+### [`planarity.py`](docs/planarity.md)
 
-### `planarity.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`PlanarEmbeddingResult`](docs/planarity.md#planarembeddingresult) | class | Snapshot of a planar embedding with original edge IDs. |
+| [`PlanarFacesResult`](docs/planarity.md#planarfacesresult) | class | Face boundaries and half-edge-to-face mapping of a planar embedding. |
+| [`is_planar`](docs/planarity.md#is_planar) | function | Return whether an undirected graph admits a planar embedding. |
+| [`planar_embedding`](docs/planarity.md#planar_embedding) | function | Construct a planar embedding of an undirected graph, if one exists. |
+| [`planar_faces`](docs/planarity.md#planar_faces) | function | Enumerate all faces, merging component exteriors into outer face zero. |
+| [`planar_dual`](docs/planarity.md#planar_dual) | function | Build the weighted planar dual, preserving original edge IDs. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `PlanarEmbeddingResult` | class | `PlanarEmbeddingResult(...)` | Snapshot of a planar embedding with original edge IDs. | Space: O(n + m). |
-| `PlanarFacesResult` | class | `PlanarFacesResult(...)` | Face boundaries and half-edge-to-face mapping of a planar embedding. | Space: O(n + m). |
-| `is_planar` | function | `is_planar(graph: Graph) -> bool` | Return whether an undirected graph admits a planar embedding. | Time: O(n + m), where n and m are the input vertex and edge counts. |
-| `planar_embedding` | function | `planar_embedding(graph: Graph) -> PlanarEmbeddingResult \| None` | Construct a planar embedding of an undirected graph, if one exists. | Time: O(n + m). |
-| `planar_faces` | function | `planar_faces(embedding: PlanarEmbeddingResult) -> PlanarFacesResult` | Enumerate all faces, merging component exteriors into outer face zero. | Time: O(n + m). |
-| `planar_dual` | function | `planar_dual(embedding: PlanarEmbeddingResult) -> Graph` | Build the weighted planar dual, preserving original edge IDs. | Time: O(n + m). |
+### [`reachability.py`](docs/reachability.md)
 
-### `reachability.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`NodeGroupingResult`](docs/reachability.md#nodegroupingresult) | class | Partition of vertices into groups. |
+| [`strongly_connected_components`](docs/reachability.md#strongly_connected_components) | function | Compute strongly connected components of a directed graph. |
+| [`strongly_connected_components_raw_csr`](docs/reachability.md#strongly_connected_components_raw_csr) | function | Compute strongly connected components from raw CSR arrays. |
+| [`strongly_connected_components_csr`](docs/reachability.md#strongly_connected_components_csr) | function | Compute strongly connected components of a directed CSR graph. |
+| [`topological_sort`](docs/reachability.md#topological_sort) | function | Return one topological order of a directed acyclic graph. |
+| [`OfflineDagReachability`](docs/reachability.md#offlinedagreachability) | class | Offline reachability queries on a DAG. |
+| [`offline_reachability`](docs/reachability.md#offline_reachability) | function | Offline reachability queries on a directed graph. |
+| [`dominator_tree`](docs/reachability.md#dominator_tree) | function | Compute immediate dominators from one root. |
+| [`complement_connected_components`](docs/reachability.md#complement_connected_components) | function | Compute connected components of the complement of an undirected graph. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `NodeGroupingResult` | class | `NodeGroupingResult(...)` | Partition of vertices into groups. | Space: ``O(n)`` |
-| `strongly_connected_components` | function | `strongly_connected_components(graph: Graph) -> NodeGroupingResult` | Compute strongly connected components of a directed graph. | Time: ``O(n + m)`` |
-| `strongly_connected_components_raw_csr` | function | `strongly_connected_components_raw_csr(n: int, start: Sequence[int], to: Sequence[int]) -> NodeG…` | Compute strongly connected components from raw CSR arrays. | Time: O(n + m), where ``m = len(to)``. |
-| `strongly_connected_components_csr` | function | `strongly_connected_components_csr(graph: CSRGraph) -> NodeGroupingResult` | Compute strongly connected components of a directed CSR graph. | Time: O(n + m) |
-| `topological_sort` | function | `topological_sort(graph: Graph) -> list[Node]` | Return one topological order of a directed acyclic graph. | Time: ``O(n + m)`` |
-| `OfflineDagReachability` | class | `OfflineDagReachability(graph: Graph, topological_order: Sequence[Node] \| None = None, block_siz…` | Offline reachability queries on a DAG. | Space: O(nB / w), where ``B`` is ``block_size`` and ``w`` is the machine word size used by Python integers. |
-| `offline_reachability` | function | `offline_reachability(graph: Graph, queries: Sequence[tuple[Node, Node]], block_size: int = 4096…` | Offline reachability queries on a directed graph. | Time: O(n + m + ceil(q / B) * (c + e) * B / w + q), where ``c`` and ``e`` are the number of vertices and edges of the condensation DAG. |
-| `dominator_tree` | function | `dominator_tree(graph: Graph, root: Node) -> list[Node]` | Compute immediate dominators from one root. | Time: Near-linear, typically ``O((n + m) alpha(n))`` |
-| `complement_connected_components` | function | `complement_connected_components(graph: Graph) -> NodeGroupingResult` | Compute connected components of the complement of an undirected graph. | Time: O(n^2) in the size of the processed input or stored data |
+### [`scheduling.py`](docs/scheduling.md)
 
-### `scheduling.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`optimal_scheduling_on_tree`](docs/scheduling.md#optimal_scheduling_on_tree) | function | Find an optimal scheduling order for jobs whose precedence constraints form a rooted tree. |
+| [`optimal_scheduling_on_dag`](docs/scheduling.md#optimal_scheduling_on_dag) | function | Finds the optimal scheduling order for jobs on a DAG with precedence constraints. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `optimal_scheduling_on_tree` | function | `optimal_scheduling_on_tree(tree: Tree, proc_time: list[int], weight: list[int])` | Find an optimal scheduling order for jobs whose precedence constraints form a rooted tree. | Time: O(n^2) in the size of the processed input or stored data |
-| `optimal_scheduling_on_dag` | function | `optimal_scheduling_on_dag(g: Graph, proc_time: list[int], weight: list[int]) -> tuple[int, list…` | Finds the optimal scheduling order for jobs on a DAG with precedence constraints. | Time: O(n^2 2^n) |
+### [`shortest.py`](docs/shortest.md)
 
-### `shortest.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`dijkstra_with_prev`](docs/shortest.md#dijkstra_with_prev) | function | Run Dijkstra's algorithm and keep predecessor information. |
+| [`radix_dijkstra_with_prev`](docs/shortest.md#radix_dijkstra_with_prev) | function | Run Dijkstra's algorithm with a radix heap. |
+| [`zero_one_bfs_with_prev`](docs/shortest.md#zero_one_bfs_with_prev) | function | Find shortest paths for edge weights zero or one, with predecessors. |
+| [`zero_one_bfs`](docs/shortest.md#zero_one_bfs) | function | Return distances for a graph whose edge weights are zero or one. |
+| [`simplify_graph`](docs/shortest.md#simplify_graph) | function | Remove self-loops and merge parallel edges by minimum weight. |
+| [`dijkstra`](docs/shortest.md#dijkstra) | function | Return shortest distances from ``source`` using Dijkstra's algorithm. |
+| [`radix_dijkstra`](docs/shortest.md#radix_dijkstra) | function | Return shortest distances from ``source`` using radix-heap Dijkstra. |
+| [`bfs`](docs/shortest.md#bfs) | function | Return shortest distances from ``source`` in an unweighted graph. |
+| [`bellman_ford`](docs/shortest.md#bellman_ford) | function | Return shortest distances from ``source`` using Bellman-Ford. |
+| [`ShortestPathResult`](docs/shortest.md#shortestpathresult) | class | Result of shortest path computation. |
+| [`shortest_path`](docs/shortest.md#shortest_path) | function | Return one shortest path from ``source`` to ``target``. |
+| [`warshall_floyd`](docs/shortest.md#warshall_floyd) | function | Return all-pairs shortest-path distances. |
+| [`report_and_run`](docs/shortest.md#report_and_run) | function | Return all-pairs shortest distances using blocked Report-and-Run. |
+| [`update_dist_matrix`](docs/shortest.md#update_dist_matrix) | function | Update an all-pairs distance matrix after inserting one edge. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `dijkstra_with_prev` | function | `dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]` | Run Dijkstra's algorithm and keep predecessor information. | Time: ``O((n + m) log n)`` |
-| `radix_dijkstra_with_prev` | function | `radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]` | Run Dijkstra's algorithm with a radix heap. | Time: O((n + m) log C), where ``C`` is the maximum shortest-path distance. |
-| `zero_one_bfs_with_prev` | function | `zero_one_bfs_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]` | Find shortest paths for edge weights zero or one, with predecessors. | Time: O(n + m), including validation of all edge weights. |
-| `zero_one_bfs` | function | `zero_one_bfs(graph: Graph, source: Node) -> list[Weight]` | Return distances for a graph whose edge weights are zero or one. | Time: O(n + m) |
-| `simplify_graph` | function | `simplify_graph(graph: Graph) -> Graph` | Remove self-loops and merge parallel edges by minimum weight. | Time: ``O(n + m)`` |
-| `dijkstra` | function | `dijkstra(graph: Graph, source: Node) -> list[Weight]` | Return shortest distances from ``source`` using Dijkstra's algorithm. | Time: O((n + m) log n) |
-| `radix_dijkstra` | function | `radix_dijkstra(graph: Graph, source: Node) -> list[Weight]` | Return shortest distances from ``source`` using radix-heap Dijkstra. | Time: O((n + m) log C), where ``C`` is the maximum shortest-path distance. |
-| `bfs` | function | `bfs(graph: Graph, source: Node) -> list[Weight]` | Return shortest distances from ``source`` in an unweighted graph. | Time: O(n + m) |
-| `bellman_ford` | function | `bellman_ford(graph: Graph, source: Node) -> list[Weight]` | Return shortest distances from ``source`` using Bellman-Ford. | Time: O(n m) |
-| `ShortestPathResult` | class | `ShortestPathResult(...)` | Result of shortest path computation. | Space: ``O(k)``, where ``k`` is the path length. |
-| `shortest_path` | function | `shortest_path(graph: Graph, source: Node, target: Node) -> ShortestPathResult` | Return one shortest path from ``source`` to ``target``. | Time: Dominated by the selected single-source shortest-path algorithm; O(n + m) for BFS on unweighted graphs; O((n + m) log n) for Dijkstra on graphs with non-negative weights; O(n m) for Bellman-Ford on graphs with negative weights |
-| `warshall_floyd` | function | `warshall_floyd(graph: Graph) -> list[list[Weight]]` | Return all-pairs shortest-path distances. | Time: O(n^3) |
-| `update_dist_matrix` | function | `update_dist_matrix(dist_matrix: list[list[Weight]], u: Node, v: Node, w: Weight, is_directed: b…` | Update an all-pairs distance matrix after inserting one edge. | Time: O(n^2) in the size of the processed input or stored data |
+### [`spanning.py`](docs/spanning.md)
 
-### `spanning.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`MinimumSpanningTreeResult`](docs/spanning.md#minimumspanningtreeresult) | class | Result of minimum spanning tree computation. |
+| [`minimum_spanning_tree`](docs/spanning.md#minimum_spanning_tree) | function | Find the minimum spanning tree using Kruskal's algorithm. |
+| [`directed_minimum_spanning_tree`](docs/spanning.md#directed_minimum_spanning_tree) | function | Find the minimum spanning tree in a directed graph (minimum arborescence). |
+| [`MinimumDiameterSpanningTreeResult`](docs/spanning.md#minimumdiameterspanningtreeresult) | class | Result of a minimum-diameter spanning tree query. |
+| [`minimum_diameter_spanning_tree`](docs/spanning.md#minimum_diameter_spanning_tree) | function | Find a spanning tree with minimum possible diameter. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `MinimumSpanningTreeResult` | class | `MinimumSpanningTreeResult(...)` | Result of minimum spanning tree computation. | Space: O(n) |
-| `minimum_spanning_tree` | function | `minimum_spanning_tree(graph: Graph) -> MinimumSpanningTreeResult` | Find the minimum spanning tree using Kruskal's algorithm. | Time: O(m log m) |
-| `directed_minimum_spanning_tree` | function | `directed_minimum_spanning_tree(graph: Graph, root: Node) -> MinimumSpanningTreeResult` | Find the minimum spanning tree in a directed graph (minimum arborescence). | Time: O((n + m) log n) |
-| `MinimumDiameterSpanningTreeResult` | class | `MinimumDiameterSpanningTreeResult(...)` | Result of a minimum-diameter spanning tree query. | Space: ``O(n)`` |
-| `minimum_diameter_spanning_tree` | function | `minimum_diameter_spanning_tree(graph: Graph) -> MinimumDiameterSpanningTreeResult` | Find a spanning tree with minimum possible diameter. | Time: Dominated by all-pairs Dijkstra: typically ``O(n m log n + n^3)`` |
+### [`toptree.py`](docs/toptree.md)
 
-### `toptree.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`TopTree`](docs/toptree.md#toptree) | class | Maintain tree DP on a forest under links, cuts, and point updates. |
+| [`StaticTopTree`](docs/toptree.md#statictoptree) | class | Maintain tree DP under vertex updates on a fixed rooted tree. |
+| [`StaticTopTreeWithEdges`](docs/toptree.md#statictoptreewithedges) | class | Manage fixed-root tree DP with separate vertex and edge payloads. |
+| [`TopTreeWithEdges`](docs/toptree.md#toptreewithedges) | class | Manage dynamic tree DP with separate vertex and edge payloads. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `TopTree` | class | `TopTree(values: Sequence[ValueT], point_identity: PointT, add_vertex: Callable[[PointT, ValueT]…` | Maintain tree DP on a forest under links, cuts, and point updates. | Space: O(n), assuming O(1)-size payloads and aggregates. Rake slots are reused and never grow with the number of queries. |
-| `StaticTopTree` | class | `StaticTopTree(tree: Tree, values: Sequence[ValueT], point_identity: PointT, add_vertex: Callabl…` | Maintain tree DP under vertex updates on a fixed rooted tree. | Space: O(n), assuming O(1)-size values and aggregates. |
-| `StaticTopTreeWithEdges` | class | `StaticTopTreeWithEdges(tree: Tree, vertex_values: Sequence[VertexValueT], edge_values: Sequence…` | Manage fixed-root tree DP with separate vertex and edge payloads. | Space: O(n), assuming O(1)-size payloads and aggregates. |
-| `TopTreeWithEdges` | class | `TopTreeWithEdges(vertex_values: Sequence[VertexValueT], edges: Sequence[tuple[int, int]], edge_…` | Manage dynamic tree DP with separate vertex and edge payloads. | Space: O(n + m), for n original vertices and m edge slots, with O(1) payloads. |
+### [`tree.py`](docs/tree.md)
 
-### `tree.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`TreeDiameterResult`](docs/tree.md#treediameterresult) | class | Result of one tree-diameter query. |
+| [`tree_diameter`](docs/tree.md#tree_diameter) | function | Compute the diameter of a tree with non-negative edge weights. |
+| [`tree_distance_frequency_table`](docs/tree.md#tree_distance_frequency_table) | function | Count unordered vertex pairs by unweighted tree distance. |
+| [`TreeHashContext`](docs/tree.md#treehashcontext) | class | Collision-free canonical IDs for rooted and unrooted unlabeled trees. |
+| [`BinaryTreeInfo`](docs/tree.md#binarytreeinfo) | class | Metadata for a binary tree represented by child arrays. |
+| [`BinaryTreeTraversal`](docs/tree.md#binarytreetraversal) | class | Traversal orders of a binary tree. |
+| [`binary_tree_info`](docs/tree.md#binary_tree_info) | function | Compute metadata for a binary tree represented by child arrays. |
+| [`binary_tree_traversals`](docs/tree.md#binary_tree_traversals) | function | Return preorder, inorder, and postorder traversals of a binary tree. |
+| [`reconstruct_postorder_from_preorder_inorder`](docs/tree.md#reconstruct_postorder_from_preorder_inorder) | function | Reconstruct postorder traversal from preorder and inorder traversals. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `TreeDiameterResult` | class | `TreeDiameterResult(...)` | Result of one tree-diameter query. | Space: ``O(n)`` |
-| `tree_diameter` | function | `tree_diameter(tree: Tree) -> TreeDiameterResult` | Compute the diameter of a tree with non-negative edge weights. | Time: ``O(n)`` |
-| `tree_distance_frequency_table` | function | `tree_distance_frequency_table(tree: Tree) -> list[int]` | Count unordered vertex pairs by unweighted tree distance. | Time: ``O(n log^2 n)``, dominated by centroid-decomposition convolutions. |
-| `TreeHashContext` | class | `TreeHashContext()` | Collision-free canonical IDs for rooted and unrooted unlabeled trees. | Space: O(k), where ``k`` is the number of distinct canonical forms interned in this context. |
-| `BinaryTreeInfo` | class | `BinaryTreeInfo(...)` | Metadata for a binary tree represented by child arrays. | Space: O(n) |
-| `BinaryTreeTraversal` | class | `BinaryTreeTraversal(...)` | Traversal orders of a binary tree. | Space: O(n) |
-| `binary_tree_info` | function | `binary_tree_info(left: Sequence[int], right: Sequence[int]) -> BinaryTreeInfo` | Compute metadata for a binary tree represented by child arrays. | Time: O(n) |
-| `binary_tree_traversals` | function | `binary_tree_traversals(left: Sequence[int], right: Sequence[int], root: int \| None = None) -> B…` | Return preorder, inorder, and postorder traversals of a binary tree. | Time: O(n) |
-| `reconstruct_postorder_from_preorder_inorder` | function | `reconstruct_postorder_from_preorder_inorder(preorder: Sequence[T], inorder: Sequence[T]) -> lis…` | Reconstruct postorder traversal from preorder and inorder traversals. | Time: O(n) |
+### [`treedecomp.py`](docs/treedecomp.md)
 
-### `treedecomp.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`HeavyLightDecomposition`](docs/treedecomp.md#heavylightdecomposition) | class | Heavy-light decomposition of a built rooted tree. |
+| [`CentroidDecomposition`](docs/treedecomp.md#centroiddecomposition) | class | Centroid decomposition of a static tree. |
+| [`SparseTableLCA`](docs/treedecomp.md#sparsetablelca) | class | Lowest common ancestor by Euler tour and sparse table. |
+| [`LinearTimeLCA`](docs/treedecomp.md#lineartimelca) | class | Lowest common ancestor by ``±1`` RMQ in linear preprocessing time. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `HeavyLightDecomposition` | class | `HeavyLightDecomposition(tree: Tree)` | Heavy-light decomposition of a built rooted tree. | Space: ``O(n)`` |
-| `CentroidDecomposition` | class | `CentroidDecomposition(tree: Tree)` | Centroid decomposition of a static tree. | Space: ``O(n)`` |
-| `SparseTableLCA` | class | `SparseTableLCA(tree: Tree)` | Lowest common ancestor by Euler tour and sparse table. | Space: ``O(n log n)`` |
-| `LinearTimeLCA` | class | `LinearTimeLCA(tree: Tree)` | Lowest common ancestor by ``±1`` RMQ in linear preprocessing time. | Space: ``O(n)`` |
+### [`treedp.py`](docs/treedp.md)
 
-### `treedp.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`rerooting_dp`](docs/treedp.md#rerooting_dp) | function | Compute all-roots DP values with the rerooting technique. |
+| [`FixedRootTreeDP`](docs/treedp.md#fixedroottreedp) | class | Maintain a DP under vertex and edge updates on a fixed rooted tree. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `rerooting_dp` | function | `rerooting_dp(tree: Tree, ie: ValueT, merge: Callable[[ValueT, ValueT], ValueT], put_edge: Calla…` | Compute all-roots DP values with the rerooting technique. | Time: ``O(n)``, assuming each callback runs in ``O(1)`` |
-| `FixedRootTreeDP` | class | `FixedRootTreeDP(tree: Tree, vertex_values: Sequence[VertexValueT], edge_values: Sequence[EdgeVa…` | Maintain a DP under vertex and edge updates on a fixed rooted tree. | Space: ``O(n)`` |
+### [`treequery.py`](docs/treequery.md)
 
-### `treequery.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`DSUOnTree`](docs/treequery.md#dsuontree) | class | Reusable executor for subtree queries on a rooted tree. |
+| [`VirtualTreeResult`](docs/treequery.md#virtualtreeresult) | class | Result of one virtual-tree construction. |
+| [`VirtualTreeBuilder`](docs/treequery.md#virtualtreebuilder) | class | Build virtual trees from repeated subset queries on one rooted tree. |
+| [`TreePathQuery`](docs/treequery.md#treepathquery) | class | Support path and subtree folds on a static rooted tree. |
+| [`RangeContourSum`](docs/treequery.md#rangecontoursum) | class | Point-add, range-contour aggregation on a tree. |
+| [`RangeContourAdd`](docs/treequery.md#rangecontouradd) | class | Range-contour add and point get on a tree. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `DSUOnTree` | class | `DSUOnTree(tree: Tree)` | Reusable executor for subtree queries on a rooted tree. | Space: ``O(n)`` |
-| `VirtualTreeResult` | class | `VirtualTreeResult(...)` | Result of one virtual-tree construction. | Space: ``O(n + k)``, where ``n`` counts original vertices and ``k`` counts virtual nodes. ``virtual_id`` always has length ``n``. |
-| `VirtualTreeBuilder` | class | `VirtualTreeBuilder(tree: Tree)` | Build virtual trees from repeated subset queries on one rooted tree. | Space: ``O(n)`` n is the number of vertices in the original tree. |
-| `TreePathQuery` | class | `TreePathQuery(tree: Tree, values: Sequence[ValueT], op: Callable[[ValueT, ValueT], ValueT], e:…` | Support path and subtree folds on a static rooted tree. | Space: ``O(n)`` |
-| `RangeContourSum` | class | `RangeContourSum(tree: Tree, values: Sequence[ValueT], op: Callable[[ValueT, ValueT], ValueT], i…` | Point-add, range-contour aggregation on a tree. | Space: ``O(n log n)`` |
-| `RangeContourAdd` | class | `RangeContourAdd(tree: Tree, values: Sequence[ValueT], op: Callable[[ValueT, ValueT], ValueT], i…` | Range-contour add and point get on a tree. | Space: ``O(n log n)`` |
+### [`walk.py`](docs/walk.md)
 
-### `walk.py`
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`DepthFirstSearchResult`](docs/walk.md#depthfirstsearchresult) | class | Discovery and finish metadata of a depth-first search forest. |
+| [`depth_first_search`](docs/walk.md#depth_first_search) | function | Run DFS and return discovery and finish times. |
+| [`CycleDetectionResult`](docs/walk.md#cycledetectionresult) | class | Result of cycle detection. |
+| [`cycle_detection`](docs/walk.md#cycle_detection) | function | Detect one cycle in a graph. |
+| [`EulerianTrailResult`](docs/walk.md#euleriantrailresult) | class | Result of an Eulerian trail query. |
+| [`eulerian_trail`](docs/walk.md#eulerian_trail) | function | Find one Eulerian trail using Hierholzer's algorithm. |
+| [`k_shortest_walk`](docs/walk.md#k_shortest_walk) | function | Return the first ``k`` shortest walk lengths from ``source`` to ``target``. |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `DepthFirstSearchResult` | class | `DepthFirstSearchResult(...)` | Discovery and finish metadata of a depth-first search forest. | Space: O(n) |
-| `depth_first_search` | function | `depth_first_search(graph: Graph, starts: Sequence[Node] \| None = None) -> DepthFirstSearchResult` | Run DFS and return discovery and finish times. | Time: O(n + m) |
-| `CycleDetectionResult` | class | `CycleDetectionResult(...)` | Result of cycle detection. | Space: ``O(k)``, where ``k`` is the reported cycle length. |
-| `cycle_detection` | function | `cycle_detection(graph: Graph) -> CycleDetectionResult` | Detect one cycle in a graph. | Time: ``O(n + m)`` |
-| `EulerianTrailResult` | class | `EulerianTrailResult(...)` | Result of an Eulerian trail query. | Space: ``O(n + m)`` for the reported trail. |
-| `eulerian_trail` | function | `eulerian_trail(graph: Graph) -> EulerianTrailResult` | Find one Eulerian trail using Hierholzer's algorithm. | Time: ``O(n + m)`` |
-| `k_shortest_walk` | function | `k_shortest_walk(graph: Graph, source: Node, target: Node, k: int) -> list[Weight]` | Return the first ``k`` shortest walk lengths from ``source`` to ``target``. | Time: ``O((n + m) log n + k log k)`` |
+<!-- END GENERATED API -->

@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionLargeIntegers, ConvolutionMod, set_convolution_mod
+from cplib.mathematics.factorization import PrimeFactor
 from cplib.mathematics.modular import batch_inverse_mod, sqrt_mod
 from cplib.mathematics.utility import xorshift64
 from collections.abc import Iterable, Sequence
 
 from typing import TypeAlias, overload
 from itertools import zip_longest
+from math import gcd
 import heapq
 
 FPS: TypeAlias = 'FormalPowerSeriesMod'
@@ -42,6 +44,10 @@ def polynomial_trim(coeffs: PolynomialLike, mod: int | None = None) -> list[int]
 
     Space Complexity:
         ``O(n)``
+
+    Examples:
+        >>> polynomial_trim([1, 2, 0], 7)
+        [1, 2]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -78,6 +84,10 @@ def polynomial_normalize_monic(coeffs: PolynomialLike, mod: int | None = None) -
 
     Space Complexity:
         ``O(n)``
+
+    Examples:
+        >>> polynomial_normalize_monic([2, 4], 7)
+        [4, 1]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -109,6 +119,10 @@ def polynomial_add(left: PolynomialLike, right: PolynomialLike, mod: int | None 
 
     Space Complexity:
         ``O(max(n, m))``
+
+    Examples:
+        >>> polynomial_add([1, 2], [3, 4], 7)
+        [4, 6]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -151,6 +165,10 @@ def polynomial_sub(left: PolynomialLike, right: PolynomialLike, mod: int | None 
 
     Space Complexity:
         ``O(max(n, m))``
+
+    Examples:
+        >>> polynomial_sub([1, 2], [3, 4], 7)
+        [5, 5]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -193,6 +211,10 @@ def polynomial_mul_naive(left: PolynomialLike, right: PolynomialLike, mod: int |
 
     Space Complexity:
         ``O(n + m)``
+
+    Examples:
+        >>> polynomial_mul_naive([1, 2], [3, 4], 7)
+        [3, 3, 1]
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -238,6 +260,10 @@ def polynomial_divmod_naive(left: PolynomialLike, right: PolynomialLike, mod: in
 
     Space Complexity:
         ``O(n + m)``
+
+    Examples:
+        >>> polynomial_divmod_naive([1, 3, 2], [1, 1], 7)
+        ([1, 2], [0])
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -286,6 +312,10 @@ def polynomial_is_zero(coeffs: PolynomialLike, mod: int | None = None) -> bool:
 
     Space Complexity:
         ``O(1)``
+
+    Examples:
+        >>> polynomial_is_zero([0, 7], 7)
+        True
     """
     mod = FormalPowerSeriesMod.get_mod() if mod is None else mod
     if mod <= 0:
@@ -312,8 +342,15 @@ class FormalPowerSeriesMod:
           residues even when coefficients were stored without normalization.
         - Series operations preserve the stored length unless stated otherwise.
           Polynomial division ignores trailing zero coefficients instead.
-        - Multiplication and multiplicative inversion use quadratic methods if
-          the modulus has insufficient NTT capacity.
+        - For composite moduli, dense products use CRT convolution. Basic
+          arithmetic, differentiation and nonnegative integer powers work
+          over the coefficient ring. Series division requires a unit constant
+          term and polynomial division requires a unit leading coefficient.
+          Composition works over the coefficient ring. Reversion requires
+          a zero constant term and a unit linear coefficient. Square roots
+          over odd composite moduli support series with constant term one.
+          Integral, log, exp, polynomial gcd and polynomial modular
+          powers/inverses currently require a prime.
         - The stored length can exceed degree() + 1 because of trailing zeros.
         - Sparse algorithms are used when non-zero terms <= _sparse_threshold
         - For sparse polynomials, multiplication is ``O((s + 1) n)``, where ``s`` is
@@ -326,8 +363,14 @@ class FormalPowerSeriesMod:
     Complexity Notation:
         ``n`` and ``m`` are the numbers of coefficients of the operands, and
         ``s`` is the number of non-zero coefficients in a sparse polynomial.
+
+    Examples:
+        >>> f = FormalPowerSeriesMod([1, -1, 0, 0])
+        >>> f.inv().coef  # 1 / (1 - x) modulo x**4
+        [1, 1, 1, 1]
     """
-    _mod = 998244353
+    _mod: int = 998244353
+    _is_prime_mod = True
     _sparse_threshold = None
 
     def __init__(self, coef: Iterable[int]):
@@ -363,29 +406,32 @@ class FormalPowerSeriesMod:
         Set modulus for all operations.
 
         Args:
-            mod: Prime modulus (998244353 is recommended)
+            mod: Coefficient modulus, at least 2.
 
         Returns:
             None.
 
         Raises:
-            ValueError: If mod is not prime. Above 64 bits, primality testing
-                is probabilistic.
+            ValueError: If mod is less than 2.
 
         Notes:
-            Applies to existing and future series. Multiplication and
-            multiplicative inversion fall back to quadratic methods when NTT
-            capacity is insufficient. Other direct transforms may still require
-            a suitable modulus; integration/log/exp require length <= mod.
-            998244353 is recommended.
+            Applies to existing and future series. Prime moduli retain their
+            native NTT path. Selecting a composite leaves the NTT modulus
+            alone. Above 64 bits the primality test is probabilistic.
 
         Time Complexity:
-            Same as ConvolutionMod.set_mod if the transform modulus differs;
-            O(1) otherwise.
+            Primality testing on a change of coefficient modulus and root
+            setup on a change of prime transform modulus. O(1) if unchanged.
         """
-        if ConvolutionMod.get_mod() != mod:
-            ConvolutionMod.set_mod(mod)
+        if mod < 2:
+            raise ValueError('FPS modulus must be at least 2')
+        is_prime = cls._is_prime_mod
+        if mod != cls._mod:
+            is_prime = mod == 998244353 or PrimeFactor.is_prime(mod)
+        if is_prime and ConvolutionMod.get_mod() != mod:
+            ConvolutionMod.set_mod(mod, PrimeFactor.primitive_root(mod))
         cls._mod = mod
+        cls._is_prime_mod = is_prime
 
     @classmethod
     def get_mod(cls) -> int:
@@ -393,11 +439,18 @@ class FormalPowerSeriesMod:
         Get current modulus.
 
         Returns:
-            The prime modulus used by existing and future series.
+            The coefficient modulus used by existing and future series.
 
         Time Complexity:
             O(1)
         """
+        return cls._mod
+
+    @classmethod
+    def get_prime_mod(cls) -> int:
+        """Return the current modulus for algorithms that require a field."""
+        if not cls._is_prime_mod:
+            raise ValueError('this operation requires a prime FPS modulus')
         return cls._mod
 
     @classmethod
@@ -547,7 +600,9 @@ class FormalPowerSeriesMod:
         Time Complexity:
             - Scalar multiplication: O(n)
             - FPS multiplication: O((n + m) log(n + m)) using NTT
-            - Insufficient NTT capacity: O(nm)
+            - Prime modulus with insufficient NTT capacity: O(nm)
+            - Composite modulus: CRT convolution on reduced coefficients, with
+              the coefficient and transform-size limits of ConvolutionLargeIntegers.
             - Sparse multiplication: O(n + (s + 1) m), where s is the number of non-zero
               terms in the sparse operand and m is the size of the other operand
 
@@ -565,11 +620,15 @@ class FormalPowerSeriesMod:
             return self._sparse_mul(other)
         if other.is_sparse():
             return other._sparse_mul(self)
+        if not self._is_prime_mod:
+            mod = self._mod
+            left = [x % mod for x in self.coef]
+            right = [x % mod for x in other.coef]
+            return FormalPowerSeriesMod(ConvolutionLargeIntegers.convolution(left, right, mod))
         capacity = (self._mod - 1) & -(self._mod - 1)
         if len(self) + len(other) - 1 > capacity:
             return self._sparse_mul(other)
-        if ConvolutionMod.get_mod() != self._mod:
-            ConvolutionMod.set_mod(self._mod)
+        set_convolution_mod(self._mod)
         return FormalPowerSeriesMod(ConvolutionMod.convolution(self.coef, other.coef))
 
     def __rmul__(self, other: int | FPS) -> FPS:
@@ -600,6 +659,7 @@ class FormalPowerSeriesMod:
         Raises:
             ZeroDivisionError: If the constant term is zero modulo the modulus,
                 including an empty input.
+            ValueError: If the nonzero constant term is not invertible.
 
         Notes:
             - Can be called with ~f syntax
@@ -608,9 +668,26 @@ class FormalPowerSeriesMod:
         """
         if self[0] % self._mod == 0:
             raise ZeroDivisionError('Cannot invert power series with zero constant term')
-        if self.is_sparse() or len(self) > ((self._mod - 1) & -(self._mod - 1)):
+        if self.is_sparse():
+            return self._sparse_inv()
+        if not self._is_prime_mod:
+            return self._inv_composite()
+        if len(self) > ((self._mod - 1) & -(self._mod - 1)):
             return self._sparse_inv()
         return self._inv()
+
+    def _inv_composite(self) -> FPS:
+        """Double inverse precision with products reduced modulo the coefficient modulus."""
+        inverse = FormalPowerSeriesMod([pow(self[0], -1, self._mod)])
+        while len(inverse) < len(self):
+            m = len(inverse)
+            size = min(2 * m, len(self))
+            # f*g = 1 + x**m * error (mod x**size).
+            # Only the new coefficients of g*(2 - f*g) need to be computed.
+            error = (self[:size] * inverse)[m:size]
+            correction = (inverse * error).coef[:size - m]
+            inverse.coef.extend(-value % self._mod for value in correction)
+        return inverse
 
     def _sparse_inv(self) -> FPS:
         inv0 = pow(self[0], -1, self._mod)
@@ -628,8 +705,7 @@ class FormalPowerSeriesMod:
         return FormalPowerSeriesMod(new_coef)
 
     def _inv(self) -> FPS:
-        if ConvolutionMod.get_mod() != self._mod:
-            ConvolutionMod.set_mod(self._mod)
+        set_convolution_mod(self._mod)
         n = len(self)
         r = pow(self[0], -1, self._mod)
         m = 1
@@ -696,6 +772,7 @@ class FormalPowerSeriesMod:
         Raises:
             ZeroDivisionError: If the scalar or the divisor's constant term is
                 zero modulo the modulus.
+            ValueError: If that coefficient is nonzero but not invertible.
 
         Notes:
             - For FPS division, computes f * g^(-1) modulo x^n
@@ -775,6 +852,7 @@ class FormalPowerSeriesMod:
         Time Complexity:
             O(n)
         """
+        self.get_prime_mod()
         if len(self) > self._mod:
             raise ValueError('integration requires len(self) <= mod')
         coef = [0] * len(self)
@@ -806,6 +884,7 @@ class FormalPowerSeriesMod:
         Time Complexity:
             O(n log n) with sufficient NTT capacity, otherwise O(n**2).
         """
+        self.get_prime_mod()
         if not self.coef:
             return FormalPowerSeriesMod([])
         if len(self) > self._mod:
@@ -837,6 +916,7 @@ class FormalPowerSeriesMod:
             - Insufficient NTT capacity selects the O(n**2) coefficient recurrence.
 
         """
+        self.get_prime_mod()
         if not self.coef:
             return FormalPowerSeriesMod([])
         if len(self) > self._mod:
@@ -893,7 +973,8 @@ class FormalPowerSeriesMod:
         Time Complexity:
             - General case: O(n log n) using exp(k * log(f)), or O(n**2)
               if the modulus has insufficient NTT capacity.
-            - If n > mod: O(n**2 log(k + 1)) by repeated squaring.
+            - For composite moduli or n > mod: O(M(n) log(k + 1)) by repeated
+              squaring, where M(n) is the polynomial multiplication cost.
             - Sparse case: O((s + 1) n), where s is the number of non-zero terms
 
         Raises:
@@ -914,7 +995,7 @@ class FormalPowerSeriesMod:
             return FormalPowerSeriesMod([1] + [0] * (len(self) - 1))
         if k == 1:
             return self * 1
-        if len(self) > self._mod:
+        if not self._is_prime_mod or len(self) > self._mod:
             # Integer powers still exist when integration-based formulas do not.
             result = FormalPowerSeriesMod([1])
             base = self * 1
@@ -1007,6 +1088,7 @@ class FormalPowerSeriesMod:
 
         Raises:
             ZeroDivisionError: If the divisor is zero modulo the modulus.
+            ValueError: If its nonzero leading coefficient is not a unit.
 
         Notes:
             - Returns empty polynomial if deg(f) < deg(g)
@@ -1019,6 +1101,8 @@ class FormalPowerSeriesMod:
         divisor = other.trimmed()
         if not divisor.coef:
             raise ZeroDivisionError('polynomial division by zero')
+        if not self._is_prime_mod and gcd(divisor.coef[-1], self._mod) != 1:
+            raise ValueError('polynomial division requires an invertible leading coefficient')
         if divisor.is_sparse():
             return dividend._sparse_floordiv(divisor)
         return dividend._floordiv(divisor)
@@ -1069,15 +1153,18 @@ class FormalPowerSeriesMod:
 
         Raises:
             ZeroDivisionError: If the divisor is zero modulo the modulus.
+            ValueError: If its nonzero leading coefficient is not a unit.
 
         Notes:
-            - For scalar divisor, always returns zero polynomial
+            - For an invertible scalar divisor, returns the zero polynomial
             - Returns a normalized, trimmed copy of self if deg(f) < deg(g)
             - Trailing zeros are removed from the result
         """
         if isinstance(other, int):
             if other % self._mod == 0:
                 raise ZeroDivisionError('polynomial division by zero')
+            if not self._is_prime_mod and gcd(other, self._mod) != 1:
+                raise ValueError('polynomial division requires an invertible scalar')
             return FormalPowerSeriesMod([0])
         return self.divmod_poly(other)[1]
 
@@ -1159,6 +1246,7 @@ class FormalPowerSeriesMod:
 
         Raises:
             ZeroDivisionError: If other is zero modulo the modulus.
+            ValueError: If its nonzero leading coefficient is not a unit.
 
         Time Complexity:
             One polynomial division plus one multiplication/subtraction.
@@ -1237,6 +1325,7 @@ class FormalPowerSeriesMod:
         Space Complexity:
             O(n log(n + 1)).
         """
+        cls.get_prime_mod()
         left = left.trimmed()
         right = right.trimmed()
         mat = cls._mat_identity()
@@ -1268,6 +1357,7 @@ class FormalPowerSeriesMod:
         Space Complexity:
             O(n log(n + 1)).
         """
+        self.get_prime_mod()
         left = self.trimmed()
         right = other.trimmed()
         if left.is_zero():
@@ -1307,6 +1397,7 @@ class FormalPowerSeriesMod:
         Space Complexity:
             O(len(self) + len(mod_poly)).
         """
+        self.get_prime_mod()
         if exponent < 0:
             raise ValueError('pow_mod requires a non-negative exponent')
         mod_poly = mod_poly.trimmed()
@@ -1355,6 +1446,7 @@ class FormalPowerSeriesMod:
             - Invertibility is equivalent to gcd(self, mod_poly) being a non-zero constant
 
         """
+        self.get_prime_mod()
         mod_poly = mod_poly.trimmed()
         if mod_poly.is_zero():
             raise ZeroDivisionError('Cannot take inverse modulo the zero polynomial')
@@ -1391,8 +1483,7 @@ class FormalPowerSeriesMod:
         for i in range(min(len(weight), k + 1)):
             p[i][0] = weight[i]
         mod = cls.get_mod()
-        if ConvolutionMod.get_mod() != mod:
-            ConvolutionMod.set_mod(mod)
+        set_convolution_mod(mod)
         for i in range(min(len(base), k + 1)):
             q[i][1] = (-base[i]) % mod
         while k > 0:
@@ -1421,6 +1512,8 @@ class FormalPowerSeriesMod:
     @classmethod
     def _composition_ntt_fits(cls, n: int) -> bool:
         """Check the flattened transforms used by composition and reversion."""
+        if not cls._is_prime_mod:
+            return False
         capacity = (cls._mod - 1) & -(cls._mod - 1)
         degree_x, degree_y = n - 1, 1
         while degree_x > 0:
@@ -1441,8 +1534,7 @@ class FormalPowerSeriesMod:
         right = right[:]
         right[0] = 0
         mod = cls.get_mod()
-        if ConvolutionMod.get_mod() != mod:
-            ConvolutionMod.set_mod(mod)
+        set_convolution_mod(mod)
 
         poly2d = [[0, 0] for _ in range(n + 1)]
         poly2d[0][0] = 1
@@ -1529,8 +1621,9 @@ class FormalPowerSeriesMod:
 
         Notes:
             Uses the finite polynomial represented by all stored coefficients
-            of f, including when g has a nonzero constant term. With insufficient
-            NTT capacity, uses truncated Horner evaluation instead.
+            of f, including when g has a nonzero constant term. Composite
+            moduli and primes with insufficient NTT capacity use truncated
+            Horner evaluation.
 
         Time Complexity:
             O(n log^2 n) with sufficient NTT capacity. Otherwise O(n M(n)),
@@ -1561,8 +1654,8 @@ class FormalPowerSeriesMod:
             gives an empty result.
 
         Raises:
-            ValueError: If the constant term is not congruent to zero or the
-                linear term is congruent to zero (including a length-one input).
+            ValueError: If a nonempty input has a nonzero constant term
+                modulo the modulus or lacks an invertible linear coefficient.
 
         Time Complexity:
             O(n log^2 n) with sufficient NTT capacity and n <= mod. Otherwise
@@ -1573,15 +1666,15 @@ class FormalPowerSeriesMod:
             O(n log n), or O(n) when every Newton step uses Horner evaluation.
 
         Notes:
-            The fallback also works in small characteristic: it divides only
-            by series with invertible constant term, not by degree indices.
+            Newton reversion works for composite moduli and in small
+            characteristic. Its divisor has constant term self[1].
         """
         if len(self) == 0:
             return FormalPowerSeriesMod([])
         if self[0] % self._mod != 0:
             raise ValueError('compositional inverse requires zero constant term')
-        if len(self) == 1 or self[1] % self._mod == 0:
-            raise ValueError('compositional inverse requires a non-zero linear term')
+        if gcd(self[1], self._mod) != 1:
+            raise ValueError('compositional inverse requires an invertible linear coefficient')
         if len(self) > self._mod or not self._composition_ntt_fits(len(self)):
             result = FormalPowerSeriesMod([0, pow(self[1], -1, self._mod)])
             while len(result) < len(self):
@@ -1608,9 +1701,12 @@ class FormalPowerSeriesMod:
             O(n) in characteristic two.
 
         Raises:
-            ValueError: If no square root exists modulo x**len(self).
+            ValueError: If no square root exists over a prime modulus, or the
+                input is outside the supported composite case.
 
         Notes:
+            - For an odd composite modulus and constant term congruent to 1,
+              Newton iteration returns the unique root with constant term 1.
             - Uses Newton's method for odd prime moduli. In characteristic two,
               all odd-indexed coefficients must be zero and a root is obtained
               by halving the exponents of the even-indexed coefficients.
@@ -1619,6 +1715,10 @@ class FormalPowerSeriesMod:
             - First non-zero coefficient must be at an even index
 
         """
+        if not self._is_prime_mod:
+            if self._mod % 2 == 0 or self[0] % self._mod != 1:
+                raise ValueError('sqrt over a composite modulus requires an odd modulus and constant term 1')
+            return self._sqrt_newton(1)
         if self._mod == 2:
             result = [0] * len(self)
             for i, c in enumerate(self.coef):
@@ -1656,15 +1756,19 @@ class FormalPowerSeriesMod:
                     res[i + shift] = coeff
             return res
 
-        n = len(self)
-        res = FormalPowerSeriesMod([sqrt_c])
-        m = 1
+        return self._sqrt_newton(sqrt_c)
 
+    def _sqrt_newton(self, constant_root: int) -> FPS:
+        """Lift the chosen constant root when twice that root is invertible."""
+        n = len(self)
+        res = FormalPowerSeriesMod([constant_root])
+        m = 1
+        inv2 = pow(2, -1, self._mod)
         while m < n:
             next_m = min(2 * m, n)
             f_trunc = self.resize(next_m)
             res_extended = res.resize(next_m)
-            res = ((res_extended + f_trunc / res_extended) * pow(2, -1, self._mod)).resize(next_m)
+            res = ((res_extended + f_trunc / res_extended) * inv2).resize(next_m)
             m = next_m
 
         return res
@@ -1700,6 +1804,10 @@ def polynomial_product(polys: list[FPS]) -> FPS:
 
     Space Complexity:
         O(S + k), including intermediate polynomials and the heap.
+
+    Examples:
+        >>> polynomial_product([FormalPowerSeriesMod([1, 1]), FormalPowerSeriesMod([1, 1])]).coef
+        [1, 2, 1]
     """
     if len(polys) == 0:
         return FormalPowerSeriesMod([1])
@@ -1755,6 +1863,10 @@ def coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int) -> int:
 
     Space Complexity:
         ``O(d)``
+
+    Examples:
+        >>> coefficient_of_rational_polynomial(FormalPowerSeriesMod([1]), FormalPowerSeriesMod([1, -1]), 4)
+        1
     """
     if k < 0:
         raise ValueError('k must be non-negative')
@@ -1799,6 +1911,10 @@ def multipoint_evaluation(poly: FPS, xs: list[int]) -> list[int]:
 
     Space Complexity:
         ``O(n + m log m)``
+
+    Examples:
+        >>> multipoint_evaluation(FormalPowerSeriesMod([1, 2]), [0, 1, 2])
+        [1, 3, 5]
     """
     n = len(xs)
     if n == 0:
@@ -1842,6 +1958,10 @@ def polynomial_interpolation(xs: list[int], ys: list[int]) -> FPS:
 
     Space Complexity:
         ``O(n log n)``
+
+    Examples:
+        >>> polynomial_interpolation([0, 1, 2], [1, 2, 5]).coef
+        [1, 0, 1]
     """
     if len(xs) != len(ys):
         raise ValueError('xs and ys must have equal lengths')
@@ -1899,7 +2019,8 @@ def polynomial_shift_sampling(n: int, m: int, ys: list[int], c: int) -> list[int
         ValueError: If n or m is negative, n exceeds the modulus, or len(ys) != n.
 
     Notes:
-        - Uses Lagrange interpolation formula with optimizations
+        - Uses Lagrange interpolation with native or CRT convolution when
+          available. Direct multiplication remains a fallback.
         - Handles large c values by taking c modulo _mod
         - Special cases for when evaluation points overlap with known points
         - Splits at sample boundaries and modular wraparound without recursion.
@@ -1918,7 +2039,7 @@ def polynomial_shift_sampling(n: int, m: int, ys: list[int], c: int) -> list[int
         [5, 10]
 
     """
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     if n < 0 or n > mod or len(ys) != n or m < 0:
         raise ValueError('require 0 <= n <= mod, len(ys) == n, and m >= 0')
     if m == 0:
@@ -1958,7 +2079,17 @@ def _shift_sampling_block(ys: list[int], c: int, m: int, mod: int) -> list[int]:
         value = inv[i] * inv[n - 1 - i] % mod * ys[i] % mod
         weights[i] = value if (n - i) & 1 else -value % mod
     inverses = batch_inverse_mod(list(range(c - n + 1, c + m)), mod)
-    product = (FormalPowerSeriesMod(weights) * FormalPowerSeriesMod(inverses)).coef
+    # Avoid quadratic shifts in polynomial matrix products for primes
+    # such as 10**9+7 with very small native NTT capacity.
+    capacity = (mod - 1) & -(mod - 1)
+    product = None
+    if n >= 256 and n + len(inverses) - 1 > capacity:
+        try:
+            product = ConvolutionLargeIntegers.convolution(weights, inverses, mod)
+        except ValueError:  # The auxiliary primes have finite capacity too.
+            pass
+    if product is None:
+        product = (FormalPowerSeriesMod(weights) * FormalPowerSeriesMod(inverses)).coef
     result = [0] * m
     falling = 1
     for i in range(n):
@@ -2125,12 +2256,16 @@ def sum_of_exponential_times_polynomial(r: int, d: int, n: int | None = None) ->
 
     Space Complexity:
         O(e + 1), or O(1) when e = mod - 1.
+
+    Examples:
+        >>> sum_of_exponential_times_polynomial(r=2, d=1, n=4)  # 0 + 2 + 8 + 24
+        34
     """
     if d < 0:
         raise ValueError('d must be non-negative')
     if n is not None and n < 0:
         raise ValueError('n must be non-negative')
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     r %= mod
     if n is None and r == 1:
         raise ValueError('generating function requires r != 1 modulo mod')
@@ -2174,6 +2309,10 @@ def polynomial_shift(poly: FPS, c: int) -> FPS:
 
     Space Complexity:
         ``O(n)``, where ``n = len(poly)``.
+
+    Examples:
+        >>> polynomial_shift(FormalPowerSeriesMod([1, 2]), 3).coef
+        [7, 2]
     """
     n = len(poly)
     if n == 0:
@@ -2230,6 +2369,10 @@ def polynomial_roots(poly: FPS) -> list[int]:
     Space Complexity:
         ``O(n log(n))`` for polynomial remainders and the randomized splitting
         stack.
+
+    Examples:
+        >>> polynomial_roots(FormalPowerSeriesMod([6, -5, 1]))
+        [2, 3]
     """
     poly = poly.trimmed()
     if not poly.coef:
@@ -2237,7 +2380,7 @@ def polynomial_roots(poly: FPS) -> list[int]:
     if len(poly) == 1:
         return []
 
-    mod = FormalPowerSeriesMod.get_mod()
+    mod = FormalPowerSeriesMod.get_prime_mod()
     if mod == 2:
         binary_roots: list[int] = []
         if poly[0] % 2 == 0:

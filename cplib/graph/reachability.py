@@ -25,6 +25,15 @@ class NodeGroupingResult(NamedTuple):
 
     Space Complexity:
         - ``O(n)``
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> components = strongly_connected_components(graph)
+        >>> components.n, components.group
+        (1, [0, 0, 0])
     """
 
     n: int
@@ -49,6 +58,13 @@ def strongly_connected_components(graph: Graph) -> NodeGroupingResult:
 
     Space Complexity:
         - ``O(n + m)``
+
+    Examples:
+        >>> graph = Graph(2, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> result = strongly_connected_components(graph)
+        >>> (result.n, result.group)
+        (2, [0, 1])
     """
 
     if not graph.is_directed:
@@ -176,6 +192,11 @@ def strongly_connected_components_raw_csr(n: int, start: Sequence[int], to: Sequ
 
     Space Complexity:
         O(n + m)
+
+    Examples:
+        >>> start, to = [0, 1, 3, 3], [1, 0, 2]  # 0 <-> 1 -> 2
+        >>> strongly_connected_components_raw_csr(3, start, to).group
+        [0, 0, 1]
     """
     return _strongly_connected_components_csr(n, start, to)
 
@@ -198,6 +219,11 @@ def strongly_connected_components_csr(graph: CSRGraph) -> NodeGroupingResult:
 
     Space Complexity:
         O(n + m)
+
+    Examples:
+        >>> graph = CSRGraph(3, [(0, 1), (1, 0), (1, 2)], is_directed=True)
+        >>> strongly_connected_components_csr(graph).group
+        [0, 0, 1]
     """
     if not graph.is_directed:
         raise ValueError('The graph must be directed')
@@ -222,6 +248,12 @@ def topological_sort(graph: Graph) -> list[Node]:
 
     Space Complexity:
         - ``O(n)``
+
+    Examples:
+        >>> graph = Graph(2, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> topological_sort(graph)
+        [0, 1]
     """
 
     if not graph.is_directed:
@@ -262,6 +294,14 @@ class OfflineDagReachability:
     Space Complexity:
         O(nB / w), where ``B`` is ``block_size`` and ``w`` is the machine word
         size used by Python integers.
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> solver = OfflineDagReachability(graph)
+        >>> solver.solve([(0, 2), (2, 0), (1, 1)])
+        [True, False, True]
     """
 
     def __init__(self, graph: Graph, topological_order: Sequence[Node] | None = None, block_size: int = 4096) -> None:
@@ -375,6 +415,14 @@ def offline_reachability(graph: Graph, queries: Sequence[tuple[Node, Node]], blo
 
     Space Complexity:
         O(n + m + cB / w + q)
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 0)
+        >>> graph.add_edge(1, 2)
+        >>> offline_reachability(graph, [(1, 0), (2, 0)])
+        [True, False]
     """
     if not graph.is_directed:
         raise ValueError('The graph must be directed')
@@ -436,6 +484,13 @@ def dominator_tree(graph: Graph, root: Node) -> list[Node]:
 
     Space Complexity:
         - ``O(n + m)``
+
+    Examples:
+        >>> graph = Graph(4, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> dominator_tree(graph, root=0)
+        [0, 0, 1, -1]
     """
 
     stack = [root]
@@ -513,6 +568,11 @@ def complement_connected_components(graph: Graph) -> NodeGroupingResult:
 
     Space Complexity:
         O(n + m) in the size of newly allocated output or auxiliary storage
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> complement_connected_components(graph).n
+        1
     """
 
     if graph.is_directed:

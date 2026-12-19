@@ -20,6 +20,16 @@ class DoublyLinkedList(Generic[T]):
 
     Space Complexity:
         O(m), where m is the total number of insertions, including erased nodes.
+
+    Examples:
+        >>> items = DoublyLinkedList()
+        >>> last = items.append('b')
+        >>> first = items.insert_before(last, 'a')
+        >>> items.to_list()
+        ['a', 'b']
+        >>> value, next_node = items.erase(first)
+        >>> value, items.value(next_node)
+        ('a', 'b')
     """
     def __init__(self) -> None:
         """
@@ -355,6 +365,14 @@ class SpliceableLinkedLists(Generic[T]):
 
     Space Complexity:
         O(number of inserted values + number of lists)
+
+    Examples:
+        >>> lists = SpliceableLinkedLists(2)
+        >>> _ = lists.append(0, 'a')
+        >>> _ = lists.append(1, 'b')
+        >>> lists.splice_back(source=1, target=0)
+        >>> lists.to_list(0), lists.to_list(1)
+        (['a', 'b'], [])
     """
     def __init__(self, n: int) -> None:
         """

@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 
+from collections.abc import Iterable, Sequence
+
 from cplib.mathematics.polynomial import FormalPowerSeriesMod, coefficient_of_rational_polynomial
 
 
@@ -188,34 +190,98 @@ def berlekamp_massey(sequence: list[int]) -> list[int]:
     Complexity Notation:
         ``n = len(sequence)``.
     """
-    mod = FormalPowerSeriesMod.get_mod()
+    return _fit_linear_recurrence(sequence)[0]
+
+
+def _fit_linear_recurrence(
+    values: Iterable[int], bound: int | None = None, target: int | None = None
+) -> tuple[list[int], list[int]]:
+    mod = FormalPowerSeriesMod.get_prime_mod()
+    prefix: list[int] = []
+    lazy = not isinstance(values, Sequence)
     prev_coeffs = [1]
     curr_coeffs = [1]
     degree = 0
     offset = 0
     last_discrepancy = 1
 
-    for i, value in enumerate(sequence):
+    for i, value in enumerate(values):
+        prefix.append(value % mod)
         offset += 1
-        discrepancy = value % mod
+        discrepancy = prefix[i]
         for j in range(1, degree + 1):
-            discrepancy = (discrepancy + curr_coeffs[j] * sequence[i - j]) % mod
-        if discrepancy == 0:
-            continue
-        temp_coeffs = curr_coeffs.copy()
-        scale = discrepancy * pow(last_discrepancy, mod - 2, mod) % mod
-        needed = len(prev_coeffs) + offset
-        if len(curr_coeffs) < needed:
-            curr_coeffs += [0] * (needed - len(curr_coeffs))
-        for j in range(len(prev_coeffs)):
-            curr_coeffs[j + offset] = (curr_coeffs[j + offset] - scale * prev_coeffs[j]) % mod
-        if 2 * degree <= i:
-            prev_coeffs = temp_coeffs
-            degree = i + 1 - degree
-            offset = 0
-            last_discrepancy = discrepancy
+            discrepancy = (discrepancy + curr_coeffs[j] * prefix[i - j]) % mod
+        if discrepancy:
+            # Only a degree increase needs the old polynomial.
+            saved = curr_coeffs.copy() if 2 * degree <= i else None
+            scale = discrepancy * pow(last_discrepancy, mod - 2, mod) % mod
+            needed = len(prev_coeffs) + offset
+            if len(curr_coeffs) < needed:
+                curr_coeffs += [0] * (needed - len(curr_coeffs))
+            for j in range(len(prev_coeffs)):
+                curr_coeffs[j + offset] = (curr_coeffs[j + offset] - scale * prev_coeffs[j]) % mod
+            if saved is not None:
+                prev_coeffs = saved
+                degree = i + 1 - degree
+                if bound is not None and degree > bound:
+                    raise ValueError('prefix contradicts order_bound')
+                offset = 0
+                last_discrepancy = discrepancy
+        if i == target or (lazy and bound is not None and i + 1 >= bound + degree):
+            break
 
-    return curr_coeffs
+    return curr_coeffs, prefix
+
+
+def extrapolate_linear_recurrence(
+    sequence: Iterable[int], k: int, *, order_bound: int | None = None
+) -> int:
+    """Compute term k directly from a prefix or a lazy DP generator.
+
+    Args:
+        sequence: Terms starting at index zero, over the prime FPS field.
+        k: Nonnegative target index.
+        order_bound: Proven upper bound D on the recurrence order, if known.
+
+    Returns:
+        The supplied term if reached, otherwise the Bostan–Mori prediction.
+
+    Raises:
+        ValueError: For negative k, nonpositive bounds, an insufficient or
+            inconsistent observed prefix, or a nonprime FPS modulus.
+
+    Notes:
+        A Sequence (e.g. a list) supplies known terms directly. For a
+        prediction the entire Sequence must agree with the bound.
+        With a bound, an iterator stops once the degree-d fit has D zero
+        residuals. The residual sequence obeys the original recurrence, so
+        D+d terms suffice. The unused iterator tail is never checked. Without a bound,
+        supply a finite prefix. At least 2d terms are required in this mode
+        and extrapolation is only a guess.
+
+    Examples:
+        >>> extrapolate_linear_recurrence([0, 1, 1, 2], 10, order_bound=2)
+        55
+        >>> extrapolate_linear_recurrence((i*i for i in range(100)), 1000, order_bound=3)
+        1000000
+
+    Time Complexity:
+        O(L(d+1) + M(d) log(k+2)) for L consumed terms and polynomial multiplication cost M.
+
+    Space Complexity:
+        O(L).
+    """
+    if k < 0 or (order_bound is not None and order_bound <= 0):
+        raise ValueError('require k >= 0 and order_bound > 0')
+    if isinstance(sequence, Sequence) and k < len(sequence):
+        return sequence[k] % FormalPowerSeriesMod.get_prime_mod()
+    bm, prefix = _fit_linear_recurrence(sequence, order_bound, k)
+    if k < len(prefix):
+        return prefix[k]
+    d = len(bm) - 1
+    if not prefix or len(prefix) < d + (order_bound if order_bound is not None else d):
+        raise ValueError('insufficient prefix for extrapolation')
+    return evaluate_linear_recurrence([-x for x in bm[1:]], prefix[:d], k)
 
 
 def find_linear_recurrence(sequence: list[int]) -> list[int]:

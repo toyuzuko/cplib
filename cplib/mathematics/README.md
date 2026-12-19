@@ -1,203 +1,609 @@
 # cplib.mathematics
 
+[日本語](README.ja.md)
+
 `cplib.mathematics` contains number-theoretic and algebraic algorithms.
 
-## Modules
+See the [API reference](#api-reference) for signatures, examples and operation costs.
 
-### `arithmetic.py`
+## Choosing a module
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `GaussianInteger` | class | `GaussianInteger(real: int, imag: int = 0)` | Gaussian integer ``real + imag * i``. | Space: O(1) |
-| `NimProduct64` | class | `NimProduct64(...)` | Nim product for unsigned 64-bit integers. | Space: O(1) per value, plus fixed-size class tables after initialization. |
-| `two_square_sum` | function | `two_square_sum(n: int) -> list[tuple[int, int]]` | Enumerate representations of ``n`` as a sum of two squares. | Time: Factorization time for ``n``, plus output-size polynomial arithmetic. |
-| `linear_indeterminate_equation` | function | `linear_indeterminate_equation(a: int, b: int, c: int) -> 'tuple[bool, int, int]'` | Solve the linear Diophantine equation ax + by = c. | Time: O(log(min(abs(a), abs(b)) + 1)) integer operations |
-| `linear_indeterminate_equation_min_abs_sum` | function | `linear_indeterminate_equation_min_abs_sum(a: int, b: int, c: int) -> 'tuple[bool, int, int]'` | Solve ``a * x + b * y = c`` while minimizing ``abs(x) + abs(y)``. | Time: O(log(min(abs(a), abs(b)) + 1)) integer operations |
-| `linear_indeterminate_equation_with_limits` | function | `linear_indeterminate_equation_with_limits(a: int, b: int, c: int, x_min: int, x_max: int, y_min…` | Solve the linear Diophantine equation ax + by = c with constraints on the solution. | Time: O(log(min(abs(a), abs(b)) + 1)) integer operations |
-| `linear_congruence` | function | `linear_congruence(a: int, b: int, m: int) -> 'tuple[bool, int]'` | Solve the linear congruence equation a * x ≡ b (mod m). | Time: O(log(min(abs(a), m) + 1)) integer operations |
-| `GcdConvolution` | class | `GcdConvolution(...)` | A class for computing convolutions based on Greatest Common Divisor (GCD). | Space: ``O(N)`` |
-| `LcmConvolution` | class | `LcmConvolution(...)` | A class for computing convolutions based on Least Common Multiple (LCM). | Space: ``O(N)`` |
+| Task | Start with |
+| --- | --- |
+| Factor individual integers or process a range | [Prime factors](docs/factorization.md) or [sieves](docs/sieve.md) |
+| Solve congruences or find roots modulo an integer | [Modular arithmetic](docs/modular.md) |
+| Count arrangements or evaluate factorials | [Combinatorics](docs/combinatorics.md) and [factorials](docs/factorial.md) |
+| Multiply coefficient arrays or manipulate formal series | [Convolutions](docs/convolution.md) and [polynomials](docs/polynomial.md) |
+| Work with linear transitions | [Matrices](docs/matrix.md) and [recurrences](docs/recurrence.md) |
+| Infer patterns from small cases | [Guessing](docs/guessing.md) and [holonomic sequences](docs/holonomic.md) |
+| Infer transitions from short words or digits | [Weighted automata](docs/weighted_automaton.md) |
+| Infer tree folds, optimal scores or coefficient lists | [Structured automata](docs/structured_automaton.md) |
+| Derive and verify recurrences | [Algebraic series](docs/algebraic.md) and [known sequences](docs/known_sequences.md) |
 
-### `bigint.py`
+## From a small DP to a distant term
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `BigInt` | class | `BigInt(value: 'int \| str \| BigInt' = 0)` | Arbitrary precision integer implementation. | Space: ``O(n)`` |
-| `BigIntHex` | class | `BigIntHex(value: 'int \| str \| BigIntHex' = 0)` | Arbitrary precision integer implementation with hexadecimal representation. | Space: ``O(n)`` |
+Import from `cplib.mathematics`. Indices start at zero. The fitting routines
+use the prime modulus configured by `FormalPowerSeriesMod` (default 998244353).
+`find_affine_cycle` uses ordinary integer vectors.
 
-### `bit.py`
+```python
+from cplib.mathematics import extrapolate_linear_recurrence
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `sum_of_all_pairs_of_xor` | function | `sum_of_all_pairs_of_xor(arr: list[int]) -> int` | Sum XOR over all unordered pairs of distinct positions. | Time: O(n W) integer operations, where W is one plus the maximum bit length. |
-| `popcount` | function | `popcount(x: int) -> int` | Count set bits in the low 32 bits. | Time: O(1) for fixed-width integers. |
-| `bit_reverse` | function | `bit_reverse(x: int) -> int` | Reverse the low 32 bits. | Time: O(1) for fixed-width integers. |
-| `tzcount` | function | `tzcount(x: int) -> int` | Count trailing zeros in the low 32 bits. | Time: O(1) for fixed-width integers. |
-| `lzcount` | function | `lzcount(x: int) -> int` | Count leading zeros in the low 32 bits. | Time: O(1) for fixed-width integers. |
-| `rmbit` | function | `rmbit(x: int) -> int` | Extract the rightmost set bit using Python's integer bit operations. | Time: O(W), where W is the bit length of x. |
-| `lmbit` | function | `lmbit(x: int) -> int` | Extract the leftmost set bit in the low 32 bits. | Time: O(1) for fixed-width integers. |
-| `filllower` | function | `filllower(x: int) -> int` | Set all low-32-bit positions at or below the leftmost set bit. | Time: O(1) for fixed-width integers. |
-| `fillupper` | function | `fillupper(x: int) -> int` | Set all low-32-bit positions at or above the rightmost set bit. | Time: O(1) for fixed-width integers. |
-| `XorBasis` | class | `XorBasis(values: Iterable[int] = ())` | Maintain the span of nonnegative integers under XOR. | Space: O(r) integers, each at most the maximum input bit length. |
+def counts():
+    # Binary strings without adjacent ones, grouped by the final bit.
+    zero, one = 1, 0
+    while True:
+        yield zero + one
+        zero, one = (zero + one) % 998244353, zero
 
-### `combinatorics.py`
+assert extrapolate_linear_recurrence(counts(), 20, order_bound=2) == 17711
+```
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `enumerate_partition_number` | function | `enumerate_partition_number(n: int) -> list[int]` | Calculate partition numbers from 0 to n using pentagonal number theorem. | Time: O(n log n) with suitable NTT capacity; otherwise O(n sqrt(n)). |
-| `enumerate_stirling_number_first` | function | `enumerate_stirling_number_first(n: int, fixed_k: int \| None) -> list[int]` | Enumerate Stirling numbers of the first kind. | Time: fixed_k is None: O(n log^2 n) using polynomial shift; fixed_k is specified: O(n log n) using formal power series With insufficient NTT capacity: O(n**2) for a row, or O(n * fixed_k) for a fixed column, plus O(n) output initialization. |
-| `enumerate_stirling_number_second` | function | `enumerate_stirling_number_second(n: int, fixed_k: int \| None) -> list[int]` | Enumerate Stirling numbers of the second kind. | Time: ``O(n log n)`` for both branches With insufficient NTT capacity: O(n**2) for a row, or O(n * fixed_k) for a fixed column, plus O(n) output initialization. |
-| `enumerate_bell_number` | function | `enumerate_bell_number(n: int) -> list[int]` | Enumerate Bell numbers from B(0) to B(n). | Time: O(n log n) with suitable NTT capacity; otherwise O(n**2). |
-| `enumerate_bernoulli_number` | function | `enumerate_bernoulli_number(n: int) -> list[int]` | Enumerate Bernoulli numbers from B₀ to Bₙ. | Time: O(n log n) with suitable NTT capacity; otherwise O(n**2 + n log mod). |
-| `count_four_sum` | function | `count_four_sum(a: list[int], b: list[int], c: list[int], d: list[int], target: int) -> int` | Count quadruples with one element from each list whose sum is ``target``. | Time: ``O(len(a) len(b) + len(c) len(d))`` expected |
-| `count_subset_sums_with_size_in_range` | function | `count_subset_sums_with_size_in_range(values: list[int], size: int, lower: int, upper: int) -> i…` | Count subsets of fixed size whose sum lies in a closed interval. | Time: ``O(2^(n/2) log 2^(n/2))``, where ``n = len(values)`` |
-| `TwelvefoldWay` | class | `TwelvefoldWay(distinguishable_balls: bool, distinguishable_boxes: bool, restriction: str = ANY,…` | Count distributions of balls into boxes under one twelvefold-way case. | Space: ``O(n + k)`` for cached factorials and dynamic programming buffers. |
-| `enumerate_montmort_number` | function | `enumerate_montmort_number(n: int, mod: int) -> list[int]` | Enumerate Montmort numbers modulo ``mod``. | Time: ``O(n)`` |
-| `count_all_subset_sums` | function | `count_all_subset_sums(arr: list[int], target: int) -> list[int]` | Count the number of subsets with each possible sum from 0 to target. | Time: O(target log target + len(arr)) with suitable NTT capacity; otherwise O(len(arr) * target + len(arr)). |
+A fixed linear transition on D states and a fixed linear output give a
+recurrence of order at most D by Cayley–Hamilton. With a generator and
+this bound, at most D+d terms are consumed for a degree-d fit. The residuals
+obey the same order-D recurrence, so D zero residuals suffice. The generator
+can also stop earlier at the target. Its remaining terms are never checked.
 
-### `convolution.py`
+For a list or another `Sequence`, a known term is returned directly.
+When extrapolating, all supplied terms are checked against the order bound.
+Without a proven bound a finite prefix only gives a prediction.
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `ConvolutionMod` | class | `ConvolutionMod(...)` | Convolution over a prime modulus using an NTT-style FFT. | Space: ``O(n + m)`` for the padded working arrays. |
-| `ConvolutionLargeIntegers` | class | `ConvolutionLargeIntegers(...)` | Convolution for large integers via multi-modulus CRT reconstruction. | Space: ``O(k * n)`` for the temporary transformed arrays. |
-| `Convolution64bit` | class | `Convolution64bit(...)` | Convolution modulo ``2**64`` using Garner-style reconstruction. | Space: ``O(n)``. |
-| `BinaryField64` | class | `BinaryField64(...)` | Arithmetic in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. | Space: O(1) per value, plus fixed-size module tables after initialization. |
-| `ConvolutionBinaryField64` | class | `ConvolutionBinaryField64(...)` | Convolution over ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. | Space: O(n + m) for convolution operands and transform buffers. |
+- [ABC204 F](../../test/atcoder/abc204f/recurrence.py) scans a column at a
+  time with a boundary mask. [ABC305 G](../../test/atcoder/abc305g/recurrence.py)
+  stores short suffixes, including the initially empty string.
+- [ABC198 F](../../test/atcoder/abc198f/quasipolynomial.py) fits one polynomial
+  per residue from small coin DPs. Use `find_quasipolynomial` with period
+  bound 1 for ordinary polynomial fitting.
 
-### `factorial.py`
+## Learning a linear DP on words and digits
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `FactorialMod` | class | `FactorialMod(max_n: int)` | A class for computing factorials, permutations and combinations with modulo. | Space: ``O(max_n)`` |
-| `LargeFactorialMod` | class | `LargeFactorialMod(block_size: int \| None = None)` | Compute large factorials modulo a prime without a full factorial table. | Space: ``O(B + M / B + Q)`` |
-| `PowMod` | class | `PowMod(base: int, max_n: int)` | A class for computing powers of a fixed base with modulo efficiently. | Space: ``O(max_n)`` |
-| `BinomialCoefficient` | class | `BinomialCoefficient()` | Compute binomial coefficients modulo a positive integer using prime powers. | Space: ``O(S)`` |
+`find_weighted_automaton` queries every word through the given length,
+including the empty string. The number of calls grows exponentially for
+two or more letters. For prefixes p and suffixes q it selects an invertible
+block H of values f(pq). In the prefix basis, letter c acts by the matrix
+of f(pcq) times the inverse of H. Every observation is replayed.
 
-### `factorization.py`
+```python
+from cplib.mathematics import find_regular_sequence, find_weighted_automaton
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `PrimeFactor` | class | `PrimeFactor(...)` | Provides utility functions related to prime factorization, primality testing, | Space: ``O(m)`` |
+machine = find_weighted_automaton(lambda s: s.count('a'), 'ab', 3)
+assert machine is not None and machine.dimension == 2
+assert machine.evaluate_repeated('aba', 100) == 200
+digits = find_regular_sequence([n.bit_count() for n in range(64)])
+assert digits is not None and digits.evaluate_index(2**100 - 1) == 100
+```
 
-### `floating.py`
+The rank of H lower-bounds the true dimension. A matching upper bound
+certifies the result. [ABC138 F](../../test/atcoder/abc138f/weighted_automaton.py)
+reads two bounds as paired bits. [ABC200 F](../../test/atcoder/abc200f/weighted_automaton.py)
+powers a word product. [ABC246 Ex](../../test/atcoder/abc246h/weighted_automaton.py)
+combines products with a segment tree. [AGC027 E](../../test/atcoder/agc027e/weighted_automaton.py)
+illustrates a heuristic fit from exhaustive search.
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `FloatDouble` | class | `FloatDouble(value: float \| int \| 'FloatDouble' = 0.0, lo: float = 0.0)` | Double-double floating-point number. | Space: O(1) |
+### Finite alphabets
 
-### `interval.py`
+Pass a string such as `"ab"` to give the oracle strings. With any other
+finite iterable of hashable symbols, including a list, set or generator,
+the oracle receives tuples starting with `()`. Repeated symbols are
+removed in first-seen order. Use an ordered alphabet when digit order
+matters for `evaluate_index`. Evaluation accepts any iterable of symbols.
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `range_mod` | function | `range_mod(l: int, r: int, mod: int) -> Iterator[tuple[int, int, int]]` | Generate normalized modulo subranges for the integer range ``[l, r)``. | Time: O(1) |
-| `interval_union` | function | `interval_union(intervals: list[tuple[int, int]]) -> list[tuple[int, int]]` | Compute the union of a list of half-open intervals. | Time: ``O(n log n)``, where ``n = len(intervals)``. |
-| `interval_intersection` | function | `interval_intersection(interval_lists: list[list[tuple[int, int]]]) -> list[tuple[int, int]]` | Compute the common intersection of sorted disjoint interval lists. | Time: ``O(T log k)``, where ``T`` is the total number of intervals and ``k`` is the number of interval lists. |
+```python
+from itertools import product
+from cplib.mathematics import find_weighted_automaton
 
-### `matrix.py`
+sums = find_weighted_automaton(sum, [1, 3, 5, 7], 3)
+assert sums is not None and sums.evaluate([7, 1, 3]) == 11
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `LinearEquationResult` | class | `LinearEquationResult(...)` | Solution description for a linear system. | Space: ``O(nm)`` for the stored solution vectors. |
-| `DiagonalizationResult` | class | `DiagonalizationResult(...)` | Diagonalization over the current modular field. | Space: ``O(n^2)`` |
-| `FrobeniusCyclicForm` | class | `FrobeniusCyclicForm(...)` | One-block Frobenius normal form of a cyclic matrix. | Space: ``O(n^2)`` |
-| `FrobeniusForm` | class | `FrobeniusForm(...)` | Frobenius form represented by companion blocks. | Space: ``O(n^2)`` |
-| `KrylovBlockForm` | class | `KrylovBlockForm(...)` | Krylov block decomposition of a matrix. | Space: ``O(n^2)`` |
-| `MatrixMod` | class | `MatrixMod(n: int, m: int, from_array: list[list[int]] \| None = None)` | Matrix class with modular arithmetic. | Space: ``O(nm)`` |
-| `LinearAlgebraFp` | class | `LinearAlgebraFp(...)` | Dense matrix over a prime finite field. | Space: ``O(nm)`` |
-| `SparseMatrixMod` | class | `SparseMatrixMod(n: int, m: int, entries: Sequence[tuple[int, int, int]] \| None = None)` | Sparse matrix with modular arithmetic. | Space: ``O(n + nnz)`` |
-| `BitSet` | class | `BitSet(n: int, bit_size: int = 63)` | Bitset backed by packed machine words. | Space: O(ceil(n / word_size) + 1) packed words. |
-| `MatrixBit` | class | `MatrixBit(n: int, m: int, from_array: Sequence[Sequence[int]] \| None = None, transposed: bool =…` | Matrix class for Mod 2 operations using bit manipulation. | Space: O(n * (ceil(m / word_size) + 1)) packed words and row objects. |
+def differences(pairs):
+    return sum(x != y for x, y in pairs)
 
-### `modular.py`
+bits = find_weighted_automaton(differences, product(range(2), range(2)), 3)
+assert bits is not None and bits.evaluate(zip([0, 1], [1, 1])) == 1
+```
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `batch_inverse_mod` | function | `batch_inverse_mod(values: Sequence[int], mod: int) -> list[int]` | Compute modular inverses using one inverse of a product. | Time: O(n + log mod) arithmetic operations for n input values. |
-| `discrete_logarithm` | function | `discrete_logarithm(base: int, value: int, mod: int) -> int` | Find the smallest nonnegative exponent with base**exponent == value modulo mod. | Time: O(sqrt(mod) log mod) |
-| `tonelli_shanks` | function | `tonelli_shanks(square: int, mod: int) -> int` | Compute the square root modulo a prime using the Tonelli-Shanks algorithm. | Time: O(log^2 mod) - Average case complexity of the Tonelli-Shanks algorithm. |
-| `extended_gcd` | function | `extended_gcd(a: int, mod: int) -> tuple[int, int]` | Return the gcd and a normalized coefficient from extended Euclid. | Time: O(log(mod + 1)) arithmetic operations after reducing ``a`` modulo ``mod``. |
-| `chinese_remainder_theorem` | function | `chinese_remainder_theorem(rems: Sequence[int], mods: Sequence[int]) -> 'tuple[int, int]'` | Chinese Remainder Theorem (CRT) solver. | Time: O(k log M), where ``k = len(rems)`` and ``M`` is the final combined modulus. |
-| `sqrt_mod` | function | `sqrt_mod(square: int, mod: int) -> int` | Compute a square root modulo any positive integer. | Time: Factorization time for ``mod``, plus root finding on each prime-power factor and CRT merge time. |
-| `kth_root_mod` | function | `kth_root_mod(k: int, y: int, mod: int) -> int` | Compute a kth root modulo a prime. | Time: Factorization time for ``gcd(k, mod - 1)`` plus generalized Tonelli-Shanks steps. |
+The same convention applies to max-plus and polynomial states. Postfix
+trees use strings when both `leaves` and `operations` are strings and
+tuples otherwise. Leaf and operation labels must be disjoint.
 
-### `polynomial.py`
+## Tree folds, optimal scores and polynomial states
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `polynomial_trim` | function | `polynomial_trim(coeffs: PolynomialLike, mod: int \| None = None) -> list[int]` | Normalize a low-to-high polynomial coefficient list by reducing modulo | Time: ``O(n)`` |
-| `polynomial_normalize_monic` | function | `polynomial_normalize_monic(coeffs: PolynomialLike, mod: int \| None = None) -> list[int]` | Normalize a non-zero polynomial to monic form. | Time: ``O(n)`` |
-| `polynomial_add` | function | `polynomial_add(left: PolynomialLike, right: PolynomialLike, mod: int \| None = None) -> list[int]` | Add two low-to-high polynomials. | Time: ``O(max(n, m))`` |
-| `polynomial_sub` | function | `polynomial_sub(left: PolynomialLike, right: PolynomialLike, mod: int \| None = None) -> list[int]` | Subtract two low-to-high polynomials. | Time: ``O(max(n, m))`` |
-| `polynomial_mul_naive` | function | `polynomial_mul_naive(left: PolynomialLike, right: PolynomialLike, mod: int \| None = None) -> li…` | Multiply two low-to-high polynomials by the quadratic algorithm. | Time: ``O(nm)`` |
-| `polynomial_divmod_naive` | function | `polynomial_divmod_naive(left: PolynomialLike, right: PolynomialLike, mod: int \| None = None) ->…` | Divide low-to-high polynomials by the quadratic algorithm. | Time: ``O((n - m + 1) m)`` |
-| `polynomial_is_zero` | function | `polynomial_is_zero(coeffs: PolynomialLike, mod: int \| None = None) -> bool` | Return whether all coefficients are zero modulo ``mod``. | Time: ``O(n)`` |
-| `FormalPowerSeriesMod` | class | `FormalPowerSeriesMod(coef: Iterable[int])` | Formal power series with modular arithmetic. | Space: ``O(n)`` |
-| `polynomial_product` | function | `polynomial_product(polys: list[FPS]) -> FPS` | Compute product of multiple polynomials efficiently. | Time: O(M(S) log(k + 1) + k log(k + 1)), where k is the number of factors, S is the total input coefficient count, and M(S) is the multiplication cost: O(S log S) with sufficient NTT capacity, otherwise O(S**2). |
-| `coefficient_of_rational_polynomial` | function | `coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int) -> int` | Find k-th coefficient of rational function P(x)/Q(x). | Time: O(d log(d + 1) log(k + 2)) with NTT, otherwise O(d**2 log(k + 2)), where d = max(len(numer), len(denom)). |
-| `multipoint_evaluation` | function | `multipoint_evaluation(poly: FPS, xs: list[int]) -> list[int]` | Evaluate polynomial at multiple points. | Time: ``O((n + m) log^2(n + m))``, where ``n = len(poly)`` and ``m = len(xs)``. |
-| `polynomial_interpolation` | function | `polynomial_interpolation(xs: list[int], ys: list[int]) -> FPS` | Find polynomial through given points. | Time: ``O(n log^2 n)``, where ``n = len(xs)``. |
-| `polynomial_shift_sampling` | function | `polynomial_shift_sampling(n: int, m: int, ys: list[int], c: int) -> list[int]` | Evaluate polynomial at shifted consecutive points using sampling. | Time: O(m) for direct lookup or a constant polynomial. Otherwise, with t = min(m, mod), O((n+t) log(n+t) + m + log mod) using NTT, or O(n(n+t) + m + log mod) with direct multiplication. |
-| `sum_of_exponential_times_polynomial` | function | `sum_of_exponential_times_polynomial(r: int, d: int, n: int \| None = None) -> int` | Compute a finite exponential-polynomial sum or its generating function. | Time: O((e + 1) log(e + 2) + log(n + 1)) modular operations for finite n, with the last term omitted for n = None. When e = mod - 1, O(log(n + 1)) for finite n and O(1) for n = None, excluding integer exponent reduction. |
-| `polynomial_shift` | function | `polynomial_shift(poly: FPS, c: int) -> FPS` | Compute Taylor shift P(x+c). | Time: O(n log n) with suitable NTT capacity and invertible factorials, otherwise O(n**2). O(n) if the shift is zero modulo the modulus. |
-| `polynomial_roots` | function | `polynomial_roots(poly: FPS) -> list[int]` | Find all roots of a polynomial over F_p. | Time: Expected ``O(M(n) log(mod) log(n))`` where ``n`` is the polynomial degree and ``M(n)`` is the cost of multiplying degree-``n`` polynomials. O(n) in characteristic two, by evaluating zero and one. |
+These extensions of [automatic DP](https://scrapbox.io/ecotteaCP/自動_DP) use
+different assumptions about the output of the small solver.
 
-### `rational.py`
+| Small solver | Method | Example |
+| --- | --- | --- |
+| Scalar on a rooted tree | [Bilinear tensors](docs/structured_automaton.md#find_tree_automaton) | [ABC149 F](../../test/atcoder/abc149f/tree_automaton.py) |
+| Best integer score or `None` | [Max-plus transitions](docs/structured_automaton.md#find_max_plus_automaton) | [ABC155 E](../../test/atcoder/abc155e/max_plus.py) |
+| Counts by size, in ascending order | [Polynomial matrices](docs/structured_automaton.md#find_fps_automaton) | [ABC248 F](../../test/atcoder/abc248f/fps_automaton.py) |
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `Rational` | class | `Rational(num: int, den: int, _should_normalize: bool = True)` | Exact rational number with lazy normalization. | Space: ``O(1)`` |
-| `SternBrocotTree` | class | `SternBrocotTree(num: int \| Rational = 1, den: int = 1)` | Node on the Stern-Brocot tree of positive rational numbers. | Space: ``O(k)`` where ``k`` is the number of direction runs in the path. |
+```python
+from cplib.mathematics import find_tree_automaton, find_fps_automaton
 
-### `recurrence.py`
+tree = find_tree_automaton(lambda t: t.count("x"))
+leaf = tree.leaves["x"]
+assert tree.output(tree.combine(leaf, leaf)) == tree.evaluate("xx*") == 2
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `evaluate_linear_recurrence` | function | `evaluate_linear_recurrence(coef: list[int], init: list[int], k: int) -> int` | Compute the k-th term of a linear recurrence using formal power series (Bostan–Mori). | Time: O(n log(n + 1) log(k + 2)) with NTT, otherwise O(n**2 log(k + 2)). |
-| `enumerate_linear_recurrence` | function | `enumerate_linear_recurrence(coef: list[int], init: list[int], k: int, m: int) -> list[int]` | Enumerate consecutive terms of a linear recurrence. | Time: Let ``d = len(coef)``. The current implementation runs in O((d + m) log(d + m + 1) log(k + 2)) with NTT, or at most O((d + m)**2 log(k + 2)) with quadratic polynomial operations. |
-| `berlekamp_massey` | function | `berlekamp_massey(sequence: list[int]) -> list[int]` | Compute minimal linear recurrence coefficients for a given integer sequence | Time: O(n^2) |
-| `find_linear_recurrence` | function | `find_linear_recurrence(sequence: list[int]) -> list[int]` | Derive coefficients for direct evaluation of a linear recurrence from a given sequence. | Time: ``O(n^2)`` |
+# Each letter multiplies the current monomial by x.
+series = find_fps_automaton(lambda w: [0]*len(w) + [1], "a")
+assert series.evaluate_repeated("a", 3) == [0, 0, 0, 1]
+```
 
-### `sieve.py`
+For rooted trees, `tree_format` accepts `"adjacency"`, `"edges"` or
+`"parent"`. Each leaf starts a vertex and each join attaches the right
+root as the next child of the left root. Use `leaves` for possible vertex
+labels and `operations` for possible edge labels. For multiple vertex
+types use `naive(tree, labels)`. Multiple edge types add a label to each
+edge. See the [tree input examples](../tools/README.md) for all three
+formats, child order, numbering and root selection.
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `enumerate_primes` | function | `enumerate_primes(n: int) -> list[int]` | Enumerate primes up to ``n`` using a segmented sieve. | Time: ``O(n log log n)`` |
-| `enumerate_primes_by_index` | function | `enumerate_primes_by_index(n: int, a: int, b: int) -> tuple[int, list[int]]` | Count primes up to ``n`` and enumerate primes at selected indices. | Time: ``O(n log log n)`` |
+For trees, a row records answers after plugging the subtree into each
+one-hole context. A basis of d rows gives d coordinates for every pair of
+basis subtrees joined by an operation. These coordinates form the tensor.
+If the true DP has at most d states over the field, the probes distinguish
+all these states and bilinearity determines every join. Enumeration grows
+as the Catalan numbers even for a single leaf type and a single operation.
 
-### `subset.py`
+For max-plus, shift each prefix row as high as possible without exceeding
+the target at any suffix. Keep a transition only when the resulting maximum
+matches the target. The fit then removes redundant edges on the training
+set. Use `None` for unreachable paths and negate finite costs for minimization.
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `bitmask_from_indices` | function | `bitmask_from_indices(indices: Iterable[int]) -> int` | Build a bit mask whose listed bit positions are set. | Time: O(k), where ``k`` is the number of indices. |
-| `bitmask_indices` | function | `bitmask_indices(mask: int) -> Iterator[int]` | Enumerate set bit positions in ascending order. | Time: O(k), where ``k`` is the number of set bits. |
-| `format_bitmask` | function | `format_bitmask(value: int, width: int) -> str` | Format the low ``width`` bits of ``value`` as a fixed-width binary string. | Time: O(width) |
-| `enumerate_bitmasks` | function | `enumerate_bitmasks(width: int) -> Iterator[int]` | Enumerate all masks on ``width`` bits in ascending integer order. | Time: O(2^width) |
-| `enumerate_subsets_ascending` | function | `enumerate_subsets_ascending(mask: int) -> Iterator[int]` | Enumerate all subsets of a bit mask in ascending integer order. | Time: O(2^k), where ``k`` is the number of set bits. |
-| `enumerate_supersets` | function | `enumerate_supersets(mask: int, width: int) -> Iterator[int]` | Enumerate all supersets of ``mask`` within ``width`` bits in ascending order. | Time: O(2^(width-k)), where ``k`` is the number of set bits in ``mask``. |
-| `enumerate_combinations` | function | `enumerate_combinations(width: int, size: int) -> Iterator[int]` | Enumerate ``size``-element combinations as masks in ascending integer order. | Time: O(C(width, size)) |
-| `BitFlagSet` | class | `BitFlagSet(width: int, value: int = 0)` | Mutable fixed-width bit flag set backed by one Python integer. | Space: O(ceil(width / word_size)) machine words. |
-| `BitwiseAndConvolution` | class | `BitwiseAndConvolution(...)` | Bitwise AND convolution using zeta/mobius transforms. | Space: ``O(1)`` |
-| `BitwiseOrConvolution` | class | `BitwiseOrConvolution(...)` | Bitwise OR convolution using zeta/mobius transforms. | Space: ``O(1)`` |
-| `BitwiseXorConvolution` | class | `BitwiseXorConvolution(...)` | Bitwise XOR convolution using Walsh-Hadamard transform. | Space: ``O(1)`` |
-| `enumerate_subsets_descending` | function | `enumerate_subsets_descending(bit: int) -> Iterator[int]` | Enumerate all subsets of a bit mask in descending integer order. | Time: ``O(2^k)`` where ``k = popcount(bit)`` |
-| `SubsetConvolution` | class | `SubsetConvolution(...)` | Subset convolution using ranked zeta/mobius transforms. | Space: ``O(1)`` |
+For polynomial states, a row includes all coefficients for every suffix.
+Shifts by powers of x turn the search for polynomial entries into scalar
+linear systems. Supply complete polynomials during training. Evaluation
+can truncate modulo x**precision. Both this search and max-plus can miss a
+representation or overfit. Test on longer inputs with [auto_dp](../tools/docs/auto_dp.md).
 
-### `summatory.py`
+## Numeric weights
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `count_primes` | function | `count_primes(n: int) -> int` | Count the number of primes up to n using Lucy DP algorithm. | Time: ``O(n^(3/4) / log n)`` |
-| `count_squarefrees` | function | `count_squarefrees(n: int) -> int` | Count square-free integers up to n. | Time: Roughly ``O(n^(2/5))`` with a precomputation of the Möbius function up to ``sqrt(n / n^(1/5))``. |
-| `sum_of_primes` | function | `sum_of_primes(n: int) -> int` | Calculate the sum of all primes up to n using Lucy DP algorithm. | Time: ``O(n^(3/4) / log n)`` |
+[`find_polynomial_transition`](docs/weighted_automaton.md#find_polynomial_transition)
+uses h+1 distinct weights in a shared state basis, then interpolates each
+matrix entry. Each input position must have degree at most h with the
+other weights fixed. Test weights outside the grid as well.
+[ABC224 F](../../test/atcoder/abc224f/polynomial_transition.py) learns all
+digit transitions from two digits. For consecutive weights, use
+`evaluate_progression` with the same FPS modulus.
 
-### `utility.py`
+### Weighted polynomial states and sums of powers
 
-| API | Kind | Signature | Summary | Complexity |
-| --- | --- | --- | --- | --- |
-| `absolute` | function | `absolute(x: int) -> int` | Return the absolute value of an arbitrary integer. | Time: O(1) |
-| `sign` | function | `sign(x: int) -> int` | Return -1, 0, or 1 according to the sign of an arbitrary integer. | Time: O(1) |
-| `clamp` | function | `clamp(x: int, a: int, b: int) -> int` | Clamp an arbitrary integer to the inclusive interval [a, b]. | Time: O(1) |
-| `xorshift64` | function | `xorshift64(state: int) -> int` | Advance a 64-bit xorshift generator by one step. | Time: ``O(1)``. |
-| `generate_quotient` | function | `generate_quotient(n: int) -> Iterator[tuple[int, int, int]]` | Generates all distinct quotients of floor(n/i) for i in range [1, n]. | Time: ``O(sqrt(n))`` |
-| `floor_sum` | function | `floor_sum(n: int, m: int, a: int, b: int) -> int` | Return sum((a * i + b) // m for i in range(n)). | Time: O(log(m + 1)) integer operations, excluding operand bit complexity. |
+[find_weighted_fps_automaton](docs/structured_automaton.md#find_weighted_fps_automaton)
+learns transitions for (symbol, weight) pairs. The weight and the variable
+that marks the output index have independent degree bounds. Fit on a
+common grid and test the interpolation at fresh weights.
+
+[ABC481 G](../../test/atcoder/abc481g/weighted_fps.py) fixes a candidate
+and learns the distribution of its rank. A weight counts how many of
+another pancake's two choices precede the candidate. The three resulting
+factors are 2, 1+x and 2x. Sorting all endpoints keeps changes in their
+exponents small, so [sum_polynomial_powers](docs/power_sum.md#sum_polynomial_powers)
+can aggregate all candidate contributions in O(N log² N) with NTT.
+Use [sum_shifted_binomials](docs/power_sum.md#sum_shifted_binomials)
+for sums of c x^p (1+x)^q. Both functions use the current FPS modulus.
+
+For a one-state FPS model, `factors(symbols)` returns the transition
+polynomials. Use `sum_products(symbols, terms)` to add scaled outputs
+given by symbol counts. It includes the final polynomial once per word.
+[order_statistic_terms](docs/power_sum.md#order_statistic_terms) supplies
+these counts while sweeping equal-width rows of choices.
+[sum_order_statistics](docs/power_sum.md#sum_order_statistics) computes
+all sorted rank sums directly for independent choices and any score function.
+
+## Skipping repeated states with an additive shift
+
+Use `find_affine_cycle` when the complete state has a fixed deterministic
+transition satisfying `T(v + c) = T(v) + c`, with c added to every coordinate.
+The first repeated vector of differences from coordinate zero determines
+the period and the common gain. A repeated score alone is insufficient.
+
+- [AGC036 B](../../test/atcoder/agc036b/affine_cycle.py) jumps between empty
+  stacks. The cursor and the start of its current block advance together
+  over a cycle. Their difference follows a permutation of N indices, so
+  the search takes at most N+1 states. The gain counts consumed elements
+  and lets us skip whole cycles in O(N) total time and space.
+- [ABC358 G](../../test/atcoder/abc358g/affine_cycle.py) tracks the best
+  score at every cell. A uniform increase between two consecutive turns
+  persists forever. Use `cycle.reduce` on the remaining turn count to skip
+  ahead. Even without that shortcut, an optimal walk can stay in place
+  after V-1 moves for V cells. Checking only adjacent vectors takes O(V)
+  space and O(V L) time for L visited vectors.
+
+## Guessing polynomial relations
+
+```python
+from cplib.mathematics import (
+    evaluate_polynomial_recurrence, find_polynomial_recurrence,
+    find_algebraic_generating_function,
+)
+
+# Catalan numbers from a quadratic DP.
+a = [1]
+for n in range(12):
+    a.append(sum(a[i] * a[n-i] for i in range(n+1)))
+coef = find_polynomial_recurrence(a, max_order=2, max_degree=1)
+assert coef == [[998244351, 998244349], [2, 1]]
+assert evaluate_polynomial_recurrence(coef, [1], 15) == 9694845
+assert find_algebraic_generating_function(a, 2, 1) == [[1], [998244352], [0, 1]]
+```
+
+Polynomials use ascending degrees. The first fit means
+`(n+2) a[n+1] = (4n+2) a[n]`. The second means
+`1 - F(x) + x F(x)^2 = 0` through the supplied precision.
+`find_sequence_relation` searches for polynomial dependencies between
+arbitrary equal-length columns. These routines solve homogeneous systems
+with at least as many rows as unknowns and return `None` on failure.
+For an algebraic fit P(x,y), factors x and (for nonconstant F) y-F(0)
+can hide errors by shifting them past the end of the samples. Such fits
+are skipped. Prove a candidate separately before relying on extrapolation.
+
+Two AtCoder examples infer the recurrence directly from a short DP prefix
+and justify the fit before evaluating the requested term.
+
+- [ARC145 C](../../test/atcoder/arc145c/holonomic.py) counts open and closed
+  pairs for sizes 0 through 6. The ratio of consecutive counts certifies
+  a first-order recurrence with quadratic coefficients.
+- [ABC222 H](../../test/atcoder/abc222h/holonomic.py) counts binary trees
+  through size 23. Substituting the generating function into the residual
+  gives a polynomial of degree at most 23 after clearing denominators.
+  The 24 samples certify an order-three recurrence with cubic coefficients.
+
+Two other examples use the fitted polynomials directly.
+
+- [ABC222 H, algebraic solution](../../test/atcoder/abc222h/algebraic.py)
+  uses `find_algebraic_generating_function` on ten tree counts. It reads
+  the polynomial H from the equation T = x H(T), then uses Lagrange
+  inversion to compute the coefficient of degree N-1 in H raised to N,
+  divided by N. Differentiating the power gives a recurrence with linear
+  coefficients, evaluated in O(sqrt(N) log(N+1)) time.
+- [ABC290 F](../../test/atcoder/abc290f/sequence_relation.py) enumerates
+  degree sequences for N = 2 through 7. With m = N-2, `find_sequence_relation`
+  fits P(m) C(m) + Q(m) D(m) = 0 between their count C and the sum D of
+  their maximum diameters. Stars and bars supplies C at larger indices.
+  Batch inversion of Q gives O(max(N) + T) total time for T queries.
+
+## Certifying a recurrence from an equation
+
+[`algebraic_to_recurrence`](docs/algebraic.md#algebraic_to_recurrence) needs
+a simple branch of P(x,F)=0. Supply F(0) with P(0,F(0))=0 and a nonzero
+partial derivative in F there. Newton iteration generates enough terms
+to certify a recurrence within the search bounds.
+
+```python
+from cplib.mathematics import algebraic_to_recurrence, evaluate_polynomial_recurrence
+
+equation = [[1], [-1], [0, 1]]  # 1 - F + x F² = 0
+coef = algebraic_to_recurrence(equation, 1)
+assert coef is not None
+assert evaluate_polynomial_recurrence(coef, [1], 10) == 16796
+```
+
+For P of bidegree (h,m), order d and coefficient degree r, put
+e = max(0,2r-1). After clearing derivatives the residual has bidegree
+at most (d+eh, 1+e(m-1)). Its resultant with the branch factor has
+x-degree at most m(d+eh)+h(1+e(m-1)). Vanishing beyond this bound
+certifies the identity. [ABC222 H](../../test/atcoder/abc222h/certified.py)
+uses the equation directly. A guessed equation still needs justification.
+
+[`find_hypergeometric_ratio`](docs/known_sequences.md#find_hypergeometric_ratio)
+fits a rational forward ratio. [ARC145 C](../../test/atcoder/arc145c/holonomic.py)
+verifies the recurrence against a known ratio by clearing denominators.
+[ABC290 F](../../test/atcoder/abc290f/known_sequence.py) instead fits a
+rational multiple of Catalan numbers. Reference formulas use the active
+FPS field and stop at singular denominators, even when another formula
+could define the sequence there.
+
+## Direct products of polynomial matrices
+
+[ABC266 G](../../test/atcoder/abc266g/matrix_product.py) uses
+`polynomial_matrix_product` to sum inclusion-exclusion terms. When
+`T[i+1] / T[i] = p(i) / q(i)`, keep the column of the partial sum and
+the current term. Multiply by `[[q(i), p(i)], [0, p(i)]]` at each step.
+The product's top-left entry is the accumulated denominator, so one
+division at the end suffices. Each q(i) must be invertible.
+The same function computes each factorial as a 1 by 1 matrix product.
+For L = R + G + B the example takes O(sqrt(L) log(L+1)) time and
+O(sqrt(L)) space under modulus 998244353.
+
+`evaluate_polynomial_recurrence` multiplies polynomial companion matrices
+in blocks using `polynomial_matrix_product`. For fixed order and degree
+the cost is quasi-linear in the square root of the index with sufficient
+NTT capacity. Large dense interpolation steps can use CRT convolution
+when the current prime has insufficient NTT capacity. Quadratic fallback
+can bring the cost back to linear time. A zero of the leading polynomial
+at n prevents division. For an order-d relation, supply terms through
+index n+d to restart after that step.
+
+## Modulus requirements for formal power series
+
+`FormalPowerSeriesMod.set_mod(m)` accepts any integer `m >= 2`. Addition,
+subtraction, multiplication, differentiation and nonnegative integer powers work
+for composite moduli. Series division (`/`) and inversion (`~f`) require the
+divisor's constant coefficient to be coprime to `m`. Polynomial quotient and
+remainder (`//`, `%`, `divmod_poly`) require its leading coefficient to be
+coprime to `m`. A zero divisor polynomial or a zero coefficient used as a
+series denominator raises `ZeroDivisionError`. A nonzero coefficient without
+an inverse raises `ValueError`. Composition also works for composite moduli.
+For a nonempty series, compositional inversion requires a zero constant term
+and a linear coefficient coprime to `m`. For odd composite `m`, `sqrt`
+accepts a constant coefficient congruent to 1 and returns the root with
+constant coefficient 1. Integral, `log`, `exp` and polynomial GCD currently
+require a prime modulus.
+
+<!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
+     python3 scripts/generate_readmes.py --package mathematics
+     Append --check to check for outdated files without writing. -->
+<!-- BEGIN GENERATED API -->
+
+## API reference
+
+### [`algebraic.py`](docs/algebraic.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`algebraic_series_prefix`](docs/algebraic.md#algebraic_series_prefix) | function | Lift a simple root of P(0,y) to count coefficients of P(x,F)=0. |
+| [`verify_algebraic_recurrence`](docs/algebraic.md#verify_algebraic_recurrence) | function | Prove or refute a polynomial recurrence for a specified simple branch. |
+| [`algebraic_to_recurrence`](docs/algebraic.md#algebraic_to_recurrence) | function | Derive a certified polynomial recurrence for a simple branch, or None within the bounds. |
+
+### [`arithmetic.py`](docs/arithmetic.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`GaussianInteger`](docs/arithmetic.md#gaussianinteger) | class | Gaussian integer ``real + imag * i``. |
+| [`NimProduct64`](docs/arithmetic.md#nimproduct64) | class | Nim product for unsigned 64-bit integers. |
+| [`two_square_sum`](docs/arithmetic.md#two_square_sum) | function | Enumerate representations of ``n`` as a sum of two squares. |
+| [`linear_indeterminate_equation`](docs/arithmetic.md#linear_indeterminate_equation) | function | Solve the linear Diophantine equation ax + by = c. |
+| [`linear_indeterminate_equation_min_abs_sum`](docs/arithmetic.md#linear_indeterminate_equation_min_abs_sum) | function | Solve ``a * x + b * y = c`` while minimizing ``abs(x) + abs(y)``. |
+| [`linear_indeterminate_equation_with_limits`](docs/arithmetic.md#linear_indeterminate_equation_with_limits) | function | Solve the linear Diophantine equation ax + by = c with constraints on the solution. |
+| [`linear_congruence`](docs/arithmetic.md#linear_congruence) | function | Solve the linear congruence equation a * x ≡ b (mod m). |
+| [`GcdConvolution`](docs/arithmetic.md#gcdconvolution) | class | A class for computing convolutions based on Greatest Common Divisor (GCD). |
+| [`LcmConvolution`](docs/arithmetic.md#lcmconvolution) | class | A class for computing convolutions based on Least Common Multiple (LCM). |
+
+### [`bigint.py`](docs/bigint.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`BigInt`](docs/bigint.md#bigint) | class | Arbitrary precision integer implementation. |
+| [`BigIntHex`](docs/bigint.md#biginthex) | class | Arbitrary precision integer implementation with hexadecimal representation. |
+
+### [`bit.py`](docs/bit.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`sum_of_all_pairs_of_xor`](docs/bit.md#sum_of_all_pairs_of_xor) | function | Sum XOR over all unordered pairs of distinct positions. |
+| [`popcount`](docs/bit.md#popcount) | function | Count set bits in the low 32 bits. |
+| [`bit_reverse`](docs/bit.md#bit_reverse) | function | Reverse the low 32 bits. |
+| [`tzcount`](docs/bit.md#tzcount) | function | Count trailing zeros in the low 32 bits. |
+| [`lzcount`](docs/bit.md#lzcount) | function | Count leading zeros in the low 32 bits. |
+| [`rmbit`](docs/bit.md#rmbit) | function | Extract the rightmost set bit using Python's integer bit operations. |
+| [`lmbit`](docs/bit.md#lmbit) | function | Extract the leftmost set bit in the low 32 bits. |
+| [`filllower`](docs/bit.md#filllower) | function | Set all low-32-bit positions at or below the leftmost set bit. |
+| [`fillupper`](docs/bit.md#fillupper) | function | Set all low-32-bit positions at or above the rightmost set bit. |
+| [`XorBasis`](docs/bit.md#xorbasis) | class | Maintain the span of nonnegative integers under XOR. |
+
+### [`combinatorics.py`](docs/combinatorics.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`enumerate_partition_number`](docs/combinatorics.md#enumerate_partition_number) | function | Calculate partition numbers from 0 to n using pentagonal number theorem. |
+| [`enumerate_stirling_number_first`](docs/combinatorics.md#enumerate_stirling_number_first) | function | Enumerate Stirling numbers of the first kind. |
+| [`enumerate_stirling_number_second`](docs/combinatorics.md#enumerate_stirling_number_second) | function | Enumerate Stirling numbers of the second kind. |
+| [`enumerate_bell_number`](docs/combinatorics.md#enumerate_bell_number) | function | Enumerate Bell numbers from B(0) to B(n). |
+| [`enumerate_bernoulli_number`](docs/combinatorics.md#enumerate_bernoulli_number) | function | Enumerate Bernoulli numbers from B₀ to Bₙ. |
+| [`count_four_sum`](docs/combinatorics.md#count_four_sum) | function | Count quadruples with one element from each list whose sum is ``target``. |
+| [`count_subset_sums_with_size_in_range`](docs/combinatorics.md#count_subset_sums_with_size_in_range) | function | Count subsets of fixed size whose sum lies in a closed interval. |
+| [`TwelvefoldWay`](docs/combinatorics.md#twelvefoldway) | class | Count distributions of balls into boxes under one twelvefold-way case. |
+| [`enumerate_montmort_number`](docs/combinatorics.md#enumerate_montmort_number) | function | Enumerate Montmort numbers modulo ``mod``. |
+| [`count_all_subset_sums`](docs/combinatorics.md#count_all_subset_sums) | function | Count the number of subsets with each possible sum from 0 to target. |
+
+### [`convolution.py`](docs/convolution.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`ConvolutionMod`](docs/convolution.md#convolutionmod) | class | Convolution over a prime modulus using an NTT-style FFT. |
+| [`set_convolution_mod`](docs/convolution.md#set_convolution_mod) | function | Configure ConvolutionMod from a prime modulus, finding its primitive root. |
+| [`ConvolutionLargeIntegers`](docs/convolution.md#convolutionlargeintegers) | class | Convolution for large integers via multi-modulus CRT reconstruction. |
+| [`Convolution64bit`](docs/convolution.md#convolution64bit) | class | Convolution modulo ``2**64`` using Garner-style reconstruction. |
+| [`BinaryField64`](docs/convolution.md#binaryfield64) | class | Arithmetic in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. |
+| [`ConvolutionBinaryField64`](docs/convolution.md#convolutionbinaryfield64) | class | Convolution over ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. |
+
+### [`factorial.py`](docs/factorial.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`FactorialMod`](docs/factorial.md#factorialmod) | class | A class for computing factorials, permutations and combinations with modulo. |
+| [`LargeFactorialMod`](docs/factorial.md#largefactorialmod) | class | Compute large factorials modulo a prime without a full factorial table. |
+| [`PowMod`](docs/factorial.md#powmod) | class | A class for computing powers of a fixed base with modulo efficiently. |
+| [`BinomialCoefficient`](docs/factorial.md#binomialcoefficient) | class | Compute binomial coefficients modulo a positive integer using prime powers. |
+
+### [`factorization.py`](docs/factorization.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`PrimeFactor`](docs/factorization.md#primefactor) | class | Provides utility functions related to prime factorization, primality testing, and other number theoretic properties. |
+
+### [`floating.py`](docs/floating.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`FloatDouble`](docs/floating.md#floatdouble) | class | Double-double floating-point number. |
+
+### [`guessing.py`](docs/guessing.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`find_sequence_relation`](docs/guessing.md#find_sequence_relation) | function | Find polynomials P_i such that sum(P_i(n) sequences[i][n]) vanishes. |
+| [`find_polynomial_recurrence`](docs/guessing.md#find_polynomial_recurrence) | function | Guess a P-recursive relation sum(P_i(n) a[n+i]) = 0. |
+| [`find_algebraic_generating_function`](docs/guessing.md#find_algebraic_generating_function) | function | Guess a polynomial equation sum(P_i(x) F(x)**i) = 0 for an ordinary series. |
+| [`Quasipolynomial`](docs/guessing.md#quasipolynomial) | class | Newton coefficients of a polynomial in the quotient for each residue. |
+| [`find_quasipolynomial`](docs/guessing.md#find_quasipolynomial) | function | Fit the shortest tested period using forward differences in each residue. |
+| [`AffineCycle`](docs/guessing.md#affinecycle) | class | A repeated state up to a uniform additive shift. |
+| [`find_affine_cycle`](docs/guessing.md#find_affine_cycle) | function | Find the first repeated integer state up to a common additive shift. |
+
+### [`holonomic.py`](docs/holonomic.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`polynomial_matrix_product`](docs/holonomic.md#polynomial_matrix_product) | function | Return A(start+n-1) ... |
+| [`evaluate_polynomial_recurrence`](docs/holonomic.md#evaluate_polynomial_recurrence) | function | Evaluate sum(P_i(n) a[n+i]) = 0 at target index k. |
+
+### [`interval.py`](docs/interval.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`range_mod`](docs/interval.md#range_mod) | function | Generate normalized modulo subranges for the integer range ``[l, r)``. |
+| [`interval_union`](docs/interval.md#interval_union) | function | Compute the union of a list of half-open intervals. |
+| [`interval_intersection`](docs/interval.md#interval_intersection) | function | Compute the common intersection of sorted disjoint interval lists. |
+
+### [`known_sequences.py`](docs/known_sequences.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`find_hypergeometric_ratio`](docs/known_sequences.md#find_hypergeometric_ratio) | function | Fit a[n+1] = P(n) a[n] / Q(n) and return (P,Q) in ascending coefficient order. |
+| [`verify_hypergeometric_recurrence`](docs/known_sequences.md#verify_hypergeometric_recurrence) | function | Check a recurrence symbolically given the forward ratio P(n)/Q(n). |
+| [`KnownSequenceRelation`](docs/known_sequences.md#knownsequencerelation) | class | A rational multiplier P(n)/Q(n) applied to a named reference sequence in the active FPS field. |
+| [`find_known_sequence_relation`](docs/known_sequences.md#find_known_sequence_relation) | function | Fit a rational multiple of a known sequence or return None. |
+
+### [`matrix.py`](docs/matrix.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`LinearEquationResult`](docs/matrix.md#linearequationresult) | class | Solution description for a linear system. |
+| [`DiagonalizationResult`](docs/matrix.md#diagonalizationresult) | class | Diagonalization over the current modular field. |
+| [`FrobeniusCyclicForm`](docs/matrix.md#frobeniuscyclicform) | class | One-block Frobenius normal form of a cyclic matrix. |
+| [`FrobeniusForm`](docs/matrix.md#frobeniusform) | class | Frobenius form represented by companion blocks. |
+| [`KrylovBlockForm`](docs/matrix.md#krylovblockform) | class | Krylov block decomposition of a matrix. |
+| [`MatrixMod`](docs/matrix.md#matrixmod) | class | Matrix class with modular arithmetic. |
+| [`LinearAlgebraFp`](docs/matrix.md#linearalgebrafp) | class | Dense matrix over a prime finite field. |
+| [`SparseMatrixMod`](docs/matrix.md#sparsematrixmod) | class | Sparse matrix with modular arithmetic. |
+| [`BitSet`](docs/matrix.md#bitset) | class | Bitset backed by packed machine words. |
+| [`MatrixBit`](docs/matrix.md#matrixbit) | class | Matrix class for Mod 2 operations using bit manipulation. |
+
+### [`modular.py`](docs/modular.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`batch_inverse_mod`](docs/modular.md#batch_inverse_mod) | function | Compute modular inverses using one inverse of a product. |
+| [`discrete_logarithm`](docs/modular.md#discrete_logarithm) | function | Find the smallest nonnegative exponent with base**exponent == value modulo mod. |
+| [`tonelli_shanks`](docs/modular.md#tonelli_shanks) | function | Compute the square root modulo a prime using the Tonelli-Shanks algorithm. |
+| [`extended_gcd`](docs/modular.md#extended_gcd) | function | Return the gcd and a normalized coefficient from extended Euclid. |
+| [`chinese_remainder_theorem`](docs/modular.md#chinese_remainder_theorem) | function | Chinese Remainder Theorem (CRT) solver. |
+| [`sqrt_mod`](docs/modular.md#sqrt_mod) | function | Compute a square root modulo any positive integer. |
+| [`kth_root_mod`](docs/modular.md#kth_root_mod) | function | Compute a kth root modulo a prime. |
+
+### [`polynomial.py`](docs/polynomial.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`polynomial_trim`](docs/polynomial.md#polynomial_trim) | function | Normalize a low-to-high polynomial coefficient list by reducing modulo ``mod`` and removing trailing zeros. |
+| [`polynomial_normalize_monic`](docs/polynomial.md#polynomial_normalize_monic) | function | Normalize a non-zero polynomial to monic form. |
+| [`polynomial_add`](docs/polynomial.md#polynomial_add) | function | Add two low-to-high polynomials. |
+| [`polynomial_sub`](docs/polynomial.md#polynomial_sub) | function | Subtract two low-to-high polynomials. |
+| [`polynomial_mul_naive`](docs/polynomial.md#polynomial_mul_naive) | function | Multiply two low-to-high polynomials by the quadratic algorithm. |
+| [`polynomial_divmod_naive`](docs/polynomial.md#polynomial_divmod_naive) | function | Divide low-to-high polynomials by the quadratic algorithm. |
+| [`polynomial_is_zero`](docs/polynomial.md#polynomial_is_zero) | function | Return whether all coefficients are zero modulo ``mod``. |
+| [`FormalPowerSeriesMod`](docs/polynomial.md#formalpowerseriesmod) | class | Formal power series with modular arithmetic. |
+| [`polynomial_product`](docs/polynomial.md#polynomial_product) | function | Compute product of multiple polynomials efficiently. |
+| [`coefficient_of_rational_polynomial`](docs/polynomial.md#coefficient_of_rational_polynomial) | function | Find k-th coefficient of rational function P(x)/Q(x). |
+| [`multipoint_evaluation`](docs/polynomial.md#multipoint_evaluation) | function | Evaluate polynomial at multiple points. |
+| [`polynomial_interpolation`](docs/polynomial.md#polynomial_interpolation) | function | Find polynomial through given points. |
+| [`polynomial_shift_sampling`](docs/polynomial.md#polynomial_shift_sampling) | function | Evaluate polynomial at shifted consecutive points using sampling. |
+| [`sum_of_exponential_times_polynomial`](docs/polynomial.md#sum_of_exponential_times_polynomial) | function | Compute a finite exponential-polynomial sum or its generating function. |
+| [`polynomial_shift`](docs/polynomial.md#polynomial_shift) | function | Compute Taylor shift P(x+c). |
+| [`polynomial_roots`](docs/polynomial.md#polynomial_roots) | function | Find all roots of a polynomial over F_p. |
+
+### [`power_sum.py`](docs/power_sum.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`sum_polynomial_powers`](docs/power_sum.md#sum_polynomial_powers) | function | Sum c times the product of bases[j] ** e[j] over pairs (c, e). |
+| [`sum_shifted_binomials`](docs/power_sum.md#sum_shifted_binomials) | function | Return the trimmed sum of c x**p (1+x)**q over triples (c, p, q). |
+| [`order_statistic_terms`](docs/power_sum.md#order_statistic_terms) | function | Sweep candidate values to obtain scales and rank-factor multiplicities. |
+| [`sum_order_statistics`](docs/power_sum.md#sum_order_statistics) | function | Sum scores by sorted rank over all independent choices of one entry per row. |
+
+### [`rational.py`](docs/rational.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`Rational`](docs/rational.md#rational) | class | Exact rational number with lazy normalization. |
+| [`SternBrocotTree`](docs/rational.md#sternbrocottree) | class | Node on the Stern-Brocot tree of positive rational numbers. |
+
+### [`recurrence.py`](docs/recurrence.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`evaluate_linear_recurrence`](docs/recurrence.md#evaluate_linear_recurrence) | function | Compute the k-th term of a linear recurrence using formal power series (Bostan–Mori). |
+| [`enumerate_linear_recurrence`](docs/recurrence.md#enumerate_linear_recurrence) | function | Enumerate consecutive terms of a linear recurrence. |
+| [`berlekamp_massey`](docs/recurrence.md#berlekamp_massey) | function | Compute minimal linear recurrence coefficients for a given integer sequence using the Berlekamp–Massey algorithm over the finite field defined by FormalPowerSeriesMod._mod (default = 998244353). |
+| [`extrapolate_linear_recurrence`](docs/recurrence.md#extrapolate_linear_recurrence) | function | Compute term k directly from a prefix or a lazy DP generator. |
+| [`find_linear_recurrence`](docs/recurrence.md#find_linear_recurrence) | function | Derive coefficients for direct evaluation of a linear recurrence from a given sequence. |
+
+### [`sieve.py`](docs/sieve.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`enumerate_primes`](docs/sieve.md#enumerate_primes) | function | Enumerate primes up to ``n`` using a segmented sieve. |
+| [`enumerate_primes_by_index`](docs/sieve.md#enumerate_primes_by_index) | function | Count primes up to ``n`` and enumerate primes at selected indices. |
+
+### [`structured_automaton.py`](docs/structured_automaton.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`TreeAutomaton`](docs/structured_automaton.md#treeautomaton) | class | Fold ordered binary trees with a bilinear tensor for each operation. |
+| [`postfix_tree_layers`](docs/structured_automaton.md#postfix_tree_layers) | function | Group all labelled postfix trees by number of binary operations, starting with leaves. |
+| [`find_tree_automaton`](docs/structured_automaton.md#find_tree_automaton) | function | Recover a bilinear fold from all postfix trees with at most max_nodes binary operations. |
+| [`MaxPlusAutomaton`](docs/structured_automaton.md#maxplusautomaton) | class | Maximize the sum of integer path weights, with None for unreachable states. |
+| [`find_max_plus_automaton`](docs/structured_automaton.md#find_max_plus_automaton) | function | Fit a max-plus automaton to short words, using None for minus infinity. |
+| [`FPSAutomaton`](docs/structured_automaton.md#fpsautomaton) | class | Multiply polynomial letter matrices in order, starting from the first unit vector. |
+| [`find_fps_automaton`](docs/structured_automaton.md#find_fps_automaton) | function | Fit polynomial transitions from complete coefficient lists for short words. |
+| [`WeightedFPSAutomaton`](docs/structured_automaton.md#weightedfpsautomaton) | class | Evaluate polynomial matrices whose entries also depend on an integer weight. |
+| [`find_weighted_fps_automaton`](docs/structured_automaton.md#find_weighted_fps_automaton) | function | Fit FPS transitions polynomial in the weight attached to each symbol. |
+
+### [`subset.py`](docs/subset.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`bitmask_from_indices`](docs/subset.md#bitmask_from_indices) | function | Build a bit mask whose listed bit positions are set. |
+| [`bitmask_indices`](docs/subset.md#bitmask_indices) | function | Enumerate set bit positions in ascending order. |
+| [`format_bitmask`](docs/subset.md#format_bitmask) | function | Format the low ``width`` bits of ``value`` as a fixed-width binary string. |
+| [`enumerate_bitmasks`](docs/subset.md#enumerate_bitmasks) | function | Enumerate all masks on ``width`` bits in ascending integer order. |
+| [`enumerate_subsets_ascending`](docs/subset.md#enumerate_subsets_ascending) | function | Enumerate all subsets of a bit mask in ascending integer order. |
+| [`enumerate_supersets`](docs/subset.md#enumerate_supersets) | function | Enumerate all supersets of ``mask`` within ``width`` bits in ascending order. |
+| [`enumerate_combinations`](docs/subset.md#enumerate_combinations) | function | Enumerate ``size``-element combinations as masks in ascending integer order. |
+| [`BitFlagSet`](docs/subset.md#bitflagset) | class | Mutable fixed-width bit flag set backed by one Python integer. |
+| [`BitwiseAndConvolution`](docs/subset.md#bitwiseandconvolution) | class | Bitwise AND convolution using zeta/mobius transforms. |
+| [`BitwiseOrConvolution`](docs/subset.md#bitwiseorconvolution) | class | Bitwise OR convolution using zeta/mobius transforms. |
+| [`BitwiseXorConvolution`](docs/subset.md#bitwisexorconvolution) | class | Bitwise XOR convolution using Walsh-Hadamard transform. |
+| [`enumerate_subsets_descending`](docs/subset.md#enumerate_subsets_descending) | function | Enumerate all subsets of a bit mask in descending integer order. |
+| [`SubsetConvolution`](docs/subset.md#subsetconvolution) | class | Subset convolution using ranked zeta/mobius transforms. |
+
+### [`summatory.py`](docs/summatory.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`count_primes`](docs/summatory.md#count_primes) | function | Count the number of primes up to n using Lucy DP algorithm. |
+| [`count_squarefrees`](docs/summatory.md#count_squarefrees) | function | Count square-free integers up to n. |
+| [`sum_of_primes`](docs/summatory.md#sum_of_primes) | function | Calculate the sum of all primes up to n using Lucy DP algorithm. |
+
+### [`utility.py`](docs/utility.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`absolute`](docs/utility.md#absolute) | function | Return the absolute value of an arbitrary integer. |
+| [`sign`](docs/utility.md#sign) | function | Return -1, 0, or 1 according to the sign of an arbitrary integer. |
+| [`clamp`](docs/utility.md#clamp) | function | Clamp an arbitrary integer to the inclusive interval [a, b]. |
+| [`xorshift64`](docs/utility.md#xorshift64) | function | Advance a 64-bit xorshift generator by one step. |
+| [`generate_quotient`](docs/utility.md#generate_quotient) | function | Generates all distinct quotients of floor(n/i) for i in range [1, n]. |
+| [`floor_sum`](docs/utility.md#floor_sum) | function | Return sum((a * i + b) // m for i in range(n)). |
+
+### [`weighted_automaton.py`](docs/weighted_automaton.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`WeightedAutomaton`](docs/weighted_automaton.md#weightedautomaton) | class | Evaluate a row vector times a product of letter matrices times a column. |
+| [`find_weighted_automaton`](docs/weighted_automaton.md#find_weighted_automaton) | function | Fit a linear representation from all words up to a length limit, including the empty word. |
+| [`find_regular_sequence`](docs/weighted_automaton.md#find_regular_sequence) | function | Fit a base-k linear representation of a zero-based prefix, or return None. |
+| [`PolynomialTransition`](docs/weighted_automaton.md#polynomialtransition) | class | A linear DP whose row transition matrix is polynomial in each input weight. |
+| [`find_polynomial_transition`](docs/weighted_automaton.md#find_polynomial_transition) | function | Interpolate weight-dependent transitions in one common Hankel basis. |
+
+<!-- END GENERATED API -->

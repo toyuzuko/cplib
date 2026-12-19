@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from heapq import heappop, heappush
 from math import hypot
 from typing import NamedTuple
 
 from cplib.datastructure.dsu import DisjointSetUnion
-from cplib.graph.base import Capacity, EdgeNum, Node, Weight
+from cplib.graph.base import EdgeNum, Node, Weight
 from cplib.graph.core import Graph
-from cplib.graph.flow import MaximumFlow
 from cplib.graph.shortest import warshall_floyd
 
 
@@ -99,6 +97,13 @@ def maximum_independent_set(graph: Graph) -> list[Node]:
 
     Space Complexity:
         Exponential in ``n`` in the worst case.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> sorted(maximum_independent_set(graph))
+        [0, 2]
     """
     adj = _simple_undirected_adjacency_bits(graph)
     mask = _maximum_independent_set_bits(adj)
@@ -123,6 +128,14 @@ def maximum_clique(graph: Graph) -> list[Node]:
 
     Space Complexity:
         Exponential in ``n`` in the worst case.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> sorted(maximum_clique(graph))
+        [0, 1, 2]
     """
     adj = _simple_undirected_adjacency_bits(graph)
     full = (1 << graph.n) - 1
@@ -149,6 +162,13 @@ def minimum_vertex_cover(graph: Graph) -> list[Node]:
 
     Space Complexity:
         Exponential in ``n`` in the worst case.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> minimum_vertex_cover(graph)
+        [1]
     """
     adj = _simple_undirected_adjacency_bits(graph)
     independent = _maximum_independent_set_bits(adj)
@@ -175,6 +195,14 @@ def bounded_vertex_cover(graph: Graph, k: int) -> list[Node] | None:
 
     Space Complexity:
         O(2^k + n + m)
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> bounded_vertex_cover(graph, k=1) is None
+        True
     """
     if graph.is_directed:
         raise ValueError('The graph must be undirected')
@@ -273,6 +301,15 @@ class MinimumSteinerTreeResult(NamedTuple):
 
     Space Complexity:
         - ``O(e)``, where ``e`` is the number of reported edges.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> graph.add_edge(0, 2, 8)
+        >>> result = minimum_steiner_tree(graph, [0, 2])
+        >>> sorted(result.edges), result.weight
+        ([0, 1], 5)
     """
 
     edges: list[EdgeNum]
@@ -299,6 +336,13 @@ def minimum_steiner_tree(graph: Graph, terminals: list[Node]) -> MinimumSteinerT
 
     Space Complexity:
         - ``O(2^k n)``
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> minimum_steiner_tree(graph, [0, 2]).weight
+        2
     """
 
     if graph.has_negative_edge:
@@ -385,6 +429,13 @@ def undirected_chinese_postman_problem(graph: Graph) -> Weight:
 
     Space Complexity:
         O(n^2 + 2^k)
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> undirected_chinese_postman_problem(graph)  # Both edges are traversed twice.
+        10
     """
     if graph.is_directed:
         raise ValueError('The graph must be undirected')
@@ -449,6 +500,10 @@ def bitonic_tsp(points: list[tuple[float, float]]) -> float:
 
     Space Complexity:
         O(n^2)
+
+    Examples:
+        >>> bitonic_tsp([(0, 0), (3, 4), (6, 0)])
+        16.0
     """
     n = len(points)
     if n < 2:
@@ -496,6 +551,15 @@ class TravelingSalesmanResult(NamedTuple):
 
     Space Complexity:
         - ``O(n)``
+
+    Examples:
+        >>> graph = Graph(3, is_directed=True)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> tour = traveling_salesman_problem(graph)
+        >>> tour.path, tour.weight
+        ([0, 1, 2], 3)
     """
 
     path: list[Node]
@@ -525,6 +589,14 @@ def traveling_salesman_problem(graph: Graph) -> TravelingSalesmanResult:
 
     Space Complexity:
         - ``O(n 2^n)``
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1, 2)
+        >>> graph.add_edge(1, 2, 3)
+        >>> graph.add_edge(0, 2, 8)
+        >>> traveling_salesman_problem(graph).weight
+        13
     """
 
     n = graph.n
@@ -578,251 +650,3 @@ def traveling_salesman_problem(graph: Graph) -> TravelingSalesmanResult:
     path.append(Node(0))
     path.reverse()
     return TravelingSalesmanResult(path=path, weight=cost)
-
-
-class MaximumWeightClosureResult(NamedTuple):
-    """Optimal project selection.
-
-    Attributes:
-        profit: Maximum sum of selected profits (at least zero).
-        selected: Selected vertex IDs in increasing order. Ties are unspecified.
-
-    Space Complexity:
-        O(n)
-    """
-    profit: int
-    selected: list[Node]
-
-
-def maximum_weight_closure(
-    profits: Sequence[int], implications: Sequence[tuple[Node, Node]],
-) -> MaximumWeightClosureResult:
-    """Maximize selected integer profits subject to hard implications.
-
-    An implication ``(u, v)`` means selecting ``u`` requires selecting ``v``.
-    Negative profits represent costs; selecting nothing is always feasible.
-    Cycles, self-dependencies and duplicate implications are allowed. This is
-    a maximum-weight closure helper, not a general submodular-energy solver.
-    Inputs are not modified; each call builds a fresh maximum-flow network.
-
-    Args:
-        profits: Signed integer profit for each project.
-        implications: Directed dependencies between project indices.
-
-    Returns:
-        Optimal profit and one optimal closed set of projects.
-
-    Raises:
-        IndexError: If a dependency endpoint is outside ``[0, len(profits))``.
-
-    Notes:
-        Integer arithmetic is unbounded. The dependency capacity is one more
-        than the total positive profit; no fixed infinity sentinel is used.
-
-    Time Complexity:
-        O((n + 2)**2 * (n + m)), using Dinic maximum flow.
-
-    Space Complexity:
-        O(n + m)
-
-    Examples:
-        >>> maximum_weight_closure([8, -3, -10], [(0, 1)])
-        MaximumWeightClosureResult(profit=5, selected=[0, 1])
-        >>> maximum_weight_closure([], [])
-        MaximumWeightClosureResult(profit=0, selected=[])
-    """
-    n = len(profits)
-    source, target = Node(n), Node(n + 1)
-    total = sum(p for p in profits if p > 0)
-    network = MaximumFlow(n + 2)
-    for u, p in enumerate(profits):
-        if p > 0:
-            network.add_edge(source, Node(u), Capacity(p))
-        elif p < 0:
-            network.add_edge(Node(u), target, Capacity(-p))
-    for u, v in implications:
-        if not 0 <= u < n or not 0 <= v < n:
-            raise IndexError('dependency endpoint must be within [0, len(profits))')
-        network.add_edge(u, v, Capacity(total + 1))
-    result = network.solve(source, target, Capacity(total))
-    residual: list[list[Node]] = [[] for _ in range(n + 2)]
-    for u, v, capacity, flow in result.edges:
-        if flow < capacity:
-            residual[u].append(v)
-        if flow > 0:
-            residual[v].append(u)
-    seen = [False] * (n + 2)
-    seen[source] = True
-    stack = [source]
-    while stack:
-        u = stack.pop()
-        for v in residual[u]:
-            if not seen[v]:
-                seen[v] = True
-                stack.append(v)
-    return MaximumWeightClosureResult(total - result.flow, [Node(u) for u in range(n) if seen[u]])
-
-
-class BinarySubmodularResult(NamedTuple):
-    '''Minimum cost and one attaining assignment of bits.
-
-    Attributes:
-        cost: Minimum total cost (possibly negative).
-        assignment: Bits (0 or 1) in variable-index order. Ties are unspecified.
-
-    Space Complexity:
-        O(n)
-    '''
-    cost: int
-    assignment: list[int]
-
-
-class BinarySubmodularMinimizer:
-    '''Minimize a sum of finite signed integer costs over binary variables.
-
-    Unary costs are unrestricted. Each pairwise table on distinct variables
-    must satisfy ``c00 + c11 <= c01 + c10`` in the chosen bit labeling.
-    If the condition fails, a problem-specific relabeling may help; this
-    class does not search for one. Terms on the same variables are additive.
-    For hard implications and integer profits, see ``maximum_weight_closure``.
-
-    Args:
-        n: Number of binary variables, indexed from zero.
-
-    Space Complexity:
-        O(n + m), where m is the number of pairwise terms.
-
-    Examples:
-        >>> solver = BinarySubmodularMinimizer(2)
-        >>> solver.add_unary(Node(0), 0, -4)
-        >>> solver.add_unary(Node(1), 0, 2)
-        >>> solver.add_pairwise(Node(0), Node(1), 0, 0, 5, 0)
-        >>> solver.solve()
-        BinarySubmodularResult(cost=-2, assignment=[1, 1])
-    '''
-
-    def __init__(self, n: int) -> None:
-        '''Create a model with no cost terms.
-
-        Args:
-            n: Number of variables.
-
-        Raises:
-            ValueError: If n is negative.
-
-        Time Complexity:
-            O(n)
-        '''
-        if n < 0:
-            raise ValueError('n must be non-negative')
-        self._linear = [0] * n
-        self._constant = 0
-        self._edges: list[tuple[Node, Node, Capacity]] = []
-
-    def _check_index(self, v: Node) -> None:
-        if not 0 <= v < len(self._linear):
-            raise IndexError('variable index must be within [0, n)')
-
-    def add_unary(self, v: Node, c0: int, c1: int) -> None:
-        '''Add a cost depending on one bit.
-
-        Args:
-            v: Variable index.
-            c0: Cost for bit zero.
-            c1: Cost for bit one.
-
-        Raises:
-            IndexError: If v is outside the variable range.
-
-        Time Complexity:
-            O(1)
-        '''
-        self._check_index(v)
-        self._constant += c0
-        self._linear[v] += c1 - c0
-
-    def add_pairwise(
-        self, u: Node, v: Node, c00: int, c01: int, c10: int, c11: int,
-    ) -> None:
-        '''Add a submodular cost table in (u, v) order.
-
-        Args:
-            u: Index of the first variable (row).
-            v: Index of the second variable (column).
-            c00: Cost for bits (0, 0).
-            c01: Cost for bits (0, 1).
-            c10: Cost for bits (1, 0).
-            c11: Cost for bits (1, 1).
-
-        Raises:
-            IndexError: If either variable is outside the variable range.
-            ValueError: If distinct variables have c00 + c11 > c01 + c10.
-
-        Notes:
-            If u equals v, only c00 and c11 can occur, so the term is unary
-            and the unused off-diagonal entries are ignored.
-
-        Time Complexity:
-            O(1) amortized.
-        '''
-        self._check_index(u)
-        self._check_index(v)
-        if u == v:
-            self.add_unary(u, c00, c11)
-            return
-        capacity = c01 + c10 - c00 - c11
-        if capacity < 0:
-            raise ValueError('pairwise term must satisfy c00 + c11 <= c01 + c10')
-        # c00 + (c10 - c00)*x + (c11 - c10)*y + capacity*[x == 0 and y == 1].
-        self._constant += c00
-        self._linear[u] += c10 - c00
-        self._linear[v] += c11 - c10
-        if capacity:
-            self._edges.append((u, v, Capacity(capacity)))
-
-    def solve(self) -> BinarySubmodularResult:
-        '''Return a minimum cost and an attaining bit assignment.
-
-        Returns:
-            Minimum total cost and the assignment in index order.
-
-        Notes:
-            Each solve builds a fresh network. Adding terms and solving again
-            is supported, and previously returned assignments are independent.
-            Integer costs are unbounded; no fixed infinity is used.
-
-        Time Complexity:
-            O((n + 2)**2 * (n + m) + n), using Dinic maximum flow.
-        '''
-        n = len(self._linear)
-        source, sink = Node(n), Node(n + 1)
-        network = MaximumFlow(n + 2)
-        for u, v, cap in self._edges:
-            network.add_edge(u, v, cap)
-        offset = self._constant
-        source_capacity = 0
-        for v, d in enumerate(self._linear):
-            if d > 0:
-                network.add_edge(source, Node(v), Capacity(d))
-                source_capacity += d
-            elif d < 0:
-                network.add_edge(Node(v), sink, Capacity(-d))
-                offset += d
-        result = network.solve(source, sink, Capacity(source_capacity))
-
-        residual: list[list[Node]] = [[] for _ in range(n + 2)]
-        for u, v, capacity, flow in result.edges:
-            if flow < capacity:
-                residual[u].append(v)
-            if flow > 0:
-                residual[v].append(u)
-        assignment = [1] * (n + 2)
-        assignment[source] = 0
-        stack = [source]
-        while stack:
-            u = stack.pop()
-            for v in residual[u]:
-                if assignment[v]:
-                    assignment[v] = 0
-                    stack.append(v)
-        return BinarySubmodularResult(offset + result.flow, assignment[:n])

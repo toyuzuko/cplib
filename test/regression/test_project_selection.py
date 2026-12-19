@@ -1,48 +1,58 @@
-import random
+from itertools import product
+from random import Random
 import unittest
 
-from cplib.graph import maximum_weight_closure
+from cplib.optimization import ProjectSelection, ProjectSelectionResult
 
 
-class MaximumWeightClosureTest(unittest.TestCase):
-    def check_exhaustive(self, profits, implications):
-        n = len(profits)
-        best = 0
-        for mask in range(1 << n):
-            if all(not (mask >> u & 1) or mask >> v & 1 for u, v in implications):
-                best = max(best, sum(p for u, p in enumerate(profits) if mask >> u & 1))
-        result = maximum_weight_closure(profits, implications)
-        self.assertEqual(result.profit, best)
-        selected = set(result.selected)
-        self.assertEqual(result.selected, sorted(selected))
-        self.assertTrue(all(u not in selected or v in selected for u, v in implications))
-        self.assertEqual(sum(profits[u] for u in selected), best)
-        self.assertEqual(result, maximum_weight_closure(profits, implications))
+class ProjectSelectionTests(unittest.TestCase):
+    def test_against_enumeration(self):
+        rng = Random(326)
+        for _ in range(200):
+            n = rng.randrange(1, 8)
+            model = ProjectSelection(n)
+            profits = [rng.randrange(-8, 9) for _ in range(n)]
+            for i, value in enumerate(profits):
+                model.add_profit(i, value)
 
-    def test_random_exhaustive(self):
-        rng = random.Random(8102026)
-        for n in range(9):
-            for _ in range(80):
-                profits = [rng.randrange(-10, 11) for _ in range(n)]
-                dependencies = [(rng.randrange(n), rng.randrange(n)) for _ in range(rng.randrange(n * n + 1))] if n else []
-                original = profits[:], dependencies[:]
-                self.check_exhaustive(profits, dependencies)
-                self.assertEqual((profits, dependencies), original)
+            requires = [(rng.randrange(n), rng.randrange(n)) for _ in range(rng.randrange(12))]
+            penalties = [(rng.randrange(n), rng.randrange(n), rng.randrange(6)) for _ in range(rng.randrange(12))]
+            for i, j in requires:
+                model.imply(i, j)
+            for i, j, cost in penalties:
+                model.add_disagreement_cost(i, j, cost)
 
-    def test_boundaries_and_large_integers(self):
-        for profits, implications in [([], []), ([0, 0], [(0, 1)]), ([-1, -2], []),
-                ([8, -3, -10], [(0, 1)]), ([10**100, -(10**100 - 1)], [(0, 1)]),
-                ([10**100, -10**101], [(0, 1)]), ([10, -3, -4], [(0, 1), (1, 2), (2, 0)]),
-                ([10, -3], [(0, 0), (0, 1), (0, 1)])]:
-            self.check_exhaustive(profits, implications)
+            def score(bits):
+                return (sum(v for v, chosen in zip(profits, bits) if chosen)
+                        - sum(cost for i, j, cost in penalties if bits[i] != bits[j]))
 
-    def test_invalid_endpoint(self):
-        for dependencies in [[(-1, 0)], [(0, -1)], [(1, 0)], [(0, 1)]]:
-            with self.assertRaises(IndexError):
-                maximum_weight_closure([1], dependencies)
+            feasible = [bits for bits in product((False, True), repeat=n)
+                        if all(not bits[i] or bits[j] for i, j in requires)]
+            best = max(map(score, feasible))
+            optimal = [bits for bits in feasible if score(bits) == best]
+            result = model.solve()
+            self.assertEqual(result.value, best)
+            self.assertIn(tuple(result.selected), optimal)
+            self.assertEqual(result.selected, [all(bits[i] for bits in optimal) for i in range(n)])
+
+    def test_large_capacities_and_repeated_solves(self):
+        huge = 10**80
+        model = ProjectSelection(2)
+        model.add_profit(0, 2 * huge)
+        model.add_profit(1, -huge)
+        model.imply(0, 1)
+        self.assertEqual(model.solve(), ProjectSelectionResult(huge, [True, True]))
+        model.add_profit(1, -huge)
+        self.assertEqual(model.solve(), ProjectSelectionResult(0, [False, False]))
+        self.assertEqual(ProjectSelection(0).solve(), ProjectSelectionResult(0, []))
+
+    def test_validation(self):
+        with self.assertRaises(ValueError):
+            ProjectSelection(-1)
+        model = ProjectSelection(1)
         with self.assertRaises(IndexError):
-            maximum_weight_closure([], [(0, 0)])
-
-
-if __name__ == '__main__':
-    unittest.main()
+            model.add_profit(-1, 1)
+        with self.assertRaises(IndexError):
+            model.imply(0, 1)
+        with self.assertRaises(ValueError):
+            model.add_disagreement_cost(0, 0, -1)

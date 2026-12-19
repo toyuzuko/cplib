@@ -18,6 +18,8 @@ jobs:
           python-version: '3.11'
       - name: Byte-compile library and expander
         run: python -m compileall -q cplib scripts/expander
+      - name: Check English and Japanese documentation
+        run: python scripts/generate_readmes.py --check
       - name: Import smoke test
         # cplib.tools.fastio is PyPy-only and intentionally excluded.
         run: |
@@ -49,7 +51,7 @@ jobs:
       - name: Check library types in strict mode
         run: uv run --locked pyright
       - name: Check online judge test types in strict mode
-        run: uv run --locked pyright test/library_checker test/aoj
+        run: uv run --locked pyright test/library_checker test/aoj test/atcoder
       - name: Check expander types in strict mode
         run: uv run --locked pyright -p scripts/expander
       - name: Import all library modules

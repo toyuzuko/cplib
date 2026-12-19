@@ -83,7 +83,6 @@ def float_binary_search(ng: float, ok: float, check: Callable[[float], bool], it
 
     Examples:
         >>> is_valid = lambda x: x >= 10.5
-        >>> # After enough iterations, the result is close to the smallest index where `is_valid` is true.
         >>> float_binary_search(0.0, 20.0, is_valid)
         10.5
     """
@@ -120,7 +119,6 @@ def bisect_left(arr: Sequence[KeyT], x: KeyT) -> int:
 
     Examples:
         >>> arr = [1, 3, 3, 5, 7]
-        >>> # The first index where `3` can be inserted without violating the order is index `1`, before the existing `3`s.
         >>> bisect_left(arr, 3)
         1
     """
@@ -153,7 +151,6 @@ def bisect_right(arr: Sequence[KeyT], x: KeyT) -> int:
 
     Examples:
         >>> arr = [1, 3, 3, 5, 7]
-        >>> # The first index where `3` can be inserted without violating the order is index `3`, after the existing `3`s.
         >>> bisect_right(arr, 3)
         3
     """
@@ -201,24 +198,19 @@ class ParallelBinarySearch:
         ``values`` are applied from left to right.  For each target, the query
         asks for the minimum prefix length whose prefix sum is at least that
         target.
+
         >>> values = [3, 1, 4, 1, 5]
         >>> targets = [0, 4, 8, 20]
-        >>>
         >>> pbs = ParallelBinarySearch(len(values))
         >>> for _ in targets:
         ...     _ = pbs.add_query()
-        ...
         >>> state = {'total': 0}
-        >>>
         >>> def reset() -> None:
         ...     state['total'] = 0
-        ...
         >>> def apply(i: int) -> None:
         ...     state['total'] += values[i]
-        ...
         >>> def check(i: int) -> bool:
         ...     return state['total'] >= targets[i]
-        ...
         >>> pbs.run(reset, apply, check)
         [0, 2, 3, 6]
     """

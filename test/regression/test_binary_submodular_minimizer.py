@@ -2,7 +2,7 @@ import itertools
 import random
 import unittest
 
-from cplib.graph import BinarySubmodularMinimizer, BinarySubmodularResult
+from cplib.optimization import BinarySubmodularMinimizer, BinarySubmodularResult
 from cplib.graph.base import Node
 
 

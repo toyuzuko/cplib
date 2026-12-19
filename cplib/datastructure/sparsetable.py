@@ -12,7 +12,7 @@ class SparseTable(Generic[ValueT]):
     A data structure that preprocesses an array to answer range queries in O(1) time.
     Works with idempotent operations (op(x, x) = x) such as min, max, gcd, etc.
 
-    Time Complexities:
+    Time Complexity:
         - construction: O(n log(n + 1))
         - prod (range query): O(1)
 
@@ -102,7 +102,7 @@ class DisjointSparseTable(Generic[ValueT]):
     ``O(1)`` time using only associativity. Unlike :class:`SparseTable`, the
     operation does not need to be idempotent.
 
-    Time Complexities:
+    Time Complexity:
         - construction: O(n log(n + 1))
         - prod (range query): O(1)
 

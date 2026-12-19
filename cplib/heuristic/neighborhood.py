@@ -48,6 +48,22 @@ class Move(Protocol[StateT_contra]):
 
     Space Complexity:
         Depends on the concrete move implementation.
+
+    Examples:
+        >>> class Increment:
+        ...     def apply(self, state):
+        ...         state[0] += 1
+        ...     def revert(self, state):
+        ...         state[0] -= 1
+        ...     def score_delta(self):
+        ...         return 1.0
+        >>> state, move = [4], Increment()
+        >>> move.apply(state)
+        >>> state, move.score_delta()
+        ([5], 1.0)
+        >>> move.revert(state)
+        >>> state
+        [4]
     """
 
     def apply(self, state: StateT_contra) -> None:
@@ -62,6 +78,7 @@ class Move(Protocol[StateT_contra]):
 
         Time Complexity:
             Depends on the concrete move implementation.
+
         Space Complexity:
             Depends on the concrete move implementation.
         """
@@ -79,6 +96,7 @@ class Move(Protocol[StateT_contra]):
 
         Time Complexity:
             Depends on the concrete move implementation.
+
         Space Complexity:
             Depends on the concrete move implementation.
         """
@@ -93,6 +111,7 @@ class Move(Protocol[StateT_contra]):
 
         Time Complexity:
             Depends on the concrete move implementation.
+
         Space Complexity:
             Depends on the concrete move implementation.
         """
@@ -113,6 +132,21 @@ class Neighborhood(Generic[StateT]):
 
     Space Complexity:
         - ``O(1)``
+
+    Examples:
+        >>> class Push:
+        ...     def apply(self, state):
+        ...         state.append(3)
+        ...     def revert(self, state):
+        ...         state.pop()
+        ...     def score_delta(self):
+        ...         return 3.0
+        >>> current = Neighborhood([1, 2], 3.0)
+        >>> move = Push()
+        >>> current.apply(move), current.state
+        (6.0, [1, 2, 3])
+        >>> current.revert(move), current.state
+        (3.0, [1, 2])
     """
 
     state: StateT

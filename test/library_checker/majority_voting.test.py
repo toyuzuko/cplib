@@ -9,7 +9,7 @@ from collections import defaultdict
 
 N = FastIO.read_int()
 Q = FastIO.read_int()
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 pos_list: defaultdict[int, list[int]] = defaultdict(list)
 

@@ -21,6 +21,12 @@ class Trie:
 
     Space Complexity:
         ``O(V * A)``.
+
+    Examples:
+        >>> trie = Trie()
+        >>> _ = trie.insert('abc', 2)
+        >>> trie.prefix_count('ab')
+        2
     """
     alphabet_size = 26
     alphabet_base = ord('a')
@@ -42,6 +48,13 @@ class Trie:
         self.parent_char = array('i', [-1])
         self.terminal_count: list[int] = [0]
         self.subtree_count: list[int] = [0]
+
+    @staticmethod
+    def _word_bytes(word: str) -> bytes:
+        wb = word.encode('ascii')
+        if wb and not (wb.isalpha() and wb.islower()):
+            raise ValueError('word must contain only lowercase ASCII letters')
+        return wb
 
     def _char_id(self, char: int | str) -> int:
         if isinstance(char, int):
@@ -80,6 +93,12 @@ class Trie:
 
         Time Complexity:
             ``O(A)``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> v = trie.new_node(0, 1)
+            >>> trie.restore(v)
+            'b'
         """
         if not (0 <= parent < len(self.trie) and 0 <= char_id < self.alphabet_size):
             raise IndexError('parent or char_id is out of range')
@@ -107,14 +126,18 @@ class Trie:
 
         Time Complexity:
             ``O(len(word))``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> v = trie.insert('abc', 0)
+            >>> trie.restore(v), trie.count('abc')
+            ('abc', 0)
         """
         if count < 0:
             raise ValueError('count must be non-negative')
-        wb = word.encode('ascii')
-        if wb and not (wb.isalpha() and wb.islower()):
-            raise ValueError('word must contain only lowercase ASCII letters')
+        wb = self._word_bytes(word)
         node = 0
-        path = [0]
+        self.subtree_count[0] += count
         for b in wb:
             c = self._char_id(b)
             nxt = self.trie[node][c]
@@ -122,12 +145,63 @@ class Trie:
                 nxt = self.new_node(node, c)
                 self.trie[node][c] = nxt
             node = nxt
-            path.append(node)
-        if count:
-            self.terminal_count[node] += count
-            for v in path:
-                self.subtree_count[v] += count
+            self.subtree_count[node] += count
+        self.terminal_count[node] += count
         return node
+
+    def erase(self, word: str, count: int = 1) -> bool:
+        """Remove exactly count copies, preserving allocated nodes and IDs.
+
+        Return False without changes if too few copies exist. Negative
+        counts raise ValueError and removing zero copies always succeeds.
+
+        Time Complexity:
+            O(len(word) + 1)
+
+        Examples:
+            >>> trie = Trie()
+            >>> v = trie.insert('abc', 2)
+            >>> trie.erase('abc', 3), trie.erase('abc', 2)
+            (False, True)
+            >>> trie.node('abc') == v and not trie.starts_with('a')
+            True
+        """
+        if count < 0:
+            raise ValueError('count must be non-negative')
+        node = self.node(word)
+        if not count:
+            return True
+        if node == -1 or self.terminal_count[node] < count:
+            return False
+        self.terminal_count[node] -= count
+        while node != -1:
+            self.subtree_count[node] -= count
+            node = self.parent[node]
+        return True
+
+    def lcp_sum(self, word: str) -> int:
+        """Sum common prefix lengths with all stored words, with multiplicity.
+
+        Each nonempty prefix contributes its subtree count.
+
+        Time Complexity:
+            O(len(word) + 1)
+
+        Examples:
+            >>> trie = Trie()
+            >>> _ = trie.insert('abc', 2)
+            >>> _ = trie.insert('a')
+            >>> trie.lcp_sum('abd')
+            5
+        """
+        wb = self._word_bytes(word)
+        node = total = 0
+        for b in wb:
+            node = self.trie[node][self._char_id(b)]
+            if node == -1:
+                break
+            total += self.subtree_count[node]
+        return total
 
     def node(self, word: str) -> int:
         """Return the node reached by a word or prefix.
@@ -143,11 +217,15 @@ class Trie:
 
         Time Complexity:
             ``O(len(word))``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> v = trie.insert('ab')
+            >>> trie.node('ab') == v
+            True
         """
         node = 0
-        wb = word.encode('ascii')
-        if wb and not (wb.isalpha() and wb.islower()):
-            raise ValueError('word must contain only lowercase ASCII letters')
+        wb = self._word_bytes(word)
         for b in wb:
             node = self.trie[node][self._char_id(b)]
             if node == -1:
@@ -165,6 +243,12 @@ class Trie:
 
         Time Complexity:
             ``O(len(word))``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> _ = trie.insert('a', 3)
+            >>> trie.count('a')
+            3
         """
         node = self.node(word)
         return 0 if node == -1 else self.terminal_count[node]
@@ -180,6 +264,12 @@ class Trie:
 
         Time Complexity:
             ``O(len(word))``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> _ = trie.insert('abc')
+            >>> trie.contains('ab')
+            False
         """
         return self.count(word) > 0
 
@@ -194,6 +284,12 @@ class Trie:
 
         Time Complexity:
             ``O(len(prefix))``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> _ = trie.insert('abc')
+            >>> trie.starts_with('ab')
+            True
         """
         node = self.node(prefix)
         return node != -1 and self.subtree_count[node] > 0
@@ -209,6 +305,12 @@ class Trie:
 
         Time Complexity:
             ``O(len(prefix))``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> _ = [trie.insert(w) for w in ('abc', 'ab', 'b')]
+            >>> trie.prefix_count('ab')
+            2
         """
         node = self.node(prefix)
         return 0 if node == -1 else self.subtree_count[node]
@@ -227,6 +329,12 @@ class Trie:
 
         Time Complexity:
             ``O(A)``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> _ = trie.insert('b')
+            >>> list(trie.children(0))
+            [(1, 1)]
         """
         if not 0 <= node < len(self.trie):
             raise IndexError('node index out of range')
@@ -245,6 +353,12 @@ class Trie:
 
         Space Complexity:
             ``O(V)``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> _ = trie.insert('ab')
+            >>> trie.dfs_order()
+            [0, 1, 2]
         """
         order: list[int] = []
         stack = [0]
@@ -266,6 +380,12 @@ class Trie:
 
         Space Complexity:
             ``O(V)``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> _ = trie.insert('ab')
+            >>> trie.postorder()
+            [2, 1, 0]
         """
         return self.dfs_order()[::-1]
 
@@ -283,6 +403,11 @@ class Trie:
 
         Time Complexity:
             ``O(depth(node))``.
+
+        Examples:
+            >>> trie = Trie()
+            >>> trie.restore(trie.insert('abc'))
+            'abc'
         """
         if not 0 <= node < len(self.trie):
             raise IndexError('node index out of range')
@@ -291,3 +416,91 @@ class Trie:
             chars.append(self._char_from_id(self.parent_char[node]))
             node = self.parent[node]
         return ''.join(chars[::-1])
+
+    def rank(self, word: str) -> int:
+        """Count stored copies strictly smaller than word, even if absent.
+
+        Time Complexity:
+            O(26 * len(word) + 1)
+
+        Examples:
+            >>> t = Trie()
+            >>> _ = [t.insert(w) for w in ('a', 'a', 'abc', 'b')]
+            >>> t.rank('ab'), t.rank('b')
+            (2, 3)
+        """
+        total = node = 0
+        for b in self._word_bytes(word):
+            total += self.terminal_count[node]
+            c = self._char_id(b)
+            row = self.trie[node]
+            for child in row[:c]:
+                if child != -1:
+                    total += self.subtree_count[child]
+            node = row[c]
+            if node == -1:
+                break
+        return total
+
+    def kth(self, k: int) -> str:
+        """Select a zero-based copy in lexical order, raising IndexError if absent.
+
+        Time Complexity:
+            O(26 * output length + 1)
+
+        Examples:
+            >>> t = Trie()
+            >>> _ = [t.insert(w) for w in ('ab', '', 'a', 'a')]
+            >>> [t.kth(i) for i in range(4)]
+            ['', 'a', 'a', 'ab']
+        """
+        if not 0 <= k < self.subtree_count[0]:
+            raise IndexError('word rank out of range')
+        node = 0
+        while k >= self.terminal_count[node]:
+            k -= self.terminal_count[node]
+            for child in self.trie[node]:
+                if child == -1:
+                    continue
+                if k < self.subtree_count[child]:
+                    node = child
+                    break
+                k -= self.subtree_count[child]
+        return self.restore(node)
+
+    def lower_bound(self, word: str) -> str | None:
+        """Return the least stored word >= word, or None if none exists.
+
+        Time Complexity:
+            O(26 * (input length + output length) + 1)
+
+        Examples:
+            >>> t = Trie()
+            >>> _ = t.insert('abc')
+            >>> t.lower_bound('ab')
+            'abc'
+        """
+        k = self.rank(word)
+        return self.kth(k) if k < self.subtree_count[0] else None
+
+    def prefix_lengths(self, word: str) -> list[int]:
+        """Return lengths of stored prefixes of word, once each, shortest first.
+
+        Time Complexity:
+            O(len(word) + 1)
+
+        Examples:
+            >>> t = Trie()
+            >>> _ = [t.insert(w) for w in ('', 'ab', 'abc', 'abc')]
+            >>> t.prefix_lengths('abcd')
+            [0, 2, 3]
+        """
+        lengths = [0] if self.terminal_count[0] else []
+        node = 0
+        for i, b in enumerate(self._word_bytes(word), 1):
+            node = self.trie[node][self._char_id(b)]
+            if node == -1:
+                break
+            if self.terminal_count[node]:
+                lengths.append(i)
+        return lengths

@@ -42,7 +42,7 @@ def compress(parent: tuple[int, int], child: tuple[int, int]) -> tuple[int, int]
 
 N, Q = FastIO.read_ints(2)
 
-values = list(FastIO.read_ints(N))
+values = FastIO.read_ints(N)
 edges: list[tuple[int, int]] = []
 edge_values: list[int] = []
 for _ in range(N - 1):

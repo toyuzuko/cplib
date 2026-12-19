@@ -6,7 +6,7 @@ from collections import Counter
 from math import isqrt
 from cplib.mathematics.factorization import PrimeFactor
 from cplib.mathematics.modular import batch_inverse_mod, chinese_remainder_theorem
-from cplib.mathematics.convolution import ConvolutionMod, ConvolutionLargeIntegers
+from cplib.mathematics.convolution import ConvolutionMod, ConvolutionLargeIntegers, set_convolution_mod
 
 
 class FactorialMod:
@@ -258,6 +258,11 @@ class LargeFactorialMod:
     Complexity Notation:
         ``B`` is the selected block size, ``M`` is the maximum active query
         value below the modulus, and ``Q`` is the number of active queries.
+
+    Examples:
+        >>> f = LargeFactorialMod()
+        >>> f.factorial(5)
+        120
     """
 
     _mod = 998244353
@@ -320,8 +325,7 @@ class LargeFactorialMod:
     @classmethod
     def _convolution(cls, a: list[int], b: list[int]) -> list[int]:
         mod = cls._mod
-        if ConvolutionMod.get_mod() != mod:
-            ConvolutionMod.set_mod(mod)
+        set_convolution_mod(mod)
         try:
             return ConvolutionMod.convolution(a, b)
         except ValueError:

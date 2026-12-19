@@ -502,7 +502,7 @@ class MergeableBinaryTrie(Generic[ValueT]):
         sum: List storing subtree products for all nodes (forward and reverse if calc_reverse is True)
         free_nodes: List of indices of nodes that have been marked for reuse after deletion
 
-    Time Complexities:
+    Time Complexity:
         - new_trie: O(1)
         - add/discard/contains: O(bitlen)
         - index/bisect_left: O(bitlen)

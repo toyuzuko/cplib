@@ -2,10 +2,10 @@
 
 from collections.abc import Sequence
 
-from cplib.sequence.histogram import largest_rectangle_area
+from cplib.sequence.stack import largest_rectangle_area, sum_subarray_minimums
 
 
-def largest_square_area_in_grid(grid: Sequence[Sequence[int]], available_value: int = 0) -> int:
+def grid_square_area(grid: Sequence[Sequence[int]], available_value: int = 0) -> int:
     """
     Return the largest square area consisting only of one cell value.
 
@@ -24,6 +24,10 @@ def largest_square_area_in_grid(grid: Sequence[Sequence[int]], available_value: 
 
     Space Complexity:
         O(w)
+
+    Examples:
+        >>> grid_square_area([[0, 0, 1], [0, 0, 0]])
+        4
     """
     if not grid:
         return 0
@@ -63,6 +67,10 @@ def count_squares_in_grid(grid: Sequence[Sequence[int]], available_value: int = 
 
     Space Complexity:
         O(w)
+
+    Examples:
+        >>> count_squares_in_grid([[0, 0], [0, 0]])  # Four unit squares and one 2x2 square
+        5
     """
     if not grid:
         return 0
@@ -82,7 +90,7 @@ def count_squares_in_grid(grid: Sequence[Sequence[int]], available_value: int = 
     return total
 
 
-def largest_rectangle_area_in_grid(grid: Sequence[Sequence[int]], available_value: int = 0) -> int:
+def grid_rectangle_area(grid: Sequence[Sequence[int]], available_value: int = 0) -> int:
     """
     Return the largest rectangle area consisting only of one cell value.
 
@@ -101,6 +109,10 @@ def largest_rectangle_area_in_grid(grid: Sequence[Sequence[int]], available_valu
 
     Space Complexity:
         O(w)
+
+    Examples:
+        >>> grid_rectangle_area([[1, 1, 1], [1, 1, 0]], available_value=1)
+        4
     """
     if not grid:
         return 0
@@ -140,6 +152,10 @@ def count_rectangles_in_grid(grid: Sequence[Sequence[int]], available_value: int
 
     Space Complexity:
         O(w)
+
+    Examples:
+        >>> count_rectangles_in_grid([[0, 0], [0, 1]])
+        5
     """
     if not grid:
         return 0
@@ -155,15 +171,6 @@ def count_rectangles_in_grid(grid: Sequence[Sequence[int]], available_value: int
             else:
                 heights[j] = 0
 
-        stack: list[tuple[int, int]] = []
-        row_total = 0
-        for height in heights:
-            count = 1
-            while stack and stack[-1][0] >= height:
-                prev_height, prev_count = stack.pop()
-                row_total -= prev_height * prev_count
-                count += prev_count
-            stack.append((height, count))
-            row_total += height * count
-            total += row_total
+        # Each horizontal interval admits exactly min(heights[l:r]) heights.
+        total += sum_subarray_minimums(heights)
     return total

@@ -34,10 +34,10 @@ from dataclasses import dataclass
 from sys import float_info
 from typing import Generic
 
-from cplib.heuristic.random import SplitMix64, XorShift
+from cplib.heuristic.random import SplitMix64, XorShift, XorShift32
 from cplib.tools.type import StateT
 
-AnnealingRng = random.Random | SplitMix64 | XorShift
+AnnealingRng = random.Random | SplitMix64 | XorShift | XorShift32
 
 
 @dataclass(frozen=True)
@@ -131,6 +131,12 @@ class AnnealingResult(Generic[StateT]):
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> solver = SimulatedAnnealing(float, lambda x, rng: x + 1, AnnealingSchedule(2, 1))
+        >>> result = solver.run(initial_state=0, iterations=3)
+        >>> result.best_state, result.accepted_moves
+        (3, 3)
     """
 
     best_state: StateT
@@ -156,7 +162,7 @@ class SimulatedAnnealing(Generic[StateT]):
         generate_neighbor: Function generating a neighboring state.
         schedule: Temperature schedule used during the run.
         maximize: If True, larger scores are better. If False, smaller scores are better.
-        rng: Optional random.Random, SplitMix64, or XorShift instance.
+        rng: Optional random.Random, SplitMix64, XorShift, or XorShift32 instance.
         copy_state: Optional copier used when states are mutable. If provided,
             it must return an independent copy of all data mutated by the
             neighbor generator. It isolates initial, candidate, and best states.

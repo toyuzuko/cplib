@@ -5,7 +5,7 @@ from cplib.tools.fastio import FastIO
 
 
 N, K = FastIO.read_ints(2)
-A = LinearAlgebraFp(N, N, [list(FastIO.read_ints(N)) for _ in range(N)])
+A = LinearAlgebraFp(N, N, [FastIO.read_ints(N) for _ in range(N)])
 
 B = A.pow_by_frobenius(K)
 

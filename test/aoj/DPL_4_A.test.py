@@ -5,9 +5,9 @@ from cplib.tools.fastio import FastIO
 
 
 N, V = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
-B = list(FastIO.read_ints(N))
-C = list(FastIO.read_ints(N))
-D = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
+B = FastIO.read_ints(N)
+C = FastIO.read_ints(N)
+D = FastIO.read_ints(N)
 
 FastIO.writeln(f'{count_four_sum(A, B, C, D, V)}')

@@ -1,8 +1,9 @@
+from math import prod
 from random import Random
 import unittest
 from unittest.mock import patch
 
-from cplib.mathematics.convolution import BinaryField64, Convolution64bit, ConvolutionBinaryField64, ConvolutionMod
+from cplib.mathematics.convolution import BinaryField64, Convolution64bit, ConvolutionBinaryField64, ConvolutionMod, set_convolution_mod
 from cplib.mathematics.factorization import PrimeFactor
 from cplib.mathematics.polynomial import FormalPowerSeriesMod as FPS, polynomial_shift_sampling, sum_of_exponential_times_polynomial
 from cplib.mathematics.recurrence import evaluate_linear_recurrence, enumerate_linear_recurrence
@@ -41,13 +42,13 @@ class ConvolutionContractsTest(unittest.TestCase):
         if FPS.get_mod() != self.fps_mod:
             FPS.set_mod(self.fps_mod)
         if ConvolutionMod.get_mod() != self.mod:
-            ConvolutionMod.set_mod(self.mod)
+            set_convolution_mod(self.mod)
         FPS.set_sparse_threshold(self.threshold)
 
     def test_ntt_against_dft(self) -> None:
         rng = Random(0)
         for mod in (2, 3, 17, 97, 257, 998244353, 77309411329):
-            ConvolutionMod.set_mod(mod)
+            set_convolution_mod(mod)
             capacity = (mod - 1) & -(mod - 1)
             for length in (1, 2, 4, 8, 16, 32):
                 if length > capacity:
@@ -76,10 +77,22 @@ class ConvolutionContractsTest(unittest.TestCase):
                     self.assertEqual(arr, [1] * (2 * capacity))
         self.assertEqual(ConvolutionMod._rank2, 33)
 
+    def test_explicit_root_changes_butterfly_order(self) -> None:
+        for root in (3, 5):
+            ConvolutionMod.set_mod(17, primitive_root=root)
+            values = [0, 1, 0, 0]
+            ConvolutionMod.butterfly(values)
+            w = pow(root, 4, 17)
+            self.assertEqual(values, [1, 16, w, 17 - w])
+        for mod, root in ((17, 4), (2, 0), (18, 3)):
+            with self.assertRaises(ValueError):
+                ConvolutionMod.set_mod(mod, root)
+            self.assertEqual((ConvolutionMod.get_mod(), ConvolutionMod._root), (17, 5))
+
     def test_convolution_against_product(self) -> None:
         rng = Random(1)
         for mod in (2, 3, 17, 97, 257, 998244353, 77309411329):
-            ConvolutionMod.set_mod(mod)
+            set_convolution_mod(mod)
             capacity = (mod - 1) & -(mod - 1)
             for _ in range(100):
                 n = rng.randrange(min(35, capacity) + 1)
@@ -99,16 +112,38 @@ class ConvolutionContractsTest(unittest.TestCase):
             self.assertEqual(ConvolutionMod.convolution([], [1] * 100), [])
             self.assertEqual(ConvolutionMod.convolution([1] * 100, []), [])
 
+    def test_convolution_across_wraparound_cutoff(self) -> None:
+        mod = 786433
+        set_convolution_mod(mod)
+        half = 1 << 16
+        split = (half + half // 4) // 2
+        for n, m in ((half, 2), (half, 257), (split, split + 1), (split + 1, split + 1), (half + 1, 3)):
+            a = [i * i - (1 << 80) for i in range(n)]
+            b = [0] * m
+            b[0], b[-1] = -3, mod + 7
+            b[m // 2] += 5
+            expected = [0] * (n + m - 1)
+            for j, value in enumerate(b):
+                if value:
+                    for i, x in enumerate(a):
+                        expected[i + j] = (expected[i + j] + x * value) % mod
+            self.assertEqual(ConvolutionMod.convolution(a, b), expected)
+            self.assertEqual(ConvolutionMod.convolution(b, a), expected)
+
     def test_modulus_changes_are_atomic_and_reused(self) -> None:
         FPS.set_mod(17)
         for mod in (-5, 0, 1, 4, 9, 15, 21):
-            for setter in (ConvolutionMod.set_mod, FPS.set_mod):
-                with self.assertRaises(ValueError): setter(mod)
-                self.assertEqual(ConvolutionMod.get_mod(), 17)
+            with self.assertRaises(ValueError): set_convolution_mod(mod)
+            if mod < 2:
+                with self.assertRaises(ValueError): FPS.set_mod(mod)
                 self.assertEqual(FPS.get_mod(), 17)
-                self.assertEqual(ConvolutionMod.convolution([1, 2], [3, 4]), [3, 10, 8])
+            else:
+                FPS.set_mod(mod)
+                self.assertEqual(FPS.get_mod(), mod)
+            self.assertEqual(ConvolutionMod.get_mod(), 17)
+            self.assertEqual(ConvolutionMod.convolution([1, 2], [3, 4]), [3, 10, 8])
         with patch.object(PrimeFactor, 'primitive_root', side_effect=AssertionError('unnecessary reinitialization')):
-            ConvolutionMod.set_mod(17)
+            ConvolutionMod.set_mod(17, 3)
             FPS.set_mod(17)
             self.assertEqual((FPS([1, 2]) * FPS([3, 4])).coef, [3, 10, 8])
         with patch.object(ConvolutionMod, 'set_mod', side_effect=AssertionError('unnecessary setter')):
@@ -118,25 +153,33 @@ class ConvolutionContractsTest(unittest.TestCase):
     def test_fps_transforms_restore_their_modulus(self) -> None:
         FPS.set_mod(998244353)
         FPS.set_sparse_threshold(None)
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         self.assertEqual((FPS([16, 1]) * FPS([2, 1])).coef, [32, 18, 1])
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         self.assertEqual((~FPS([1, -2, 0, 0, 0, 0])).coef, [1, 2, 4, 8, 16, 32])
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         self.assertEqual(evaluate_linear_recurrence([2], [16], 2), 64)
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         self.assertEqual(enumerate_linear_recurrence([2], [16], 2, 5), [64, 128, 256, 512, 1024])
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         self.assertEqual(polynomial_shift_sampling(3, 5, [0, 1, 4], 3), [9, 16, 25, 36, 49])
         for threshold in (None, 100):
             FPS.set_sparse_threshold(threshold)
-            ConvolutionMod.set_mod(17)
+            ConvolutionMod.set_mod(17, 3)
             # Compose (1+2x+3x^2) with (2+x+x^2), truncated modulo x^3.
             self.assertEqual(FPS([1, 2, 3]).compose(FPS([2, 1, 1])).coef, [17, 14, 17])
-            ConvolutionMod.set_mod(17)
+            ConvolutionMod.set_mod(17, 3)
             self.assertEqual(FPS([0, 1, -1, 0, 0, 0]).compositional_inverse().coef, [0, 1, 1, 2, 5, 14])
             for a, b in (([], [1, 2, 3]), ([1, 2, 3], []), ([], [])):
                 self.assertEqual((FPS(a) * FPS(b)).coef, [])
+
+    def test_uint64_crt_capacity(self) -> None:
+        length = Convolution64bit._max_length
+        transforms = Convolution64bit._convolution_classes
+        self.assertEqual(Convolution64bit._mods, tuple(t.get_mod() for t in transforms))
+        self.assertLessEqual(length, min(1 << t._rank2 for t in transforms))
+        max_coefficient = ((length + 1) // 2) * ((1 << 64) - 1) ** 2
+        self.assertLess(max_coefficient, prod(Convolution64bit._mods))
 
     def test_uint64_convolution(self) -> None:
         rng = Random(2)

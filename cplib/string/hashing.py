@@ -5,80 +5,18 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from cplib.datastructure.segtree import SegmentTree
+from cplib.datastructure.treap import ImplicitTreap
 
 
-class RollingHashMersenneMod:
-    """
-    A class implementing rolling hash with Mersenne prime modulo (2^61 - 1).
-    Hash equality can have collisions. ``search_substring`` checks the actual
-    characters; ``get_hash`` and ``search_hash`` do not guarantee text equality.
+class _RollingHashBase:
+    """Shared arithmetic for hashes with the first character at power zero."""
 
-    Attributes:
-        mod (int): The Mersenne prime modulo (2^61 - 1)
-        mask30 (int): Bit mask for 30 bits
-        mask31 (int): Bit mask for 31 bits
-        str (str): The input string
-        n (int): Length of the input string
-        base (int): Base for hash calculation
-        inv (int): Modular multiplicative inverse of base
-        pow (list[int]): Powers of base mod p
-        ipow (list[int]): Powers of base inverse mod p
-        hash (list[int]): Prefix hashes of the string
-
-    Examples:
-        >>> rh = RollingHashMersenneMod("abcabc")
-        >>> rh.search_substring("abc")  # Find first occurrence of "abc"
-        0
-        >>> rh.search_substring("abc", 1)  # Find "abc" starting from index 1
-        3
-
-    Args:
-        string: Input string.
-        base: Hash base in ``[1, mod)``. Defaults to 911382323.
-
-    Space Complexity:
-        O(n) in the constructor input size or configured capacity
-    """
+    n: int
+    base: int
+    pow: list[int]
     mod = 2 ** 61 - 1
     mask30 = (1 << 30) - 1
     mask31 = (1 << 31) - 1
-
-    def __init__(self, string: str, base: int = 911382323) -> None:
-        """Precompute hashes and powers for a string.
-
-        Args:
-            string: Input string.
-            base: Hash base in ``[1, mod)``.
-
-        Returns:
-            None.
-
-        Raises:
-            ValueError: If the base is outside ``[1, mod)``.
-
-        Time Complexity:
-            O(n), where n is the string length.
-
-        Space Complexity:
-            O(n).
-        """
-        if not 0 < base < self.mod:
-            raise ValueError('base must be in [1, mod)')
-        self.str = string
-        self.n = n = len(string)
-        self.base = base
-        self.inv = self._pow(base, self.mod - 2)
-        self.pow = [0] * (n + 1)
-        self.pow[0] = 1
-        self.ipow = [0] * (n + 1)
-        self.ipow[0] = 1
-        for i in range(1, n + 1):
-            self.pow[i] = self._mod(self._mul(self.pow[i - 1], self.base))
-        for i in range(1, n + 1):
-            self.ipow[i] = self._mod(self._mul(self.ipow[i - 1], self.inv))
-        self.hash = [0] * (n + 1)
-        for i in range(1, n + 1):
-            self.hash[i] = self._mod(self.hash[i - 1] + self._mul(self.pow[i - 1], ord(string[i - 1])))
 
     @classmethod
     def _mod(cls, x: int) -> int:
@@ -113,8 +51,192 @@ class RollingHashMersenneMod:
         Time Complexity:
             O(1) for bounded machine-size operands; input reduction depends
             on the bit lengths of larger integers.
+
+        Examples:
+            >>> RollingHashMersenneMod.mul(-1, -2)
+            2
         """
         return cls._mul(x % cls.mod, y % cls.mod)
+
+    def get_hash(self, l: int, r: int) -> int:
+        raise NotImplementedError
+
+    def get_reverse_hash(self, l: int, r: int) -> int:
+        raise NotImplementedError
+
+    def concat(self, left: int, right: int, left_length: int) -> int:
+        """Hash the concatenation of two same-base hashes in left-to-right order.
+
+        left_length must be between zero and the precomputed capacity n.
+
+        Time Complexity:
+            O(1)
+
+        Examples:
+            >>> rh = RollingHashMersenneMod('abc')
+            >>> rh.concat(rh.get_hash(0, 1), rh.get_hash(1, 3), 1) == rh.get_hash(0, 3)
+            True
+        """
+        if not 0 <= left_length <= self.n:
+            raise ValueError('left length exceeds the power table')
+        return self._mod(left + self._mul(right, self.pow[left_length]))
+
+    def is_palindrome(self, l: int, r: int) -> bool:
+        """Compare forward and reverse hashes of [l, r). Collisions are possible.
+
+        Time Complexity:
+            O(1) static, O(log(n + 1)) dynamic
+
+        Examples:
+            >>> rh = DynamicRollingHashMersenneMod('abc')
+            >>> rh.set_char(2, 'a')
+            >>> rh.is_palindrome(0, 3)
+            True
+        """
+        return self.get_hash(l, r) == self.get_reverse_hash(l, r)
+
+    def _common_length(self, i: int, j: int, other: _RollingHashBase | None,
+                       limit: int | None, backwards: bool) -> int:
+        if other is None:
+            other = self
+        if self.base != other.base:
+            raise ValueError('hash bases must agree')
+        if not (0 <= i <= self.n and 0 <= j <= other.n):
+            raise IndexError('position out of range')
+        hi = min(i, j) if backwards else min(self.n - i, other.n - j)
+        if limit is not None:
+            if limit < 0:
+                raise ValueError('limit must be nonnegative')
+            hi = min(hi, limit)
+        lo = 0
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            a, b = (i - mid, j - mid) if backwards else (i, j)
+            if self.get_hash(a, a + mid) == other.get_hash(b, b + mid):
+                lo = mid
+            else:
+                hi = mid - 1
+        return lo
+
+    def lcp(self, i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int:
+        """Hash-based common prefix length starting at i and j, capped by limit.
+
+        Position j refers to other (default self). Bases must agree. Collisions
+        can overestimate the result. Use SuffixArray for exact static queries.
+
+        Time Complexity:
+            O(log n) static, O(log^2 n) with updates for maximum size n
+
+        Examples:
+            >>> rh = RollingHashMersenneMod('banana')
+            >>> rh.lcp(1, 3)
+            3
+            >>> rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)
+            4
+        """
+        return self._common_length(i, j, other, limit, False)
+
+    def lcs(self, i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int:
+        """Hash-based common suffix length of self[:i] and other[:j], capped by limit.
+
+        Both ends are exclusive. The default other is self. Bases must agree.
+        Hash collisions can overestimate the result.
+
+        Time Complexity:
+            O(log n) static, O(log^2 n) with updates for maximum size n
+
+        Examples:
+            >>> RollingHashMersenneMod('banana').lcs(4, 6)
+            3
+        """
+        return self._common_length(i, j, other, limit, True)
+
+
+class RollingHashMersenneMod(_RollingHashBase):
+    """
+    A class implementing rolling hash with Mersenne prime modulo (2^61 - 1).
+    Hash equality can have collisions. ``search_substring`` checks the actual
+    characters; ``get_hash`` and ``search_hash`` do not guarantee text equality.
+
+    Attributes:
+        mod (int): The Mersenne prime modulo (2^61 - 1)
+        mask30 (int): Bit mask for 30 bits
+        mask31 (int): Bit mask for 31 bits
+        str (str): The input string
+        n (int): Length of the input string
+        base (int): Base for hash calculation
+        inv (int): Modular multiplicative inverse of base
+        pow (list[int]): Powers of base mod p
+        ipow (list[int]): Powers of base inverse mod p
+        hash (list[int]): Prefix hashes of the string
+
+    Examples:
+        >>> rh = RollingHashMersenneMod("abcabc")
+        >>> rh.search_substring("abc")  # Find first occurrence of "abc"
+        0
+        >>> rh.search_substring("abc", 1)  # Find "abc" starting from index 1
+        3
+
+    Args:
+        string: Input string.
+        base: Hash base in ``[1, mod)``. Defaults to 911382323.
+
+    Space Complexity:
+        O(n) in the constructor input size or configured capacity
+    """
+    def __init__(self, string: str, base: int = 911382323) -> None:
+        """Precompute hashes and powers for a string.
+
+        Args:
+            string: Input string.
+            base: Hash base in ``[1, mod)``.
+
+        Returns:
+            None.
+
+        Raises:
+            ValueError: If the base is outside ``[1, mod)``.
+
+        Time Complexity:
+            O(n), where n is the string length.
+
+        Space Complexity:
+            O(n).
+        """
+        if not 0 < base < self.mod:
+            raise ValueError('base must be in [1, mod)')
+        self.str = string
+        self.n = n = len(string)
+        self.base = base
+        self.inv = self._pow(base, self.mod - 2)
+        self.pow = [0] * (n + 1)
+        self.pow[0] = 1
+        self.ipow = [0] * (n + 1)
+        self.ipow[0] = 1
+        for i in range(1, n + 1):
+            self.pow[i] = self._mod(self._mul(self.pow[i - 1], self.base))
+        for i in range(1, n + 1):
+            self.ipow[i] = self._mod(self._mul(self.ipow[i - 1], self.inv))
+        self.hash = [0] * (n + 1)
+        self._reverse = [0] * (n + 1)
+        for i in range(1, n + 1):
+            c = ord(string[i - 1])
+            self.hash[i] = self._mod(self.hash[i - 1] + self._mul(self.pow[i - 1], c))
+            self._reverse[i] = self._mod(self._mul(self._reverse[i - 1], base) + c)
+
+    def get_reverse_hash(self, l: int, r: int) -> int:
+        """Hash the reversed slice string[l:r][::-1].
+
+        Time Complexity:
+            O(1)
+
+        Examples:
+            >>> rh = RollingHashMersenneMod('abba')
+            >>> rh.get_reverse_hash(0, 2) == rh.get_hash(2, 4)
+            True
+        """
+        assert 0 <= l <= r <= self.n
+        return self._mod(self._reverse[r] - self._mul(self._reverse[l], self.pow[r - l]))
 
     @classmethod
     def _pow(cls, x: int, n: int) -> int:
@@ -242,7 +364,7 @@ class RollingHashMersenneMod:
         return -1
 
 
-class DynamicRollingHashMersenneMod:
+class DynamicRollingHashMersenneMod(_RollingHashBase):
     """
     A class implementing dynamic rolling hash with Mersenne prime modulo (2^61 - 1).
     This implementation allows for character modifications and uses a segment tree
@@ -277,9 +399,6 @@ class DynamicRollingHashMersenneMod:
     Space Complexity:
         O(n) in the constructor input size or configured capacity
     """
-    mod = 2 ** 61 - 1
-    mask30 = (1 << 30) - 1
-    mask31 = (1 << 31) - 1
     def __init__(self, string: str, base: int = 911382323) -> None:
         """Build a segment tree of hashes for a mutable string.
 
@@ -309,27 +428,16 @@ class DynamicRollingHashMersenneMod:
         self.pow[0] = 1
         for i in range(1, n + 1):
             self.pow[i] = self._mod(self._mul(self.pow[i - 1], self.base))
-        self.segtree: SegmentTree[tuple[int, int]] = SegmentTree(self.n, lambda x, y: (self._mod(x[0] + self._mul(y[0], self.pow[x[1]])), x[1] + y[1]), (0, 0))
-        self.segtree.build([(ord(c), 1) for c in string])
 
-    @classmethod
-    def _mod(cls, x: int) -> int:
-        x = (x >> 61) + (x & cls.mod)
-        if x >= cls.mod: x -= cls.mod
-        return x
+        def merge(x: tuple[int, int], y: tuple[int, int]) -> tuple[int, int]:
+            return self._mod(x[0] + self._mul(y[0], self.pow[x[1]])), x[1] + y[1]
 
-    @classmethod
-    def _mul(cls, x: int, y: int) -> int:
-        x = cls._mod(x)
-        y = cls._mod(y)
-        xh = x >> 31
-        xl = x & cls.mask31
-        yh = y >> 31
-        yl = y & cls.mask31
-        m = xh * yl + xl * yh
-        mh = m >> 30
-        ml = m & cls.mask30
-        return cls._mod(xh * yh * 2 + mh + (ml << 31) + xl * yl)
+        self.segtree = SegmentTree[tuple[int, int]](n, merge, (0, 0))
+        self._reverse = SegmentTree[tuple[int, int]](n, merge, (0, 0))
+        leaves = [(ord(c), 1) for c in string]
+        self.segtree.build(leaves)
+        leaves.reverse()
+        self._reverse.build(leaves)
 
     def set_char(self, i: int, c: str) -> None:
         """
@@ -358,8 +466,25 @@ class DynamicRollingHashMersenneMod:
             O(1) auxiliary space
         """
         assert 0 <= i < self.n and len(c) == 1
-        self.segtree.set(i, (ord(c), 1))
+        leaf = (ord(c), 1)
+        self.segtree.set(i, leaf)
+        self._reverse.set(self.n - i - 1, leaf)
         self._chars[i] = c
+
+    def get_reverse_hash(self, l: int, r: int) -> int:
+        """Hash the current slice [l, r) in reverse order.
+
+        Time Complexity:
+            O(log(n + 1))
+
+        Examples:
+            >>> rh = DynamicRollingHashMersenneMod('abcd')
+            >>> rh.set_char(2, 'b')
+            >>> rh.get_reverse_hash(1, 3) == rh.get_hash(1, 3)
+            True
+        """
+        assert 0 <= l <= r <= self.n
+        return self._reverse.prod(self.n - r, self.n - l)[0]
 
     def get_hash(self, l: int, r: int) -> int:
         """
@@ -506,6 +631,10 @@ def find_2d_pattern(grid: Sequence[str], pattern: Sequence[str], row_base: int =
 
     Space Complexity:
         O(HW)
+
+    Examples:
+        >>> find_2d_pattern(['ababc', 'cdcdc'], ['ab', 'cd'])
+        [(0, 0), (0, 2)]
     """
     mod = RollingHashMersenneMod.mod
     if not (0 < row_base < mod and 0 < col_base < mod):
@@ -557,3 +686,164 @@ def find_2d_pattern(grid: Sequence[str], pattern: Sequence[str], row_base: int =
             if i + r < h:
                 value = (value * row_base + column[i + r] - column[i] * row_power) % mod
     return [(i, j) for i, row in enumerate(matches) for j in row]
+
+
+class EditableRollingHash(_RollingHashBase):
+    """Bidirectional hash of an editable string using an implicit treap.
+
+    Supports the same hashes, concat, lcp, lcs and is_palindrome as the
+    fixed-size rolling hashes. Comparisons are subject to hash collisions.
+    Lengths and indices always refer to the current text.
+
+    Time Complexity:
+        O(n) construction, expected O(log n) edits and range hashes
+
+    Space Complexity:
+        O(maximum length reached)
+
+    Examples:
+        >>> rh = EditableRollingHash('abc')
+        >>> rh.reverse(1, 3)
+        >>> rh.insert(1, 'b')
+        >>> str(rh)
+        'abcb'
+        >>> rh.is_palindrome(1, 4)
+        True
+    """
+
+    def __init__(self, string: str = '', base: int = 911382323) -> None:
+        if not 0 < base < self.mod:
+            raise ValueError('base must be in [1, mod)')
+        self.base = base
+        self.n = len(string)
+        self.pow = [1]
+        for _ in string:
+            self.pow.append(self._mul(self.pow[-1], base))
+
+        def merge(x: tuple[int, int], y: tuple[int, int]) -> tuple[int, int]:
+            return self._mod(x[0] + self._mul(y[0], self.pow[x[1]])), x[1] + y[1]
+
+        self._tree = ImplicitTreap[tuple[int, int], None](
+            merge, (0, 0), lambda _, x: x, lambda _a, _b: None, None
+        )
+        self._tree.build([(ord(c), 1) for c in string])
+
+    def __len__(self) -> int:
+        return self.n
+
+    def __str__(self) -> str:
+        return ''.join(chr(c) for c, _ in self._tree.iter())
+
+    def insert(self, i: int, c: str) -> None:
+        """Insert one character before position i, allowing i == len(self).
+
+        Time Complexity:
+            O(log(n + 2)) expected amortized
+
+        Examples:
+            >>> rh = EditableRollingHash('ab')
+            >>> rh.insert(1, 'x')
+            >>> str(rh)
+            'axb'
+        """
+        if len(c) != 1:
+            raise ValueError('expected one character')
+        if not 0 <= i <= self.n:
+            raise IndexError('insert position out of range')
+        if self.n + 1 == len(self.pow):
+            self.pow.append(self._mul(self.pow[-1], self.base))
+        self._tree.insert(i, (ord(c), 1))
+        self.n += 1
+
+    def erase(self, i: int) -> None:
+        """Remove the character at position i.
+
+        Time Complexity:
+            O(log(n + 1)) expected
+
+        Examples:
+            >>> rh = EditableRollingHash('abc')
+            >>> rh.erase(1)
+            >>> str(rh)
+            'ac'
+        """
+        self._tree.erase(i)
+        self.n -= 1
+
+    def set_char(self, i: int, c: str) -> None:
+        """Replace one character at position i.
+
+        Time Complexity:
+            O(log(n + 1)) expected
+
+        Examples:
+            >>> rh = EditableRollingHash('abc')
+            >>> rh.set_char(2, 'a')
+            >>> str(rh)
+            'aba'
+        """
+        if len(c) != 1:
+            raise ValueError('expected one character')
+        self.erase(i)
+        self.insert(i, c)
+
+    def reverse(self, l: int, r: int) -> None:
+        """Reverse [l, r) in place.
+
+        Time Complexity:
+            O(log(n + 1)) expected
+
+        Examples:
+            >>> rh = EditableRollingHash('abc')
+            >>> rh.reverse(0, 2)
+            >>> str(rh)
+            'bac'
+        """
+        self._tree.reverse(l, r)
+
+    def move(self, l: int, r: int, dest: int) -> None:
+        """Cut [l, r) and insert it before dest in the shortened string.
+
+        Time Complexity:
+            O(log(n + 1)) expected
+
+        Examples:
+            >>> rh = EditableRollingHash('abcdef')
+            >>> rh.move(1, 3, 4)
+            >>> str(rh)
+            'adefbc'
+        """
+        if not 0 <= l <= r <= self.n or not 0 <= dest <= self.n - (r - l):
+            raise IndexError('invalid move range or destination')
+        if l == r or dest == l:
+            return
+        # Rotate the two adjacent blocks by reversing each, then both.
+        a, b, c = (dest, l, r) if dest < l else (l, r, dest + r - l)
+        self.reverse(a, b)
+        self.reverse(b, c)
+        self.reverse(a, c)
+
+    def get_hash(self, l: int, r: int) -> int:
+        """Hash the current slice [l, r).
+
+        Time Complexity:
+            O(log(n + 1)) expected
+
+        Examples:
+            >>> EditableRollingHash('abc').get_hash(1, 2) == ord('b')
+            True
+        """
+        return self._tree.prod(l, r)[0]
+
+    def get_reverse_hash(self, l: int, r: int) -> int:
+        """Hash the current slice [l, r) from right to left.
+
+        Time Complexity:
+            O(log(n + 1)) expected
+
+        Examples:
+            >>> rh = EditableRollingHash('abba')
+            >>> rh.get_reverse_hash(0, 2) == rh.get_hash(2, 4)
+            True
+        """
+        return self._tree.prod(l, r, reverse=True)[0]

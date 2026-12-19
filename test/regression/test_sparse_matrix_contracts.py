@@ -3,7 +3,7 @@ from random import Random
 import unittest
 from unittest.mock import patch
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.matrix import SparseMatrixMod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod as FPS
 
@@ -57,7 +57,7 @@ class SparseMatrixContractsTest(unittest.TestCase):
         if FPS.get_mod() != self.fps_mod:
             FPS.set_mod(self.fps_mod)
         if ConvolutionMod.get_mod() != self.transform:
-            ConvolutionMod.set_mod(self.transform)
+            set_convolution_mod(self.transform)
 
     def test_minimum_polynomials_against_exhaustive_coefficients(self) -> None:
         rng = Random(0)

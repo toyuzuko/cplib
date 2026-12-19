@@ -3,7 +3,7 @@ from math import comb
 from random import Random
 import unittest
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.polynomial import (
     FormalPowerSeriesMod as FPS, multipoint_evaluation, polynomial_interpolation,
     polynomial_roots, polynomial_shift, polynomial_shift_sampling,
@@ -33,7 +33,7 @@ class PolynomialEvaluationContractsTest(unittest.TestCase):
 
     def tearDown(self) -> None:
         if FPS.get_mod()!=self.mod:FPS.set_mod(self.mod)
-        if ConvolutionMod.get_mod()!=self.transform:ConvolutionMod.set_mod(self.transform)
+        if ConvolutionMod.get_mod()!=self.transform:set_convolution_mod(self.transform)
         FPS.set_sparse_threshold(self.threshold)
 
     def test_evaluation_and_interpolation(self) -> None:

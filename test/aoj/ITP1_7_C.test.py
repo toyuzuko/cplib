@@ -7,7 +7,7 @@ r, c = FastIO.read_ints(2)
 col_sum = [0] * c
 total = 0
 for _ in range(r):
-    row = list(FastIO.read_ints(c))
+    row = FastIO.read_ints(c)
     row_sum = sum(row)
     for j, x in enumerate(row):
         col_sum[j] += x

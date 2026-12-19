@@ -2,7 +2,7 @@ import random
 import unittest
 from fractions import Fraction
 
-from cplib.algorithm import monotone_minima
+from cplib.optimization import monotone_minima
 
 
 class LessOnly:

@@ -15,7 +15,7 @@ class PartiallyPersistentArray(Generic[T]):
     allowing queries to past states. Updates create new versions,
     but only the most recent version can be modified (partial persistence).
 
-    Time Complexities:
+    Time Complexity:
         - set: O(1) amortized
         - get: O(log k) where k is the number of updates to position i
         - update: O(1)
@@ -191,7 +191,7 @@ class FullyPersistentArray(Generic[T]):
     to any historical version, creating a branching version tree.
     Uses path copying with a tree structure for efficiency.
 
-    Time Complexities:
+    Time Complexity:
         - set: O(log n)
         - get: O(log n)
         - update: O(1)
@@ -420,7 +420,7 @@ class FullyPersistentDSU:
     supporting queries and modifications to any historical version.
     Uses union by size for efficiency.
 
-    Time Complexities:
+    Time Complexity:
         - leader: O(log^2 n)
         - merge: O(log^2 n)
         - update: O(1)
@@ -573,7 +573,7 @@ class FullyPersistentSegmentTree(Generic[ValueT]):
     on any historical version. Simpler and faster than the lazy version
     when range updates are not needed.
 
-    Time Complexities:
+    Time Complexity:
         - build: O(n)
         - set: O(log n)
         - get: O(log n)
@@ -849,7 +849,7 @@ class FullyPersistentLazySegmentTree(Generic[ValueT, ActionT]):
     on any historical version. Combines segment tree efficiency with
     full persistence through path copying.
 
-    Time Complexities:
+    Time Complexity:
         - build: O(n)
         - range_apply: O(log n)
         - prod: O(log n)

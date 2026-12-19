@@ -7,7 +7,7 @@ from cplib.tools.fastio import FastIO
 N = FastIO.read_int()
 Q = FastIO.read_int()
 
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 
 wm = WaveletMatrix(30)
 wm.build(A)

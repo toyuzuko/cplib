@@ -16,5 +16,6 @@ dist/
 !.vscode/stubs/__pypy__.pyi
 **/log/
 tmp/
+/output/
 result.json
 verify_files.json

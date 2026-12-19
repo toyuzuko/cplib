@@ -140,7 +140,7 @@ class FloatingGeometryPrimitivesTest(unittest.TestCase):
                 solve(zero_line, g.Point(0.0, 0.0))
         with self.assertRaises(ValueError):
             g.cross_point(zero_line, zero_line)
-        with self.assertRaises(TypeError):
+        with self.assertRaises(ValueError):
             g.distance(zero_line, zero_line)
         # The segment endpoints remain distinct even when their separation
         # or squared length is smaller than EPS.

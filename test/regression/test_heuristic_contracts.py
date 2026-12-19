@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from cplib.heuristic.beam_search import BeamSearch
 from cplib.heuristic.neighborhood import Neighborhood
-from cplib.heuristic.random import SplitMix64, XorShift
+from cplib.heuristic.random import SplitMix64, XorShift, XorShift32
 from cplib.heuristic.simulated_annealing import AnnealingSchedule, SimulatedAnnealing
 from cplib.heuristic.time_manager import TimeManager
 
@@ -58,8 +58,23 @@ class HeuristicContractsTest(unittest.TestCase):
             with self.assertRaises(TypeError):
                 cls(0).randrange(2.5)  # type: ignore[arg-type]
 
+    def test_xorshift32_words_and_ranges(self) -> None:
+        expected = [270369, 67634689, 2647435461, 307599695, 2398689233]
+        for seed in (0, 1, 2**32, 1 - 2**32):
+            rng = XorShift32(seed)
+            self.assertEqual([rng.next_uint32() for _ in expected], expected)
+        self.assertEqual(XorShift32().next_uint64(), expected[0] | (expected[1] << 32))
+
+        rng = XorShift32(1)
+        with patch.object(XorShift32, 'next_uint32', side_effect=[8, 6, 5]):
+            self.assertEqual(rng.randint(42, 46), 46)
+        with self.assertRaises(ValueError):
+            rng.randrange(2**32)
+        self.assertEqual(rng.randrange(2**32 - 1), expected[0] - 1)
+        self.assertIn(rng.randrange(2**100, 2**100 - 20, -3), range(2**100, 2**100 - 20, -3))
+
     def test_random_sequence_operations(self) -> None:
-        for cls in (SplitMix64, XorShift):
+        for cls in (SplitMix64, XorShift, XorShift32):
             with patch.object(cls, 'next_uint64', return_value=0):
                 self.assertEqual(cls(0).random(), 0.0)
             with patch.object(cls, 'next_uint64', return_value=2**64-1):

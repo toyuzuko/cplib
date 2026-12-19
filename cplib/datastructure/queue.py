@@ -22,6 +22,11 @@ def heapify(values: Sequence[KeyT], ascending: bool = True) -> list[KeyT]:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> values = [3, 1, 4, 2]
+        >>> heapify(values)[0], heapify(values, ascending=False)[0]
+        (1, 4)
     """
     heap = list(values)
     if ascending:
@@ -52,6 +57,10 @@ def worst_case_heap_for_heapsort(values: Sequence[KeyT]) -> list[KeyT]:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> worst_case_heap_for_heapsort([1, 2, 3, 4])
+        [4, 2, 3, 1]
     """
     sorted_values = sorted(values)
     if not sorted_values:
@@ -76,7 +85,7 @@ class PriorityQueue(Generic[KeyT]):
     A generic priority queue that can operate as either a min-heap (ascending=True)
     or max-heap (ascending=False). Uses Python's heapq module internally.
 
-    Time Complexities:
+    Time Complexity:
         - push: O(log n)
         - pop: O(log n)
         - build: O(n)
@@ -241,6 +250,16 @@ class RadixHeap(Generic[T]):
 
     Space Complexity:
         O(n + B), where ``B`` is the largest key bit length seen so far.
+
+    Examples:
+        >>> queue = RadixHeap()
+        >>> queue.push(5, 'b')
+        >>> queue.push(2, 'a')
+        >>> queue.pop()
+        (2, 'a')
+        >>> queue.push(queue.last() + 1, 'c')
+        >>> queue.pop()
+        (3, 'c')
     """
 
     def __init__(self, last: int = 0) -> None:
@@ -370,7 +389,7 @@ class DoubleEndedPriorityQueue(Generic[KeyT]):
     some removed entries. In the bounds below, n counts all values passed to
     the most recent build plus subsequent pushes, including deleted values.
 
-    Time Complexities:
+    Time Complexity:
         - push: O(log n)
         - pop_min: O(log n) amortized
         - pop_max: O(log n) amortized
@@ -540,7 +559,7 @@ class DoubleEndedQueue(Generic[T]):
     be used (e.g., in some competitive programming environments) or when
     O(1) random access is needed alongside deque operations.
 
-    Time Complexities:
+    Time Complexity:
         - append: O(1)
         - appendleft: O(1)
         - pop: O(1) amortized
@@ -725,7 +744,7 @@ class DeletablePriorityQueue(Generic[KeyT]):
     some removed entries. In the bounds below, n counts all values passed to
     the most recent build plus subsequent pushes, including deleted values.
 
-    Time Complexities:
+    Time Complexity:
         - push: O(log n)
         - pop: O(log n) amortized
         - remove: O(1)
@@ -892,7 +911,7 @@ class OffsetPriorityQueue:
     The offset is applied lazily - stored values remain unchanged, but the
     offset is added when retrieving values via pop() or top().
 
-    Time Complexities:
+    Time Complexity:
         - push: O(log n)
         - pop: O(log n)
         - top: O(1)
@@ -1098,12 +1117,20 @@ class PersistentLeftistHeap(Generic[KeyT]):
     and leaves the previous version usable. This is suitable when many heaps
     share structure through repeated meld and pop operations.
 
-    Time Complexities:
+    Time Complexity:
         - ``singleton`` / ``top`` / ``is_empty``: ``O(1)``
         - ``meld`` / ``push`` / ``pop``: ``O(log n)`` amortized
 
     Space Complexity:
         - ``O(m)`` where ``m`` is the number of created heap nodes
+
+    Examples:
+        >>> heap = PersistentLeftistHeap()
+        >>> first = heap.singleton(7)
+        >>> both = heap.meld(first, heap.singleton(3))
+        >>> value, rest = heap.pop(both)
+        >>> value, heap.top(rest), heap.top(both)
+        (3, 7, 3)
     """
 
     def __init__(self) -> None:

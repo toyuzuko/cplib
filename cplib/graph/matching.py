@@ -24,6 +24,13 @@ class MatchingSuccess(NamedTuple):
 
     Space Complexity:
         O(k), where k is the number of matched edges.
+
+    Examples:
+        >>> solver = MaximumWeightMatching(2)
+        >>> solver.add_edge(0, 1, 5)
+        >>> result = solver.solve()
+        >>> result.success, result.weight, result.edges
+        (True, 5, [(0, 1)])
     """
     weight: int
     edges: list[tuple[int, int]]
@@ -57,6 +64,11 @@ class MatchingFailure(NamedTuple):
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> result = MinimumWeightPerfectMatching(2).solve()
+        >>> result.success, result.edges
+        (False, None)
     """
     weight: None
     edges: None
@@ -639,11 +651,9 @@ class BipartiteMaximumMatching:
         >>> bm.add_edge(1, 2)
         >>> # Worker 2 can do job 0
         >>> bm.add_edge(2, 0)
-        >>>
         >>> result = bm.solve()
-        >>> assert result.weight == 3  # Assign workers to jobs 1, 2, and 0.
-        >>> assert result.success == True
-        >>> # result.edges contains (worker, job) pairs
+        >>> result.weight, sorted(result.edges)
+        (3, [(0, 1), (1, 2), (2, 0)])
 
         >>> # Bipartite graph coloring check
         >>> bm2 = BipartiteMaximumMatching(4, 4)
@@ -817,10 +827,9 @@ class BipartiteMinimumWeightMaximumMatching:
         >>> # Worker 2 can do task 2 (cost 1) or task 3 (cost 6)
         >>> solver.add_edge(2, 2, 1)
         >>> solver.add_edge(2, 3, 6)
-        >>>
         >>> result = solver.solve()
-        >>> assert result.weight == 8  # Optimal assignment
-        >>> assert len(result.edges) == 3  # All workers assigned
+        >>> result.weight, len(result.edges)
+        (8, 3)
 
         >>> # Handling negative weights
         >>> solver2 = BipartiteMinimumWeightMaximumMatching(2, 2)
@@ -1037,10 +1046,9 @@ class BipartiteMaximumWeightMatching:
         >>> # Worker 2 on project 2 (profit 8) or project 3 (profit 12)
         >>> solver.add_edge(2, 2, 8)
         >>> solver.add_edge(2, 3, 12)
-        >>>
         >>> result = solver.solve()
-        >>> assert result.weight == 42  # Maximum total profit among size-3 matchings
-        >>> assert len(result.edges) == 3  # All workers assigned
+        >>> result.weight, len(result.edges)
+        (42, 3)
 
         >>> # Handling zero weights
         >>> solver2 = BipartiteMaximumWeightMatching(2, 2)

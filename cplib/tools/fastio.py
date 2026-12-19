@@ -20,8 +20,12 @@ class FastIO:
         reads. Explicit load() calls also retain all unread input.
 
     Examples:
-        >>> x = FastIO.read_int()
-        >>> FastIO.writeln(str(x))
+        With standard input ``3 10 20 30``, the following prints ``60``.
+
+        >>> n = FastIO.read_int()
+        >>> values = FastIO.read_ints(n)
+        >>> FastIO.writeln(str(sum(values)))
+        >>> FastIO.flush()
     """
 
     BUFFER_SIZE = 131072
@@ -123,28 +127,52 @@ class FastIO:
         return int(cls._read_token())
 
     @classmethod
-    def read_ints(cls, n: int) -> tuple[int, ...]:
+    def read_ints(cls, n: int) -> list[int]:
         """Read n integer tokens.
 
         Args:
             n: Non-negative number of integers to read.
 
         Returns:
-            A tuple of n integers. Zero returns () without consuming input.
+            A list of n integers. Zero returns an empty list without consuming input.
 
         Raises:
             ValueError: If n is negative or a token is not a valid integer.
             EOFError: If fewer than n tokens remain. Earlier reads are consumed.
 
         Time Complexity:
-            O(n) plus the total cost of read_int() calls.
+            O(n + bytes scanned), plus conversion of large integers.
 
         Space Complexity:
             O(n) references plus the integers and input buffer.
         """
         if n < 0:
             raise ValueError('n must be non-negative')
-        return tuple(cls.read_int() for _ in range(n))
+        result: list[int] = []
+        buffer, pos, end = cls.ibuf, cls.pil, cls.pir
+        for _ in range(n):
+            while pos < end and buffer[pos] <= 32:
+                pos += 1
+            start = pos
+            negative = pos < end and buffer[pos] == 45
+            if pos < end and buffer[pos] in (43, 45):
+                pos += 1
+            digit_start = pos
+            value = 0
+            # Every value with at most 18 digits fits in a signed 64-bit integer.
+            limit = min(end, digit_start + 18)
+            while pos < limit and 48 <= buffer[pos] <= 57:
+                value = value * 10 + (buffer[pos] - 48)
+                pos += 1
+            if pos > digit_start and pos < end and buffer[pos] <= 32:
+                result.append(-value if negative else value)
+            else:
+                # Restart at the sign for split, long, or nonstandard tokens.
+                cls.pil = start
+                result.append(int(cls._read_token()))
+                buffer, pos, end = cls.ibuf, cls.pil, cls.pir
+        cls.pil = pos
+        return result
 
     @classmethod
     def read_float(cls) -> float:

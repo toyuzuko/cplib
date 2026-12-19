@@ -36,6 +36,10 @@ def insertion_sort(values: Sequence[T], key: Callable[[T], KeyT] | None = None, 
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> insertion_sort(['cat', 'a', 'bb'], key=len)
+        ['a', 'bb', 'cat']
     """
     if gap <= 0:
         raise ValueError('gap must be positive')
@@ -68,6 +72,10 @@ def bubble_sort(values: Sequence[T], key: Callable[[T], KeyT] | None = None) -> 
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> bubble_sort([4, 1, 4, 2])
+        [1, 2, 4, 4]
     """
     res = list(values)
     key_func = _resolve_key(key)
@@ -97,6 +105,10 @@ def selection_sort(values: Sequence[T], key: Callable[[T], KeyT] | None = None) 
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> selection_sort([2, -3, 1], key=abs)
+        [1, 2, -3]
     """
     res = list(values)
     key_func = _resolve_key(key)
@@ -132,6 +144,10 @@ def shell_sort(values: Sequence[T], key: Callable[[T], KeyT] | None = None, gaps
 
     Space Complexity:
         O(n + g), where g is the number of gaps.
+
+    Examples:
+        >>> shell_sort([5, 2, 4, 1, 3], gaps=[3, 1])
+        [1, 2, 3, 4, 5]
     """
     n = len(values)
     if gaps is None:
@@ -183,7 +199,7 @@ def merge_sort(arr: list[T], cmp: Callable[[T, T], bool], threshold: int = 3) ->
         >>> merge_sort([3, 1, 4, 1, 5, 9, 2, 6], lambda x, y: x < y)
         [1, 1, 2, 3, 4, 5, 6, 9]
         >>> # Sorted by string length.
-        >>> merge_sort(['apple', 'banana', 'cherry'], lambda x, y: len(x) < len(y))
+        >>> merge_sort(['banana', 'apple', 'cherry'], lambda x, y: len(x) < len(y))
         ['apple', 'banana', 'cherry']
     """
     if threshold < 0:
@@ -259,6 +275,10 @@ def intro_sort(values: Sequence[T], cmp: Callable[[T, T], bool], threshold: int 
 
     Space Complexity:
         O(n + log n).
+
+    Examples:
+        >>> intro_sort([2, 4, 1, 3], lambda a, b: a > b)
+        [4, 3, 2, 1]
     """
     if threshold <= 0:
         raise ValueError('threshold must be positive')
@@ -366,6 +386,12 @@ def includes_sorted(values: Sequence[KeyT], targets: Sequence[KeyT]) -> bool:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> includes_sorted([1, 2, 2, 3], [2, 2])
+        True
+        >>> includes_sorted([1, 2, 3], [2, 2])
+        False
     """
     i = 0
     n = len(values)
@@ -394,6 +420,10 @@ def sorted_set_union(a: Sequence[KeyT], b: Sequence[KeyT]) -> list[KeyT]:
 
     Space Complexity:
         O(n + m)
+
+    Examples:
+        >>> sorted_set_union([1, 3, 5], [2, 3])
+        [1, 2, 3, 5]
     """
     i = j = 0
     n = len(a)
@@ -431,6 +461,10 @@ def sorted_set_intersection(a: Sequence[KeyT], b: Sequence[KeyT]) -> list[KeyT]:
 
     Space Complexity:
         O(min(n, m))
+
+    Examples:
+        >>> sorted_set_intersection([1, 3, 5], [2, 3])
+        [3]
     """
     i = j = 0
     n = len(a)
@@ -464,6 +498,10 @@ def sorted_set_difference(a: Sequence[KeyT], b: Sequence[KeyT]) -> list[KeyT]:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> sorted_set_difference([1, 3, 5], [2, 3])
+        [1, 5]
     """
     i = j = 0
     n = len(a)
@@ -498,6 +536,10 @@ def sorted_set_symmetric_difference(a: Sequence[KeyT], b: Sequence[KeyT]) -> lis
 
     Space Complexity:
         O(n + m)
+
+    Examples:
+        >>> sorted_set_symmetric_difference([1, 3, 5], [2, 3])
+        [1, 2, 5]
     """
     i = j = 0
     n = len(a)
@@ -540,6 +582,10 @@ def counting_sort(values: Sequence[int], max_value: int | None = None, min_value
 
     Space Complexity:
         O(n + U)
+
+    Examples:
+        >>> counting_sort([2, -1, 0, -1], min_value=-1)
+        [-1, -1, 0, 2]
     """
     if max_value is not None and min_value > max_value:
         raise ValueError('min_value must be at most max_value')
@@ -586,6 +632,10 @@ def partition(values: Sequence[T], key: Callable[[T], KeyT] | None = None, left:
 
     Space Complexity:
         O(len(values))
+
+    Examples:
+        >>> partition([4, 1, 3, 2])  # Pivot 2 ends up at index 1.
+        ([1, 2, 3, 4], 1)
     """
     if right is None:
         right = len(values)
@@ -623,6 +673,10 @@ def quick_sort(values: Sequence[T], key: Callable[[T], KeyT] | None = None) -> l
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> quick_sort([(1, 5), (2, 3)], key=lambda pair: pair[1])
+        [(2, 3), (1, 5)]
     """
     res = list(values)
     key_func = _resolve_key(key)
@@ -665,6 +719,10 @@ def minimum_cost_sort(values: Sequence[int]) -> int:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> minimum_cost_sort([3, 2, 1])  # Swap 3 and 1 for a cost of 4.
+        4
     """
     n = len(values)
     if n <= 1:

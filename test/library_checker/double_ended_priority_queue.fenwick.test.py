@@ -6,7 +6,7 @@ from cplib.tools.fastio import FastIO
 from collections import Counter
 
 N, Q = FastIO.read_ints(2)
-A = list(FastIO.read_ints(N))
+A = FastIO.read_ints(N)
 queries: list[tuple[int, int]] = []
 values = set(A)
 for _ in range(Q):

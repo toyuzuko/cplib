@@ -5,8 +5,8 @@ from cplib.tools.fastio import FastIO
 
 
 N = FastIO.read_int()
-A = list(FastIO.read_ints(1 << N))
-B = list(FastIO.read_ints(1 << N))
+A = FastIO.read_ints(1 << N)
+B = FastIO.read_ints(1 << N)
 
 res = SubsetConvolution.convolution(N, A, B)
 

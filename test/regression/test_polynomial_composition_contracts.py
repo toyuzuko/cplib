@@ -1,8 +1,9 @@
+from math import gcd
 from random import Random
 import unittest
 from unittest.mock import patch
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod as FPS
 
 
@@ -42,12 +43,12 @@ class PolynomialCompositionContractsTest(unittest.TestCase):
         if FPS.get_mod() != self.mod:
             FPS.set_mod(self.mod)
         if ConvolutionMod.get_mod() != self.transform:
-            ConvolutionMod.set_mod(self.transform)
+            set_convolution_mod(self.transform)
         FPS.set_sparse_threshold(self.threshold)
 
     def test_composition_against_powers(self) -> None:
         rng = Random(0)
-        for mod in (2, 3, 5, 17, 97, 257, 998244353, 1000000007):
+        for mod in (2, 3, 5, 8, 9, 15, 17, 65, 97, 257, 998244353, 1000000007):
             FPS.set_mod(mod)
             for threshold in (None, 100):
                 FPS.set_sparse_threshold(threshold)
@@ -63,13 +64,17 @@ class PolynomialCompositionContractsTest(unittest.TestCase):
 
     def test_inverse_against_coefficient_solving(self) -> None:
         rng = Random(1)
-        for mod in (2, 3, 5, 17, 97, 257, 998244353, 1000000007):
+        for mod in (2, 3, 5, 8, 9, 15, 17, 65, 97, 257, 998244353, 1000000007):
             FPS.set_mod(mod)
             for threshold in (None, 100):
                 FPS.set_sparse_threshold(threshold)
                 for _ in range(45):
                     n = rng.randrange(2, 20)
                     a = [mod*rng.randrange(-2, 3), rng.randrange(1, mod)]
+                    if gcd(a[1], mod) != 1:
+                        with self.assertRaises(ValueError):
+                            FPS(a).compositional_inverse()
+                        continue
                     a += [rng.randrange(-mod, 2*mod) for _ in range(n-2)]
                     f = FPS(a)
                     actual = f.compositional_inverse().coef
@@ -112,9 +117,9 @@ class PolynomialCompositionContractsTest(unittest.TestCase):
         with patch.object(FPS, '_compositional_inverse_impl', wraps=FPS._compositional_inverse_impl) as fast:
             self.assertEqual(FPS(a).compositional_inverse().coef, expected_inverse)
             self.assertEqual(fast.call_count, 1)
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         self.assertEqual(FPS(a).compose(FPS(b)).coef, expected_composition)
-        ConvolutionMod.set_mod(17)
+        ConvolutionMod.set_mod(17, 3)
         self.assertEqual(FPS(a).compositional_inverse().coef, expected_inverse)
 
 

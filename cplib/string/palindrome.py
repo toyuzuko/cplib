@@ -66,6 +66,41 @@ def manacher(input_string: str) -> list[int]:
     return res[1 : n - 1]
 
 
+class PalindromeQuery:
+    """Test arbitrary substrings of a fixed string using Manacher's algorithm.
+
+    Time Complexity:
+        O(n) construction, O(1) per query
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> query = PalindromeQuery('abba')
+        >>> query.is_palindrome(0, 4)
+        True
+    """
+
+    def __init__(self, string: str) -> None:
+        self.n = len(string)
+        self.lengths = manacher(string)
+
+    def is_palindrome(self, l: int, r: int) -> bool:
+        """Check [l, r) exactly. Empty ranges are palindromes.
+
+        Time Complexity:
+            O(1)
+
+        Examples:
+            >>> query = PalindromeQuery('abac')
+            >>> query.is_palindrome(0, 3), query.is_palindrome(1, 4)
+            (True, False)
+        """
+        if not 0 <= l <= r <= self.n:
+            raise IndexError('invalid substring range')
+        return l == r or self.lengths[l + r - 1] >= r - l
+
+
 class PalindromicTree:
     """
     Palindromic tree for distinct palindromic substrings.
@@ -80,6 +115,9 @@ class PalindromicTree:
     Attributes:
         next: Outgoing transitions by added character.
         link: Suffix link of each node.
+        diff: Length decrease along a suffix link, zero for both roots.
+        series_link: First suffix ancestor with a different diff. Following
+            these links groups palindromic suffix lengths into progressions.
         length: Palindrome length of each node.
         occurrence_count: Number of times each node was the longest palindromic
             suffix during online construction.
@@ -125,6 +163,8 @@ class PalindromicTree:
         self._chars: list[str] = []
         self.next: list[dict[str, int]] = [{}, {}]
         self.link: list[int] = [0, 0]
+        self.diff = [0, 0]
+        self.series_link = [0, 0]
         self.length: list[int] = [-1, 0]
         self.occurrence_count: list[int] = [0, 0]
         self.first_pos: list[int] = [-1, -1]
@@ -148,6 +188,10 @@ class PalindromicTree:
 
         Time Complexity:
             - ``O(n)``
+
+        Examples:
+            >>> PalindromicTree('aba').string
+            'aba'
         """
         return "".join(self._chars)
 
@@ -226,6 +270,10 @@ class PalindromicTree:
             suffix = self._find_suffix(self.link[node], pos, char)
             self.link[new_node] = self.next[suffix][char]
 
+        parent = self.link[new_node]
+        gap = self.length[new_node] - self.length[parent]
+        self.diff.append(gap)
+        self.series_link.append(self.series_link[parent] if gap == self.diff[parent] else parent)
         self.last = new_node
         return new_node
 
@@ -241,6 +289,11 @@ class PalindromicTree:
 
         Time Complexity:
             O(1) amortized
+
+        Examples:
+            >>> tree = PalindromicTree('a')
+            >>> tree.palindrome(tree.add('a'))
+            'aa'
         """
         return self.extend(char)
 
@@ -257,6 +310,11 @@ class PalindromicTree:
 
         Time Complexity:
             - ``O(1)`` average
+
+        Examples:
+            >>> tree = PalindromicTree('aba')
+            >>> tree.palindrome(tree.transition(0, 'b'))
+            'b'
         """
         self._validate_node(node)
         char = self._validate_char(char)
@@ -274,6 +332,11 @@ class PalindromicTree:
 
         Time Complexity:
             - ``O(length[node])``
+
+        Examples:
+            >>> tree = PalindromicTree('abba')
+            >>> tree.palindrome(tree.last)
+            'abba'
         """
         self._validate_node(node)
         if node < 2:
@@ -291,6 +354,11 @@ class PalindromicTree:
 
         Time Complexity:
             - ``O(1)``
+
+        Examples:
+            >>> tree = PalindromicTree('abcc')
+            >>> tree.length[tree.longest_suffix_node()]
+            2
         """
         return self.last
 
@@ -303,6 +371,10 @@ class PalindromicTree:
 
         Time Complexity:
             - ``O(length[last])``
+
+        Examples:
+            >>> PalindromicTree('caba').longest_suffix_palindrome()
+            'aba'
         """
         return self.palindrome(self.last)
 
@@ -315,6 +387,10 @@ class PalindromicTree:
 
         Time Complexity:
             - ``O(1)``
+
+        Examples:
+            >>> PalindromicTree('aba').count_distinct_palindromes()
+            3
         """
         return len(self.length) - 2
 
@@ -331,7 +407,7 @@ class PalindromicTree:
             Total occurrence count for every node index.
 
         Time Complexity:
-            - ``O(|nodes| log |nodes|)``
+            - ``O(|nodes|)``
 
         Space Complexity:
             - ``O(|nodes|)``
@@ -343,8 +419,8 @@ class PalindromicTree:
             3
         """
         counts = self.occurrence_count[:]
-        order = sorted(range(2, len(self.length)), key=self.length.__getitem__, reverse=True)
-        for node in order:
+        # A proper palindromic suffix already existed when this node was created.
+        for node in range(len(self.length) - 1, 1, -1):
             counts[self.link[node]] += counts[node]
         return counts
 
@@ -364,8 +440,84 @@ def count_distinct_palindromes(input_string: str) -> int:
 
     Space Complexity:
         - ``O(len(input_string))``
+
+    Examples:
+        >>> count_distinct_palindromes('abab')  # a, b, aba, bab
+        4
     """
     return PalindromicTree(input_string).count_distinct_palindromes()
 
 
-__all__ = ["PalindromicTree", "count_distinct_palindromes"]
+def _partition_dp(s: str) -> tuple[list[int], list[int]]:
+    tree = PalindromicTree()
+    dp = [0]
+    previous = [0]
+    # best[v] is a cut position minimizing dp over v's current series.
+    best = [0, 0]
+    for end, c in enumerate(s, 1):
+        v = tree.extend(c)
+        if len(tree) > len(best):
+            best.append(0)
+        cut = end - 1
+        while v > 1:
+            jump = tree.series_link[v]
+            # Shortest palindrome in the series. The longer ones have the
+            # same cuts as the link's series at end - diff[v].
+            pos = end - tree.length[jump] - tree.diff[v]
+            link = tree.link[v]
+            if tree.diff[v] == tree.diff[link] and dp[best[link]] < dp[pos]:
+                pos = best[link]
+            best[v] = pos
+            if dp[pos] < dp[cut]:
+                cut = pos
+            v = jump
+        previous.append(cut)
+        dp.append(dp[cut] + 1)
+    return dp, previous
+
+
+def palindrome_partition_lengths(s: str) -> list[int]:
+    """Return the minimum number of palindromic factors for every prefix s[:i].
+
+    Entry zero is zero. Series links visit O(log n) groups per prefix.
+
+    Time Complexity:
+        O(n log(n + 1)) expected
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> palindrome_partition_lengths('aab')
+        [0, 1, 1, 2]
+    """
+    return _partition_dp(s)[0]
+
+
+def palindrome_partition(s: str) -> list[tuple[int, int]]:
+    """Split s into the fewest nonempty palindromes, returning half-open ranges.
+
+    Time Complexity:
+        O(n log(n + 1)) expected
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> palindrome_partition('aab')
+        [(0, 2), (2, 3)]
+    """
+    previous = _partition_dp(s)[1]
+    result: list[tuple[int, int]] = []
+    end = len(s)
+    while end:
+        result.append((previous[end], end))
+        end = previous[end]
+    result.reverse()
+    return result
+
+
+__all__ = [
+    "PalindromeQuery", "PalindromicTree", "count_distinct_palindromes", "manacher",
+    "palindrome_partition", "palindrome_partition_lengths",
+]

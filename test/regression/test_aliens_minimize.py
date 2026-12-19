@@ -3,7 +3,7 @@ import random
 import unittest
 from collections.abc import Callable
 
-from cplib.algorithm import aliens_minimize
+from cplib.optimization import aliens_minimize
 
 
 def oracle(values: list[int], first: int, prefer_high: bool) -> Callable[[int], tuple[int, int]]:

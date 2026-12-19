@@ -198,6 +198,16 @@ class WaveletMatrix:
 
     Space Complexity:
         O(n log V)
+
+    Examples:
+        >>> wm = WaveletMatrix(log=3)  # Values in [0, 8).
+        >>> wm.build([5, 1, 5, 2])
+        >>> wm.rank(5, 4), wm.select(5, 1)
+        (2, 2)
+        >>> wm.quantile(0, 4, 1)  # Second smallest.
+        2
+        >>> wm.range_freq_lt(0, 4, 3), wm.range_sum_lt(0, 4, 3)
+        (2, 3)
     """
     def __init__(self, log: int = 32) -> None:
         """

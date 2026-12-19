@@ -21,6 +21,10 @@ def enumerate_primes(n: int) -> list[int]:
 
     Complexity Notation:
         ``n`` is the inclusive upper bound.
+
+    Examples:
+        >>> enumerate_primes(10)
+        [2, 3, 5, 7]
     """
     _, primes = enumerate_primes_by_index(n, 1, 0)
     return primes
@@ -56,6 +60,10 @@ def enumerate_primes_by_index(n: int, a: int, b: int) -> tuple[int, list[int]]:
 
     Complexity Notation:
         ``n`` is the inclusive upper bound.
+
+    Examples:
+        >>> enumerate_primes_by_index(10, 2, 0)
+        (4, [2, 5])
     """
     if a <= 0 or not 0 <= b < a:
         raise ValueError('indices must satisfy a > 0 and 0 <= b < a')

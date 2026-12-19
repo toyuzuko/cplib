@@ -3,7 +3,7 @@ from random import Random
 import unittest
 from unittest.mock import patch
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.matrix import MatrixMod, LinearAlgebraFp, SparseMatrixMod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod as FPS
 
@@ -53,7 +53,7 @@ class MatrixBasicContractsTest(unittest.TestCase):
         if FPS.get_mod() != self.fps_mod:
             FPS.set_mod(self.fps_mod)
         if ConvolutionMod.get_mod() != self.transform_mod:
-            ConvolutionMod.set_mod(self.transform_mod)
+            set_convolution_mod(self.transform_mod)
 
     def test_dimensions_copy_and_modulus(self) -> None:
         for cls in (MatrixMod, LinearAlgebraFp, SparseMatrixMod):

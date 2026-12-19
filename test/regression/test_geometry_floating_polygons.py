@@ -92,7 +92,7 @@ class FloatingPolygonContractsTest(unittest.TestCase):
             original = points(raw)
             before = original[:]
             for keep, expected in ((False, extremes), (True, boundary)):
-                answer = g.convex_hull(original, keep_collinear=keep)
+                answer = [original[i] for i in g.convex_hull(original, keep_collinear=keep)]
                 self.assertEqual([(p.x, p.y) for p in answer], expected)
                 self.assertTrue(all(any(p is source for source in original) for p in answer))
             self.assertEqual([id(p) for p in original], [id(p) for p in before])

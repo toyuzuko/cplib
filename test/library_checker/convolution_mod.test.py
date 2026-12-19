@@ -1,12 +1,12 @@
 # verification-helper: PROBLEM https://judge.yosupo.jp/problem/convolution_mod
 
 from cplib.mathematics.convolution import ConvolutionMod
+from cplib.tools.fastio import FastIO
 
-
-N, M = map(int, input().split())
-A = list(map(int, input().split()))
-B = list(map(int, input().split()))
+N, M = FastIO.read_ints(2)
+A = FastIO.read_ints(N)
+B = FastIO.read_ints(M)
 
 conv = ConvolutionMod.convolution(A, B)
 
-print(*conv)
+FastIO.writeln(' '.join(map(str, conv)))

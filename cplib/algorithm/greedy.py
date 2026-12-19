@@ -2,7 +2,8 @@
 
 import heapq
 from collections.abc import Sequence
-from functools import cmp_to_key
+
+from cplib.optimization.knapsack import fractional_knapsack as fractional_knapsack
 
 
 def maximum_profit(prices: Sequence[int]) -> int:
@@ -23,6 +24,12 @@ def maximum_profit(prices: Sequence[int]) -> int:
 
     Space Complexity:
         O(1)
+
+    Examples:
+        >>> maximum_profit([7, 1, 5, 3, 6])
+        5
+        >>> maximum_profit([9, 6, 4])  # A sale is required.
+        -2
     """
     if len(prices) < 2:
         raise ValueError('at least two prices are required')
@@ -61,6 +68,10 @@ def greedy_coin_count(coins: Sequence[int], amount: int) -> int:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> greedy_coin_count([1, 3, 4], 6)  # Greedy takes 4 + 1 + 1.
+        3
     """
     if amount < 0:
         raise ValueError('amount must be non-negative')
@@ -72,54 +83,6 @@ def greedy_coin_count(coins: Sequence[int], amount: int) -> int:
         used, remaining = divmod(remaining, coin)
         count += used
     return count if remaining == 0 else -1
-
-
-def fractional_knapsack(items: Sequence[tuple[int, int]], capacity: int) -> float:
-    """
-    Return the maximum value obtainable when items can be split.
-
-    Args:
-        items: Pairs ``(value, weight)`` for each item. Non-positive values
-            need not be selected; all weights must be positive.
-        capacity: Maximum total weight.
-
-    Returns:
-        Maximum obtainable value.
-
-    Raises:
-        ValueError: If ``capacity`` is negative or an item weight is not
-            positive.
-
-    Time Complexity:
-        O(n log n), where ``n = len(items)``.
-
-    Space Complexity:
-        O(n)
-    """
-    if capacity < 0:
-        raise ValueError('capacity must be non-negative')
-    for _, weight in items:
-        if weight <= 0:
-            raise ValueError('item weights must be positive')
-
-    def compare(a: tuple[int, int], b: tuple[int, int]) -> int:
-        av, aw = a
-        bv, bw = b
-        left = av * bw
-        right = bv * aw
-        if left == right:
-            return 0
-        return -1 if left > right else 1
-
-    total = 0.0
-    remaining = capacity
-    for value, weight in sorted(items, key=cmp_to_key(compare)):
-        if remaining == 0 or value <= 0:
-            break
-        take = weight if weight <= remaining else remaining
-        total += value * take / weight
-        remaining -= take
-    return total
 
 
 def max_non_overlapping_intervals(intervals: Sequence[tuple[int, int]], *, allow_touch: bool = True) -> int:
@@ -140,6 +103,13 @@ def max_non_overlapping_intervals(intervals: Sequence[tuple[int, int]], *, allow
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> intervals = [(0, 2), (1, 3), (2, 4)]
+        >>> max_non_overlapping_intervals(intervals)
+        2
+        >>> max_non_overlapping_intervals(intervals, allow_touch=False)
+        1
     """
     count = 0
     current_end: int | None = None
@@ -170,6 +140,10 @@ def huffman_encoded_length(frequencies: Sequence[int]) -> int:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> huffman_encoded_length([2, 3, 5])  # Merge 2 + 3, then 5 + 5.
+        15
     """
     heap: list[int] = []
     for freq in frequencies:

@@ -1,11 +1,15 @@
 # cplib
 
+[日本語](README.ja.md)
+
 Algorithms and data structures for competitive programming in Python.
 The library covers graphs and trees, data structures, strings, mathematics,
 geometry, sequences, and heuristic utilities.
 
 See the package READMEs and module docstrings for API details, and
 `test/library_checker/` and `test/aoj/` for examples.
+
+[`algorithm`](cplib/algorithm/README.md) · [`datastructure`](cplib/datastructure/README.md) · [`geometry`](cplib/geometry/README.md) · [`graph`](cplib/graph/README.md) · [`heuristic`](cplib/heuristic/README.md) · [`mathematics`](cplib/mathematics/README.md) · [`optimization`](cplib/optimization/README.md) · [`sequence`](cplib/sequence/README.md) · [`string`](cplib/string/README.md) · [`tools`](cplib/tools/README.md)
 
 ## Setup
 
@@ -41,6 +45,24 @@ Pass an output path as the second argument, or `-` to write to stdout:
 ./expander.sh main.py -
 ```
 
+With `--include-original`, the expander copies the entire input file, including
+its comments, into a comment block just below the repository URL.
+
+```sh
+./expander.sh --include-original main.py submission.py
+```
+
+`--strip-comments` removes `#` comments, docstrings and other standalone string
+literals from both the library and your solution. It keeps strings used as
+data, the script header, the repository URL and the copy added by
+`--include-original`. This removes type checker directives too and can change
+the value of `__doc__`.
+
+```sh
+./expander.sh --strip-comments main.py submission.py
+./expander.sh --include-original --strip-comments main.py submission.py
+```
+
 ## Verification
 
 Verification uses `online-judge-verify-helper` (`oj-verify`) through `verify.sh`.
@@ -60,6 +82,31 @@ console output; no additional test run or separate per-case measurement is made.
 Saved times are in seconds, and memory values are converted to MiB.
 Memory measurements require GNU time (`gtime` on macOS). Unavailable measurements
 are recorded as `null`; files skipped by the verification cache are not measured.
+
+### Local process management
+
+On macOS and Linux, `verify.sh` uses `python3` to supervise the run. The
+default is one worker and a 60-second limit per case. Use `--tle` to change
+that limit. The separate `--timeout` option applies only in GitHub Actions.
+
+For a single benchmark input, use the same guard from the repository root.
+Repeat this command for each case when comparing implementations.
+
+```sh
+python3 scripts/run_guard.py --status
+PYTHONPATH=. python3 scripts/run_guard.py --tle 10 -- .venv/bin/python solution.py < case.in > result.out
+```
+
+The guard preserves standard streams and returns 124 on a benchmark timeout.
+Only one guarded run can hold the checkout lock at a time. A second run or
+status check returns 75 while the lock is held. The lock file can remain on
+disk after exit. Its presence alone does not indicate a running process.
+
+Interrupt the launcher with Ctrl+C to cancel. A separate supervisor stops
+the run's process group and registered judge and solution groups, escalating
+to SIGKILL if necessary. It also checks for leftover group members on normal
+exit. The guard cannot manage unrelated processes, programs that detach into
+their own unregistered sessions, or runs where the supervisor itself is killed.
 
 ## License
 

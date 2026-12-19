@@ -26,6 +26,14 @@ class LowLinkResult(NamedTuple):
 
     Space Complexity:
         - ``O(n + b)``, where ``b`` is the number of bridges.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> result = lowlink(graph)
+        >>> result.articulation_points, sorted(result.bridges)
+        ([1], [0, 1])
     """
 
     order: list[int]
@@ -49,6 +57,13 @@ class LowLinkAnalysisResult(NamedTuple):
 
     Space Complexity:
         O(n + m) for n vertices and m edges.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> analyze_lowlink(graph).articulation
+        [False, True, False]
     """
     order: list[int]
     low: list[int]
@@ -102,6 +117,12 @@ def analyze_lowlink(graph: Graph) -> LowLinkAnalysisResult:
 
     Space Complexity:
         - ``O(n + m)``
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1)
+        >>> analyze_lowlink(graph).bridges
+        [0]
     """
     if graph.is_directed:
         raise ValueError('graph must be undirected')
@@ -189,6 +210,13 @@ def lowlink(graph: Graph) -> LowLinkResult:
 
     Space Complexity:
         - ``O(n + m)``
+
+    Examples:
+        >>> graph = Graph(2)
+        >>> graph.add_edge(0, 1)
+        >>> result = lowlink(graph)
+        >>> (result.articulation_points, result.bridges)
+        ([], [0])
     """
 
     analysis = analyze_lowlink(graph)
@@ -221,6 +249,14 @@ class BlockCutTreeResult(NamedTuple):
 
     Space Complexity:
         O(n + m), including component memberships and vertex mappings.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> result = block_cut_tree(graph)
+        >>> result.articulation_points, len(result.components)
+        ([1], 2)
     """
 
     graph: list[list[int]]
@@ -249,6 +285,15 @@ class BridgeTreeResult(NamedTuple):
 
     Space Complexity:
         O(n), including component memberships and the bridge forest.
+
+    Examples:
+        >>> graph = Graph(3)
+        >>> graph.add_edge(0, 1)
+        >>> graph.add_edge(1, 2)
+        >>> graph.add_edge(2, 0)
+        >>> result = bridge_tree(graph)
+        >>> result.bridges, len(result.components)
+        ([], 1)
     """
 
     graph: list[list[int]]

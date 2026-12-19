@@ -292,6 +292,14 @@ class CentroidDecomposition:
 
     Args:
         tree: Tree object used by the data structure or algorithm.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1)
+        >>> tree.add_edge(1, 2)
+        >>> tree.build()
+        >>> CentroidDecomposition(tree).cdpar
+        [1, -1, 1]
     """
 
     def __init__(self, tree: Tree) -> None:
@@ -453,6 +461,15 @@ class SparseTableLCA:
 
     Raises:
         ValueError: If tree has not been built.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1, 2)
+        >>> tree.add_edge(0, 2, 3)
+        >>> tree.build()
+        >>> query = SparseTableLCA(tree)
+        >>> query.lca(1, 2), query.dist(1, 2)
+        (0, 5)
     """
 
     def __init__(self, tree: Tree) -> None:
@@ -569,6 +586,15 @@ class LinearTimeLCA:
 
     Raises:
         ValueError: If tree has not been built.
+
+    Examples:
+        >>> tree = Tree(3)
+        >>> tree.add_edge(0, 1)
+        >>> tree.add_edge(1, 2)
+        >>> tree.build()
+        >>> query = LinearTimeLCA(tree)
+        >>> query.lca(1, 2), query.hops(0, 2)
+        (1, 2)
     """
 
     _lookup_cache: dict[int, list[list[int]]] = {}

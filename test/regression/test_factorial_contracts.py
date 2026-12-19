@@ -3,7 +3,7 @@ import random
 import unittest
 from unittest.mock import patch
 
-from cplib.mathematics.convolution import ConvolutionMod
+from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.factorial import BinomialCoefficient, FactorialMod, LargeFactorialMod, PowMod
 
 
@@ -18,7 +18,7 @@ class FactorialContractsTest(unittest.TestCase):
         BinomialCoefficient.set_mod(binomial)
         LargeFactorialMod.set_mod(large)
         if ConvolutionMod.get_mod() != convolution:
-            ConvolutionMod.set_mod(convolution)
+            set_convolution_mod(convolution)
 
     def test_factorial_tables_and_bounds(self) -> None:
         for modulus in (2, 3, 7, 31, 97):

@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
 
-from array import array
-from collections import deque
-from collections.abc import Iterator
+from __future__ import annotations
+
+from collections.abc import Iterator, Sequence
+from math import isqrt
 
 from cplib.mathematics.convolution import ConvolutionMod
+from cplib.string.automaton import AhoCorasick as AhoCorasick, prefix_function as prefix_function
 
 
-class _WildcardConvolution(ConvolutionMod):
+class _MatchingConvolution(ConvolutionMod):
     """Keep matching counts independent of the caller's convolution modulus."""
 
 
-def z_algorithm(input_string: str) -> list[int]:
+def z_algorithm(input_string: Sequence[object]) -> list[int]:
     """
     Compute Z-array using Z-algorithm.
 
@@ -19,7 +21,7 @@ def z_algorithm(input_string: str) -> list[int]:
     from s[i] which is also a prefix of s.
 
     Args:
-        input_string: The input string.
+        input_string: A string or sequence with O(1) indexing and equality.
 
     Returns:
         Z-array where Z[i] is the length of longest substring starting at i
@@ -44,7 +46,7 @@ def z_algorithm(input_string: str) -> list[int]:
         O(n) in the size of newly allocated output or auxiliary storage
     """
     n = len(input_string)
-    s = [ord(c) for c in input_string]
+    s = input_string
     if n == 0: return []
     z = [0] * n
     j = 0
@@ -58,7 +60,68 @@ def z_algorithm(input_string: str) -> list[int]:
     return z
 
 
-def knuth_morris_pratt(text: str, pattern: str) -> list[int]:
+def _kmp_lengths(text: Sequence[object], pattern: Sequence[object], start: int = 0) -> Iterator[int]:
+    m = len(pattern)
+    if not m:
+        for _ in range(start, len(text)):
+            yield 0
+        return
+    pi = prefix_function(pattern)
+    j = 0
+    for i in range(start, len(text)):
+        while j and text[i] != pattern[j]:
+            j = pi[j - 1]
+        if text[i] == pattern[j]:
+            j += 1
+        yield j
+        if j == m:
+            j = pi[j - 1]
+
+
+def prefix_match_lengths(text: Sequence[object], pattern: Sequence[object]) -> list[int]:
+    """Return lengths of pattern prefixes ending at each text position.
+
+    Entry i is the largest k with text[i+1-k:i+1] == pattern[:k].
+    Full matches are included. An empty pattern gives len(text) zeros.
+
+    Time Complexity:
+        O(n + m)
+
+    Space Complexity:
+        O(n + m)
+
+    Examples:
+        >>> prefix_match_lengths('ababac', 'aba')
+        [1, 2, 3, 2, 3, 0]
+    """
+    return list(_kmp_lengths(text, pattern))
+
+
+def overlap_length(left: Sequence[object], right: Sequence[object]) -> int:
+    """Return the longest suffix length of left matching a prefix of right.
+
+    Full overlap is allowed. Only the last len(right) elements of left
+    need to be scanned.
+
+    Time Complexity:
+        O(len(right))
+
+    Space Complexity:
+        O(len(right))
+
+    Examples:
+        >>> overlap_length('banana', 'nanas')
+        4
+        >>> overlap_length('abc', 'abc')
+        3
+    """
+    length = 0
+    for length in _kmp_lengths(left, right, max(0, len(left) - len(right))):
+        pass
+    return length
+
+
+def knuth_morris_pratt(text: Sequence[object], pattern: Sequence[object]) -> list[int]:
     """
     Find all occurrences of pattern in text using KMP algorithm.
 
@@ -90,27 +153,45 @@ def knuth_morris_pratt(text: str, pattern: str) -> list[int]:
         O(m + k), where k is the number of reported matches.
     """
 
+    m = len(pattern)
+    if not m:
+        return list(range(len(text) + 1))
+    return [i + 1 - m for i, k in enumerate(_kmp_lengths(text, pattern)) if k == m]
+
+
+def hamming_distances(text: str, pattern: str) -> list[int]:
+    """Count mismatches at every full alignment, treating all characters literally.
+
+    Uses one sliding dot product per common character. Best suited to small
+    alphabets. An empty pattern gives n + 1 zeros. Raises ValueError if
+    m > n or a nonempty pattern needs n + m - 1 > 2**23.
+
+    Time Complexity:
+        O(n + sigma * n log(n + 1)) for sigma common characters
+
+    Space Complexity:
+        O(n + 1)
+
+    Examples:
+        >>> hamming_distances('ababc', 'abc')
+        [1, 3, 0]
+    """
     n, m = len(text), len(pattern)
-    if m == 0: return list(range(n + 1))
-    pi = [0] * m
-    j = 0
-    for i in range(1, m):
-        while j > 0 and pattern[i] != pattern[j]:
-            j = pi[j - 1]
-        if pattern[i] == pattern[j]:
-            j += 1
-        pi[i] = j
-    res: list[int] = []
-    j = 0
-    for i in range(n):
-        while j > 0 and text[i] != pattern[j]:
-            j = pi[j - 1]
-        if text[i] == pattern[j]:
-            j += 1
-        if j == m:
-            res.append(i - m + 1)
-            j = pi[j - 1]
-    return res
+    if m > n:
+        raise ValueError('pattern is longer than text')
+    if not m:
+        return [0] * (n + 1)
+    if n + m - 1 > 1 << 23:
+        raise ValueError('convolution length must be at most 2**23')
+    _MatchingConvolution.set_mod(998244353, 3)
+    result = [m] * (n - m + 1)
+    for ch in set(text) & set(pattern):
+        same = _MatchingConvolution.middle_product(
+            [int(c == ch) for c in text], [int(c == ch) for c in pattern]
+        )
+        for i, count in enumerate(same):
+            result[i] -= count
+    return result
 
 
 def wildcard_pattern_matching(text: str, pattern: str) -> list[bool]:
@@ -137,12 +218,8 @@ def wildcard_pattern_matching(text: str, pattern: str) -> list[bool]:
     Notes:
         - '*' is the wildcard character that matches any single character
         - Both text and pattern can contain wildcards
-        - Uses convolution to count matching characters at each position
-        - A position matches if all non-wildcard pairs match
-        - Algorithm:
-          1. Count total non-wildcard pairs for each position
-          2. For each distinct character, count matching pairs
-          3. Position matches if matching pairs equals non-wildcard pairs
+        - Compares digits of character IDs using sums of squared differences.
+          Each sum is strictly below the modulus, so the test is exact.
 
     Examples:
         >>> wildcard_pattern_matching("abacaba", "aba")
@@ -155,8 +232,7 @@ def wildcard_pattern_matching(text: str, pattern: str) -> list[bool]:
         O(n) in the size of newly allocated output or auxiliary storage
 
     Time Complexity:
-        O(sigma * (n + m) log(n + m)), where sigma is the number of distinct
-        non-``'*'`` characters appearing in ``text`` or ``pattern``
+        O(n log(n + 1)) for the fixed Unicode alphabet.
     """
     n, m = len(text), len(pattern)
     if m > n:
@@ -165,232 +241,79 @@ def wildcard_pattern_matching(text: str, pattern: str) -> list[bool]:
         return [True] * (n + 1)
     if n + m - 1 > 1 << 23:
         raise ValueError('convolution length must be at most 2**23')
-    if _WildcardConvolution.get_mod() != 998244353:
-        _WildcardConvolution.set_mod(998244353)
+    letters = (set(text) | set(pattern)) - {'*'}
+    result = [True] * (n - m + 1)
+    if len(letters) <= 1:
+        return result
+    mod = 998244353
+    _MatchingConvolution.set_mod(mod, 3)
+    dot = _MatchingConvolution.middle_product
+    codes = {ch: i for i, ch in enumerate(letters)}
+    codes['*'] = 0
+    left = [codes[c] for c in text]
+    right = [codes[c] for c in pattern]
+    left_mask = [int(c != '*') for c in text]
+    right_mask = [int(c != '*') for c in pattern]
+    # m * (base - 1)**2 < mod. A wildcard has both digit and mask zero,
+    # so all three terms vanish at a masked pair.
+    base = isqrt((mod - 1) // m) + 1
+    power = 1
+    while power < len(letters):
+        x = [v // power % base for v in left]
+        y = [v // power % base for v in right]
+        xy = dot(x, y)
+        xx = dot([v * v for v in x], right_mask)
+        yy = dot(left_mask, [v * v for v in y])
+        for i in range(len(result)):
+            if xx[i] + yy[i] != 2 * xy[i]:
+                result[i] = False
+        power *= base
+    return result
 
-    non_ast_t = [1 if c != '*' else 0 for c in text]
-    non_ast_p = [1 if c != '*' else 0 for c in pattern]
-    conv_non = _WildcardConvolution.convolution(non_ast_t, non_ast_p[::-1])
-    total_non_ast_pairs = conv_non[m - 1: n]
 
-    letters = sorted((set(text) | set(pattern)) - {'*'})
-    equal_counts = [0] * (n - m + 1)
+def bitap(text: str, pattern: str, max_mismatches: int = 0, *, wildcard: str | None = None) -> list[int]:
+    """Find overlapping fixed-length matches with at most k substitutions.
 
-    for ch in letters:
-        ch_t = [1 if c == ch else 0 for c in text]
-        ch_p = [1 if c == ch else 0 for c in pattern]
-        conv_eq = _WildcardConvolution.convolution(ch_t, ch_p[::-1])
-        for i in range(n - m + 1):
-            equal_counts[i] += conv_eq[m - 1 + i]
+    A one-character wildcard, if supplied, matches any character on either
+    side. All other characters are literal. Empty patterns match all n+1
+    boundaries. Insertions and deletions are excluded.
 
-    return [(total_non_ast_pairs[i] - equal_counts[i] == 0) for i in range(n - m + 1)]
-
-
-class AhoCorasick:
-    """
-    Aho-Corasick automaton for multi-pattern matching on lowercase ASCII.
-
-    The trie stores inserted patterns, ``build`` adds failure links, and
-    ``search`` streams all matched patterns together with their start indices.
-    All inserted patterns and searched texts must contain only lowercase
-    ``'a'`` through ``'z'`` characters.
-
-    Let ``L`` be the total length of inserted patterns, ``V`` the number of
-    trie nodes, ``Z`` the total number of propagated output pattern ids stored
-    over all nodes, and ``A = 26``.
-
-    Args:
-        None.
+    Time Complexity:
+        O((n * (k + 1) + m) * ceil(m / w)) word operations for m > 0
 
     Space Complexity:
-        ``O(L + V * A + Z)``.
+        O((sigma + k) * ceil(m / w)) words plus output
 
     Examples:
-        >>> ac = AhoCorasick()
-        >>> _ = ac.insert('he')
-        >>> _ = ac.insert('she')
-        >>> ac.build()
-        >>> list(ac.search('ushers'))
-        [('she', 1), ('he', 2)]
+        >>> bitap('abaaca', 'aba', 1)
+        [0, 3]
+        >>> bitap('abacaba', 'a?a', wildcard='?')
+        [0, 2, 4]
     """
-    alphabet_size = 26
-    alphabet_base = ord('a')
-
-    def __init__(self) -> None:
-        """Initialize the empty automaton.
-
-        Returns:
-            None.
-
-        Time Complexity:
-            ``O(A)``.
-
-        Space Complexity:
-            ``O(A)``.
-        """
-        self.trie = [array('i', [-1]) * self.alphabet_size]
-        self.fail = array('i', [0])
-        self.par  = array('i', [-1])
-        self.output: list[array[int]] = [array('i')]
-        self.word_pool = bytearray()
-        self.word_start = array('i')
-        self.word_len   = array('i')
-        self.built = False
-
-    def _char_id(self, char: int | str) -> int:
-        if isinstance(char, int):
-            return char - self.alphabet_base
-        return ord(char) - self.alphabet_base
-
-    def insert(self, word: str) -> int:
-        """
-        Insert a lowercase ASCII pattern into the trie.
-
-        Args:
-            word: Pattern to insert. The empty pattern matches every position,
-                including the start and end of the text.
-
-        Returns:
-            The terminal trie node for ``word``. Pattern ids used by
-            search_ids are assigned separately in insertion order, starting
-            at zero. Duplicate insertions receive separate pattern ids.
-
-        Raises:
-            RuntimeError: If build has already been called.
-            ValueError: If word contains a character outside 'a' through 'z'.
-
-        Time Complexity:
-            ``O(len(word))``.
-
-        Space Complexity:
-            ``O(len(word) * A)`` in the worst case for newly added trie nodes,
-            plus ``O(len(word))`` for stored pattern bytes.
-        """
-        if self.built:
-            raise RuntimeError('cannot insert after build')
-        node = 0
-        wb = word.encode('ascii')
-        if wb and not (wb.isalpha() and wb.islower()):
-            raise ValueError('word must contain only lowercase ASCII letters')
-        for b in wb:
-            c = self._char_id(b)
-            if self.trie[node][c] == -1:
-                self.trie[node][c] = len(self.trie)
-                self.trie.append(array('i', [-1]) * self.alphabet_size)
-                self.fail.append(0)
-                self.par.append(node)
-                self.output.append(array('i'))
-            node = self.trie[node][c]
-        idx = len(self.word_start)
-        self.word_start.append(len(self.word_pool))
-        self.word_len.append(len(wb))
-        self.word_pool.extend(wb)
-        self.output[node].append(idx)
-        return node
-
-    def build(self) -> None:
-        """
-        Build failure links and propagate pattern outputs.
-
-        Let ``V`` be the number of trie nodes before the call, ``Z`` the total
-        number of propagated output pattern ids copied into nodes, and
-        ``A = 26``.
-
-        Returns:
-            None.
-
-        Time Complexity:
-            ``O(V * A + Z)``.
-
-        Space Complexity:
-            ``O(V)`` for the BFS queue, plus ``O(Z)`` for propagated outputs.
-        """
-        if self.built:
-            return
-        queue: deque[int] = deque()
-        for char, nxt in enumerate(self.trie[0]):
-            if nxt != -1:
-                self.fail[nxt] = 0
-                queue.append(nxt)
-            else:
-                self.trie[0][char] = 0
-        while queue:
-            v = queue.popleft()
-            self.output[v].extend(self.output[self.fail[v]])
-            for char, next_node in enumerate(self.trie[v]):
-                if next_node != -1 and self.par[next_node] == v:
-                    self.fail[next_node] = self.trie[self.fail[v]][char]
-                    queue.append(next_node)
-                else:
-                    self.trie[v][char] = self.trie[self.fail[v]][char]
-        self.built = True
-
-    def _word_at(self, idx: int) -> str:
-        """Return the stored pattern by id.
-
-        Time Complexity:
-            ``O(pattern length)``.
-
-        Space Complexity:
-            ``O(pattern length)`` for the decoded string.
-        """
-        s = self.word_start[idx]
-        e = s + self.word_len[idx]
-        return self.word_pool[s:e].decode('ascii')
-
-    def search_ids(self, text: str) -> Iterator[tuple[int, int]]:
-        """
-        Yield all matched pattern ids in ``text``.
-
-        Args:
-            text: Lowercase ASCII text to scan.
-
-        Yields:
-            Pairs ``(pattern_id, start_index)`` for each match.
-
-        Let ``R`` be the number of reported matches.
-
-        Raises:
-            ValueError: If text contains a character outside 'a' through 'z'.
-
-        Time Complexity:
-            ``O(len(text) + R)`` after build. The first search also builds
-            failure links if needed.
-
-        Space Complexity:
-            ``O(1)`` besides the yielded output.
-        """
-        if not self.built:
-            self.build()
-        node = 0
-        for j in self.output[0]:
-            yield j, 0
-        for i, char in enumerate(text):
-            c = self._char_id(char)
-            if not 0 <= c < self.alphabet_size:
-                raise ValueError('text must contain only lowercase ASCII letters')
-            node = self.trie[node][c]
-            for j in self.output[node]:
-                yield j, i - self.word_len[j] + 1
-
-    def search(self, text: str) -> Iterator[tuple[str, int]]:
-        """
-        Yield all matches of the inserted patterns in ``text``.
-
-        Args:
-            text: Lowercase ASCII text to scan.
-
-        Yields:
-            Pairs ``(pattern, start_index)`` for each match.
-
-        Let ``R`` be the number of reported matches and ``M`` the total length
-        of reported pattern strings decoded for output.
-
-        Time Complexity:
-            ``O(len(text) + R + M)``.
-
-        Space Complexity:
-            ``O(max matched pattern length)`` for each yielded decoded string.
-        """
-        for j, start in self.search_ids(text):
-            yield self._word_at(j), start
+    if max_mismatches < 0:
+        raise ValueError('max_mismatches must be nonnegative')
+    if wildcard is not None and len(wildcard) != 1:
+        raise ValueError('wildcard must be a single character')
+    n, m = len(text), len(pattern)
+    if m > n:
+        return []
+    if max_mismatches >= m:
+        return list(range(n - m + 1))
+    masks: dict[str, int] = {}
+    for i, c in enumerate(pattern):
+        masks[c] = masks.get(c, 0) | (1 << i)
+    any_char = masks.get(wildcard, 0) if wildcard is not None else 0
+    full = (1 << m) - 1
+    target = 1 << (m - 1)
+    states = [0] * (max_mismatches + 1)
+    result: list[int] = []
+    for i, c in enumerate(text):
+        match = full if c == wildcard else masks.get(c, 0) | any_char
+        # Bit j means a prefix of length j+1 ends here. Descend so the
+        # substitution transition still sees the previous text position.
+        for k in range(max_mismatches, 0, -1):
+            states[k] = (((states[k] << 1) | 1) & match) | (((states[k - 1] << 1) | 1) & full)
+        states[0] = ((states[0] << 1) | 1) & match
+        if states[-1] & target:
+            result.append(i - m + 1)
+    return result

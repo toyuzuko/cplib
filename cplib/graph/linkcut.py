@@ -904,6 +904,15 @@ class LazyPathLinkCutTree(Generic[ValueT, ActionT]):
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> from operator import add
+        >>> tree = LazyPathLinkCutTree(2, 0, add, lambda d, s, n: s + d*n, add, 0)
+        >>> tree.build([3, 4])
+        >>> tree.link(1, 0)
+        >>> tree.path_apply(0, 1, 2)
+        >>> tree.path_prod(0, 1)
+        11
     """
 
     def __init__(self, n: int, e: ValueT, op: Callable[[ValueT, ValueT], ValueT], mapping: Callable[[ActionT, ValueT, int], ValueT], composition: Callable[[ActionT, ActionT], ActionT], lazy_identity: ActionT) -> None:
@@ -1947,6 +1956,15 @@ class DynamicTreeAddTreeSum:
 
     Space Complexity:
         O(n)
+
+    Examples:
+        >>> tree = DynamicTreeAddTreeSum(3)
+        >>> tree.build([1, 2, 3])
+        >>> tree.link(1, 0)
+        >>> tree.link(2, 1)
+        >>> tree.subtree_add(1, 5, root=0)
+        >>> tree.subtree_sum(1, root=0), tree.tree_sum(0)
+        (15, 16)
     """
 
     def __init__(self, n: int) -> None:
