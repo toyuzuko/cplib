@@ -196,7 +196,7 @@ def merge_library_with_original_main(
         if missing:
             body = _normalize_code_lines(missing) + body
 
-    script_header += '# https://github.com/toyuzuko/cplib\n'
+    script_header += '# Library: https://github.com/toyuzuko/cplib\n'
     if include_original and original_code:
         script_header += '\n# Original source\n'
         script_header += ''.join(

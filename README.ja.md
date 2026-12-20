@@ -42,7 +42,7 @@ assert uf.same(0, 1)
 ./expander.sh main.py -
 ```
 
-`--include-original` を指定すると、リポジトリの URL の直後に、展開前のコードを行ごとにコメントとして挿入します。元のファイルに書いたコメントも含まれます。
+展開後のファイルの冒頭に `# Library: https://github.com/toyuzuko/cplib` と出典を記載します。`--include-original` を指定すると、出典行の直後に、元のコメントを含む展開前のコード全体を行ごとにコメントとして挿入します。
 
 ```sh
 ./expander.sh --include-original main.py submission.py

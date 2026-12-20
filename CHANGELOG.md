@@ -36,6 +36,11 @@
   validation now includes constant tuples through length 12 by default.
   Use independent checks beyond the samples for `VALIDATED`.
 
+### Changed
+
+- `./expander.sh` now writes `# Library: https://github.com/toyuzuko/cplib`
+  in the expanded file header.
+
 ### Added
 
 - `cplib.heuristic` exports `AdaptiveBeamWidth`, `Trace`, `ChokudaiSearch`,

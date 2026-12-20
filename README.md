@@ -45,8 +45,9 @@ Pass an output path as the second argument, or `-` to write to stdout:
 ./expander.sh main.py -
 ```
 
-With `--include-original`, the expander copies the entire input file, including
-its comments, into a comment block just below the repository URL.
+The expander adds `# Library: https://github.com/toyuzuko/cplib` to the header.
+With `--include-original`, it copies the entire input file, including its
+comments, into a comment block just below that line.
 
 ```sh
 ./expander.sh --include-original main.py submission.py

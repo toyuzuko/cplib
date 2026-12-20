@@ -13,6 +13,7 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parents[2]
 EXPANDER_SCRIPT = ROOT_DIR / 'expander.sh'
+LIBRARY_NOTICE = '# Library: https://github.com/toyuzuko/cplib\n'
 
 
 class ExpanderIntegrationTest(unittest.TestCase):
@@ -429,7 +430,7 @@ print(read(), right(), Item.value, Alias.value, current.value)
             self.assertEqual(output.read_text(), 'previous\n')
             main.write_text('from cplib.mathematics.utility import sign\nprint(sign(-3))\n')
             expanded = subprocess.run(['bash', str(EXPANDER_SCRIPT), str(main), '-'], capture_output=True, text=True, check=True)
-            self.assertTrue(expanded.stdout.startswith('# https://github.com/toyuzuko/cplib\n'))
+            self.assertTrue(expanded.stdout.startswith(LIBRARY_NOTICE))
             run = subprocess.run([sys.executable, '-S', '-c', expanded.stdout], capture_output=True, text=True)
             self.assertEqual(run.returncode, 0, run.stderr)
             self.assertEqual(run.stdout, '-1\n')
@@ -456,7 +457,7 @@ print(read(), right(), Item.value, Alias.value, current.value)
             )
             expanded = path.read_text(encoding='utf-8')
 
-        prefix = header + '# https://github.com/toyuzuko/cplib\n'
+        prefix = header + LIBRARY_NOTICE
         self.assertTrue(default.startswith(prefix + '\nfrom __future__ import annotations\n'))
         self.assertNotIn('from cplib', default)
         self.assertEqual(
@@ -534,7 +535,7 @@ print(read(), right(), Item.value, Alias.value, current.value)
         )
         code, stdout = self.run_expander(source, options=('--strip-comments', '--include-original'))
         self.assertEqual(stdout, '-1\n')
-        prefix = '#!/usr/bin/env python3\n# coding: utf-8\n# https://github.com/toyuzuko/cplib\n\n# Original source\n'
+        prefix = '#!/usr/bin/env python3\n# coding: utf-8\n' + LIBRARY_NOTICE + '\n# Original source\n'
         prefix += ''.join(f'# {line}\n' for line in source.splitlines()) + '\n'
         self.assertTrue(code.startswith(prefix + '# keep: import source\n'))
         body = code.removeprefix(prefix)
@@ -576,7 +577,7 @@ print(read(), right(), Item.value, Alias.value, current.value)
             "print(sign(3), '#')  # 行末\n"
         )
         code, stdout = self.run_expander(source, options=('--strip-comments', '--include-original'))
-        prefix = header + '# https://github.com/toyuzuko/cplib\n\n# Original source\n'
+        prefix = header + LIBRARY_NOTICE + '\n# Original source\n'
         prefix += ''.join(f'# {line}\n' for line in source.splitlines()) + '\n'
         self.assertTrue(code.startswith(prefix + 'from __future__ import annotations\n'))
         body = code.removeprefix(prefix)
@@ -999,7 +1000,7 @@ print(get_type_hints(Left.pair)['return'] is Left, get_type_hints(Right.pair)['r
         )
 
         self.assertEqual(stdout.strip(), "False")
-        self.assertTrue(expanded_code.startswith("# https://github.com/toyuzuko/cplib\n\nfrom __future__ import annotations\n"))
+        self.assertTrue(expanded_code.startswith(LIBRARY_NOTICE + "\nfrom __future__ import annotations\n"))
         self.assertEqual(expanded_code.count("from __future__ import annotations\n"), 1)
         self.assertEqual(expanded_code.count("from collections import deque\n"), 1)
 
@@ -1018,7 +1019,7 @@ if __name__ == '__main__':
         )
 
         self.assertEqual(stdout.strip(), "3")
-        self.assertTrue(expanded_code.startswith("#!/usr/bin/env python3\n# https://github.com/toyuzuko/cplib\n\n"))
+        self.assertTrue(expanded_code.startswith("#!/usr/bin/env python3\n" + LIBRARY_NOTICE + "\n"))
         self.assertLess(
             expanded_code.index("#!/usr/bin/env python3"),
             expanded_code.index("from __future__ import annotations"),
