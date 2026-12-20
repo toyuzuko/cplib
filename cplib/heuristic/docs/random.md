@@ -10,7 +10,7 @@
 
 ## `SplitMix64`
 
-[Methods](#splitmix64-methods) · [Source](../random.py#L277)
+[Methods](#splitmix64-methods) · [Source](../random.py#L317)
 
 64-bit SplitMix64 pseudo-random number generator.
 
@@ -68,6 +68,8 @@ sorted(sample)  # => [1, 2, 3]
 | [`randrange`](#splitmix64randrange) | Return a uniformly chosen element from a numeric range. | ``O(1)`` expected for fixed-width integers |
 | [`randint`](#splitmix64randint) | Return a uniformly chosen integer in ``[a, b]``. | ``O(1)`` expected for fixed-width integers |
 | [`choice`](#splitmix64choice) | Return a uniformly chosen element from a non-empty sequence. | ``O(1)`` |
+| [`sample_pair`](#splitmix64sample_pair) | Draw two distinct indices from range(n) in random order. | ``O(1)`` expected for fixed-width integers |
+| [`bernoulli`](#splitmix64bernoulli) | Draw one random float and return True with probability p. | O(1) |
 | [`shuffle`](#splitmix64shuffle) | Shuffle a mutable sequence in place. | ``O(n)`` |
 
 ### `SplitMix64.next_uint64`
@@ -286,9 +288,60 @@ from cplib.heuristic import SplitMix64
 SplitMix64(0).choice(['x'])  # => 'x'
 ```
 
-### `SplitMix64.shuffle`
+### `SplitMix64.sample_pair`
 
 [SplitMix64 methods](#splitmix64-methods) · [Source](../random.py#L249)
+
+```python
+sample_pair(n: int) -> tuple[int, int]
+```
+
+Draw two distinct indices from range(n) in random order.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n` | `int` | Number of indices. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n is below two or exceeds the supported range. |
+
+**Time**
+
+- ``O(1)`` expected for fixed-width integers
+
+**Examples**
+
+```python
+from cplib.heuristic import SplitMix64
+
+i, j = SplitMix64(0).sample_pair(5)
+0 <= i < 5 and 0 <= j < 5 and i != j  # => True
+```
+
+### `SplitMix64.bernoulli`
+
+[SplitMix64 methods](#splitmix64-methods) · [Source](../random.py#L273)
+
+```python
+bernoulli(p: float) -> bool
+```
+
+Draw one random float and return True with probability p.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `p` | `float` | Success probability in [0, 1]. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If p is outside [0, 1] or NaN. |
+
+**Time** — O(1)
+
+### `SplitMix64.shuffle`
+
+[SplitMix64 methods](#splitmix64-methods) · [Source](../random.py#L289)
 
 ```python
 shuffle(seq: MutableSequence[T]) -> None
@@ -322,7 +375,7 @@ sorted(values)  # => [1, 2, 3]
 
 ## `XorShift`
 
-[Methods](#xorshift-methods) · [Source](../random.py#L329)
+[Methods](#xorshift-methods) · [Source](../random.py#L369)
 
 xorshift128+ pseudo-random number generator.
 
@@ -376,6 +429,8 @@ rng.choice([7])  # => 7
 | [`randrange`](#xorshiftrandrange) | Return a uniformly chosen element from a numeric range. | ``O(1)`` expected for fixed-width integers |
 | [`randint`](#xorshiftrandint) | Return a uniformly chosen integer in ``[a, b]``. | ``O(1)`` expected for fixed-width integers |
 | [`choice`](#xorshiftchoice) | Return a uniformly chosen element from a non-empty sequence. | ``O(1)`` |
+| [`sample_pair`](#xorshiftsample_pair) | Draw two distinct indices from range(n) in random order. | ``O(1)`` expected for fixed-width integers |
+| [`bernoulli`](#xorshiftbernoulli) | Draw one random float and return True with probability p. | O(1) |
 | [`shuffle`](#xorshiftshuffle) | Shuffle a mutable sequence in place. | ``O(n)`` |
 
 ### `XorShift.next_uint64`
@@ -594,9 +649,60 @@ from cplib.heuristic import SplitMix64
 SplitMix64(0).choice(['x'])  # => 'x'
 ```
 
-### `XorShift.shuffle`
+### `XorShift.sample_pair`
 
 [XorShift methods](#xorshift-methods) · [Source](../random.py#L249)
+
+```python
+sample_pair(n: int) -> tuple[int, int]
+```
+
+Draw two distinct indices from range(n) in random order.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n` | `int` | Number of indices. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n is below two or exceeds the supported range. |
+
+**Time**
+
+- ``O(1)`` expected for fixed-width integers
+
+**Examples**
+
+```python
+from cplib.heuristic import SplitMix64
+
+i, j = SplitMix64(0).sample_pair(5)
+0 <= i < 5 and 0 <= j < 5 and i != j  # => True
+```
+
+### `XorShift.bernoulli`
+
+[XorShift methods](#xorshift-methods) · [Source](../random.py#L273)
+
+```python
+bernoulli(p: float) -> bool
+```
+
+Draw one random float and return True with probability p.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `p` | `float` | Success probability in [0, 1]. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If p is outside [0, 1] or NaN. |
+
+**Time** — O(1)
+
+### `XorShift.shuffle`
+
+[XorShift methods](#xorshift-methods) · [Source](../random.py#L289)
 
 ```python
 shuffle(seq: MutableSequence[T]) -> None
@@ -630,7 +736,7 @@ sorted(values)  # => [1, 2, 3]
 
 ## `XorShift32`
 
-[Methods](#xorshift32-methods) · [Source](../random.py#L383)
+[Methods](#xorshift32-methods) · [Source](../random.py#L423)
 
 Marsaglia xorshift32 with a period of 2**32 - 1.
 
@@ -667,11 +773,13 @@ rng = XorShift32(1)
 | [`randrange`](#xorshift32randrange) | Return a uniformly chosen element from a numeric range. | ``O(1)`` expected for fixed-width integers |
 | [`randint`](#xorshift32randint) | Return a uniformly chosen integer in ``[a, b]``. | ``O(1)`` expected for fixed-width integers |
 | [`choice`](#xorshift32choice) | Return a uniformly chosen element from a non-empty sequence. | ``O(1)`` |
+| [`sample_pair`](#xorshift32sample_pair) | Draw two distinct indices from range(n) in random order. | ``O(1)`` expected for fixed-width integers |
+| [`bernoulli`](#xorshift32bernoulli) | Draw one random float and return True with probability p. | O(1) |
 | [`shuffle`](#xorshift32shuffle) | Shuffle a mutable sequence in place. | ``O(n)`` |
 
 ### `XorShift32.next_uint32`
 
-[XorShift32 methods](#xorshift32-methods) · [Source](../random.py#L407)
+[XorShift32 methods](#xorshift32-methods) · [Source](../random.py#L447)
 
 ```python
 next_uint32() -> int
@@ -895,9 +1003,60 @@ from cplib.heuristic import SplitMix64
 SplitMix64(0).choice(['x'])  # => 'x'
 ```
 
-### `XorShift32.shuffle`
+### `XorShift32.sample_pair`
 
 [XorShift32 methods](#xorshift32-methods) · [Source](../random.py#L249)
+
+```python
+sample_pair(n: int) -> tuple[int, int]
+```
+
+Draw two distinct indices from range(n) in random order.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n` | `int` | Number of indices. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n is below two or exceeds the supported range. |
+
+**Time**
+
+- ``O(1)`` expected for fixed-width integers
+
+**Examples**
+
+```python
+from cplib.heuristic import SplitMix64
+
+i, j = SplitMix64(0).sample_pair(5)
+0 <= i < 5 and 0 <= j < 5 and i != j  # => True
+```
+
+### `XorShift32.bernoulli`
+
+[XorShift32 methods](#xorshift32-methods) · [Source](../random.py#L273)
+
+```python
+bernoulli(p: float) -> bool
+```
+
+Draw one random float and return True with probability p.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `p` | `float` | Success probability in [0, 1]. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If p is outside [0, 1] or NaN. |
+
+**Time** — O(1)
+
+### `XorShift32.shuffle`
+
+[XorShift32 methods](#xorshift32-methods) · [Source](../random.py#L289)
 
 ```python
 shuffle(seq: MutableSequence[T]) -> None

@@ -14,7 +14,7 @@
 
 局所探索で取り消し可能な操作を定義するプロトコル。
 
-各操作には、状態を変更する `apply`、その変更を取り消す `revert`、適用時のスコアの増減を表す `score_delta` が必要です。`Neighborhood` は `apply` の直後に `score_delta` を加え、`revert` の直後に同じ値を引きます。どちらの時点でも `score_delta` は適用時の増減を返してください。操作が重なる場合は、後から適用した操作から順に取り消します。
+各操作は状態を変更し、その変更を取り消し、適用時に加算するスコア差分を返せるようにします。変更前のスコアを指定しない場合、Neighborhood は apply 直後に足した差分と同じ値を revert 直後に取得して引きます。重なる操作は後から適用した順に取り消してください。
 
 ```python
 class Move(Protocol[StateT_contra])
@@ -51,7 +51,7 @@ state  # => [4]
 
 ### `Move.apply`
 
-[Move のメソッド](#move-メソッド) · [ソース](../neighborhood.py#L69)
+[Move のメソッド](#move-メソッド) · [ソース](../neighborhood.py#L68)
 
 ```python
 apply(state: StateT_contra) -> None
@@ -71,7 +71,7 @@ apply(state: StateT_contra) -> None
 
 ### `Move.revert`
 
-[Move のメソッド](#move-メソッド) · [ソース](../neighborhood.py#L87)
+[Move のメソッド](#move-メソッド) · [ソース](../neighborhood.py#L86)
 
 ```python
 revert(state: StateT_contra) -> None
@@ -91,7 +91,7 @@ revert(state: StateT_contra) -> None
 
 ### `Move.score_delta`
 
-[Move のメソッド](#move-メソッド) · [ソース](../neighborhood.py#L105)
+[Move のメソッド](#move-メソッド) · [ソース](../neighborhood.py#L104)
 
 ```python
 score_delta() -> float
@@ -107,7 +107,7 @@ score_delta() -> float
 
 ## `Neighborhood`
 
-[メソッド](#neighborhood-メソッド) · [ソース](../neighborhood.py#L122)
+[メソッド](#neighborhood-メソッド) · [ソース](../neighborhood.py#L121)
 
 変更可能な状態と現在のスコアを一緒に管理します。
 
@@ -149,11 +149,12 @@ current.revert(move), current.state  # => (3.0, [1, 2])
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
 | [`apply`](#neighborhoodapply) | ``move`` を適用し、キャッシュされたスコアを更新します。 | ``O(cost(move))`` |
+| [`apply_delta`](#neighborhoodapply_delta) | 操作を適用してスコアを更新し、符号付きの差分そのものを返します。 | O(cost(move)) |
 | [`revert`](#neighborhoodrevert) | ``move`` を取り消し、キャッシュされたスコアを更新します。 | ``O(cost(move))`` |
 
 ### `Neighborhood.apply`
 
-[Neighborhood のメソッド](#neighborhood-メソッド) · [ソース](../neighborhood.py#L155)
+[Neighborhood のメソッド](#neighborhood-メソッド) · [ソース](../neighborhood.py#L154)
 
 ```python
 apply(move: Move[StateT]) -> float
@@ -173,12 +174,32 @@ apply(move: Move[StateT]) -> float
 
 **空間計算量** — 操作のコールバックが使う領域を除いて O(1)。
 
-### `Neighborhood.revert`
+### `Neighborhood.apply_delta`
 
-[Neighborhood のメソッド](#neighborhood-メソッド) · [ソース](../neighborhood.py#L176)
+[Neighborhood のメソッド](#neighborhood-メソッド) · [ソース](../neighborhood.py#L174)
 
 ```python
-revert(move: Move[StateT]) -> float
+apply_delta(move: Move[StateT]) -> float
+```
+
+操作を適用してスコアを更新し、符号付きの差分そのものを返します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `move` | `Move[StateT]` | 適用する、取り消し可能な操作。 |
+
+**戻り値** — スコアへの加算で丸めが生じる前に、操作が返した差分。
+
+**時間計算量** — O(cost(move))
+
+**空間計算量** — 操作のコールバックが使う領域を除いて O(1)。
+
+### `Neighborhood.revert`
+
+[Neighborhood のメソッド](#neighborhood-メソッド) · [ソース](../neighborhood.py#L194)
+
+```python
+revert(move: Move[StateT], *, previous_score: float | None = None) -> float
 ```
 
 ``move`` を取り消し、キャッシュされたスコアを更新します。
@@ -186,6 +207,7 @@ revert(move: Move[StateT]) -> float
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
 | `move` | `Move[StateT]` | 取り消す対象の可逆な操作。 |
+| `previous_score` | `float \| None` | 操作の適用前に保存したスコア。指定すると差分を引かずに元の値に正確に戻します。 |
 
 **戻り値** — 操作を取り消した後のスコア。
 

@@ -10,7 +10,7 @@
 
 ## `SplitMix64`
 
-[メソッド](#splitmix64-メソッド) · [ソース](../random.py#L277)
+[メソッド](#splitmix64-メソッド) · [ソース](../random.py#L317)
 
 64 ビット版の SplitMix64 擬似乱数生成器。
 
@@ -68,6 +68,8 @@ sorted(sample)  # => [1, 2, 3]
 | [`randrange`](#splitmix64randrange) | 指定した数値範囲から 1 つの値を一様に選んで返します。 | 固定幅整数の場合は期待 ``O(1)``。 |
 | [`randint`](#splitmix64randint) | ``[a, b]`` の範囲内で一様にランダムに選ばれた整数を返します。 | 固定幅整数の場合は期待 ``O(1)``。 |
 | [`choice`](#splitmix64choice) | 空でない列から、すべての添字が同じ確率になるように要素を 1 つ選んで返します。 | ``O(1)`` |
+| [`sample_pair`](#splitmix64sample_pair) | range(n) から異なる 2 つの添字をランダムな順で選びます。 | 固定幅整数の場合は期待 ``O(1)``。 |
+| [`bernoulli`](#splitmix64bernoulli) | 浮動小数点の乱数を 1 回生成し、確率 p で True を返します。 | O(1) |
 | [`shuffle`](#splitmix64shuffle) | 可変列をその場でシャッフルします。 | ``O(n)`` |
 
 ### `SplitMix64.next_uint64`
@@ -280,9 +282,60 @@ from cplib.heuristic import SplitMix64
 SplitMix64(0).choice(['x'])  # => 'x'
 ```
 
-### `SplitMix64.shuffle`
+### `SplitMix64.sample_pair`
 
 [SplitMix64 のメソッド](#splitmix64-メソッド) · [ソース](../random.py#L249)
+
+```python
+sample_pair(n: int) -> tuple[int, int]
+```
+
+range(n) から異なる 2 つの添字をランダムな順で選びます。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `n` | `int` | 添字の個数。 |
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | n が 2 未満の場合、または対応する範囲を超える場合。 |
+
+**時間計算量**
+
+- 固定幅整数の場合は期待 ``O(1)``。
+
+**使用例**
+
+```python
+from cplib.heuristic import SplitMix64
+
+i, j = SplitMix64(0).sample_pair(5)
+0 <= i < 5 and 0 <= j < 5 and i != j  # => True
+```
+
+### `SplitMix64.bernoulli`
+
+[SplitMix64 のメソッド](#splitmix64-メソッド) · [ソース](../random.py#L273)
+
+```python
+bernoulli(p: float) -> bool
+```
+
+浮動小数点の乱数を 1 回生成し、確率 p で True を返します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `p` | `float` | [0, 1] の範囲の成功確率。 |
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | p が [0, 1] の範囲外または NaN の場合。 |
+
+**時間計算量** — O(1)
+
+### `SplitMix64.shuffle`
+
+[SplitMix64 のメソッド](#splitmix64-メソッド) · [ソース](../random.py#L289)
 
 ```python
 shuffle(seq: MutableSequence[T]) -> None
@@ -316,7 +369,7 @@ sorted(values)  # => [1, 2, 3]
 
 ## `XorShift`
 
-[メソッド](#xorshift-メソッド) · [ソース](../random.py#L329)
+[メソッド](#xorshift-メソッド) · [ソース](../random.py#L369)
 
 xorshift128+ 擬似乱数生成器。
 
@@ -370,6 +423,8 @@ rng.choice([7])  # => 7
 | [`randrange`](#xorshiftrandrange) | 指定した数値範囲から 1 つの値を一様に選んで返します。 | 固定幅整数の場合は期待 ``O(1)``。 |
 | [`randint`](#xorshiftrandint) | ``[a, b]`` の範囲内で一様にランダムに選ばれた整数を返します。 | 固定幅整数の場合は期待 ``O(1)``。 |
 | [`choice`](#xorshiftchoice) | 空でない列から、すべての添字が同じ確率になるように要素を 1 つ選んで返します。 | ``O(1)`` |
+| [`sample_pair`](#xorshiftsample_pair) | range(n) から異なる 2 つの添字をランダムな順で選びます。 | 固定幅整数の場合は期待 ``O(1)``。 |
+| [`bernoulli`](#xorshiftbernoulli) | 浮動小数点の乱数を 1 回生成し、確率 p で True を返します。 | O(1) |
 | [`shuffle`](#xorshiftshuffle) | 可変列をその場でシャッフルします。 | ``O(n)`` |
 
 ### `XorShift.next_uint64`
@@ -582,9 +637,60 @@ from cplib.heuristic import SplitMix64
 SplitMix64(0).choice(['x'])  # => 'x'
 ```
 
-### `XorShift.shuffle`
+### `XorShift.sample_pair`
 
 [XorShift のメソッド](#xorshift-メソッド) · [ソース](../random.py#L249)
+
+```python
+sample_pair(n: int) -> tuple[int, int]
+```
+
+range(n) から異なる 2 つの添字をランダムな順で選びます。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `n` | `int` | 添字の個数。 |
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | n が 2 未満の場合、または対応する範囲を超える場合。 |
+
+**時間計算量**
+
+- 固定幅整数の場合は期待 ``O(1)``。
+
+**使用例**
+
+```python
+from cplib.heuristic import SplitMix64
+
+i, j = SplitMix64(0).sample_pair(5)
+0 <= i < 5 and 0 <= j < 5 and i != j  # => True
+```
+
+### `XorShift.bernoulli`
+
+[XorShift のメソッド](#xorshift-メソッド) · [ソース](../random.py#L273)
+
+```python
+bernoulli(p: float) -> bool
+```
+
+浮動小数点の乱数を 1 回生成し、確率 p で True を返します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `p` | `float` | [0, 1] の範囲の成功確率。 |
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | p が [0, 1] の範囲外または NaN の場合。 |
+
+**時間計算量** — O(1)
+
+### `XorShift.shuffle`
+
+[XorShift のメソッド](#xorshift-メソッド) · [ソース](../random.py#L289)
 
 ```python
 shuffle(seq: MutableSequence[T]) -> None
@@ -618,7 +724,7 @@ sorted(values)  # => [1, 2, 3]
 
 ## `XorShift32`
 
-[メソッド](#xorshift32-メソッド) · [ソース](../random.py#L383)
+[メソッド](#xorshift32-メソッド) · [ソース](../random.py#L423)
 
 周期が 2**32 - 1 の Marsaglia xorshift32 アルゴリズム。
 
@@ -652,11 +758,13 @@ rng = XorShift32(1)
 | [`randrange`](#xorshift32randrange) | 指定した数値範囲から 1 つの値を一様に選んで返します。 | 固定幅整数の場合は期待 ``O(1)``。 |
 | [`randint`](#xorshift32randint) | ``[a, b]`` の範囲内で一様にランダムに選ばれた整数を返します。 | 固定幅整数の場合は期待 ``O(1)``。 |
 | [`choice`](#xorshift32choice) | 空でない列から、すべての添字が同じ確率になるように要素を 1 つ選んで返します。 | ``O(1)`` |
+| [`sample_pair`](#xorshift32sample_pair) | range(n) から異なる 2 つの添字をランダムな順で選びます。 | 固定幅整数の場合は期待 ``O(1)``。 |
+| [`bernoulli`](#xorshift32bernoulli) | 浮動小数点の乱数を 1 回生成し、確率 p で True を返します。 | O(1) |
 | [`shuffle`](#xorshift32shuffle) | 可変列をその場でシャッフルします。 | ``O(n)`` |
 
 ### `XorShift32.next_uint32`
 
-[XorShift32 のメソッド](#xorshift32-メソッド) · [ソース](../random.py#L407)
+[XorShift32 のメソッド](#xorshift32-メソッド) · [ソース](../random.py#L447)
 
 ```python
 next_uint32() -> int
@@ -874,9 +982,60 @@ from cplib.heuristic import SplitMix64
 SplitMix64(0).choice(['x'])  # => 'x'
 ```
 
-### `XorShift32.shuffle`
+### `XorShift32.sample_pair`
 
 [XorShift32 のメソッド](#xorshift32-メソッド) · [ソース](../random.py#L249)
+
+```python
+sample_pair(n: int) -> tuple[int, int]
+```
+
+range(n) から異なる 2 つの添字をランダムな順で選びます。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `n` | `int` | 添字の個数。 |
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | n が 2 未満の場合、または対応する範囲を超える場合。 |
+
+**時間計算量**
+
+- 固定幅整数の場合は期待 ``O(1)``。
+
+**使用例**
+
+```python
+from cplib.heuristic import SplitMix64
+
+i, j = SplitMix64(0).sample_pair(5)
+0 <= i < 5 and 0 <= j < 5 and i != j  # => True
+```
+
+### `XorShift32.bernoulli`
+
+[XorShift32 のメソッド](#xorshift32-メソッド) · [ソース](../random.py#L273)
+
+```python
+bernoulli(p: float) -> bool
+```
+
+浮動小数点の乱数を 1 回生成し、確率 p で True を返します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `p` | `float` | [0, 1] の範囲の成功確率。 |
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | p が [0, 1] の範囲外または NaN の場合。 |
+
+**時間計算量** — O(1)
+
+### `XorShift32.shuffle`
+
+[XorShift32 のメソッド](#xorshift32-メソッド) · [ソース](../random.py#L289)
 
 ```python
 shuffle(seq: MutableSequence[T]) -> None

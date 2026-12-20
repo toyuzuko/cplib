@@ -1,12 +1,9 @@
-"""Simulated annealing helper library.
+"""Simulated annealing and hill climbing for complete solutions.
 
-This module provides a small reusable framework for simulated annealing.
-Users define:
-
-- a state type
-- an evaluation function
-- a neighbor generator
-- a temperature schedule
+SimulatedAnnealing scores independently generated candidates. Annealer
+and HillClimbing accept reversible moves on a mutable Neighborhood.
+Both support custom loops through accept() and automated runs through
+run_moves().
 
 Examples:
     >>> import random
@@ -29,16 +26,16 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
+from itertools import repeat
 from sys import float_info
 from typing import Generic
 
-from cplib.heuristic.random import SplitMix64, XorShift, XorShift32
+from cplib.heuristic.neighborhood import Move, Neighborhood
+from cplib.heuristic.search import AnnealingRng as AnnealingRng, NeighborhoodSelector, SearchStats
+from cplib.heuristic.time_manager import TimeManager
 from cplib.tools.type import StateT
-
-AnnealingRng = random.Random | SplitMix64 | XorShift | XorShift32
-
 
 @dataclass(frozen=True)
 class AnnealingSchedule:
@@ -48,8 +45,8 @@ class AnnealingSchedule:
     Uses exponential interpolation between the start and end temperatures.
 
     Attributes:
-        start_temp: Temperature used at iteration 0.
-        end_temp: Temperature used at the final iteration.
+        start_temp: Temperature at progress zero.
+        end_temp: Temperature at progress one.
 
     Examples:
         >>> schedule = AnnealingSchedule(start_temp=10.0, end_temp=0.1)
@@ -147,6 +144,240 @@ class AnnealingResult(Generic[StateT]):
     iterations: int
 
 
+def _progress(iterations: int | None, timer: TimeManager | None, check_interval: int) -> Iterator[float]:
+    """Read the clock once per batch, or use the original iteration schedule."""
+    if iterations is not None and iterations <= 0:
+        raise ValueError('iterations must be positive')
+    if check_interval <= 0:
+        raise ValueError('check_interval must be positive')
+    if timer is None or timer.timeout_seconds == math.inf:
+        if iterations is None:
+            raise ValueError('supply iterations or a finite timer')
+        denominator = max(1, iterations - 1)
+        return (step / denominator for step in range(iterations))
+    return _timed_progress(iterations, timer, check_interval)
+
+
+def _timed_progress(iterations: int | None, timer: TimeManager, check_interval: int) -> Iterator[float]:
+    step = 0
+    while iterations is None or step < iterations:
+        progress = timer.progress()
+        if progress >= 1.0:
+            return
+        batch = check_interval if iterations is None else min(check_interval, iterations - step)
+        yield from repeat(progress, batch)
+        step += batch
+
+
+def _accept(gain: float, temperature: float, rng: AnnealingRng) -> bool:
+    return gain >= 0.0 or rng.random() < math.exp(gain / temperature)
+
+
+class _MoveSearch:
+    """Shared loop for acceptance rules operating on reversible moves."""
+
+    maximize: bool
+    rng: AnnealingRng
+
+    def accept(self, delta: float, progress: float) -> bool:
+        raise NotImplementedError
+
+    def run_moves(
+        self,
+        current: Neighborhood[StateT],
+        generate_move: Callable[[StateT, AnnealingRng], Move[StateT]] | NeighborhoodSelector[StateT],
+        iterations: int | None = None,
+        *,
+        copy_state: Callable[[StateT], StateT],
+        timer: TimeManager | None = None,
+        check_interval: int = 1,
+        stats: SearchStats | None = None,
+    ) -> AnnealingResult[StateT]:
+        """Search in place with reversible moves and incremental scoring.
+
+        Save a copy only at the start and on strict improvements. Rejected
+        moves restore the exact previous score. A finite timer controls
+        progress, with iterations as an optional cap.
+
+        Args:
+            current: Mutable state and initial score. Updated in place.
+            generate_move: A proposal function or a weighted neighborhood selector.
+            iterations: Positive attempt limit. Required without a finite timer.
+            copy_state: Create an independent snapshot of the solution.
+            timer: Optional clock budget. An expired timer allows zero attempts.
+            check_interval: Positive number of moves between clock checks.
+                One batch can run past the deadline.
+            stats: Optional counters that accumulate across calls.
+
+        Returns:
+            Best snapshot and final state. The final state aliases current.state.
+
+        Raises:
+            ValueError: If the budget is invalid or a score or delta is non-finite.
+
+        Time Complexity:
+            O(I * C_move + (1 + B) * C_copy) for I attempts and B improvements.
+            Include selection and adaptation costs in C_move.
+
+        Space Complexity:
+            O(size of state) besides user-managed callback state.
+        """
+        steps = _progress(iterations, timer, check_interval)
+        if not math.isfinite(current.score):
+            raise ValueError('initial score must be finite')
+        best_state = copy_state(current.state)
+        best_score = current.score
+        attempted = accepted = 0
+        for progress in steps:
+            if callable(generate_move):
+                name = None
+                move = generate_move(current.state, self.rng)
+            else:
+                name, move = generate_move.propose(current.state, self.rng)
+            previous = current.score
+            delta = current.apply_delta(move)
+            if not math.isfinite(current.score):
+                current.revert(move, previous_score=previous)
+                raise ValueError('score must be finite')
+            attempted += 1
+            accept = self.accept(delta, progress)
+            new_best = accept and (current.score > best_score if self.maximize else current.score < best_score)
+            if stats is not None:
+                stats.record(delta, accept, maximize=self.maximize, name=name, new_best=new_best)
+            if not callable(generate_move):
+                assert name is not None
+                generate_move.observe(name, accept and (delta > 0 if self.maximize else delta < 0))
+            if not accept:
+                current.revert(move, previous_score=previous)
+                continue
+            accepted += 1
+            if new_best:
+                best_state = copy_state(current.state)
+                best_score = current.score
+        return AnnealingResult(best_state, best_score, current.state, current.score, accepted, attempted)
+
+
+class Annealer(_MoveSearch):
+    """Accept or reject individual moves in a custom annealing loop.
+
+    Pass the raw score change for either direction. Only worsening moves draw
+    a random number. Use the same RNG for proposals to reproduce a run.
+
+    Space Complexity:
+        O(1)
+
+    Examples:
+        >>> from cplib.heuristic.random import SplitMix64
+        >>> annealer = Annealer(10.0, 0.1, maximize=False, rng=SplitMix64(0))
+        >>> annealer.accept(-5.0, 0.5)
+        True
+    """
+
+    def __init__(
+        self,
+        start_temp: float,
+        end_temp: float,
+        *,
+        maximize: bool = True,
+        rng: AnnealingRng | None = None,
+    ) -> None:
+        """Configure exponential cooling and the direction of improvement.
+
+        Args:
+            start_temp: Temperature at progress zero.
+            end_temp: Temperature at progress one.
+            maximize: Whether larger scores are preferred.
+            rng: Random generator; defaults to a new random.Random instance.
+
+        Raises:
+            ValueError: If either temperature is non-positive or non-finite.
+
+        Time Complexity:
+            O(1)
+        """
+        self.schedule = AnnealingSchedule(start_temp, end_temp)
+        self.maximize = maximize
+        self.rng = random.Random() if rng is None else rng
+
+    def accept(self, delta: float, progress: float) -> bool:
+        """Decide whether to accept a proposed score change.
+
+        Args:
+            delta: Candidate score minus current score, even for minimization.
+            progress: Search progress. Values outside [0, 1] are clamped.
+
+        Returns:
+            True for improvements and ties. A loss of d is accepted with probability exp(-d/T).
+
+        Raises:
+            ValueError: If delta is non-finite or progress is NaN.
+
+        Time Complexity:
+            O(1)
+        """
+        if not math.isfinite(delta) or math.isnan(progress):
+            raise ValueError('delta must be finite and progress must not be NaN')
+        gain = delta if self.maximize else -delta
+        if gain >= 0.0:
+            return True
+        return _accept(gain, self.schedule.temperature(progress), self.rng)
+
+
+class HillClimbing(_MoveSearch):
+    """Improve a solution with reversible moves, optionally allowing ties.
+
+    Use run_moves with the same arguments as Annealer to compare both methods.
+
+    Space Complexity:
+        O(1)
+
+    Examples:
+        >>> solver = HillClimbing(maximize=False)
+        >>> solver.accept(-1.0), solver.accept(0.0), solver.accept(1.0)
+        (True, False, False)
+    """
+
+    def __init__(
+        self,
+        *,
+        maximize: bool = True,
+        accept_equal: bool = False,
+        rng: AnnealingRng | None = None,
+    ) -> None:
+        """Configure hill climbing.
+
+        Args:
+            maximize: Whether larger scores are preferred.
+            accept_equal: Allow moves that leave the score unchanged.
+            rng: Random generator; defaults to a new random.Random instance.
+
+        Time Complexity:
+            O(1)
+        """
+        self.maximize = maximize
+        self.accept_equal = accept_equal
+        self.rng = random.Random() if rng is None else rng
+
+    def accept(self, delta: float, progress: float = 0.0) -> bool:
+        """Accept improvements and optionally ties.
+
+        Args:
+            delta: Candidate score minus current score, even for minimization.
+            progress: Ignored by hill climbing.
+
+        Raises:
+            ValueError: If delta is non-finite.
+
+        Time Complexity:
+            O(1)
+        """
+        if not math.isfinite(delta):
+            raise ValueError('delta must be finite')
+        if delta == 0:
+            return self.accept_equal
+        return delta > 0 if self.maximize else delta < 0
+
+
 class SimulatedAnnealing(Generic[StateT]):
     """
     Reusable simulated annealing solver.
@@ -227,19 +458,34 @@ class SimulatedAnnealing(Generic[StateT]):
         copier = self.copy_state
         return state if copier is None else copier(state)
 
-    def run(self, initial_state: StateT, iterations: int) -> AnnealingResult[StateT]:
+    def run(
+        self,
+        initial_state: StateT,
+        iterations: int | None = None,
+        *,
+        timer: TimeManager | None = None,
+        check_interval: int = 1,
+        stats: SearchStats | None = None,
+    ) -> AnnealingResult[StateT]:
         """Run simulated annealing from an initial state.
+
+        A finite timer controls cooling, with iterations as an optional cap.
+        Otherwise the first and last attempts use progress zero and one.
+        A single attempt uses progress zero.
 
         Args:
             initial_state: Starting solution.
-            iterations: Number of neighbor transitions to examine.
+            iterations: Positive attempt limit. Required without a finite timer.
+            timer: Optional clock budget. An expired timer allows zero attempts.
+            check_interval: Positive number of moves between clock checks.
+                One batch can run past the deadline.
+            stats: Optional counters that accumulate across calls.
 
         Returns:
             Summary of the search, including the best state found.
 
         Raises:
-            ValueError: If ``iterations`` is not positive or evaluate returns
-                a non-finite score.
+            ValueError: If the budget is invalid or evaluate returns a non-finite score.
 
         Time Complexity:
             - ``O(iterations * (C_eval + C_neighbor + C_copy))``, where
@@ -261,19 +507,16 @@ class SimulatedAnnealing(Generic[StateT]):
             >>> solver.run(initial_state=0, iterations=80).best_state
             2
         """
-        if iterations <= 0:
-            raise ValueError('iterations must be positive')
-
+        steps = _progress(iterations, timer, check_interval)
         current_state = self._snapshot(initial_state)
         current_score = self.evaluate(current_state)
         if not math.isfinite(current_score):
             raise ValueError('evaluate must return finite scores')
         best_state = self._snapshot(current_state)
         best_score = current_score
-        accepted_moves = 0
-
-        for step in range(iterations):
-            progress = step / max(1, iterations - 1)
+        attempted = accepted_moves = 0
+        for progress in steps:
+            attempted += 1
             temperature = self.schedule.temperature(progress)
             candidate_state = self.generate_neighbor(self._snapshot(current_state), self.rng)
             candidate_score = self.evaluate(candidate_state)
@@ -281,22 +524,22 @@ class SimulatedAnnealing(Generic[StateT]):
                 raise ValueError('evaluate must return finite scores')
             delta = candidate_score - current_score if self.maximize else current_score - candidate_score
 
-            accept = False
-            if delta >= 0.0:
-                accept = True
-            else:
-                if delta == -math.inf:
-                    scaled_delta = candidate_score / temperature - current_score / temperature if self.maximize else current_score / temperature - candidate_score / temperature
-                else:
-                    scaled_delta = delta / temperature
-                probability = math.exp(scaled_delta)
-                accept = self.rng.random() < probability
+            if delta == -math.inf:
+                # Subtraction overflowed even though both scores are finite.
+                delta = candidate_score / temperature - current_score / temperature
+                if not self.maximize:
+                    delta = -delta
+                temperature = 1.0
 
+            accept = _accept(delta, temperature, self.rng)
+            new_best = accept and (candidate_score > best_score if self.maximize else candidate_score < best_score)
+            if stats is not None:
+                stats.record(candidate_score - current_score, accept, maximize=self.maximize, new_best=new_best)
             if accept:
                 current_state = candidate_state
                 current_score = candidate_score
                 accepted_moves += 1
-                if (current_score > best_score if self.maximize else current_score < best_score):
+                if new_best:
                     best_state = self._snapshot(current_state)
                     best_score = current_score
 
@@ -306,8 +549,8 @@ class SimulatedAnnealing(Generic[StateT]):
             current_state=current_state,
             current_score=current_score,
             accepted_moves=accepted_moves,
-            iterations=iterations,
+            iterations=attempted,
         )
 
 
-__all__ = ['AnnealingRng', 'AnnealingResult', 'AnnealingSchedule', 'SimulatedAnnealing']
+__all__ = ['Annealer', 'AnnealingRng', 'AnnealingResult', 'AnnealingSchedule', 'HillClimbing', 'SimulatedAnnealing']

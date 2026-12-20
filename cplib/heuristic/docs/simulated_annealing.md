@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../simulated_annealing.py)
 
-[`AnnealingSchedule`](#annealingschedule) · [`AnnealingResult`](#annealingresult) · [`SimulatedAnnealing`](#simulatedannealing)
+[`AnnealingSchedule`](#annealingschedule) · [`AnnealingResult`](#annealingresult) · [`Annealer`](#annealer) · [`HillClimbing`](#hillclimbing) · [`SimulatedAnnealing`](#simulatedannealing)
 
 ## `AnnealingSchedule`
 
-[Methods](#annealingschedule-methods) · [Source](../simulated_annealing.py#L44)
+[Methods](#annealingschedule-methods) · [Source](../simulated_annealing.py#L41)
 
 Cooling schedule for simulated annealing.
 
@@ -22,8 +22,8 @@ AnnealingSchedule(start_temp: float, end_temp: float)
 
 | Attribute | Description |
 | --- | --- |
-| `start_temp` | Temperature used at iteration 0. |
-| `end_temp` | Temperature used at the final iteration. |
+| `start_temp` | Temperature at progress zero. |
+| `end_temp` | Temperature at progress one. |
 
 **Examples**
 
@@ -49,7 +49,7 @@ round(schedule.temperature(1.0), 1)  # => 0.1
 
 ### `AnnealingSchedule.temperature`
 
-[AnnealingSchedule methods](#annealingschedule-methods) · [Source](../simulated_annealing.py#L75)
+[AnnealingSchedule methods](#annealingschedule-methods) · [Source](../simulated_annealing.py#L72)
 
 ```python
 temperature(progress: float) -> float
@@ -80,7 +80,7 @@ endpoints return the configured temperatures exactly.
 
 ## `AnnealingResult`
 
-[Source](../simulated_annealing.py#L117)
+[Source](../simulated_annealing.py#L114)
 
 Result of a simulated annealing run.
 
@@ -119,9 +119,243 @@ result = solver.run(initial_state=0, iterations=3)
 result.best_state, result.accepted_moves  # => (3, 3)
 ```
 
+## `Annealer`
+
+[Methods](#annealer-methods) · [Source](../simulated_annealing.py#L260)
+
+Accept or reject individual moves in a custom annealing loop.
+
+Pass the raw score change for either direction. Only worsening moves draw
+a random number. Use the same RNG for proposals to reproduce a run.
+
+```python
+Annealer(
+    start_temp: float,
+    end_temp: float,
+    *,
+    maximize: bool = True,
+    rng: AnnealingRng | None = None,
+)
+```
+
+Configure exponential cooling and the direction of improvement.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `start_temp` | `float` | Temperature at progress zero. |
+| `end_temp` | `float` | Temperature at progress one. |
+| `maximize` | `bool` | Whether larger scores are preferred. |
+| `rng` | `AnnealingRng \| None` | Random generator; defaults to a new random.Random instance. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If either temperature is non-positive or non-finite. |
+
+**Construction time** — O(1)
+
+**Space** — O(1)
+
+**Examples**
+
+```python
+from cplib.heuristic import Annealer
+
+from cplib.heuristic.random import SplitMix64
+annealer = Annealer(10.0, 0.1, maximize=False, rng=SplitMix64(0))
+annealer.accept(-5.0, 0.5)  # => True
+```
+
+### `Annealer` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`accept`](#annealeraccept) | Decide whether to accept a proposed score change. | O(1) |
+| [`run_moves`](#annealerrun_moves) | Search in place with reversible moves and incremental scoring. | O(I * C_move + (1 + B) * C_copy) for I attempts and B improvements. Include selection and adaptation costs in C_move. |
+
+### `Annealer.accept`
+
+[Annealer methods](#annealer-methods) · [Source](../simulated_annealing.py#L302)
+
+```python
+accept(delta: float, progress: float) -> bool
+```
+
+Decide whether to accept a proposed score change.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `delta` | `float` | Candidate score minus current score, even for minimization. |
+| `progress` | `float` | Search progress. Values outside [0, 1] are clamped. |
+
+**Returns** — True for improvements and ties. A loss of d is accepted with probability exp(-d/T).
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If delta is non-finite or progress is NaN. |
+
+**Time** — O(1)
+
+### `Annealer.run_moves`
+
+[Annealer methods](#annealer-methods) · [Source](../simulated_annealing.py#L185)
+
+```python
+run_moves(
+    current: Neighborhood[StateT],
+    generate_move: Callable[[StateT, AnnealingRng], Move[StateT]] | NeighborhoodSelector[StateT],
+    iterations: int | None = None,
+    *,
+    copy_state: Callable[[StateT], StateT],
+    timer: TimeManager | None = None,
+    check_interval: int = 1,
+    stats: SearchStats | None = None,
+) -> AnnealingResult[StateT]
+```
+
+Search in place with reversible moves and incremental scoring.
+
+Save a copy only at the start and on strict improvements. Rejected
+moves restore the exact previous score. A finite timer controls
+progress, with iterations as an optional cap.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `current` | `Neighborhood[StateT]` | Mutable state and initial score. Updated in place. |
+| `generate_move` | `Callable[[StateT, AnnealingRng], Move[StateT]] \| NeighborhoodSelector[StateT]` | A proposal function or a weighted neighborhood selector. |
+| `iterations` | `int \| None` | Positive attempt limit. Required without a finite timer. |
+| `copy_state` | `Callable[[StateT], StateT]` | Create an independent snapshot of the solution. |
+| `timer` | `TimeManager \| None` | Optional clock budget. An expired timer allows zero attempts. |
+| `check_interval` | `int` | Positive number of moves between clock checks. One batch can run past the deadline. |
+| `stats` | `SearchStats \| None` | Optional counters that accumulate across calls. |
+
+**Returns** — Best snapshot and final state. The final state aliases current.state.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the budget is invalid or a score or delta is non-finite. |
+
+**Time**
+
+O(I * C_move + (1 + B) * C_copy) for I attempts and B improvements.
+Include selection and adaptation costs in C_move.
+
+**Space** — O(size of state) besides user-managed callback state.
+
+## `HillClimbing`
+
+[Methods](#hillclimbing-methods) · [Source](../simulated_annealing.py#L326)
+
+Improve a solution with reversible moves, optionally allowing ties.
+
+Use run_moves with the same arguments as Annealer to compare both methods.
+
+```python
+HillClimbing(
+    *,
+    maximize: bool = True,
+    accept_equal: bool = False,
+    rng: AnnealingRng | None = None,
+)
+```
+
+Configure hill climbing.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `maximize` | `bool` | Whether larger scores are preferred. |
+| `accept_equal` | `bool` | Allow moves that leave the score unchanged. |
+| `rng` | `AnnealingRng \| None` | Random generator; defaults to a new random.Random instance. |
+
+**Construction time** — O(1)
+
+**Space** — O(1)
+
+**Examples**
+
+```python
+from cplib.heuristic import HillClimbing
+
+solver = HillClimbing(maximize=False)
+solver.accept(-1.0), solver.accept(0.0), solver.accept(1.0)  # => (True, False, False)
+```
+
+### `HillClimbing` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`accept`](#hillclimbingaccept) | Accept improvements and optionally ties. | O(1) |
+| [`run_moves`](#hillclimbingrun_moves) | Search in place with reversible moves and incremental scoring. | O(I * C_move + (1 + B) * C_copy) for I attempts and B improvements. Include selection and adaptation costs in C_move. |
+
+### `HillClimbing.accept`
+
+[HillClimbing methods](#hillclimbing-methods) · [Source](../simulated_annealing.py#L361)
+
+```python
+accept(delta: float, progress: float = 0.0) -> bool
+```
+
+Accept improvements and optionally ties.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `delta` | `float` | Candidate score minus current score, even for minimization. |
+| `progress` | `float` | Ignored by hill climbing. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If delta is non-finite. |
+
+**Time** — O(1)
+
+### `HillClimbing.run_moves`
+
+[HillClimbing methods](#hillclimbing-methods) · [Source](../simulated_annealing.py#L185)
+
+```python
+run_moves(
+    current: Neighborhood[StateT],
+    generate_move: Callable[[StateT, AnnealingRng], Move[StateT]] | NeighborhoodSelector[StateT],
+    iterations: int | None = None,
+    *,
+    copy_state: Callable[[StateT], StateT],
+    timer: TimeManager | None = None,
+    check_interval: int = 1,
+    stats: SearchStats | None = None,
+) -> AnnealingResult[StateT]
+```
+
+Search in place with reversible moves and incremental scoring.
+
+Save a copy only at the start and on strict improvements. Rejected
+moves restore the exact previous score. A finite timer controls
+progress, with iterations as an optional cap.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `current` | `Neighborhood[StateT]` | Mutable state and initial score. Updated in place. |
+| `generate_move` | `Callable[[StateT, AnnealingRng], Move[StateT]] \| NeighborhoodSelector[StateT]` | A proposal function or a weighted neighborhood selector. |
+| `iterations` | `int \| None` | Positive attempt limit. Required without a finite timer. |
+| `copy_state` | `Callable[[StateT], StateT]` | Create an independent snapshot of the solution. |
+| `timer` | `TimeManager \| None` | Optional clock budget. An expired timer allows zero attempts. |
+| `check_interval` | `int` | Positive number of moves between clock checks. One batch can run past the deadline. |
+| `stats` | `SearchStats \| None` | Optional counters that accumulate across calls. |
+
+**Returns** — Best snapshot and final state. The final state aliases current.state.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the budget is invalid or a score or delta is non-finite. |
+
+**Time**
+
+O(I * C_move + (1 + B) * C_copy) for I attempts and B improvements.
+Include selection and adaptation costs in C_move.
+
+**Space** — O(size of state) besides user-managed callback state.
+
 ## `SimulatedAnnealing`
 
-[Methods](#simulatedannealing-methods) · [Source](../simulated_annealing.py#L150)
+[Methods](#simulatedannealing-methods) · [Source](../simulated_annealing.py#L381)
 
 Reusable simulated annealing solver.
 
@@ -189,24 +423,38 @@ result.best_state  # => 3
 
 ### `SimulatedAnnealing.run`
 
-[SimulatedAnnealing methods](#simulatedannealing-methods) · [Source](../simulated_annealing.py#L230)
+[SimulatedAnnealing methods](#simulatedannealing-methods) · [Source](../simulated_annealing.py#L461)
 
 ```python
-run(initial_state: StateT, iterations: int) -> AnnealingResult[StateT]
+run(
+    initial_state: StateT,
+    iterations: int | None = None,
+    *,
+    timer: TimeManager | None = None,
+    check_interval: int = 1,
+    stats: SearchStats | None = None,
+) -> AnnealingResult[StateT]
 ```
 
 Run simulated annealing from an initial state.
 
+A finite timer controls cooling, with iterations as an optional cap.
+Otherwise the first and last attempts use progress zero and one.
+A single attempt uses progress zero.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `initial_state` | `StateT` | Starting solution. |
-| `iterations` | `int` | Number of neighbor transitions to examine. |
+| `iterations` | `int \| None` | Positive attempt limit. Required without a finite timer. |
+| `timer` | `TimeManager \| None` | Optional clock budget. An expired timer allows zero attempts. |
+| `check_interval` | `int` | Positive number of moves between clock checks. One batch can run past the deadline. |
+| `stats` | `SearchStats \| None` | Optional counters that accumulate across calls. |
 
 **Returns** — Summary of the search, including the best state found.
 
 | Exception | Description |
 | --- | --- |
-| `ValueError` | If ``iterations`` is not positive or evaluate returns a non-finite score. |
+| `ValueError` | If the budget is invalid or evaluate returns a non-finite score. |
 
 **Time**
 

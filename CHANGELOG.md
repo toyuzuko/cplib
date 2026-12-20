@@ -38,6 +38,18 @@
 
 ### Added
 
+- `cplib.heuristic` exports `AdaptiveBeamWidth`, `Trace`, `ChokudaiSearch`,
+  `IncrementalBeamSearch` and `ZobristHash`. Pass `return_last=True` to
+  `BeamSearch.run` to select from the deepest layer when no goal is found,
+  or `keep_frontier=True` to retain the final beam. `BeamSearchResult.best_depth`
+  reports the selected state's depth and `depth_reached` the deepest depth scored.
+- `Annealer` and `HillClimbing` support reversible moves with `run_moves`.
+  Use `NeighborhoodSelector` to mix moves, `SearchStats` to track results,
+  and `MultiStart` or `hybrid_search` to combine searches. `SimulatedAnnealing.run`
+  now accepts a `timer` in place of an iteration limit.
+- `scripts/compare_heuristic.py` and `scripts/tune_heuristic.py` compare
+  solvers and tune parameters on shared seeds. See `test/local/heuristic`
+  for scored examples from AHC001, AHC002 and AHC006.
 - `./expander.sh --strip-comments` preserves comments starting with `# keep:`
   or `#keep:`, including source links and license notices in expanded files.
 - `cplib.mathematics` exports `cross_correlation`, `CorrelationScores`,

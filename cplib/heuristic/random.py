@@ -246,6 +246,46 @@ class _RandomMixin:
             raise IndexError("cannot choose from an empty sequence")
         return seq[self._randbelow(len(seq))]
 
+    def sample_pair(self, n: int) -> tuple[int, int]:
+        """Draw two distinct indices from range(n) in random order.
+
+        Args:
+            n: Number of indices.
+
+        Raises:
+            ValueError: If n is below two or exceeds the supported range.
+
+        Time Complexity:
+            - ``O(1)`` expected for fixed-width integers
+
+        Examples:
+            >>> i, j = SplitMix64(0).sample_pair(5)
+            >>> 0 <= i < 5 and 0 <= j < 5 and i != j
+            True
+        """
+        n = index(n)
+        if n < 2:
+            raise ValueError("at least two indices are required")
+        i = self._randbelow(n)
+        j = self._randbelow(n - 1)
+        return i, j + (j >= i)
+
+    def bernoulli(self, p: float) -> bool:
+        """Draw one random float and return True with probability p.
+
+        Args:
+            p: Success probability in [0, 1].
+
+        Raises:
+            ValueError: If p is outside [0, 1] or NaN.
+
+        Time Complexity:
+            O(1)
+        """
+        if not 0.0 <= p <= 1.0:
+            raise ValueError("probability must be in [0, 1]")
+        return self.random() < p
+
     def shuffle(self, seq: MutableSequence[T]) -> None:
         """
         Shuffle a mutable sequence in place.

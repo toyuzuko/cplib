@@ -6,38 +6,160 @@
 
 [Package guide](../README.md) · [Source](../beam_search.py)
 
-[`BeamSearchResult`](#beamsearchresult) · [`BeamSearch`](#beamsearch)
+[`Trace`](#trace) · [`AdaptiveBeamWidth`](#adaptivebeamwidth) · [`BeamSearchResult`](#beamsearchresult) · [`BeamSearch`](#beamsearch)
 
-## `BeamSearchResult`
+## `Trace`
 
-[Source](../beam_search.py#L30)
+[Methods](#trace-methods) · [Source](../beam_search.py#L32)
 
-Summary of a beam search run.
+Link an action to a shared prefix for iterative path reconstruction.
+
+Use None for an empty path. Treat each node as immutable after creation.
 
 ```python
-BeamSearchResult(best_state: StateT, best_score: float, depth_reached: int, nodes_expanded: int)
+Trace(action: ActionT, parent: Trace[ActionT] | None = None)
+```
+
+Append an action without copying the prefix.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `action` | `ActionT` | Last action on this path. |
+| `parent` | `Trace[ActionT] \| None` | Previous node, or None for the first action. |
+
+**Construction time** — O(1)
+
+**Space** — O(1) per action
+
+**Examples**
+
+```python
+from cplib.heuristic import Trace
+
+prefix = Trace('A')
+Trace('B', prefix).to_list()  # => ['A', 'B']
+Trace('C', prefix).to_list()  # => ['A', 'C']
+```
+
+### `Trace` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`to_list`](#traceto_list) | Return all actions in chronological order. | O(depth) |
+
+### `Trace.to_list`
+
+[Trace methods](#trace-methods) · [Source](../beam_search.py#L64)
+
+```python
+to_list() -> list[ActionT]
+```
+
+Return all actions in chronological order.
+
+**Time** — O(depth)
+
+**Space** — O(depth)
+
+## `AdaptiveBeamWidth`
+
+[Methods](#adaptivebeamwidth-methods) · [Source](../beam_search.py#L83)
+
+Budget the remaining time equally across the remaining expansion layers.
+
+Estimate the cost per parent from the last completed expansion. The first
+expansion uses max_width. Costs can change, so allow time for an overrun.
+
+```python
+AdaptiveBeamWidth(max_width: int, min_width: int = 1, reserve: float = 0.0)
 ```
 
 | Attribute | Description |
 | --- | --- |
-| `best_state` | Best evaluated state, or best goal at the first depth with a goal when a goal predicate is supplied. |
-| `best_score` | Score of ``best_state``. |
-| `depth_reached` | Maximum fully processed depth, or the depth where a goal was found. |
-| `nodes_expanded` | Number of states scored during the search. |
+| `max_width` | Upper bound on retained candidates. |
+| `min_width` | Minimum expansion width when enough candidates exist. |
+| `reserve` | Seconds to leave for final processing and output. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the width range is invalid or reserve is negative or non-finite. |
 
 **Space** — O(1)
 
 **Examples**
 
 ```python
+from cplib.heuristic import AdaptiveBeamWidth
+
+policy = AdaptiveBeamWidth(100, min_width=2)
+policy.estimate(1.0, 4, 0.01)  # => 25
+```
+
+### `AdaptiveBeamWidth` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`estimate`](#adaptivebeamwidthestimate) | Return an expansion width, or zero when the budget is exhausted. | O(1) |
+
+### `AdaptiveBeamWidth.estimate`
+
+[AdaptiveBeamWidth methods](#adaptivebeamwidth-methods) · [Source](../beam_search.py#L116)
+
+```python
+estimate(remaining: float, layers_left: int, seconds_per_parent: float) -> int
+```
+
+Return an expansion width, or zero when the budget is exhausted.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `remaining` | `float` | Remaining seconds including the reserve. |
+| `layers_left` | `int` | Number of expansion layers still needed. |
+| `seconds_per_parent` | `float` | Measured cost, or zero before the first measurement. |
+
+**Time** — O(1)
+
+## `BeamSearchResult`
+
+[Source](../beam_search.py#L136)
+
+Summary of a beam search run.
+
+```python
+BeamSearchResult(
+    best_state: StateT,
+    best_score: float,
+    depth_reached: int,
+    nodes_expanded: int,
+    best_depth: int = 0,
+    goal_found: bool = False,
+    frontier: tuple[tuple[float, StateT], ...] = (),
+)
+```
+
+| Attribute | Description |
+| --- | --- |
+| `best_state` | Selected state, with goals taking priority. |
+| `best_score` | Score of ``best_state``. |
+| `depth_reached` | Deepest depth at which a state was scored. |
+| `nodes_expanded` | Number of states scored during the search. |
+| `best_depth` | Depth of the selected state. |
+| `goal_found` | Whether the selected state satisfied the goal predicate. |
+| `frontier` | Final beam in score order as (score, state) pairs if requested. |
+
+**Space** — O(B) with the final beam, otherwise O(1).
+
+**Examples**
+
+```python
 from cplib.heuristic import BeamSearchResult
 
-BeamSearchResult(best_state='101', best_score=3.0, depth_reached=3, nodes_expanded=7)  # => BeamSearchResult(best_state='101', best_score=3.0, depth_reached=3, nodes_expanded=7)
+BeamSearchResult('101', 3.0, 3, 7, best_depth=3).best_state  # => '101'
 ```
 
 ## `BeamSearch`
 
-[Methods](#beamsearch-methods) · [Source](../beam_search.py#L55)
+[Methods](#beamsearch-methods) · [Source](../beam_search.py#L166)
 
 Reusable beam search solver.
 
@@ -48,9 +170,13 @@ default, but minimization is also supported.
 BeamSearch(
     expand: Callable[[StateT], Iterable[StateT]],
     evaluate: Callable[[StateT], float],
-    beam_width: int,
+    beam_width: int | Callable[[int], int] | AdaptiveBeamWidth,
     maximize: bool = True,
     state_key: Callable[[StateT], object] | None = None,
+    *,
+    dedup: Literal['first', 'best'] = 'first',
+    group_key: Callable[[StateT], object] | None = None,
+    group_limit: int = 1,
 )
 ```
 
@@ -60,13 +186,16 @@ Initialize a beam search solver.
 | --- | --- | --- |
 | `expand` | `Callable[[StateT], Iterable[StateT]]` | Function enumerating independent next states, without mutating the input or previously yielded states. |
 | `evaluate` | `Callable[[StateT], float]` | Function returning the score of a state, never NaN. |
-| `beam_width` | `int` | Number of states kept at each depth. |
+| `beam_width` | `int \| Callable[[int], int] \| AdaptiveBeamWidth` | Positive width, a function of depth starting at zero, or a time-based policy requiring a finite timer. |
 | `maximize` | `bool` | If True, larger scores are preferred. |
-| `state_key` | `Callable[[StateT], object] \| None` | Optional hashable deduplication key within each depth, including the initial states. Only the first state for a key is evaluated or goal-tested. Keys should identify equivalent states (scores, goal status, and future transitions). |
+| `state_key` | `Callable[[StateT], object] \| None` | Optional hashable deduplication key within each depth, including the initial states. Equal keys must have the same goal status and future options. |
+| `dedup` | `Literal['first', 'best']` | With a key, 'first' scores only the first occurrence and assumes equal scores. 'best' scores all occurrences and keeps the best one per key, breaking ties by encounter order. |
+| `group_key` | `Callable[[StateT], object] \| None` | Optional hashable group for diversity after deduplication. |
+| `group_limit` | `int` | Hard cap per group. The beam may have unused slots. |
 
 | Exception | Description |
 | --- | --- |
-| `ValueError` | If ``beam_width`` is not positive. |
+| `ValueError` | If a width or quota is not positive or dedup is invalid. |
 
 **Construction time**
 
@@ -87,7 +216,8 @@ solver.beam_width  # => 1
 
 **Space**
 
-- ``O(B)`` plus the temporary candidate frontier.
+O(B) plus O(U) for U distinct deduplication keys and O(H * L)
+for H groups with a quota of L each.
 
 **Examples**
 
@@ -107,17 +237,21 @@ solver.search(initial_states=[0], max_depth=6).best_state  # => 10
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`search`](#beamsearchsearch) | Run beam search from one or more initial states. | O(G + S log(B + 1)) expected, excluding callback costs, where G is the number of generated states including duplicates, S is the number evaluated, and B is beam_width. Hashing assumes expected constant-time set operations. Add all callback execution costs. |
+| [`search`](#beamsearchsearch) | Run beam search from one or more initial states. | O(G + S log(B + 1)) expected, excluding callback costs, where G is the number of generated states including duplicates, S is the number evaluated, and B is the maximum beam width. Hashing assumes expected constant-time set operations. Add all callback execution costs. |
 
 ### `BeamSearch.search`
 
-[BeamSearch methods](#beamsearch-methods) · [Source](../beam_search.py#L138)
+[BeamSearch methods](#beamsearch-methods) · [Source](../beam_search.py#L335)
 
 ```python
 search(
     initial_states: Iterable[StateT],
     max_depth: int,
     is_goal: Callable[[StateT], bool] | None = None,
+    *,
+    return_last: bool = False,
+    keep_frontier: bool = False,
+    timer: TimeManager | None = None,
 ) -> BeamSearchResult[StateT]
 ```
 
@@ -128,6 +262,9 @@ Run beam search from one or more initial states.
 | `initial_states` | `Iterable[StateT]` | Starting frontier of the search. |
 | `max_depth` | `int` | Maximum number of expansion steps. |
 | `is_goal` | `Callable[[StateT], bool] \| None` | Optional predicate for early stopping. |
+| `return_last` | `bool` | Without a goal, select the best state in the deepest nonempty layer. |
+| `keep_frontier` | `bool` | Include the final pruned beam in the result. |
+| `timer` | `TimeManager \| None` | Check the deadline before expanding each layer. The initial layer is always scored and a started layer runs to completion. |
 
 **Returns**
 
@@ -136,23 +273,24 @@ Summary of the search, including the best state found. If
 returned state is the best goal among the first depth where goals
 are found, after deduplication but before beam-width pruning.
 Equal scores retain encounter order. Without a goal, the best
-state may come from an earlier depth. States are not copied.
+state may come from an earlier depth unless return_last is set. States are not copied.
 
 | Exception | Description |
 | --- | --- |
-| `ValueError` | If max_depth is negative, initial_states is empty, or evaluate returns NaN. |
-| `TypeError` | If a state_key result is not hashable. |
+| `ValueError` | If max_depth is negative, initial_states is empty, a width is invalid, an adaptive policy lacks a finite timer, or evaluate returns NaN. |
+| `TypeError` | If a state or group key is not hashable. |
 
 **Time**
 
 O(G + S log(B + 1)) expected, excluding callback costs, where G
 is the number of generated states including duplicates, S is the
-number evaluated, and B is beam_width. Hashing assumes expected
+number evaluated, and B is the maximum beam width. Hashing assumes expected
 constant-time set operations. Add all callback execution costs.
 
 **Space**
 
-- ``O(B)`` plus the temporary candidate frontier.
+O(B) plus O(U) for U distinct deduplication keys and O(H * L)
+for H groups with a quota of L each.
 
 **Examples**
 

@@ -18,9 +18,8 @@ A move must be able to mutate the current state, undo the same mutation, and
 report the score delta caused by applying it. The score delta is expected to
 be the amount added to the current score when the move is applied, and the
 same value is subtracted when the move is reverted.
-Neighborhood reads score_delta after apply and after revert, so both
-calls must report that same delta. Revert must undo the matching apply;
-when moves overlap, undo them in reverse order.
+Unless a saved score is supplied, Neighborhood reads the same delta after
+apply and after revert. Undo overlapping moves in reverse order.
 
 ```python
 class Move(Protocol[StateT_contra])
@@ -57,7 +56,7 @@ state  # => [4]
 
 ### `Move.apply`
 
-[Move methods](#move-methods) · [Source](../neighborhood.py#L69)
+[Move methods](#move-methods) · [Source](../neighborhood.py#L68)
 
 ```python
 apply(state: StateT_contra) -> None
@@ -77,7 +76,7 @@ Apply the move to ``state``.
 
 ### `Move.revert`
 
-[Move methods](#move-methods) · [Source](../neighborhood.py#L87)
+[Move methods](#move-methods) · [Source](../neighborhood.py#L86)
 
 ```python
 revert(state: StateT_contra) -> None
@@ -97,7 +96,7 @@ Undo the move from ``state``.
 
 ### `Move.score_delta`
 
-[Move methods](#move-methods) · [Source](../neighborhood.py#L105)
+[Move methods](#move-methods) · [Source](../neighborhood.py#L104)
 
 ```python
 score_delta() -> float
@@ -113,7 +112,7 @@ Return the score delta of applying the move.
 
 ## `Neighborhood`
 
-[Methods](#neighborhood-methods) · [Source](../neighborhood.py#L122)
+[Methods](#neighborhood-methods) · [Source](../neighborhood.py#L121)
 
 Pair a mutable state with its current score.
 
@@ -156,11 +155,12 @@ current.revert(move), current.state  # => (3.0, [1, 2])
 | Member | Purpose | Time |
 | --- | --- | --- |
 | [`apply`](#neighborhoodapply) | Apply ``move`` and update the cached score. | ``O(cost(move))`` |
+| [`apply_delta`](#neighborhoodapply_delta) | Apply a move, update the score and return the original signed delta. | O(cost(move)) |
 | [`revert`](#neighborhoodrevert) | Revert ``move`` and update the cached score. | ``O(cost(move))`` |
 
 ### `Neighborhood.apply`
 
-[Neighborhood methods](#neighborhood-methods) · [Source](../neighborhood.py#L155)
+[Neighborhood methods](#neighborhood-methods) · [Source](../neighborhood.py#L154)
 
 ```python
 apply(move: Move[StateT]) -> float
@@ -180,12 +180,32 @@ Apply ``move`` and update the cached score.
 
 **Space** — O(1) auxiliary space besides storage used by move callbacks.
 
-### `Neighborhood.revert`
+### `Neighborhood.apply_delta`
 
-[Neighborhood methods](#neighborhood-methods) · [Source](../neighborhood.py#L176)
+[Neighborhood methods](#neighborhood-methods) · [Source](../neighborhood.py#L174)
 
 ```python
-revert(move: Move[StateT]) -> float
+apply_delta(move: Move[StateT]) -> float
+```
+
+Apply a move, update the score and return the original signed delta.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `move` | `Move[StateT]` | Reversible move to apply. |
+
+**Returns** — The delta reported by the move before rounding in the score sum.
+
+**Time** — O(cost(move))
+
+**Space** — O(1) auxiliary space besides storage used by move callbacks.
+
+### `Neighborhood.revert`
+
+[Neighborhood methods](#neighborhood-methods) · [Source](../neighborhood.py#L194)
+
+```python
+revert(move: Move[StateT], *, previous_score: float | None = None) -> float
 ```
 
 Revert ``move`` and update the cached score.
@@ -193,6 +213,7 @@ Revert ``move`` and update the cached score.
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `move` | `Move[StateT]` | Reversible move to undo. |
+| `previous_score` | `float \| None` | Score saved before applying the move. Supply it to restore the exact value without subtracting the delta. |
 
 **Returns** — Updated score after reverting the move.
 

@@ -156,3 +156,75 @@ class TimeManager:
         """
 
         return self.timeout_seconds != inf and self.elapsed() >= self.timeout_seconds
+
+    def progress(self) -> float:
+        """Return the elapsed fraction of the budget, clamped to [0, 1].
+
+        An unlimited timer stays at zero. A zero budget reaches one at its start.
+
+        Time Complexity:
+            O(1)
+
+        Examples:
+            >>> TimeManager(4, start_time=2, clock=lambda: 3).progress()
+            0.25
+        """
+        if self.timeout_seconds == inf:
+            return 0.0
+        elapsed = self.elapsed()
+        if elapsed >= self.timeout_seconds:
+            return 1.0
+        if elapsed <= 0.0:
+            return 0.0
+        return elapsed / self.timeout_seconds
+
+    def remaining_ratio(self) -> float:
+        """Return the unused fraction of the budget, clamped to [0, 1].
+
+        Time Complexity:
+            O(1)
+        """
+        return 1.0 - self.progress()
+
+    def reset(self) -> None:
+        """Start a fresh budget of the same duration using the current clock.
+
+        Time Complexity:
+            O(1)
+
+        Raises:
+            ValueError: If the clock returns a non-finite time.
+        """
+        now = self.clock()
+        if not isfinite(now):
+            raise ValueError('start_time must be finite')
+        self.start_time = now
+
+    def subtimer(self, seconds: float) -> TimeManager:
+        """Start a phase with at most the remaining budget.
+
+        The timers share a clock. The cap is calculated once at creation.
+        Resetting either timer starts a new independent budget.
+
+        Args:
+            seconds: Requested duration in seconds, possibly infinite.
+
+        Returns:
+            A new timer starting now, capped by the remaining time.
+
+        Raises:
+            ValueError: If seconds is negative or NaN, or the clock is non-finite.
+
+        Time Complexity:
+            O(1)
+
+        Examples:
+            >>> timer = TimeManager(5, start_time=1, clock=lambda: 4)
+            >>> timer.subtimer(3).timeout_seconds
+            2
+        """
+        now = self.clock()
+        if self.timeout_seconds != inf:
+            remaining = max(0.0, self.timeout_seconds - (now - self.start_time))
+            seconds = min(seconds, remaining)
+        return TimeManager(seconds, start_time=now, clock=self.clock)

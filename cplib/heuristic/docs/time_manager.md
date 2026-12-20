@@ -79,6 +79,10 @@ tm.is_timeout()  # => False
 | [`elapsed`](#timemanagerelapsed) | Return the elapsed time since construction or ``start_time``. | ``O(1)`` |
 | [`remaining`](#timemanagerremaining) | Return the non-negative amount of time still available. | ``O(1)`` |
 | [`is_timeout`](#timemanageris_timeout) | Return whether the timeout has already been reached. | ``O(1)`` |
+| [`progress`](#timemanagerprogress) | Return the elapsed fraction of the budget, clamped to [0, 1]. | O(1) |
+| [`remaining_ratio`](#timemanagerremaining_ratio) | Return the unused fraction of the budget, clamped to [0, 1]. | O(1) |
+| [`reset`](#timemanagerreset) | Start a fresh budget of the same duration using the current clock. | O(1) |
+| [`subtimer`](#timemanagersubtimer) | Start a phase with at most the remaining budget. | O(1) |
 
 ### `TimeManager.elapsed`
 
@@ -171,4 +175,88 @@ from cplib.heuristic import TimeManager
 
 tm = TimeManager(timeout_seconds=3.0, start_time=1.0, clock=lambda: 4.25)
 tm.is_timeout()  # => True
+```
+
+### `TimeManager.progress`
+
+[TimeManager methods](#timemanager-methods) · [Source](../time_manager.py#L160)
+
+```python
+progress() -> float
+```
+
+Return the elapsed fraction of the budget, clamped to [0, 1].
+
+An unlimited timer stays at zero. A zero budget reaches one at its start.
+
+**Time** — O(1)
+
+**Examples**
+
+```python
+from cplib.heuristic import TimeManager
+
+TimeManager(4, start_time=2, clock=lambda: 3).progress()  # => 0.25
+```
+
+### `TimeManager.remaining_ratio`
+
+[TimeManager methods](#timemanager-methods) · [Source](../time_manager.py#L181)
+
+```python
+remaining_ratio() -> float
+```
+
+Return the unused fraction of the budget, clamped to [0, 1].
+
+**Time** — O(1)
+
+### `TimeManager.reset`
+
+[TimeManager methods](#timemanager-methods) · [Source](../time_manager.py#L189)
+
+```python
+reset() -> None
+```
+
+Start a fresh budget of the same duration using the current clock.
+
+**Time** — O(1)
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the clock returns a non-finite time. |
+
+### `TimeManager.subtimer`
+
+[TimeManager methods](#timemanager-methods) · [Source](../time_manager.py#L203)
+
+```python
+subtimer(seconds: float) -> TimeManager
+```
+
+Start a phase with at most the remaining budget.
+
+The timers share a clock. The cap is calculated once at creation.
+Resetting either timer starts a new independent budget.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `seconds` | `float` | Requested duration in seconds, possibly infinite. |
+
+**Returns** — A new timer starting now, capped by the remaining time.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If seconds is negative or NaN, or the clock is non-finite. |
+
+**Time** — O(1)
+
+**Examples**
+
+```python
+from cplib.heuristic import TimeManager
+
+timer = TimeManager(5, start_time=1, clock=lambda: 4)
+timer.subtimer(3).timeout_seconds  # => 2
 ```

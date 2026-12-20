@@ -1,54 +1,59 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import config
-from cplib.heuristic.random import XorShift
-from cplib.heuristic.simulated_annealing import (
-    AnnealingRng,
-    AnnealingSchedule,
-    SimulatedAnnealing,
-)
+from cplib.heuristic import Annealer, AnnealingRng, Neighborhood, XorShift
 from scenario import Case
 
 
-def _score(case: Case, assignment: list[int]) -> float:
-    total = 0
-    for u, v, weight in case.edges:
-        if assignment[u] != assignment[v]:
-            total += weight
-    return float(total)
+@dataclass(slots=True)
+class Flip:
+    vertices: tuple[int, ...]
+    adj: list[list[tuple[int, int]]]
+    delta: int = 0
 
+    def apply(self, state: list[int]) -> None:
+        self.delta = 0
+        for u in self.vertices:
+            # For two flips, the second sees the first. Their shared edge cancels.
+            for v, weight in self.adj[u]:
+                self.delta += weight if state[u] == state[v] else -weight
+            state[u] ^= 1
 
-def _copy_assignment(assignment: list[int]) -> list[int]:
-    return assignment.copy()
+    def revert(self, state: list[int]) -> None:
+        for u in reversed(self.vertices):
+            state[u] ^= 1
+
+    def score_delta(self) -> float:
+        return self.delta
 
 
 def solve_case(case: Case) -> list[int]:
-    rng = XorShift(case.vertex_count + len(case.edges))
-    initial_state = [rng.randrange(2) for _ in range(case.vertex_count)]
+    n = case.vertex_count
+    rng = XorShift(n + len(case.edges))
+    initial = [rng.randrange(2) for _ in range(n)]
+    adj: list[list[tuple[int, int]]] = [[] for _ in range(n)]
+    score = 0
+    for u, v, weight in case.edges:
+        adj[u].append((v, weight))
+        adj[v].append((u, weight))
+        if initial[u] != initial[v]:
+            score += weight
 
-    def generate_neighbor(state: list[int], annealing_rng: AnnealingRng) -> list[int]:
-        index = annealing_rng.randrange(case.vertex_count)
-        state[index] ^= 1
-        if case.vertex_count >= 2 and annealing_rng.random() < 0.2:
-            other = annealing_rng.randrange(case.vertex_count - 1)
-            if other >= index:
-                other += 1
-            state[other] ^= 1
-        return state
+    def generate_move(state: list[int], rng: AnnealingRng) -> Flip:
+        i = rng.randrange(n)
+        if n >= 2 and rng.random() < 0.2:
+            j = rng.randrange(n - 1)
+            return Flip((i, j + (j >= i)), adj)
+        return Flip((i,), adj)
 
-    solver = SimulatedAnnealing[list[int]](
-        evaluate=lambda assignment: _score(case, assignment),
-        generate_neighbor=generate_neighbor,
-        schedule=AnnealingSchedule(
-            start_temp=config.START_TEMP,
-            end_temp=config.END_TEMP,
-        ),
-        rng=rng,
-        copy_state=_copy_assignment,
-    )
-    result = solver.run(
-        initial_state=initial_state,
-        iterations=max(1, config.ITERATIONS_PER_VERTEX * case.vertex_count),
+    annealer = Annealer(config.START_TEMP, config.END_TEMP, rng=rng)
+    result = annealer.run_moves(
+        Neighborhood(initial, score),
+        generate_move,
+        iterations=max(1, config.ITERATIONS_PER_VERTEX * n),
+        copy_state=lambda state: state.copy(),
     )
     return result.best_state
 

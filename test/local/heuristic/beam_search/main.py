@@ -1,29 +1,28 @@
 from __future__ import annotations
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 import config
-from cplib.heuristic.beam_search import BeamSearch
+from cplib.heuristic.beam_search import BeamSearch, Trace
 from scenario import Case
 
 
 @dataclass(frozen=True, slots=True)
 class State:
-    sequence: tuple[int, ...]
+    path: Trace[int] | None
     score: int
-    last_color: int
 
 
 def solve_case(case: Case) -> list[int]:
-    sentinel = case.color_count
-
-    def expand(state: State):
-        index = len(state.sequence)
+    def expand(state: State) -> Iterator[State]:
+        path = state.path
+        index = 0 if path is None else path.depth
         for color in range(case.color_count):
             gain = case.position_scores[index][color]
-            if state.last_color != sentinel:
-                gain += case.transition_scores[state.last_color][color]
-            yield State(state.sequence + (color,), state.score + gain, color)
+            if path is not None:
+                gain += case.transition_scores[path.action][color]
+            yield State(Trace(color, path), state.score + gain)
 
     def evaluate(state: State) -> float:
         return float(state.score)
@@ -34,11 +33,12 @@ def solve_case(case: Case) -> list[int]:
         beam_width=config.BEAM_WIDTH,
     )
     result = solver.search(
-        initial_states=[State((), 0, sentinel)],
+        initial_states=[State(None, 0)],
         max_depth=case.length,
-        is_goal=lambda state: len(state.sequence) == case.length,
+        return_last=True,
     )
-    return list(result.best_state.sequence)
+    path = result.best_state.path
+    return [] if path is None else path.to_list()
 
 
 def solve(inp: str) -> str:

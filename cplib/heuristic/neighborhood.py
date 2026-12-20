@@ -42,9 +42,8 @@ class Move(Protocol[StateT_contra]):
     report the score delta caused by applying it. The score delta is expected to
     be the amount added to the current score when the move is applied, and the
     same value is subtracted when the move is reverted.
-    Neighborhood reads score_delta after apply and after revert, so both
-    calls must report that same delta. Revert must undo the matching apply;
-    when moves overlap, undo them in reverse order.
+    Unless a saved score is supplied, Neighborhood reads the same delta after
+    apply and after revert. Undo overlapping moves in reverse order.
 
     Space Complexity:
         Depends on the concrete move implementation.
@@ -169,16 +168,37 @@ class Neighborhood(Generic[StateT]):
             O(1) auxiliary space besides storage used by move callbacks.
         """
 
-        move.apply(self.state)
-        self.score += move.score_delta()
+        self.apply_delta(move)
         return self.score
 
-    def revert(self, move: Move[StateT]) -> float:
+    def apply_delta(self, move: Move[StateT]) -> float:
+        """Apply a move, update the score and return the original signed delta.
+
+        Args:
+            move: Reversible move to apply.
+
+        Returns:
+            The delta reported by the move before rounding in the score sum.
+
+        Time Complexity:
+            O(cost(move))
+
+        Space Complexity:
+            O(1) auxiliary space besides storage used by move callbacks.
+        """
+        move.apply(self.state)
+        delta = move.score_delta()
+        self.score += delta
+        return delta
+
+    def revert(self, move: Move[StateT], *, previous_score: float | None = None) -> float:
         """
         Revert ``move`` and update the cached score.
 
         Args:
             move: Reversible move to undo.
+            previous_score: Score saved before applying the move. Supply it to
+                restore the exact value without subtracting the delta.
 
         Returns:
             Updated score after reverting the move.
@@ -191,7 +211,10 @@ class Neighborhood(Generic[StateT]):
         """
 
         move.revert(self.state)
-        self.score -= move.score_delta()
+        if previous_score is None:
+            self.score -= move.score_delta()
+        else:
+            self.score = previous_score
         return self.score
 
 
