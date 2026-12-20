@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../summatory.py)
 
-[`count_primes`](#count_primes) · [`count_squarefrees`](#count_squarefrees) · [`sum_of_primes`](#sum_of_primes)
+[`count_primes`](#count_primes) · [`count_squarefrees`](#count_squarefrees) · [`sum_of_primes`](#sum_of_primes) · [`sum_over_quotients`](#sum_over_quotients) · [`sum_over_divisors`](#sum_over_divisors)
 
 ## `count_primes`
 
-[ソース](../summatory.py#L6) · [Library Checker · counting_primes](../../../test/library_checker/counting_primes.test.py)
+[ソース](../summatory.py#L9) · [Library Checker · counting_primes](../../../test/library_checker/counting_primes.test.py)
 
 Lucy DP アルゴリズムを使って n 以下の素数の個数を数えます。
 
@@ -46,7 +46,7 @@ count_primes(10)  # => 4
 
 ## `count_squarefrees`
 
-[ソース](../summatory.py#L59) · [Library Checker · counting_squarefrees](../../../test/library_checker/counting_squarefrees.test.py)
+[ソース](../summatory.py#L62) · [Library Checker · counting_squarefrees](../../../test/library_checker/counting_squarefrees.test.py)
 
 n 以下の平方因子を持たない整数の個数を数えます。
 
@@ -84,7 +84,7 @@ count_squarefrees(10)  # => 7
 
 ## `sum_of_primes`
 
-[ソース](../summatory.py#L158)
+[ソース](../summatory.py#L161)
 
 Lucy DP アルゴリズムで n 以下の素数の和を計算します。
 
@@ -117,3 +117,47 @@ sum_of_primes(10)  # => 17
 **空間計算量** — ``O(sqrt(n))``
 
 **計算量の記号** — ``n`` は合計範囲の上限値です。
+
+## `sum_over_quotients`
+
+[ソース](../summatory.py#L212)
+
+1 <= i <= n で weight(n // i) の総和を求めます。weight は商ごとに 1 回呼び出します。
+
+```python
+sum_over_quotients(n: int, weight: Callable[[int], int]) -> int
+```
+
+**時間計算量** — O(sqrt(n)) 回の呼び出しと算術演算。
+
+**空間計算量** — O(1)
+
+**使用例**
+
+```python
+from cplib.mathematics import sum_over_quotients
+
+sum_over_quotients(5, lambda q: q * q)  # => 32
+```
+
+## `sum_over_divisors`
+
+[ソース](../summatory.py#L228)
+
+n の正の約数 d にわたる weight(d) の総和を求めます。n が 0 の場合は空和とします。
+
+```python
+sum_over_divisors(n: int, weight: Callable[[int], int]) -> int
+```
+
+**時間計算量** — 重みを定数時間で求められる場合、O(sqrt(n)) 回の算術演算。
+
+**空間計算量** — O(1)
+
+**使用例**
+
+```python
+from cplib.mathematics import sum_over_divisors
+
+sum_over_divisors(12, lambda d: d)  # => 28
+```

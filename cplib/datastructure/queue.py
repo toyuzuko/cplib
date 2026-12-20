@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 
 import heapq
-from collections.abc import Sequence
-from typing import Generic
+from collections.abc import Callable, Iterable, Sequence
+from typing import Any, Generic
 from cplib.tools.type import T, KeyT
 
 
@@ -1290,3 +1290,51 @@ class PersistentLeftistHeap(Generic[KeyT]):
         if root == -1:
             raise IndexError('pop from an empty PersistentLeftistHeap')
         return self.value[root], self.meld(self.left[root], self.right[root])
+
+
+class KeyedPriorityQueue(Generic[T]):
+    """Stable priority queue with a key computed once per insertion.
+
+    Equal keys leave in insertion order for both min and max queues. Keys
+    must have consistent ordering and equality. Values need no ordering.
+    Use a fresh queue if the priorities of stored entries change.
+
+    Time Complexity:
+        O(n) to build from n values, assuming constant-time keys.
+
+    Space Complexity:
+        O(n).
+
+    Examples:
+        >>> q = KeyedPriorityQueue(['cat', 'dog', 'a'], key=len, ascending=False)
+        >>> q.pop(), q.pop(), q.top()
+        ('cat', 'dog', 'a')
+    """
+
+    def __init__(self, values: Iterable[T] = (), *, key: Callable[[T], Any], ascending: bool = True) -> None:
+        self._key = key
+        self._step = 1 if ascending else -1
+        self._serial = 0
+        self._queue = PriorityQueue[tuple[Any, int, T]](ascending)
+        self._queue.build([self._entry(x) for x in values])
+
+    def _entry(self, value: T) -> tuple[Any, int, T]:
+        # Reverse only the serial number for a max-heap so old entries win ties.
+        self._serial += self._step
+        return self._key(value), self._serial, value
+
+    def __len__(self) -> int:
+        """Return the number of entries in O(1) time."""
+        return len(self._queue)
+
+    def push(self, value: T) -> None:
+        """Insert a value in O(log(n+1)) time plus one key evaluation."""
+        self._queue.push(self._entry(value))
+
+    def top(self) -> T:
+        """Return the next value without removing it in O(1) time."""
+        return self._queue.top()[2]
+
+    def pop(self) -> T:
+        """Remove and return the next value in O(log(n+1)) time."""
+        return self._queue.pop()[2]

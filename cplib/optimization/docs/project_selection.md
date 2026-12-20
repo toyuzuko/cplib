@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../project_selection.py)
 
-[`ProjectSelectionResult`](#projectselectionresult) · [`ProjectSelection`](#projectselection) · [`BinarySubmodularResult`](#binarysubmodularresult) · [`BinarySubmodularMinimizer`](#binarysubmodularminimizer)
+[`ProjectSelectionResult`](#projectselectionresult) · [`ProjectSelection`](#projectselection) · [`BinarySubmodularResult`](#binarysubmodularresult) · [`BinarySubmodularMinimizer`](#binarysubmodularminimizer) · [`minimize_binary_quadratic`](#minimize_binary_quadratic)
 
 ## `ProjectSelectionResult`
 
-[Source](../project_selection.py#L10)
+[Source](../project_selection.py#L12)
 
 Maximum net profit and a Boolean selection indexed by project ID.
 
@@ -35,7 +35,7 @@ result.value, result.selected  # => (5, [True, True])
 
 ## `ProjectSelection`
 
-[Methods](#projectselection-methods) · [Source](../project_selection.py#L29)
+[Methods](#projectselection-methods) · [Source](../project_selection.py#L31)
 
 Maximize signed project profits subject to prerequisites and disagreement costs.
 
@@ -74,7 +74,7 @@ model.solve()  # => ProjectSelectionResult(value=4, selected=[True, True, False]
 
 ### `ProjectSelection.add_profit`
 
-[ProjectSelection methods](#projectselection-methods) · [Source](../project_selection.py#L61)
+[ProjectSelection methods](#projectselection-methods) · [Source](../project_selection.py#L63)
 
 ```python
 add_profit(i: int, value: int) -> None
@@ -84,7 +84,7 @@ Add value to the objective when i is selected. Negative values are costs.
 
 ### `ProjectSelection.imply`
 
-[ProjectSelection methods](#projectselection-methods) · [Source](../project_selection.py#L66)
+[ProjectSelection methods](#projectselection-methods) · [Source](../project_selection.py#L68)
 
 ```python
 imply(i: int, j: int) -> None
@@ -94,7 +94,7 @@ Require project j whenever project i is selected.
 
 ### `ProjectSelection.add_disagreement_cost`
 
-[ProjectSelection methods](#projectselection-methods) · [Source](../project_selection.py#L73)
+[ProjectSelection methods](#projectselection-methods) · [Source](../project_selection.py#L75)
 
 ```python
 add_disagreement_cost(i: int, j: int, cost: int) -> None
@@ -104,7 +104,7 @@ Charge a nonnegative cost whenever exactly one of i and j is selected.
 
 ### `ProjectSelection.solve`
 
-[ProjectSelection methods](#projectselection-methods) · [Source](../project_selection.py#L83)
+[ProjectSelection methods](#projectselection-methods) · [Source](../project_selection.py#L85)
 
 ```python
 solve() -> ProjectSelectionResult
@@ -119,7 +119,7 @@ of network edges. Restoring the selection takes O(V + E).
 
 ## `BinarySubmodularResult`
 
-[Source](../project_selection.py#L133)
+[Source](../project_selection.py#L135)
 
 Minimum cost and one attaining assignment of bits.
 
@@ -136,7 +136,7 @@ BinarySubmodularResult(cost: int, assignment: list[int])
 
 ## `BinarySubmodularMinimizer`
 
-[Methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L147)
+[Methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L149)
 
 Minimize a sum of finite signed integer costs over binary variables.
 
@@ -186,7 +186,7 @@ solver.solve()  # => BinarySubmodularResult(cost=-2, assignment=[1, 1])
 
 ### `BinarySubmodularMinimizer.add_unary`
 
-[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L193)
+[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L195)
 
 ```python
 add_unary(v: Node, c0: int, c1: int) -> None
@@ -208,7 +208,7 @@ Add a cost depending on one bit.
 
 ### `BinarySubmodularMinimizer.add_pairwise`
 
-[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L211)
+[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L213)
 
 ```python
 add_pairwise(u: Node, v: Node, c00: int, c01: int, c10: int, c11: int) -> None
@@ -239,7 +239,7 @@ and the unused off-diagonal entries are ignored.
 
 ### `BinarySubmodularMinimizer.solve`
 
-[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L250)
+[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L252)
 
 ```python
 solve() -> BinarySubmodularResult
@@ -256,3 +256,31 @@ is supported, and previously returned assignments are independent.
 Integer costs are unbounded; no fixed infinity is used.
 
 **Time** — O((n + 2)**2 * (n + m) + n), using Dinic maximum flow.
+
+## `minimize_binary_quadratic`
+
+[Source](../project_selection.py#L286)
+
+Minimize linear terms plus w*x[i]*x[j] for each triple (i,j,w) by bit flips and a cut.
+
+Return None if no relabeling makes all combined terms submodular.
+This says nothing about feasibility. Bits use the original labels.
+
+```python
+minimize_binary_quadratic(
+    linear: Sequence[int],
+    quadratic: Iterable[tuple[int, int, int]],
+) -> BinarySubmodularResult | None
+```
+
+**Time** — O((n+2)^2 (n+m)) for n bits and m terms.
+
+**Space** — O(n+m)
+
+**Examples**
+
+```python
+from cplib.optimization import minimize_binary_quadratic
+
+minimize_binary_quadratic([-2, -2], [(0, 1, 4)]).cost  # => -2
+```

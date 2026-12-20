@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../auto_dp.py)
 
-[`GuessResult`](#guessresult) · [`auto_guess`](#auto_guess) · [`WordGuessResult`](#wordguessresult) · [`auto_guess_word`](#auto_guess_word) · [`WeightGuessResult`](#weightguessresult) · [`auto_guess_weights`](#auto_guess_weights) · [`StructuredGuessResult`](#structuredguessresult) · [`auto_guess_tree`](#auto_guess_tree) · [`auto_guess_max_plus`](#auto_guess_max_plus) · [`auto_guess_fps`](#auto_guess_fps) · [`auto_guess_weighted_fps`](#auto_guess_weighted_fps) · [`OrderStatisticResult`](#orderstatisticresult) · [`DPSearchOptions`](#dpsearchoptions) · [`DPWordTree`](#dpwordtree) · [`DPSearchResult`](#dpsearchresult) · [`auto_guess_order_statistics`](#auto_guess_order_statistics) · [`auto_dp`](#auto_dp)
+[`GuessResult`](#guessresult) · [`auto_guess`](#auto_guess) · [`WordGuessResult`](#wordguessresult) · [`auto_guess_word`](#auto_guess_word) · [`WeightGuessResult`](#weightguessresult) · [`auto_guess_weights`](#auto_guess_weights) · [`StructuredGuessResult`](#structuredguessresult) · [`auto_guess_tree`](#auto_guess_tree) · [`auto_guess_max_plus`](#auto_guess_max_plus) · [`auto_guess_fps`](#auto_guess_fps) · [`auto_guess_weighted_fps`](#auto_guess_weighted_fps) · [`OrderStatisticResult`](#orderstatisticresult) · [`DPSearchOptions`](#dpsearchoptions) · [`DPWordTree`](#dpwordtree) · [`DPSearchResult`](#dpsearchresult) · [`auto_guess_order_statistics`](#auto_guess_order_statistics) · [`auto_dp`](#auto_dp) · [`auto_sequence`](#auto_sequence) · [`FrequencyFit`](#frequencyfit) · [`MultisetTracker`](#multisettracker) · [`RangeResult`](#rangeresult) · [`RangeTree`](#rangetree) · [`auto_range`](#auto_range)
 
 ## `GuessResult`
 
-[メソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L79)
+[メソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L83)
 
 検算件数、候補ごとの計算量、棄却理由を含む探索結果です。
 
@@ -44,7 +44,7 @@ GuessResult(
 
 ### `GuessResult.method`
 
-[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L101)
+[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L105)
 
 ```python
 method: str | None
@@ -54,7 +54,7 @@ method: str | None
 
 ### `GuessResult.evaluate`
 
-[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L110)
+[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L114)
 
 ```python
 evaluate(n: int) -> int
@@ -64,7 +64,7 @@ evaluate(n: int) -> int
 
 ### `GuessResult.validate`
 
-[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L118)
+[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L122)
 
 ```python
 validate(checks: Iterable[tuple[int, int]]) -> bool
@@ -74,7 +74,7 @@ validate(checks: Iterable[tuple[int, int]]) -> bool
 
 ### `GuessResult.report`
 
-[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L124)
+[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L128)
 
 ```python
 report() -> str
@@ -84,7 +84,7 @@ report() -> str
 
 ### `GuessResult.generate_code`
 
-[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L136)
+[GuessResult のメソッド](#guessresult-メソッド) · [ソース](../auto_dp.py#L140)
 
 ```python
 generate_code(*, standalone: bool = False, minimal: bool = False) -> str
@@ -94,7 +94,7 @@ generate_code(*, standalone: bool = False, minimal: bool = False) -> str
 
 ## `auto_guess`
 
-[ソース](../auto_dp.py#L141)
+[ソース](../auto_dp.py#L145)
 
 素数を法とする 0 始まりのスカラー値の DP について、第 n 項を高速に求める方法を探索します。
 
@@ -160,7 +160,7 @@ assert (result.status, result.method, result.evaluate(50)) == ('VALIDATED', 'qua
 
 ## `WordGuessResult`
 
-[メソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L268)
+[メソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L272)
 
 復元したオートマトンまたは失敗した理由を含む文字列の探索結果です。
 
@@ -189,7 +189,7 @@ WordGuessResult(
 
 ### `WordGuessResult.evaluate`
 
-[WordGuessResult のメソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L288)
+[WordGuessResult のメソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L292)
 
 ```python
 evaluate(word: Iterable[Symbol]) -> int
@@ -199,7 +199,7 @@ evaluate(word: Iterable[Symbol]) -> int
 
 ### `WordGuessResult.validate`
 
-[WordGuessResult のメソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L292)
+[WordGuessResult のメソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L296)
 
 ```python
 validate(checks: Iterable[tuple[Iterable[Symbol], int]]) -> bool
@@ -209,7 +209,7 @@ validate(checks: Iterable[tuple[Iterable[Symbol], int]]) -> bool
 
 ### `WordGuessResult.report`
 
-[WordGuessResult のメソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L297)
+[WordGuessResult のメソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L301)
 
 ```python
 report() -> str
@@ -219,7 +219,7 @@ report() -> str
 
 ### `WordGuessResult.generate_code`
 
-[WordGuessResult のメソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L303)
+[WordGuessResult のメソッド](#wordguessresult-メソッド) · [ソース](../auto_dp.py#L307)
 
 ```python
 generate_code(
@@ -237,7 +237,7 @@ minimal=True または集計操作を指定すると、単独で実行できる 
 
 ## `auto_guess_word`
 
-[ソース](../auto_dp.py#L338)
+[ソース](../auto_dp.py#L342)
 
 文字ごとの行列を推測します。最長の文字列は全て検算用に残します。
 
@@ -283,7 +283,7 @@ assert (result.status, result.evaluate('aba')) == ('PROVEN', 2)
 
 ## `WeightGuessResult`
 
-[メソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L415)
+[メソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L419)
 
 多項式遷移を使う整数の重み列の探索結果です。
 
@@ -304,7 +304,7 @@ WeightGuessResult(status: _Status, model: PolynomialTransition | None, reason: s
 
 ### `WeightGuessResult.evaluate`
 
-[WeightGuessResult のメソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L431)
+[WeightGuessResult のメソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L435)
 
 ```python
 evaluate(weights: Iterable[int]) -> int
@@ -314,7 +314,7 @@ evaluate(weights: Iterable[int]) -> int
 
 ### `WeightGuessResult.validate`
 
-[WeightGuessResult のメソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L435)
+[WeightGuessResult のメソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L439)
 
 ```python
 validate(checks: Iterable[tuple[Sequence[int], int]]) -> bool
@@ -324,7 +324,7 @@ validate(checks: Iterable[tuple[Sequence[int], int]]) -> bool
 
 ### `WeightGuessResult.report`
 
-[WeightGuessResult のメソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L440)
+[WeightGuessResult のメソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L444)
 
 ```python
 report() -> str
@@ -334,7 +334,7 @@ report() -> str
 
 ### `WeightGuessResult.generate_code`
 
-[WeightGuessResult のメソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L445)
+[WeightGuessResult のメソッド](#weightguessresult-メソッド) · [ソース](../auto_dp.py#L449)
 
 ```python
 generate_code(*, standalone: bool = False, minimal: bool = False) -> str
@@ -344,7 +344,7 @@ generate_code(*, standalone: bool = False, minimal: bool = False) -> str
 
 ## `auto_guess_weights`
 
-[ソース](../auto_dp.py#L456)
+[ソース](../auto_dp.py#L460)
 
 補間点からなる最長の列を検算用に残し、多項式遷移を推測します。
 
@@ -382,7 +382,7 @@ assert (result.status, result.evaluate([5, 8])) == ('VALIDATED', 13)
 
 ## `StructuredGuessResult`
 
-[メソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L530)
+[メソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L534)
 
 木、max-plus の得点、多項式の答えに対する探索結果です。
 
@@ -413,7 +413,7 @@ StructuredGuessResult(
 
 ### `StructuredGuessResult.evaluate`
 
-[StructuredGuessResult のメソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L552)
+[StructuredGuessResult のメソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L556)
 
 ```python
 evaluate(
@@ -429,7 +429,7 @@ evaluate(
 
 ### `StructuredGuessResult.validate`
 
-[StructuredGuessResult のメソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L568)
+[StructuredGuessResult のメソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L572)
 
 ```python
 validate(checks: Iterable[tuple[Iterable[Symbol] | GraphTree, _Answer]]) -> bool
@@ -439,7 +439,7 @@ validate(checks: Iterable[tuple[Iterable[Symbol] | GraphTree, _Answer]]) -> bool
 
 ### `StructuredGuessResult.report`
 
-[StructuredGuessResult のメソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L573)
+[StructuredGuessResult のメソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L577)
 
 ```python
 report() -> str
@@ -449,7 +449,7 @@ report() -> str
 
 ### `StructuredGuessResult.generate_code`
 
-[StructuredGuessResult のメソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L579)
+[StructuredGuessResult のメソッド](#structuredguessresult-メソッド) · [ソース](../auto_dp.py#L583)
 
 ```python
 generate_code(*, standalone: bool = False, minimal: bool = False) -> str
@@ -459,7 +459,7 @@ generate_code(*, standalone: bool = False, minimal: bool = False) -> str
 
 ## `auto_guess_tree`
 
-[ソース](../auto_dp.py#L689)
+[ソース](../auto_dp.py#L693)
 
 二項演算がちょうど max_nodes 回の木を検証用に取り分け、それより小さい後置記法の木で学習します。
 
@@ -502,7 +502,7 @@ result.evaluate([[1, 2], [0], [0]])  # => 3
 
 ## `auto_guess_max_plus`
 
-[ソース](../auto_dp.py#L779)
+[ソース](../auto_dp.py#L783)
 
 整数の max-plus 得点を学習し、最大長の全文字列で検算します。
 
@@ -533,7 +533,7 @@ assert (result.status, result.evaluate('abba')) == ('VALIDATED', 4)
 
 ## `auto_guess_fps`
 
-[ソース](../auto_dp.py#L827)
+[ソース](../auto_dp.py#L831)
 
 多項式行列を学習し、最大長の全文字列で係数列全体を比較します。
 
@@ -566,7 +566,7 @@ result.evaluate('aa')  # => [0, 0, 1]
 
 ## `auto_guess_weighted_fps`
 
-[ソース](../auto_dp.py#L856)
+[ソース](../auto_dp.py#L860)
 
 (記号, 重み) の組に対して FPS の遷移を復元し、最大長を検証用に残します。
 
@@ -604,7 +604,7 @@ assert (result.status, result.evaluate([('a', 5), ('a', 7)])) == ('VALIDATED', [
 
 ## `OrderStatisticResult`
 
-[メソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L897)
+[メソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L901)
 
 独立な選択に対して復元した得点多項式と順位分布の因子です。
 
@@ -634,7 +634,7 @@ OrderStatisticResult(
 
 ### `OrderStatisticResult.evaluate`
 
-[OrderStatisticResult のメソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L915)
+[OrderStatisticResult のメソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L919)
 
 ```python
 evaluate(rows: Iterable[Iterable[int]]) -> list[int]
@@ -644,7 +644,7 @@ sum_order_statistics を使い、末尾の 0 も含む全順位の答えを返�
 
 ### `OrderStatisticResult.validate`
 
-[OrderStatisticResult のメソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L920)
+[OrderStatisticResult のメソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L924)
 
 ```python
 validate(checks: Iterable[tuple[Iterable[Iterable[int]], Sequence[int]]]) -> bool
@@ -654,7 +654,7 @@ validate(checks: Iterable[tuple[Iterable[Iterable[int]], Sequence[int]]]) -> boo
 
 ### `OrderStatisticResult.report`
 
-[OrderStatisticResult のメソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L924)
+[OrderStatisticResult のメソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L928)
 
 ```python
 report() -> str
@@ -664,7 +664,7 @@ report() -> str
 
 ### `OrderStatisticResult.generate_code`
 
-[OrderStatisticResult のメソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L929)
+[OrderStatisticResult のメソッド](#orderstatisticresult-メソッド) · [ソース](../auto_dp.py#L933)
 
 ```python
 generate_code(*, standalone: bool = False, minimal: bool = False) -> str
@@ -674,7 +674,7 @@ n と選択肢 n 行を読み、答えを 1 行ずつ出力します。
 
 ## `DPSearchOptions`
 
-[ソース](../auto_dp.py#L1078)
+[ソース](../auto_dp.py#L1082)
 
 追加検算の入力も含めた auto_dp の探索上限を指定します。
 
@@ -710,7 +710,7 @@ DPSearchOptions(
 
 ## `DPWordTree`
 
-[メソッド](#dpwordtree-メソッド) · [ソース](../auto_dp.py#L1170)
+[メソッド](#dpwordtree-メソッド) · [ソース](../auto_dp.py#L1174)
 
 数え上げ、最大化、最小化を行う記号列モデルの遷移積を更新しながら管理します。
 
@@ -730,7 +730,7 @@ DPWordTree(machine: _LetterMachine, word: Iterable[Any], minimize: bool = False)
 
 ### `DPWordTree.set`
 
-[DPWordTree のメソッド](#dpwordtree-メソッド) · [ソース](../auto_dp.py#L1184)
+[DPWordTree のメソッド](#dpwordtree-メソッド) · [ソース](../auto_dp.py#L1188)
 
 ```python
 set(i: int, c: Any) -> None
@@ -740,7 +740,7 @@ set(i: int, c: Any) -> None
 
 ### `DPWordTree.evaluate`
 
-[DPWordTree のメソッド](#dpwordtree-メソッド) · [ソース](../auto_dp.py#L1192)
+[DPWordTree のメソッド](#dpwordtree-メソッド) · [ソース](../auto_dp.py#L1196)
 
 ```python
 evaluate(l: int, r: int) -> int | None
@@ -750,7 +750,7 @@ evaluate(l: int, r: int) -> int | None
 
 ### `DPWordTree.evaluate_all`
 
-[DPWordTree のメソッド](#dpwordtree-メソッド) · [ソース](../auto_dp.py#L1196)
+[DPWordTree のメソッド](#dpwordtree-メソッド) · [ソース](../auto_dp.py#L1200)
 
 ```python
 evaluate_all() -> int | None
@@ -760,7 +760,7 @@ evaluate_all() -> int | None
 
 ## `DPSearchResult`
 
-[メソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1202)
+[メソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1206)
 
 1 回の探索で選ばれたモデル、探索履歴、計測結果です。
 
@@ -817,7 +817,7 @@ DPSearchResult(
 
 ### `DPSearchResult.automaton`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1232)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1236)
 
 ```python
 automaton: WeightedAutomaton[Any] | TreeAutomaton[Any] | MaxPlusAutomaton[Any] | FPSAutomaton[Any] | None
@@ -829,7 +829,7 @@ isinstance でモデルの型を確認してから固有の操作を使えます
 
 ### `DPSearchResult.evaluate`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1242)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1246)
 
 ```python
 evaluate(
@@ -845,7 +845,7 @@ evaluate(
 
 ### `DPSearchResult.sum_ranges`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1252)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1256)
 
 ```python
 sum_ranges(
@@ -874,7 +874,7 @@ assert (r.sum_ranges((1, "30")), r.sum_ranges((1, "30"), inclusive=True)) == (29
 
 ### `DPSearchResult.reverse`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1305)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1309)
 
 ```python
 reverse() -> 'DPSearchResult'
@@ -884,7 +884,7 @@ reverse() -> 'DPSearchResult'
 
 ### `DPSearchResult.minimize`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1309)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1313)
 
 ```python
 minimize() -> 'DPSearchResult'
@@ -894,7 +894,7 @@ minimize() -> 'DPSearchResult'
 
 ### `DPSearchResult.counterexample`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1313)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1317)
 
 ```python
 counterexample(other: 'DPSearchResult') -> tuple[Any, ...] | None
@@ -904,7 +904,7 @@ counterexample(other: 'DPSearchResult') -> tuple[Any, ...] | None
 
 ### `DPSearchResult.equivalent`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1317)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1321)
 
 ```python
 equivalent(other: 'DPSearchResult') -> bool
@@ -914,7 +914,7 @@ equivalent(other: 'DPSearchResult') -> bool
 
 ### `DPSearchResult.prefix_values`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1321)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1325)
 
 ```python
 prefix_values(word: Iterable[Any]) -> list[int]
@@ -924,7 +924,7 @@ prefix_values(word: Iterable[Any]) -> list[int]
 
 ### `DPSearchResult.suffix_values`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1325)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1329)
 
 ```python
 suffix_values(word: Iterable[Any]) -> list[int]
@@ -934,7 +934,7 @@ suffix_values(word: Iterable[Any]) -> list[int]
 
 ### `DPSearchResult.remove_each`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1329)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1333)
 
 ```python
 remove_each(word: Iterable[Any]) -> list[int]
@@ -944,7 +944,7 @@ remove_each(word: Iterable[Any]) -> list[int]
 
 ### `DPSearchResult.replace_each`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1333)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1337)
 
 ```python
 replace_each(word: Iterable[Any], c: Any) -> list[int]
@@ -954,7 +954,7 @@ replace_each(word: Iterable[Any], c: Any) -> list[int]
 
 ### `DPSearchResult.evaluate_replacements`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1337)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1341)
 
 ```python
 evaluate_replacements(
@@ -967,7 +967,7 @@ evaluate_replacements(
 
 ### `DPSearchResult.sum_substrings`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1342)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1346)
 
 ```python
 sum_substrings(word: Iterable[Any]) -> int
@@ -977,7 +977,7 @@ sum_substrings(word: Iterable[Any]) -> int
 
 ### `DPSearchResult.sum_choices`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1362)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1366)
 
 ```python
 sum_choices(
@@ -991,7 +991,7 @@ sum_choices(
 
 ### `DPSearchResult.best_choices`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1387)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1391)
 
 ```python
 best_choices(
@@ -1026,7 +1026,7 @@ r.best_choices([[5, 1], [8, 2]], steps={'a': 2, 'b': 1}, restore=True)  # => (8,
 
 ### `DPSearchResult.expectation`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1415)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1419)
 
 ```python
 expectation(rows: Iterable[Mapping[Any, int]]) -> int | list[int]
@@ -1036,7 +1036,7 @@ expectation(rows: Iterable[Mapping[Any, int]]) -> int | list[int]
 
 ### `DPSearchResult.sum_subsequences`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1419)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1423)
 
 ```python
 sum_subsequences(word: Iterable[Any]) -> int
@@ -1046,7 +1046,7 @@ sum_subsequences(word: Iterable[Any]) -> int
 
 ### `DPSearchResult.sum_all`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1427)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1431)
 
 ```python
 sum_all(length: int) -> int
@@ -1056,7 +1056,7 @@ sum_all(length: int) -> int
 
 ### `DPSearchResult.segment_tree`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1434)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1438)
 
 ```python
 segment_tree(word: Iterable[Any]) -> DPWordTree
@@ -1066,7 +1066,7 @@ segment_tree(word: Iterable[Any]) -> DPWordTree
 
 ### `DPSearchResult.evaluate_runs`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1439)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1443)
 
 ```python
 evaluate_runs(runs: Iterable[tuple[Any, int]]) -> int | None
@@ -1076,7 +1076,7 @@ evaluate_runs(runs: Iterable[tuple[Any, int]]) -> int | None
 
 ### `DPSearchResult.sum_products`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1448)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1452)
 
 ```python
 sum_products(
@@ -1091,7 +1091,7 @@ sum_products(
 
 ### `DPSearchResult.validate`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1459)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1463)
 
 ```python
 validate(checks: Iterable[tuple[Any, Any]]) -> bool
@@ -1101,7 +1101,7 @@ validate(checks: Iterable[tuple[Any, Any]]) -> bool
 
 ### `DPSearchResult.report`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1463)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1467)
 
 ```python
 report() -> str
@@ -1111,7 +1111,7 @@ report() -> str
 
 ### `DPSearchResult.generate_code`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1469)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1472)
 
 ```python
 generate_code(
@@ -1138,7 +1138,7 @@ generate_code(
 
 ### `DPSearchResult.__add__`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1293)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1297)
 
 ```python
 __add__(other: 'DPSearchResult') -> 'DPSearchResult'
@@ -1146,7 +1146,7 @@ __add__(other: 'DPSearchResult') -> 'DPSearchResult'
 
 ### `DPSearchResult.__sub__`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1296)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1300)
 
 ```python
 __sub__(other: 'DPSearchResult') -> 'DPSearchResult'
@@ -1154,7 +1154,7 @@ __sub__(other: 'DPSearchResult') -> 'DPSearchResult'
 
 ### `DPSearchResult.__mul__`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1299)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1303)
 
 ```python
 __mul__(other: 'DPSearchResult') -> 'DPSearchResult'
@@ -1162,7 +1162,7 @@ __mul__(other: 'DPSearchResult') -> 'DPSearchResult'
 
 ### `DPSearchResult.__pow__`
 
-[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1302)
+[DPSearchResult のメソッド](#dpsearchresult-メソッド) · [ソース](../auto_dp.py#L1306)
 
 ```python
 __pow__(exponent: int) -> 'DPSearchResult'
@@ -1170,7 +1170,7 @@ __pow__(exponent: int) -> 'DPSearchResult'
 
 ## `auto_guess_order_statistics`
 
-[ソース](../auto_dp.py#L2492)
+[ソース](../auto_dp.py#L2468)
 
 各行から独立に選ぶときの昇順の順位ごとの和を学習します。
 
@@ -1207,7 +1207,7 @@ auto_guess_order_statistics(
 
 ## `auto_dp`
 
-[ソース](../auto_dp.py#L2534)
+[ソース](../auto_dp.py#L2510)
 
 愚直解の答えを保存し、時間予算を目安にDPの高速な評価方法を探索します。
 
@@ -1257,7 +1257,7 @@ auto_dp(
 | `kind` | `_Kind` | 入力の構造です。auto、sequence、word、weights、tree、digits、states、simulation から選びます。 |
 | `objective` | `_Objective` | 剰余を取る数え上げには sum、記号列の整数最適化には max または min を指定します。既定は auto です。 |
 | `output` | `_Output` | 得点が 1 個なら scalar、固定長の得点列なら vector、多項式の係数列なら fps を指定します。既定は auto です。 |
-| `mod` | `int \| None` | 数え上げの法となる素数。既定値は 998244353。明示すると整数の最適化を自動探索から除外します。 |
+| `mod` | `int \| None` | 数え上げの法となる素数。既定値は 998244353 です。整数の数列を探索するときは 0 を指定します。法を指定すると整数最適化の自動探索は無効になります。 |
 | `max_n` | `int \| None` | 数列で必要な最大の添字、または states で必要な最大のステップ数。範囲内に特異点がある漸化式は除外します。states の直接計算では max_n と検算用の添字の最大値までを保存します。 |
 | `time_limit` | `float` | 正の秒数。呼び出しの合間に時間を確認するため、愚直解や推測処理の1回分が予算を超えることがあります。 |
 | `order_bound` | `int \| None` | 初めから成立する定数係数線形漸化式の階数の上界。取得する項数の既定の上限を、この値の 2 倍以上に引き上げます。 |
@@ -1300,3 +1300,325 @@ r.evaluate([('a', 7), ('a', 8)])  # => [15]
 **時間計算量** — 試した推測処理、異なる入力に対する愚直解、検算の計算時間の合計。
 
 **空間計算量** — 入力数または項数の上限まで保存した入力と答えに、推測の作業領域を加えた量。
+
+## `auto_sequence`
+
+[ソース](../auto_dp.py#L2785)
+
+関数またはイテラブルから 0 始まりの数列を推測します。
+
+mod を省略すると整数の準多項式、床商の和、約数の和、既知の数論関数を探索します。素数を指定すると auto_dp の剰余での数列モデルを探索し、漸化式の次数上限や代数方程式を使えます。どちらも同じ型の探索結果を返します。整数の式はサンプルからの推測です。
+
+```python
+auto_sequence(
+    naive: Callable[[int], int] | Iterable[int],
+    *,
+    checks: Iterable[tuple[int, int]] = (),
+    mod: int | None = None,
+    max_n: int | None = None,
+    time_limit: float = 10.0,
+    order_bound: int | None = None,
+    equation: Sequence[Sequence[int]] | None = None,
+    options: DPSearchOptions | None = None,
+    verbose: bool = False,
+) -> DPSearchResult
+```
+
+**時間計算量**
+
+整数では項数 L、周期上限 p、固定した次数 d に対し、愚直解と外部検算を除いて O(L p (d+1) + L^(7/4) + (d+1) L^(3/2))。剰余での探索は auto_dp の計算量です。
+
+**使用例**
+
+```python
+from cplib.tools.auto_dp import auto_sequence
+
+r = auto_sequence(lambda n: sum(n//i for i in range(1, n+1)))
+r.method, r.evaluate(10)  # => ('floor_quotients', 27)
+auto_sequence(lambda n: 2**n, mod=101, order_bound=1).evaluate(10)  # => 14
+```
+
+## `FrequencyFit`
+
+[メソッド](#frequencyfit-メソッド) · [ソース](../auto_dp.py#L2865)
+
+要素数に関する多項式と、各値の正の出現回数に適用して足し合わせる多項式を保持します。
+
+```python
+FrequencyFit(size_coefficients: tuple[int, ...], frequency_coefficients: tuple[int, ...])
+```
+
+**空間計算量** — 次数 d に対して O(d+1)。
+
+### `FrequencyFit` メソッド
+
+| メンバー | 概要 |
+| --- | --- |
+| [`report`](#frequencyfitreport) | 2 つの多項式と前提条件を説明します。 |
+| [`contribution`](#frequencyfitcontribution) | 指定した出現回数に対して、推測した式から寄与を計算します。 |
+| [`evaluate`](#frequencyfitevaluate) | 多重集合 1 個の値を期待 O(n (d+1)) 時間で計算します。 |
+| [`solve`](#frequencyfitsolve) | 半開区間の問い合わせをまとめて O((n+q)d + q log(q+1) + n sqrt(q+1)) 時間で処理します。 |
+
+### `FrequencyFit.report`
+
+[FrequencyFit のメソッド](#frequencyfit-メソッド) · [ソース](../auto_dp.py#L2875)
+
+```python
+report() -> str
+```
+
+2 つの多項式と前提条件を説明します。
+
+### `FrequencyFit.contribution`
+
+[FrequencyFit のメソッド](#frequencyfit-メソッド) · [ソース](../auto_dp.py#L2880)
+
+```python
+contribution(f: int) -> int
+```
+
+指定した出現回数に対して、推測した式から寄与を計算します。
+
+### `FrequencyFit.evaluate`
+
+[FrequencyFit のメソッド](#frequencyfit-メソッド) · [ソース](../auto_dp.py#L2886)
+
+```python
+evaluate(values: Sequence[int]) -> int
+```
+
+多重集合 1 個の値を期待 O(n (d+1)) 時間で計算します。
+
+### `FrequencyFit.solve`
+
+[FrequencyFit のメソッド](#frequencyfit-メソッド) · [ソース](../auto_dp.py#L2891)
+
+```python
+solve(values: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]
+```
+
+半開区間の問い合わせをまとめて O((n+q)d + q log(q+1) + n sqrt(q+1)) 時間で処理します。
+
+## `MultisetTracker`
+
+[メソッド](#multisettracker-メソッド) · [ソース](../auto_dp.py#L2919)
+
+1 個ずつ挿入・削除しながら推測式の値を維持します。
+
+```python
+MultisetTracker(model: FrequencyFit)
+```
+
+**空間計算量** — 異なる値の数 u、次数 d に対し O(u+d)。
+
+### `MultisetTracker` メソッド
+
+| メンバー | 概要 |
+| --- | --- |
+| [`add`](#multisettrackeradd) | 1 個挿入して更新後の値を返します。 |
+| [`remove`](#multisettrackerremove) | 1 個削除して更新後の値を返します。 |
+
+### `MultisetTracker.add`
+
+[MultisetTracker のメソッド](#multisettracker-メソッド) · [ソース](../auto_dp.py#L2946)
+
+```python
+add(x: int) -> int
+```
+
+1 個挿入して更新後の値を返します。
+
+### `MultisetTracker.remove`
+
+[MultisetTracker のメソッド](#multisettracker-メソッド) · [ソース](../auto_dp.py#L2950)
+
+```python
+remove(x: int) -> int
+```
+
+1 個削除して更新後の値を返します。存在しない値では KeyError が発生します。
+
+## `RangeResult`
+
+[メソッド](#rangeresult-メソッド) · [ソース](../auto_dp.py#L2963)
+
+静的な区間集計、1 点更新、多重集合の追加・削除に対する探索結果。
+
+```python
+RangeResult(
+    status: _Status,
+    method: str | None,
+    fit: _RangeFit | None,
+    elapsed: float,
+    oracle_calls: int,
+    timed_out: bool,
+    history: tuple[str, ...],
+    counterexample: tuple[int, ...] | None = None,
+)
+```
+
+**空間計算量** — 選んだモデル、探索履歴、および反例があればその保存領域。
+
+### `RangeResult` メソッド
+
+| メンバー | 概要 |
+| --- | --- |
+| [`report`](#rangeresultreport) | 選んだモデル、検算結果、操作の計算量を説明します。 |
+| [`evaluate`](#rangeresultevaluate) | 一つの区間を直接評価します。 |
+| [`validate`](#rangeresultvalidate) | 探索を再開せずに新しい入力で検算します。 |
+| [`solve`](#rangeresultsolve) | 累積和、Mo 法、セグメント木のいずれかを使い、静的な半開区間の問い合わせに入力順で答えます。 |
+| [`tracker`](#rangeresulttracker) | 頻度モデルに対して空の多重集合を作ります。 |
+| [`segment_tree`](#rangeresultsegment_tree) | 整数列の要約の大きさや記号列モデルの次元を固定したとき、線形時間で木を構築します。 |
+
+### `RangeResult.report`
+
+[RangeResult のメソッド](#rangeresult-メソッド) · [ソース](../auto_dp.py#L2984)
+
+```python
+report() -> str
+```
+
+選んだモデル、検算結果、操作の計算量を説明します。
+
+### `RangeResult.evaluate`
+
+[RangeResult のメソッド](#rangeresult-メソッド) · [ソース](../auto_dp.py#L2997)
+
+```python
+evaluate(values: Sequence[Any]) -> int
+```
+
+一つの区間を直接評価します。
+
+### `RangeResult.validate`
+
+[RangeResult のメソッド](#rangeresult-メソッド) · [ソース](../auto_dp.py#L3003)
+
+```python
+validate(checks: Iterable[tuple[Sequence[Any], int]]) -> bool
+```
+
+探索を再開せずに新しい入力で検算します。
+
+### `RangeResult.solve`
+
+[RangeResult のメソッド](#rangeresult-メソッド) · [ソース](../auto_dp.py#L3010)
+
+```python
+solve(values: Sequence[Any], queries: Sequence[tuple[int, int]]) -> list[int]
+```
+
+累積和、Mo 法、セグメント木のいずれかを使い、静的な半開区間の問い合わせに入力順で答えます。
+
+### `RangeResult.tracker`
+
+[RangeResult のメソッド](#rangeresult-メソッド) · [ソース](../auto_dp.py#L3023)
+
+```python
+tracker() -> MultisetTracker
+```
+
+頻度モデルに対して空の多重集合を作ります。
+
+### `RangeResult.segment_tree`
+
+[RangeResult のメソッド](#rangeresult-メソッド) · [ソース](../auto_dp.py#L3030)
+
+```python
+segment_tree(values: Sequence[Any]) -> 'RangeTree'
+```
+
+整数列の要約の大きさや記号列モデルの次元を固定したとき、線形時間で木を構築します。
+
+## `RangeTree`
+
+[メソッド](#rangetree-メソッド) · [ソース](../auto_dp.py#L3035)
+
+選択したモデルで 1 点代入・交換と半開区間の問い合わせを行います。
+
+```python
+RangeTree(model: RangeResult, values: Sequence[Any])
+```
+
+**空間計算量** — 整数列では O(n)、次元 d の記号列モデルでは O(n d^2)。
+
+### `RangeTree` メソッド
+
+| メンバー | 概要 |
+| --- | --- |
+| [`set`](#rangetreeset) | 0 始まりの添字 i の要素を置き換えます。 |
+| [`swap`](#rangetreeswap) | 2 要素を交換します。 |
+| [`evaluate`](#rangetreeevaluate) | 半開区間 [l,r) を評価します。 |
+
+### `RangeTree.set`
+
+[RangeTree のメソッド](#rangetree-メソッド) · [ソース](../auto_dp.py#L3069)
+
+```python
+set(i: int, x: Any) -> None
+```
+
+0 始まりの添字 i の要素を置き換えます。
+
+### `RangeTree.swap`
+
+[RangeTree のメソッド](#rangetree-メソッド) · [ソース](../auto_dp.py#L3079)
+
+```python
+swap(i: int, j: int) -> None
+```
+
+2 要素を交換します。
+
+### `RangeTree.evaluate`
+
+[RangeTree のメソッド](#rangetree-メソッド) · [ソース](../auto_dp.py#L3088)
+
+```python
+evaluate(l: int, r: int) -> int
+```
+
+半開区間 [l,r) を評価します。
+
+## `auto_range`
+
+[ソース](../auto_dp.py#L3100)
+
+小さな入力に対する決定的な解法から区間の集計方法を探索します。
+
+アルファベットを指定すると auto_dp で剰余を取る記号列モデルを探索します。省略すると空列を含む符号付き整数のタプルを試します。最大値・最小値は空列で 0 を返すものとします。静的な場合は要素数の多項式と、正の出現回数の多項式を値ごとに足した和も候補にします。非負のラベルだけで試すには kind='multiset' を指定します。1 点代入や交換には木を構築できるモデルが必要です。
+
+オプションで異なる入力の数、長さ、追加の検算数を制限できます。頻度の多項式の既定の次数上限は 4 です。試した入力以外の検算があると VALIDATED になり得ます。有限個の入力での一致だけでは式の正しさを証明できません。
+
+```python
+auto_range(
+    naive: Callable[..., int],
+    alphabet: Iterable[Any] | None = None,
+    *,
+    kind: Literal['auto', 'integer', 'multiset', 'word'] = 'auto',
+    update: Literal['none', 'set', 'swap'] = 'none',
+    checks: Iterable[tuple[Sequence[Any], int]] = (),
+    mod: int | None = None,
+    dimension_bound: int | None = None,
+    time_limit: float = 10.0,
+    options: DPSearchOptions | None = None,
+    seed: int = 0,
+    verbose: bool = False,
+) -> RangeResult
+```
+
+**時間計算量**
+
+検算回数に上限を設け、頻度モデルは長さ n、次数 d のとき 1 回あたり O(n (d+1))。記号列は auto_dp の計算量です。
+
+**使用例**
+
+```python
+from cplib.tools.auto_dp import auto_range
+
+r = auto_range(lambda a: len(set(a)))
+r.solve([2, 1, 2], [(0, 3), (1, 2)])  # => [2, 1]
+tree = auto_range(sum, update='set').segment_tree([1, 2, 3])
+tree.set(1, 7)
+tree.evaluate(0, 2)  # => 8
+```

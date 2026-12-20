@@ -6,7 +6,7 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../rangeoffline.py)
 
-[`OfflineStaticRangeInversionsQuery`](#offlinestaticrangeinversionsquery) · [`range_inversions`](#range_inversions) · [`OfflineStaticRangeMexQuery`](#offlinestaticrangemexquery) · [`range_mex`](#range_mex)
+[`OfflineStaticRangeInversionsQuery`](#offlinestaticrangeinversionsquery) · [`range_inversions`](#range_inversions) · [`OfflineStaticRangeMexQuery`](#offlinestaticrangemexquery) · [`range_mex`](#range_mex) · [`range_frequency_sums`](#range_frequency_sums)
 
 ## `OfflineStaticRangeInversionsQuery`
 
@@ -208,4 +208,32 @@ range_mex(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]
 from cplib.sequence import range_mex
 
 range_mex([1, 0, 3], [(0, 3), (1, 3), (0, 0)])  # => [2, 1, 0]
+```
+
+## `range_frequency_sums`
+
+[ソース](../rangeoffline.py#L250)
+
+Mo 法で各半開区間の値ごとの出現回数を求め、異なる値について f(出現回数) を合計します。
+
+f(0) = 0 として、0 <= k < n で delta[k] = f(k+1) - f(k) を渡します。
+
+```python
+range_frequency_sums(
+    values: Sequence[int],
+    queries: Sequence[tuple[int, int]],
+    delta: Sequence[int],
+) -> list[int]
+```
+
+**時間計算量** — O(q log(q+1) + n sqrt(q+1) + q)
+
+**空間計算量** — O(n+q)
+
+**使用例**
+
+```python
+from cplib.sequence import range_frequency_sums
+
+range_frequency_sums([1, 2, 1], [(0, 3), (1, 3)], [0, 1, 2])  # => [1, 0]
 ```

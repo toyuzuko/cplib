@@ -2,6 +2,7 @@
 
 from collections import Counter, defaultdict, deque
 from collections.abc import Hashable, Iterable, Iterator, Sequence
+from dataclasses import dataclass
 from typing import TypeVar
 
 from cplib.tools.type import KeyT
@@ -398,3 +399,65 @@ def sum_distinct_counts(arr: Sequence[HashableT]) -> int:
         total += (i - last.get(x, -1)) * (len(arr) - i)
         last[x] = i
     return total
+
+
+@dataclass(frozen=True, slots=True)
+class SubarraySummary:
+    """Total and maximum nonempty prefix, suffix and subarray sums.
+
+    Use None for the empty interval. Negate inputs and outputs for minima.
+
+    Space Complexity:
+        O(1)
+
+    Examples:
+        >>> SubarraySummary.merge(SubarraySummary.single(-3), SubarraySummary.single(2))
+        SubarraySummary(total=-1, prefix=-1, suffix=2, best=2)
+    """
+
+    total: int
+    prefix: int
+    suffix: int
+    best: int
+
+    @staticmethod
+    def single(value: int) -> 'SubarraySummary':
+        """Summarize one element in O(1) time.
+
+        Examples:
+            >>> SubarraySummary.single(-2).best
+            -2
+        """
+        return SubarraySummary(value, value, value, value)
+
+    @staticmethod
+    def merge(left: 'SubarraySummary | None', right: 'SubarraySummary | None') -> 'SubarraySummary | None':
+        """Summarize concatenation in O(1) time.
+
+        Examples:
+            >>> left = SubarraySummary.single(3)
+            >>> SubarraySummary.merge(left, SubarraySummary.single(2)).best
+            5
+        """
+        if left is None or right is None:
+            return right if left is None else left
+        return SubarraySummary(
+            left.total + right.total,
+            max(left.prefix, left.total + right.prefix),
+            max(right.suffix, right.total + left.suffix),
+            max(left.best, right.best, left.suffix + right.prefix),
+        )
+
+    @staticmethod
+    def merge_prefix(
+        left: tuple[int, int] | None, right: tuple[int, int] | None,
+    ) -> tuple[int, int] | None:
+        """Merge just the total and maximum nonempty prefix in O(1) time.
+
+        Examples:
+            >>> SubarraySummary.merge_prefix((2, 4), (1, 3))
+            (3, 5)
+        """
+        if left is None or right is None:
+            return right if left is None else left
+        return left[0] + right[0], max(left[1], left[0] + right[1])

@@ -1935,5 +1935,12 @@
   "Initialize an empty implicit weight-balanced tree.": "空の暗黙的重み平衡木を初期化します。",
   "Fully persistent implicit weight-balanced tree with lazy propagation.": "遅延伝播付きの完全永続暗黙的重み平衡木。",
   "Each update returns a new root while keeping older roots usable. Roots are represented by integer handles, and users pass the target root explicitly to operations.": "各更新は新しい根を返し、以前の根も引き続き使えます。根は整数ハンドルで表し、各操作には対象の根を明示的に渡します。",
-  "Initialize an empty persistent implicit weight-balanced tree.": "空の永続暗黙的重み平衡木を初期化します。"
+  "Initialize an empty persistent implicit weight-balanced tree.": "空の永続暗黙的重み平衡木を初期化します。",
+  "Stable priority queue with a key computed once per insertion.": "挿入時にキーを 1 回計算し、同じキーの要素を挿入順に取り出せる優先度付きキューです。",
+  "Equal keys leave in insertion order for both min and max queues. Keys must have consistent ordering and equality. Values need no ordering. Use a fresh queue if the priorities of stored entries change.": "最小・最大のどちらを優先する場合も、同じキーの要素を挿入順に取り出します。キーは大小比較と等価判定が整合するものを使います。要素自体は比較できなくてもかまいません。格納済みの要素の優先度が変わる場合はキューを作り直してください。",
+  "O(n) to build from n values, assuming constant-time keys.": "キーの計算が定数時間なら、n 個の要素からの構築に O(n)。",
+  "Insert a value in O(log(n+1)) time plus one key evaluation.": "キーの計算 1 回と O(log(n+1)) 時間で要素を挿入します。",
+  "Return the next value without removing it in O(1) time.": "次に取り出す要素を削除せずに O(1) 時間で返します。",
+  "Remove and return the next value in O(log(n+1)) time.": "次の要素を O(log(n+1)) 時間で取り出して返します。",
+  "Return the number of entries in O(1) time.": "格納されている要素数を O(1) 時間で返します。"
 }

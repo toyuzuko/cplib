@@ -31,6 +31,80 @@ from cplib.tools.misc import yneos
 assert yneos(7 in {3, 7}) == "Yes"
 ```
 
+## 自動変換と有限サンプルからの探索
+
+[auto_qubo](docs/auto_qubo.ja.md#auto_qubo) は、1 個または 2 個の二値変数で決まる整数得点の総和を最大化または最小化します。値が既知の変数は `fixed` で指定します。その値を代入すると、残りの変数について制約なし二値二次最適化問題（QUBO）が得られます。隣接する変数が 2 個以下の変数を消去し、残った変数について適切な変数反転と最小カットを試します。
+
+反転の条件に矛盾がある場合は、[木分解](../graph/docs/treewidth.ja.md#tree_decomposition)を自動で構築し、[変数消去 DP](../optimization/docs/elimination.ja.md#variable_elimination) を試します。`treewidth_dp` の結果には残ったグラフの分解幅 `width` と全バッグの総状態数 `states` が入ります。より幅の小さい分解を見逃すことがあります。既定の上限は `max_width=12` と `max_states=1 << 22` です。どちらかを超えても、残った変数が `max_sat_variables=16` 個以下なら重み付き Max-SAT で厳密解を求めます。両方の手法を無効にするには `max_states` と `max_sat_variables` をともに 0 にします。
+
+```python
+from itertools import combinations
+
+from cplib.tools.auto_qubo import auto_qubo
+
+edges = [(i, (i+1) % 3, lambda x, y: x != y) for i in range(3)]
+r = auto_qubo(3, pairwise=edges)
+assert (r.method, r.value) == ('elimination_dp', 2)
+
+clique = [(i, j, lambda x, y: x != y) for i, j in combinations(range(4), 2)]
+r = auto_qubo(4, pairwise=clique)
+assert (r.method, r.width, r.value) == ('treewidth_dp', 3, 4)
+```
+
+`PROVEN` は最適値と元の変数順での割り当てが得られたこと、`FAILED` は有効な手法で残りの問題を解けなかったことを表します。局所的な得点が分かっている場合は `auto_qubo` を使います。根付き木などの小さな入力に対する解法から遷移を推測する場合は `auto_dp` を使います。
+
+以下の探索関数では、[auto_dp](docs/auto_dp.ja.md#auto_dp) と同じように `checks` で既知の答え、`time_limit` で探索時間の目安を秒単位で指定し、`verbose=True` で経過を表示できます。結果は `status`、`method`、`fit`、`report()` で確認します。1 件の評価には `evaluate(x)`、追加の検算には `validate(checks)` を使います。`FAILED` と `AMBIGUOUS` では評価できません。`CONJECTURED` と `VALIDATED` はどちらも、正しさの根拠を別途確認する必要があります。
+
+[auto_sequence](docs/auto_dp.ja.md#auto_sequence) は 0 始まりの添字を受け取る関数か、各項を順に返すイテラブルを受け取り、`auto_dp` と同じ `DPSearchResult` を返します。`mod` を省略すると整数の式を、素数を指定するとその剰余での漸化式などを探索します。`auto_dp` から整数の式を探索するときは `kind='sequence', mod=0` とします。数列と区間のどちらの探索にも `DPSearchOptions` を渡せます。
+
+```python
+from cplib.tools.auto_dp import DPSearchOptions, auto_sequence
+
+r = auto_sequence(lambda n: n // 3, options=DPSearchOptions(max_terms=90))
+assert r.validate([(100, 33)])
+assert auto_sequence(lambda n: 2**n, mod=101, order_bound=1).evaluate(10) == 14
+```
+
+[auto_range](docs/auto_dp.ja.md#auto_range) の区間は 0 始まりの半開区間です。静的な問い合わせをまとめて扱う `solve` は、和には累積和、各値の出現回数の多項式を足す場合には Mo 法、その他の区間集計にはセグメント木を使います。木が必要なときは `update='set'` または `update='swap'` とします。アルファベットを渡すと剰余を取る記号列モデルを使います。整数列の探索では負の値も試します。非負のラベルだけで頻度の式を探索し、追加・削除を扱うには `kind='multiset'` を指定します。
+
+```python
+from cplib.tools.auto_dp import auto_range
+
+r = auto_range(lambda a: len(set(a)))
+assert r.solve([2, 3, 2], [(0, 3), (1, 2)]) == [2, 1]
+tracker = r.tracker()
+assert [tracker.add(2), tracker.add(2), tracker.remove(2)] == [1, 1, 1]
+tree = auto_range(sum, update='set').segment_tree([2, 3, 2])
+tree.set(0, 5)
+assert tree.evaluate(0, 2) == 8
+```
+
+[auto_greedy](docs/auto_greedy.ja.md#auto_greedy) は小さな入力の厳密解と貪欲法の結果を照合します。一度だけ並べ替える場合は `score(ordered_items)`、選択を繰り返す場合は `simulate(items, priority)`、名前付きの解法を渡す場合は `rules` を指定します。これらは併用できます。各キーについて優先する向きを両方試し、棄却した規則ごとに最初の反例を記録します。同点の扱いを確認し、残った規則の正当性は別途証明してください。
+
+```python
+from cplib.tools.auto_greedy import auto_greedy
+
+r = auto_greedy(min, [(1, 2), (2, 1)], score=lambda a: a[0])
+assert r.evaluate([3, 4, 1]) == 1
+
+
+def simulate(items, priority):
+    q = priority.queue(items)
+    total = 0
+    while len(q) > 1:
+        merged = q.pop() + q.pop()
+        total += merged
+        q.push(merged)
+    return total
+
+
+# For three items, the cost is the total plus the sum of the two smallest.
+r = auto_greedy(lambda a: 2*sum(a) - max(a), [(1, 2, 4)], simulate=simulate)
+assert r.method == 'value min' and r.evaluate([1, 2, 4, 8]) == 25
+```
+
+シミュレーションでは、選べる手と状態の更新方法、終了条件を指定します。探索ではすべての手に共通の優先規則を選びます。毎回キーを計算し直すには [`priority.choose(actions)`](docs/auto_greedy.ja.md#greedyprioritychoose) を使います。例えば `priority.choose(range(n), features=loads.__getitem__)` は現在の負荷に基づいて添字を返します。各キーが一定で候補の集合が変化する場合は、[`priority.queue(items)`](docs/auto_greedy.ja.md#greedypriorityqueue) で作った[優先度付きキュー](../datastructure/docs/queue.ja.md#keyedpriorityqueue)を使うと、挿入と取り出しが対数時間で済みます。同点なら列挙順または挿入順で先の候補を選びます。自動生成した規則が一つに絞れたら、`r.priority` から再利用できます。
+
 ## 自動DPの探索
 
 [auto_dp](docs/auto_dp.ja.md#auto_dp) は、愚直解と既知の入出力、計算時間の予算から、手法と探索範囲を自動で選びます。愚直解は同じ入力に対して毎回同じ答えを返すようにしてください。次の例では2つの配列のビットを組にして、値が異なる位置の個数を数えます。
@@ -462,6 +536,27 @@ for result in benchmark(targets, ["cases/a.in"], repeat=3, timeout=2):
 | [`DPSearchResult`](docs/auto_dp.ja.md#dpsearchresult) | class | 1 回の探索で選ばれたモデル、探索履歴、計測結果です。 |
 | [`auto_guess_order_statistics`](docs/auto_dp.ja.md#auto_guess_order_statistics) | function | 各行から独立に選ぶときの昇順の順位ごとの和を学習します。 |
 | [`auto_dp`](docs/auto_dp.ja.md#auto_dp) | function | 愚直解の答えを保存し、時間予算を目安にDPの高速な評価方法を探索します。 |
+| [`auto_sequence`](docs/auto_dp.ja.md#auto_sequence) | function | 関数またはイテラブルから 0 始まりの数列を推測します。 |
+| [`FrequencyFit`](docs/auto_dp.ja.md#frequencyfit) | class | 要素数に関する多項式と、各値の正の出現回数に適用して足し合わせる多項式を保持します。 |
+| [`MultisetTracker`](docs/auto_dp.ja.md#multisettracker) | class | 1 個ずつ挿入・削除しながら推測式の値を維持します。 |
+| [`RangeResult`](docs/auto_dp.ja.md#rangeresult) | class | 静的な区間集計、1 点更新、多重集合の追加・削除に対する探索結果。 |
+| [`RangeTree`](docs/auto_dp.ja.md#rangetree) | class | 選択したモデルで 1 点代入・交換と半開区間の問い合わせを行います。 |
+| [`auto_range`](docs/auto_dp.ja.md#auto_range) | function | 小さな入力に対する決定的な解法から区間の集計方法を探索します。 |
+
+### [`auto_greedy.py`](docs/auto_greedy.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`GreedyPriority`](docs/auto_greedy.ja.md#greedypriority) | class | シミュレーション中のすべての選択で使う優先規則の候補です。 |
+| [`GreedyResult`](docs/auto_greedy.ja.md#greedyresult) | class | 残った選択規則と、除外した各規則の最初の反例。 |
+| [`auto_greedy`](docs/auto_greedy.ja.md#auto_greedy) | function | 安定ソートの順序、繰り返し選択する際の優先規則、名前付きの候補解法を探索します。 |
+
+### [`auto_qubo.py`](docs/auto_qubo.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`BinaryOptimizationResult`](docs/auto_qubo.ja.md#binaryoptimizationresult) | class | 最適値と元の二値変数への割り当て。利用可能な解法がない場合は FAILED。 |
+| [`auto_qubo`](docs/auto_qubo.ja.md#auto_qubo) | function | n 個の二値変数の整数得点の和を最適化します。一部の値を固定できます。 |
 
 ### [`benchmark.py`](docs/benchmark.ja.md)
 

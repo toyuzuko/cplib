@@ -1,8 +1,10 @@
 """Project selection by a minimum s-t cut."""
 
+from collections.abc import Iterable, Sequence
 from operator import index
 from typing import NamedTuple
 
+from cplib.datastructure.dsu import DSUWithPotential
 from cplib.graph.base import Capacity, Node
 from cplib.graph.flow import MaximumFlow, MaximumFlowResult
 
@@ -279,3 +281,49 @@ class BinarySubmodularMinimizer:
 
         assignment = [int(not reachable) for reachable in _source_side(result, n, source)]
         return BinarySubmodularResult(offset + result.flow, assignment)
+
+
+def minimize_binary_quadratic(
+    linear: Sequence[int], quadratic: Iterable[tuple[int, int, int]],
+) -> BinarySubmodularResult | None:
+    """Minimize linear terms plus w*x[i]*x[j] for each triple (i,j,w) by bit flips and a cut.
+
+    Return None if no relabeling makes all combined terms submodular.
+    This says nothing about feasibility. Bits use the original labels.
+
+    Time Complexity:
+        O((n+2)^2 (n+m)) for n bits and m terms.
+
+    Space Complexity:
+        O(n+m)
+
+    Examples:
+        >>> minimize_binary_quadratic([-2, -2], [(0, 1, 4)]).cost
+        -2
+    """
+    n = len(linear)
+    weights: dict[tuple[int, int], int] = {}
+    for i, j, w in quadratic:
+        if not (0 <= i < n and 0 <= j < n):
+            raise IndexError('variable outside [0,n)')
+        key = (i, j) if i <= j else (j, i)
+        weights[key] = weights.get(key, 0) + index(w)
+    parity = DSUWithPotential[int](n, lambda x, y: x ^ y, lambda x: x, 0)
+    for (i, j), w in weights.items():
+        if i != j and w:
+            # Flipping exactly one endpoint changes the sign of w.
+            try:
+                parity.merge(i, j, int(w > 0))
+            except ValueError:
+                return None
+    flip = [parity.diff(i, parity.leader(i)) for i in range(n)]
+    solver = BinarySubmodularMinimizer(n)
+    for i, a in enumerate(linear):
+        solver.add_unary(Node(i), index(a) * flip[i], index(a) * (1 - flip[i]))
+    for (i, j), w in weights.items():
+        if w:
+            costs = [0] * 4
+            costs[3 ^ (2 * flip[i] + flip[j])] = w
+            solver.add_pairwise(Node(i), Node(j), *costs)
+    cost, bits = solver.solve()
+    return BinarySubmodularResult(cost, [x ^ f for x, f in zip(bits, flip)])

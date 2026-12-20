@@ -1,15 +1,13 @@
-"""Local search for fast evaluators of DP sequences, words and trees."""
+"""Search for fast evaluators of sequences, words, trees and range queries."""
 
+from collections import Counter
 from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from functools import cache
-from itertools import chain, count, groupby, islice, product
-from math import isfinite
-from operator import index
+from itertools import accumulate, chain, count, groupby, islice, product
+from operator import add, index
 from random import Random
-import sys
-from time import perf_counter
 from typing import Any, Generic, Literal, TypeVar, cast, overload
 
 from cplib.datastructure.segtree import SegmentTree
@@ -22,6 +20,7 @@ from cplib.mathematics import (
     TreeAutomaton,
     WeightedAutomaton,
     WeightedFPSAutomaton,
+    evaluate_newton,
     find_algebraic_generating_function,
     find_fps_automaton,
     find_linear_recurrence,
@@ -30,12 +29,15 @@ from cplib.mathematics import (
     find_tree_automaton,
     find_weighted_automaton,
     find_weighted_fps_automaton,
+    forward_differences,
     polynomial_interpolation,
     set_convolution_mod,
     sum_order_statistics,
 )
 from cplib.mathematics._alphabet import Symbol, distinct_symbols, tree_layers, tuple_oracle
 from cplib.mathematics._tree_input import GraphCodec, GraphFormat, GraphTree, TreeFormat
+from cplib.sequence.rangeoffline import range_frequency_sums
+from cplib.sequence.window import SubarraySummary
 from cplib.tools._dp.active import ActiveModel, WordValidation, independent_checks, learn_active
 from cplib.tools._dp.choices import ChoiceOracle, choice_optimum
 from cplib.tools._dp.codegen import (
@@ -44,13 +46,13 @@ from cplib.tools._dp.codegen import (
 )
 from cplib.tools._dp.digits import decode_digits, digit_box_state, encode_digits
 from cplib.tools._dp.sequence import (
-    SequenceCandidate, disagreement, polynomial_model, reject_model, sequence_candidates,
+    IntegerSequenceFit, SequenceCandidate, disagreement, integer_sequence_search,
+    polynomial_model, reject_model, sequence_candidates,
 )
 from cplib.tools._dp.states import CycleFit, StateFit, simulate_vectors, state_graph
 from cplib.tools._dp.transform import WeightDomain, domain_probes, extend_domain, padded_subsets, subset_counts
 from cplib.tools._dp.trials import Trial, trial_schedule, validation_words, weighted_trials
-
-_Status = Literal['PROVEN', 'VALIDATED', 'CONJECTURED', 'AMBIGUOUS', 'FAILED']
+from cplib.tools._search import SearchDeadline as _Deadline, SearchRun, SearchStatus as _Status, search_report
 
 
 @contextmanager
@@ -69,7 +71,9 @@ def _field(mod: int) -> Generator[None, None, None]:
 def _samples(checks: Iterable[tuple[int, int]], mod: int) -> dict[int, int]:
     expected: dict[int, int] = {}
     for k, value in checks:
-        k, value = index(k), index(value) % mod
+        k, value = index(k), index(value)
+        if mod:
+            value %= mod
         if k < 0 or expected.setdefault(k, value) != value:
             raise ValueError(f'invalid or conflicting checks at n={k}')
     return expected
@@ -1070,7 +1074,7 @@ _Objective = Literal['auto', 'sum', 'max', 'min']
 _Output = Literal['auto', 'scalar', 'vector', 'fps']
 _WordMode = Literal['auto', 'word', 'weights', 'tree', 'max_plus', 'min_plus', 'fps', 'weighted_fps']
 _WordFit = WordGuessResult[Any] | WeightGuessResult | StructuredGuessResult[Any, Any]
-_Fit = GuessResult | _WordFit | OrderStatisticResult | _DigitFit | _VectorFit | _SubsetFit | StateFit | CycleFit
+_Fit = GuessResult | IntegerSequenceFit | _WordFit | OrderStatisticResult | _DigitFit | _VectorFit | _SubsetFit | StateFit | CycleFit
 _Word = tuple[Any, ...]
 
 
@@ -1462,9 +1466,8 @@ class DPSearchResult:
 
     def report(self) -> str:
         """Show attempted parameters, rejected candidates and the selected fit."""
-        summary = (f'{self.status}  method={self.method}  time={self.elapsed:.4f}s  '
-                   f'oracle calls={self.oracle_calls}')
-        return '\n'.join([summary, *self.history, *([self.fit.report()] if self.fit else [])])
+        return search_report(self.status, self.method, self.elapsed, self.oracle_calls,
+                             self.history, self.fit.report() if self.fit else '')
 
     def generate_code(
         self, *, standalone: bool = False, minimal: bool = False,
@@ -1507,46 +1510,19 @@ class DPSearchResult:
         return fit.generate_code(standalone=standalone, minimal=minimal)
 
 
-class _Deadline(Exception):
-    pass
-
-
-class _Search:
+class _Search(SearchRun):
     def __init__(self, seconds: float, options: _SearchLimits, verbose: bool) -> None:
-        if not isfinite(seconds) or seconds <= 0:
-            raise ValueError('time_limit must be finite and positive')
-        self.start = perf_counter()
-        self.strategy = "auto"
-        self.deadline = self.start + seconds
+        super().__init__(seconds, verbose)
+        self.strategy = 'auto'
         self.options = options
-        self.verbose = verbose
-        self.calls = 0
-        self.history: list[str] = []
         self.ambiguous = False
-
-    def log(self, message: str) -> None:
-        self.history.append(message)
-        if self.verbose:
-            print(message, file=sys.stderr)
-
-    def tick(self) -> None:
-        if perf_counter() >= self.deadline:
-            raise _Deadline
 
     def finish(self, method: str | None, fit: _Fit | None, *, timed_out: bool = False) -> DPSearchResult:
         if timed_out:
             self.log('time limit reached before completing validation')
         status: _Status = fit.status if fit else 'AMBIGUOUS' if self.ambiguous else 'FAILED'
-        return DPSearchResult(status, method, fit, perf_counter() - self.start, self.calls, timed_out,
+        return DPSearchResult(status, method, fit, self.elapsed(), self.calls, timed_out,
                               tuple(self.history))
-
-    def affordable(self, remaining_calls: int) -> bool:
-        # Estimate from observed end-to-end cost, including fits. Check the
-        # actual deadline independently, even on cache hits.
-        self.tick()
-        now = perf_counter()
-        return (self.calls < 8 or remaining_calls <= 0
-                or (now-self.start)*remaining_calls <= (self.deadline-now)*self.calls)
 
 
 def _normalized_sequence(values: list[int], expected: dict[int, int], mod: int,
@@ -2558,7 +2534,7 @@ def auto_dp(
         kind: Input structure. Choose auto, sequence, word, weights, tree, digits, states or simulation.
         objective: Use sum for modular counting or max or min for integer optimization on words. The default is auto.
         output: Use scalar for a single score, vector for fixed-width scores or fps for polynomial coefficients. The default is auto.
-        mod: Prime for counting, default 998244353. Setting it disables automatic integer optimization.
+        mod: Prime for counting, default 998244353. Set zero for exact integer sequence search. Specifying a modulus disables automatic integer optimization.
         max_n: Largest required index for a sequence or step for states. Reject singular recurrences in this range. A direct state DP only stores values through the larger of max_n and the supplied check indices.
         time_limit: Positive seconds, checked between calls. One oracle call or fit can overrun.
         order_bound: Trusted upper bound on the order of a constant-coefficient recurrence valid from the start. Raises the default term limit to at least twice this bound.
@@ -2661,7 +2637,10 @@ def auto_dp(
         raise ValueError('vector outputs require active or auto strategy')
 
     prime = mod if mod is not None else 998244353
-    if prime < 2:
+    if prime == 0 and kind == 'sequence':
+        if order_bound is not None or equation is not None:
+            raise ValueError('sequence certificates require a prime modulus')
+    elif prime < 2:
         raise ValueError('expected a prime modulus')
     if degree_bound is not None and (kind != 'weights' or not 0 <= degree_bound < prime):
         raise ValueError('degree_bound requires weights and a degree below the modulus')
@@ -2754,7 +2733,12 @@ def auto_dp(
                 method = 'digits'
         elif kind == 'sequence':
             source = map(naive, count()) if callable(naive) else naive
-            scalar = _sequence_search(run, source, checks, prime, max_n, order_bound, equation)
+            if prime == 0:
+                scalar = integer_sequence_search(
+                    run, source, _samples(checks, 0), max_terms=limits.max_terms,
+                    max_degree=limits.max_degree, max_period=limits.max_period, probes=limits.probes)
+            else:
+                scalar = _sequence_search(run, source, checks, prime, max_n, order_bound, equation)
             if scalar is not None:
                 method, fit = scalar.method, scalar
         else:
@@ -2796,3 +2780,441 @@ def auto_dp(
     except _Deadline:
         return run.finish(None, None, timed_out=True)
     return run.finish(method, fit)
+
+
+def auto_sequence(
+    naive: Callable[[int], int] | Iterable[int], *, checks: Iterable[tuple[int, int]] = (),
+    mod: int | None = None, max_n: int | None = None, time_limit: float = 10.0,
+    order_bound: int | None = None, equation: Sequence[Sequence[int]] | None = None,
+    options: DPSearchOptions | None = None, verbose: bool = False,
+) -> DPSearchResult:
+    """Learn a zero-based sequence from a function or an iterable.
+
+    Omit mod for integer quasipolynomials, floor quotient sums, divisor sums
+    and known arithmetic functions. A prime selects the modular sequence
+    models of auto_dp, including order bounds and algebraic equations.
+    Both return the same search result. Integer fits remain empirical.
+
+    Time Complexity:
+        For L integer terms, period bound p and fixed degree d, O(L p (d+1)
+        + L^(7/4) + (d+1) L^(3/2)) excluding the oracle and external checks.
+        Modular search has the cost of auto_dp.
+
+    Examples:
+        >>> r = auto_sequence(lambda n: sum(n//i for i in range(1, n+1)))
+        >>> r.method, r.evaluate(10)
+        ('floor_quotients', 27)
+        >>> auto_sequence(lambda n: 2**n, mod=101, order_bound=1).evaluate(10)
+        14
+    """
+    return auto_dp(naive, kind='sequence', checks=checks, mod=0 if mod is None else mod,
+                   max_n=max_n, time_limit=time_limit, order_bound=order_bound, equation=equation,
+                   options=options, verbose=verbose)
+
+
+# Range queries on integer summaries, frequency polynomials or word automata.
+
+@dataclass(frozen=True)
+class _RangeProjection:
+    name: str
+    sign: int
+    field: int
+    mode: str
+
+    def read(self, summary: SubarraySummary | tuple[int, int] | int | None) -> int:
+        if summary is None:
+            return int(self.mode in ('nonpositive', 'balanced'))
+        if isinstance(summary, int):
+            return self.sign * summary
+        if isinstance(summary, SubarraySummary):
+            total = summary.total
+            value = (total, summary.prefix, summary.suffix, summary.best)[self.field]
+        else:
+            total, value = summary
+        if self.mode == 'balanced':
+            return int(value <= 0 and total == 0)
+        if self.mode == 'nonpositive':
+            return int(value <= 0)
+        if self.mode == 'empty':
+            value = max(0, value)
+        return self.sign * value
+
+    def evaluate(self, values: Sequence[int]) -> int:
+        if self.mode == 'sum':
+            return sum(map(index, values))
+        if self.mode == 'element':
+            return self.sign * max((self.sign * index(x) for x in values), default=0)
+        summary = None
+        for x in values:
+            summary = SubarraySummary.merge(summary, SubarraySummary.single(self.sign * index(x)))
+        return self.read(summary)
+
+
+def _range_candidates() -> Iterable[_RangeProjection]:
+    yield _RangeProjection('sum', 1, 0, 'sum')
+    for sign, op in ((1, 'max'), (-1, 'min')):
+        yield _RangeProjection(op, sign, 0, 'element')
+        for field, name in enumerate(('prefix', 'suffix', 'subarray'), 1):
+            yield _RangeProjection(f'{op}_{name}', sign, field, 'nonempty')
+            yield _RangeProjection(f'{op}_{name}_or_empty', sign, field, 'empty')
+        yield _RangeProjection(f'{op}_prefix_sign', sign, 1, 'nonpositive')
+        yield _RangeProjection(f'{op}_prefix_sign_zero_sum', sign, 1, 'balanced')
+
+
+@dataclass(frozen=True)
+class FrequencyFit:
+    """A size polynomial and an additive polynomial of positive frequencies.
+
+    Space Complexity:
+        O(d+1) for degree d.
+    """
+
+    size_coefficients: tuple[int, ...]
+    frequency_coefficients: tuple[int, ...]
+
+    def report(self) -> str:
+        """Describe the two polynomials and their assumptions."""
+        return (f'g(n)={self.size_coefficients} h(f-1)={self.frequency_coefficients} in binomial basis, '
+                'assumes relabeling invariance and additivity after g, O(d) per change')
+
+    def contribution(self, f: int) -> int:
+        """Return the fitted contribution for one frequency."""
+        if f < 0:
+            raise ValueError("negative frequency")
+        return evaluate_newton(self.frequency_coefficients, f-1) if f else 0
+
+    def evaluate(self, values: Sequence[int]) -> int:
+        """Evaluate one multiset in O(n (d+1)) expected time."""
+        return evaluate_newton(self.size_coefficients, len(values)) + sum(
+            self.contribution(f) for f in Counter(values).values())
+
+    def solve(self, values: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]:
+        """Evaluate half-open intervals in O((n+q)d + q log(q+1) + n sqrt(q+1)) time."""
+        h = [self.contribution(f) for f in range(len(values)+1)]
+        sums = range_frequency_sums(values, queries, [b - a for a, b in zip(h, h[1:])])
+        if self.size_coefficients:
+            for i, (l, r) in enumerate(queries):
+                sums[i] += evaluate_newton(self.size_coefficients, r-l)
+        return sums
+
+
+def _fit_frequencies(oracle: Callable[[tuple[int, ...]], int], degree: int) -> FrequencyFit:
+    # Fix h(1) = 0 so that distinct labels determine the entire size term.
+    size = forward_differences([oracle(tuple(range(k))) for k in range(degree+1)])
+    freq = forward_differences([oracle((0,) * k) - evaluate_newton(size, k) for k in range(1, degree+2)])
+    return FrequencyFit(size, freq)
+
+
+def _frequency_probes(limit: int, rng: Random, probes: int) -> Iterator[tuple[int, ...]]:
+    for n in range(1, limit+1):
+        yield tuple(range(n))
+        yield (1,) * n
+        yield tuple(i % 2 for i in range(n))
+    for _ in range(probes):
+        word = tuple(rng.randrange(3) for _ in range(rng.randint(2, limit)))
+        yield word
+        yield word[::-1]
+
+
+class MultisetTracker:
+    """Maintain the fitted value under single insertions and deletions.
+
+    Space Complexity:
+        O(u+d) for u distinct values and degree d.
+    """
+
+    def __init__(self, model: FrequencyFit):
+        self._model = model
+        self._counts: dict[int, int] = {}
+        self._size = 0
+        self.value = evaluate_newton(model.size_coefficients, 0)
+
+    def _change(self, x: int, step: int) -> int:
+        old = self._counts.get(x, 0)
+        if old + step < 0:
+            raise KeyError(x)
+        if old + step:
+            self._counts[x] = old + step
+        else:
+            del self._counts[x]
+        coef = self._model.size_coefficients
+        self.value += evaluate_newton(coef, self._size + step) - evaluate_newton(coef, self._size)
+        self.value += self._model.contribution(old + step) - self._model.contribution(old)
+        self._size += step
+        return self.value
+
+    def add(self, x: int) -> int:
+        """Insert one copy and return the new value."""
+        return self._change(x, 1)
+
+    def remove(self, x: int) -> int:
+        """Erase one copy and return the new value. Missing keys raise KeyError."""
+        return self._change(x, -1)
+
+
+def _range_maximum(a: int | None, b: int | None) -> int | None:
+    return b if a is None else a if b is None else max(a, b)
+
+
+_RangeFit = _RangeProjection | FrequencyFit | DPSearchResult
+
+
+@dataclass(frozen=True)
+class RangeResult:
+    """Search result for static queries, point updates or multiset changes.
+
+    Space Complexity:
+        Selected model plus the recorded search history and a possible counterexample.
+    """
+
+    status: _Status
+    method: str | None
+    fit: _RangeFit | None
+    elapsed: float
+    oracle_calls: int
+    timed_out: bool
+    history: tuple[str, ...]
+    counterexample: tuple[int, ...] | None = None
+
+    def _selected(self) -> _RangeFit:
+        if self.fit is None:
+            raise ValueError(self.report())
+        return self.fit
+
+    def report(self) -> str:
+        """Describe the selected model, validation and operation costs."""
+        if isinstance(self.fit, DPSearchResult):
+            return self.fit.report()
+        detail = ''
+        if isinstance(self.fit, FrequencyFit):
+            detail = self.fit.report() + ", static queries use Mo's algorithm"
+        elif isinstance(self.fit, _RangeProjection):
+            detail = 'Assumes the summary holds on all intervals, O(log(n+1)) per tree operation'
+            if self.fit.mode == 'sum':
+                detail += ', static queries use prefix sums'
+        return search_report(self.status, self.method, self.elapsed, self.oracle_calls, self.history, detail)
+
+    def evaluate(self, values: Sequence[Any]) -> int:
+        """Evaluate one interval directly."""
+        result = self._selected().evaluate(values)
+        assert isinstance(result, int)
+        return result
+
+    def validate(self, checks: Iterable[tuple[Sequence[Any], int]]) -> bool:
+        """Check fresh cases without resuming the search."""
+        fit = self._selected()
+        if isinstance(fit, DPSearchResult):
+            return fit.validate(checks)
+        return all(fit.evaluate(a) == index(y) for a, y in checks)
+
+    def solve(self, values: Sequence[Any], queries: Sequence[tuple[int, int]]) -> list[int]:
+        """Answer static half-open queries in input order with prefix sums, Mo or a tree."""
+        fit = self._selected()
+        if any(not 0 <= l <= r <= len(values) for l, r in queries):
+            raise ValueError('invalid interval')
+        if isinstance(fit, FrequencyFit):
+            return fit.solve(values, queries)
+        if isinstance(fit, _RangeProjection) and fit.mode == 'sum':
+            prefix = list(accumulate(map(index, values), initial=0))
+            return [prefix[r] - prefix[l] for l, r in queries]
+        tree = self.segment_tree(values)
+        return [tree.evaluate(l, r) for l, r in queries]
+
+    def tracker(self) -> MultisetTracker:
+        """Create an empty multiset for a frequency model."""
+        fit = self._selected()
+        if not isinstance(fit, FrequencyFit):
+            raise ValueError('a tracker requires a frequency polynomial')
+        return MultisetTracker(fit)
+
+    def segment_tree(self, values: Sequence[Any]) -> 'RangeTree':
+        """Build a tree in linear time for a fixed integer summary or word model."""
+        return RangeTree(self, values)
+
+
+class RangeTree:
+    """Point assignments, swaps and half-open queries for a selected model.
+
+    Space Complexity:
+        O(n) for integers or O(n d^2) for dimension d.
+    """
+
+    def __init__(self, model: RangeResult, values: Sequence[Any]):
+        fit = model.fit
+        if fit is None or isinstance(fit, FrequencyFit):
+            raise ValueError('a segment tree requires an integer summary or word model')
+        self._values = list(values)
+        self.projection = fit if isinstance(fit, _RangeProjection) else None
+        self._tree: SegmentTree[Any] | DPWordTree
+        if isinstance(fit, DPSearchResult):
+            self._tree = fit.segment_tree(values)
+        else:
+            if fit.mode == 'sum':
+                self._tree = SegmentTree[Any](len(values), add, 0)
+            elif fit.mode == 'element':
+                self._tree = SegmentTree[Any](len(values), _range_maximum, None)
+            elif fit.field == 1:
+                self._tree = SegmentTree[Any](len(values), SubarraySummary.merge_prefix, None)
+            else:
+                self._tree = SegmentTree[Any](len(values), SubarraySummary.merge, None)
+            self._tree.build([self._leaf(x) for x in values])
+
+    def _leaf(self, x: int) -> SubarraySummary | tuple[int, int] | int:
+        assert self.projection is not None
+        v = self.projection.sign * index(x)
+        if self.projection.mode in ('element', 'sum'):
+            return v
+        return (v, v) if self.projection.field == 1 else SubarraySummary.single(v)
+
+    def set(self, i: int, x: Any) -> None:
+        """Replace one element at zero-based index i."""
+        if not 0 <= i < len(self._values):
+            raise IndexError(i)
+        if isinstance(self._tree, DPWordTree):
+            self._tree.set(i, x)
+        else:
+            self._tree.set(i, self._leaf(x))
+        self._values[i] = x
+
+    def swap(self, i: int, j: int) -> None:
+        """Exchange two elements."""
+        if not (0 <= i < len(self._values) and 0 <= j < len(self._values)):
+            raise IndexError((i, j))
+        x, y = self._values[i], self._values[j]
+        if x != y:
+            self.set(i, y)
+            self.set(j, x)
+
+    def evaluate(self, l: int, r: int) -> int:
+        """Evaluate the interval [l,r)."""
+        if not 0 <= l <= r <= len(self._values):
+            raise ValueError('invalid interval')
+        if isinstance(self._tree, DPWordTree):
+            answer = self._tree.evaluate(l, r)
+            assert answer is not None
+            return answer
+        assert self.projection is not None
+        return self.projection.read(self._tree.prod(l, r))
+
+
+def auto_range(
+    naive: Callable[..., int], alphabet: Iterable[Any] | None = None, *,
+    kind: Literal['auto', 'integer', 'multiset', 'word'] = 'auto',
+    update: Literal['none', 'set', 'swap'] = 'none', checks: Iterable[tuple[Sequence[Any], int]] = (),
+    mod: int | None = None, dimension_bound: int | None = None, time_limit: float = 10.0,
+    options: DPSearchOptions | None = None, seed: int = 0, verbose: bool = False,
+) -> RangeResult:
+    """Learn an interval model from a deterministic small solver.
+
+    Supply an alphabet for the modular word search of auto_dp. Otherwise try
+    signed integer tuples including the empty tuple. Extrema return zero on
+    empty input. Static searches can also fit a size polynomial plus a sum
+    of polynomials in positive frequencies. Use kind='multiset' to probe only
+    nonnegative labels. Point assignments and swaps require a tree model.
+
+    Options limit distinct calls, length and extra probes. The frequency
+    degree defaults to four. Checks outside the probes can give VALIDATED.
+    Agreement on finite samples alone never proves a formula.
+
+    Time Complexity:
+        Bounded probes with O(n (d+1)) work per frequency test at length n
+        and degree d, or the cost of auto_dp for words.
+
+    Examples:
+        >>> r = auto_range(lambda a: len(set(a)))
+        >>> r.solve([2, 1, 2], [(0, 3), (1, 2)])
+        [2, 1]
+        >>> tree = auto_range(sum, update='set').segment_tree([1, 2, 3])
+        >>> tree.set(1, 7)
+        >>> tree.evaluate(0, 2)
+        8
+    """
+    if update not in ('none', 'set', 'swap') or kind not in ('auto', 'integer', 'multiset', 'word'):
+        raise ValueError('unknown range kind or update')
+    if alphabet is not None:
+        if kind not in ('auto', 'word'):
+            raise ValueError('alphabet requires a word model')
+        word = auto_dp(naive, alphabet, kind='word', objective='sum', output='scalar', mod=mod,
+                       dimension_bound=dimension_bound, checks=checks, options=options,
+                       time_limit=time_limit, seed=seed, verbose=verbose)
+        return RangeResult(word.status, word.method, word if word.fit is not None else None,
+                           word.elapsed, word.oracle_calls, word.timed_out, word.history)
+    if kind == 'word' or mod is not None or dimension_bound is not None:
+        raise ValueError('word models, mod and dimension_bound require a finite alphabet')
+    if kind == 'multiset' and update != 'none':
+        raise ValueError('frequency models cannot support point updates')
+    opt = options or DPSearchOptions()
+    # Leave a longer constant tuple for validation even with a small length limit.
+    degree = min(4 if opt.max_degree is None else opt.max_degree, opt.max_length - 2)
+    run = SearchRun(time_limit, verbose)
+    rng = Random(seed)
+    cache: dict[tuple[int, ...], int] = {}
+    counterexample = None
+
+    def oracle(a: tuple[int, ...]) -> int:
+        run.tick()
+        if a not in cache:
+            if run.calls >= opt.max_cases:
+                raise _QueryLimit
+            cache[a] = index(naive(a))
+            run.calls += 1
+            run.tick()
+        return cache[a]
+
+    def finish(status: _Status, fit: _RangeProjection | FrequencyFit | None = None,
+               timed_out: bool = False) -> RangeResult:
+        method = fit.name if isinstance(fit, _RangeProjection) else 'frequency_polynomial' if fit else None
+        return RangeResult(status, method, fit, run.elapsed(), run.calls, timed_out,
+                           tuple(run.history), counterexample if fit is None else None)
+
+    def samples() -> Iterable[tuple[int, ...]]:
+        for n in range(min(opt.max_length, 4)+1):
+            yield from product((-2, 0, 2), repeat=n)
+        for _ in range(opt.probes):
+            yield tuple(rng.randint(-9, 9) for _ in range(rng.randint(2, opt.max_length)))
+
+    try:
+        expected = [(tuple(a), index(y)) for a, y in checks]
+        if kind != 'multiset':
+            candidates = list(_range_candidates())
+            for a in samples():
+                answer = oracle(a)
+                candidates = [p for p in candidates if p.evaluate(a) == answer]
+                if not candidates:
+                    counterexample = a
+                    break
+            for a, answer in expected:
+                if not candidates:
+                    break
+                run.tick()
+                candidates = [p for p in candidates if p.evaluate(a) == answer]
+                if not candidates:
+                    counterexample = a
+            run.tick()
+            run.log(f'integer candidates={[p.name for p in candidates]}')
+            if len(candidates) > 1:
+                return finish('AMBIGUOUS')
+            if candidates:
+                external = any(a not in cache for a, _ in expected)
+                return finish('VALIDATED' if external else 'CONJECTURED', candidates[0])
+            run.log(f'no integer summary agrees on {counterexample}')
+        if kind != 'integer' and update == 'none':
+            run.log(f'trying frequency polynomials through degree {degree}')
+            model = _fit_frequencies(oracle, degree)
+            for a in _frequency_probes(opt.max_length, rng, opt.probes):
+                oracle(a)
+            for a, answer in chain(cache.items(), expected):
+                run.tick()
+                if model.evaluate(a) != answer:
+                    counterexample = a
+                    run.log(f'frequency polynomial disagrees on {a}')
+                    return finish('FAILED')
+            run.tick()
+            external = any(a not in cache for a, _ in expected)
+            return finish('VALIDATED' if external else 'CONJECTURED', model)
+    except _QueryLimit:
+        run.log('max_cases reached before completing validation')
+    except _Deadline:
+        run.log('time limit reached before completing validation')
+        return finish('FAILED', timed_out=True)
+    return finish('FAILED')

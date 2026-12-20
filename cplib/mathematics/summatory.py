@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 
+from collections.abc import Callable
 from math import isqrt
+
+from cplib.mathematics.utility import generate_quotient
 
 
 def count_primes(n: int) -> int:
@@ -204,3 +207,41 @@ def sum_of_primes(n: int) -> int:
                     break
                 s[v] -= p * (s[v // p] - s[p - 1])
     return s[n]
+
+
+def sum_over_quotients(n: int, weight: Callable[[int], int]) -> int:
+    """Sum weight(n // i) for 1 <= i <= n, calling weight once per quotient.
+
+    Time Complexity:
+        O(sqrt(n)) calls and arithmetic operations.
+
+    Space Complexity:
+        O(1)
+
+    Examples:
+        >>> sum_over_quotients(5, lambda q: q * q)
+        32
+    """
+    return sum((r - l) * weight(q) for q, l, r in generate_quotient(n))
+
+
+def sum_over_divisors(n: int, weight: Callable[[int], int]) -> int:
+    """Sum weight(d) over positive divisors d of n, defining the empty sum at zero.
+
+    Time Complexity:
+        O(sqrt(n)) arithmetic operations for constant-time weights.
+
+    Space Complexity:
+        O(1)
+
+    Examples:
+        >>> sum_over_divisors(12, lambda d: d)
+        28
+    """
+    total = 0
+    for i in range(1, isqrt(n) + 1):
+        if n % i == 0:
+            total += weight(i)
+            if i * i != n:
+                total += weight(n // i)
+    return total

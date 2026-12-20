@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../queue.py)
 
-[`heapify`](#heapify) · [`worst_case_heap_for_heapsort`](#worst_case_heap_for_heapsort) · [`PriorityQueue`](#priorityqueue) · [`RadixHeap`](#radixheap) · [`DoubleEndedPriorityQueue`](#doubleendedpriorityqueue) · [`DoubleEndedQueue`](#doubleendedqueue) · [`DeletablePriorityQueue`](#deletablepriorityqueue) · [`OffsetPriorityQueue`](#offsetpriorityqueue) · [`PersistentLeftistHeap`](#persistentleftistheap)
+[`heapify`](#heapify) · [`worst_case_heap_for_heapsort`](#worst_case_heap_for_heapsort) · [`PriorityQueue`](#priorityqueue) · [`RadixHeap`](#radixheap) · [`DoubleEndedPriorityQueue`](#doubleendedpriorityqueue) · [`DoubleEndedQueue`](#doubleendedqueue) · [`DeletablePriorityQueue`](#deletablepriorityqueue) · [`OffsetPriorityQueue`](#offsetpriorityqueue) · [`PersistentLeftistHeap`](#persistentleftistheap) · [`KeyedPriorityQueue`](#keyedpriorityqueue)
 
 ## `heapify`
 
@@ -1340,3 +1340,79 @@ Return ``(minimum, new_root)`` after removing the top element.
 | `IndexError` | If ``root`` is empty. |
 
 **Time** — O(log n)
+
+## `KeyedPriorityQueue`
+
+[Methods](#keyedpriorityqueue-methods) · [Source](../queue.py#L1295)
+
+Stable priority queue with a key computed once per insertion.
+
+Equal keys leave in insertion order for both min and max queues. Keys
+must have consistent ordering and equality. Values need no ordering.
+Use a fresh queue if the priorities of stored entries change.
+
+```python
+KeyedPriorityQueue(values: Iterable[T] = (), *, key: Callable[[T], Any], ascending: bool = True)
+```
+
+**Time** — O(n) to build from n values, assuming constant-time keys.
+
+**Space** — O(n).
+
+**Examples**
+
+```python
+from cplib.datastructure import KeyedPriorityQueue
+
+q = KeyedPriorityQueue(['cat', 'dog', 'a'], key=len, ascending=False)
+q.pop(), q.pop(), q.top()  # => ('cat', 'dog', 'a')
+```
+
+### `KeyedPriorityQueue` methods
+
+| Member | Purpose |
+| --- | --- |
+| [`push`](#keyedpriorityqueuepush) | Insert a value in O(log(n+1)) time plus one key evaluation. |
+| [`top`](#keyedpriorityqueuetop) | Return the next value without removing it in O(1) time. |
+| [`pop`](#keyedpriorityqueuepop) | Remove and return the next value in O(log(n+1)) time. |
+| [`__len__`](#keyedpriorityqueue__len__) | Return the number of entries in O(1) time. |
+
+### `KeyedPriorityQueue.push`
+
+[KeyedPriorityQueue methods](#keyedpriorityqueue-methods) · [Source](../queue.py#L1330)
+
+```python
+push(value: T) -> None
+```
+
+Insert a value in O(log(n+1)) time plus one key evaluation.
+
+### `KeyedPriorityQueue.top`
+
+[KeyedPriorityQueue methods](#keyedpriorityqueue-methods) · [Source](../queue.py#L1334)
+
+```python
+top() -> T
+```
+
+Return the next value without removing it in O(1) time.
+
+### `KeyedPriorityQueue.pop`
+
+[KeyedPriorityQueue methods](#keyedpriorityqueue-methods) · [Source](../queue.py#L1338)
+
+```python
+pop() -> T
+```
+
+Remove and return the next value in O(log(n+1)) time.
+
+### `KeyedPriorityQueue.__len__`
+
+[KeyedPriorityQueue methods](#keyedpriorityqueue-methods) · [Source](../queue.py#L1326)
+
+```python
+__len__() -> int
+```
+
+Return the number of entries in O(1) time.

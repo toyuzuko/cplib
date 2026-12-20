@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../summatory.py)
 
-[`count_primes`](#count_primes) · [`count_squarefrees`](#count_squarefrees) · [`sum_of_primes`](#sum_of_primes)
+[`count_primes`](#count_primes) · [`count_squarefrees`](#count_squarefrees) · [`sum_of_primes`](#sum_of_primes) · [`sum_over_quotients`](#sum_over_quotients) · [`sum_over_divisors`](#sum_over_divisors)
 
 ## `count_primes`
 
-[Source](../summatory.py#L6) · [Library Checker · counting_primes](../../../test/library_checker/counting_primes.test.py)
+[Source](../summatory.py#L9) · [Library Checker · counting_primes](../../../test/library_checker/counting_primes.test.py)
 
 Count the number of primes up to n using Lucy DP algorithm.
 
@@ -52,7 +52,7 @@ count_primes(10)  # => 4
 
 ## `count_squarefrees`
 
-[Source](../summatory.py#L59) · [Library Checker · counting_squarefrees](../../../test/library_checker/counting_squarefrees.test.py)
+[Source](../summatory.py#L62) · [Library Checker · counting_squarefrees](../../../test/library_checker/counting_squarefrees.test.py)
 
 Count square-free integers up to n.
 
@@ -95,7 +95,7 @@ function ``M(x) = sum_{i<=x} mu(i)`` in batches.
 
 ## `sum_of_primes`
 
-[Source](../summatory.py#L158)
+[Source](../summatory.py#L161)
 
 Calculate the sum of all primes up to n using Lucy DP algorithm.
 
@@ -132,3 +132,47 @@ sum_of_primes(10)  # => 17
 **Space** — ``O(sqrt(n))``
 
 **Complexity Notation** — ``n`` is the upper bound of the summed range.
+
+## `sum_over_quotients`
+
+[Source](../summatory.py#L212)
+
+Sum weight(n // i) for 1 <= i <= n, calling weight once per quotient.
+
+```python
+sum_over_quotients(n: int, weight: Callable[[int], int]) -> int
+```
+
+**Time** — O(sqrt(n)) calls and arithmetic operations.
+
+**Space** — O(1)
+
+**Examples**
+
+```python
+from cplib.mathematics import sum_over_quotients
+
+sum_over_quotients(5, lambda q: q * q)  # => 32
+```
+
+## `sum_over_divisors`
+
+[Source](../summatory.py#L228)
+
+Sum weight(d) over positive divisors d of n, defining the empty sum at zero.
+
+```python
+sum_over_divisors(n: int, weight: Callable[[int], int]) -> int
+```
+
+**Time** — O(sqrt(n)) arithmetic operations for constant-time weights.
+
+**Space** — O(1)
+
+**Examples**
+
+```python
+from cplib.mathematics import sum_over_divisors
+
+sum_over_divisors(12, lambda d: d)  # => 28
+```

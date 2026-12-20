@@ -4,11 +4,38 @@ import unittest
 
 from cplib.datastructure.cumulative import Cumulative, CumulativeSum2D, Imos1D, Imos2D
 from cplib.datastructure.intervalset import IntervalSet
-from cplib.datastructure.queue import DeletablePriorityQueue, DoubleEndedPriorityQueue, DoubleEndedQueue, OffsetPriorityQueue, PersistentLeftistHeap, PriorityQueue, RadixHeap
+from cplib.datastructure.queue import (
+    DeletablePriorityQueue, DoubleEndedPriorityQueue, DoubleEndedQueue, KeyedPriorityQueue,
+    OffsetPriorityQueue, PersistentLeftistHeap, PriorityQueue, RadixHeap,
+)
 from cplib.datastructure.swag import SlidingWindowAggregation
 
 
 class QueuesAndRangesTest(unittest.TestCase):
+    def test_stable_keyed_priority_queue(self) -> None:
+        for ascending in (True, False):
+            seen = []
+
+            def key(item):
+                seen.append(item)
+                return item['score']
+
+            items = [{'score': x} for x in (2, 1, 2, 1, 3, 3)]
+            queue = KeyedPriorityQueue(iter(items[:3]), key=key, ascending=ascending)
+            for item in items[3:]:
+                queue.push(item)
+            order = sorted(items, key=lambda item: item['score'], reverse=not ascending)
+            order[-1]['score'] = -100 if ascending else 100
+            for expected in order:
+                self.assertIs(queue.top(), expected)
+                self.assertIs(queue.pop(), expected)
+            self.assertEqual(seen, items)
+            self.assertFalse(queue)
+            with self.assertRaises(IndexError):
+                queue.pop()
+            with self.assertRaises(IndexError):
+                queue.top()
+
     def test_priority_queue_rebuild_and_deletion(self) -> None:
         rng = random.Random(0)
         for ascending in (False, True):

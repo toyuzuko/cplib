@@ -245,3 +245,48 @@ def range_mex(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[in
         [2, 1, 0]
     """
     return OfflineStaticRangeMexQuery(len(arr), arr).solve(queries)
+
+
+def range_frequency_sums(
+    values: Sequence[int], queries: Sequence[tuple[int, int]], delta: Sequence[int],
+) -> list[int]:
+    """Sum f(count) over distinct values in each half-open interval with Mo's algorithm.
+
+    Supply delta[k] = f(k+1) - f(k) for 0 <= k < n, with f(0) = 0.
+
+    Time Complexity:
+        O(q log(q+1) + n sqrt(q+1) + q)
+
+    Space Complexity:
+        O(n+q)
+
+    Examples:
+        >>> range_frequency_sums([1, 2, 1], [(0, 3), (1, 3)], [0, 1, 2])
+        [1, 0]
+    """
+    from cplib.algorithm.mo import Mo
+
+    n = len(values)
+    if len(delta) < n:
+        raise ValueError('need at least n frequency differences')
+    mo = Mo[int](n)
+    for l, r in queries:
+        mo.add_query(l, r)
+    ids = {x: i for i, x in enumerate(dict.fromkeys(values))}
+    codes = [ids[x] for x in values]
+    counts = [0] * len(ids)
+    total = 0
+
+    def add(i: int) -> None:
+        nonlocal total
+        x = codes[i]
+        total += delta[counts[x]]
+        counts[x] += 1
+
+    def remove(i: int) -> None:
+        nonlocal total
+        x = codes[i]
+        counts[x] -= 1
+        total -= delta[counts[x]]
+
+    return mo.run(add, add, remove, remove, lambda _: total)

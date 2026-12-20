@@ -6,7 +6,7 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../queue.py)
 
-[`heapify`](#heapify) · [`worst_case_heap_for_heapsort`](#worst_case_heap_for_heapsort) · [`PriorityQueue`](#priorityqueue) · [`RadixHeap`](#radixheap) · [`DoubleEndedPriorityQueue`](#doubleendedpriorityqueue) · [`DoubleEndedQueue`](#doubleendedqueue) · [`DeletablePriorityQueue`](#deletablepriorityqueue) · [`OffsetPriorityQueue`](#offsetpriorityqueue) · [`PersistentLeftistHeap`](#persistentleftistheap)
+[`heapify`](#heapify) · [`worst_case_heap_for_heapsort`](#worst_case_heap_for_heapsort) · [`PriorityQueue`](#priorityqueue) · [`RadixHeap`](#radixheap) · [`DoubleEndedPriorityQueue`](#doubleendedpriorityqueue) · [`DoubleEndedQueue`](#doubleendedqueue) · [`DeletablePriorityQueue`](#deletablepriorityqueue) · [`OffsetPriorityQueue`](#offsetpriorityqueue) · [`PersistentLeftistHeap`](#persistentleftistheap) · [`KeyedPriorityQueue`](#keyedpriorityqueue)
 
 ## `heapify`
 
@@ -1309,3 +1309,77 @@ pop(root: int) -> tuple[KeyT, int]
 | `IndexError` | ``root`` が空の場合。 |
 
 **時間計算量** — O(log n)
+
+## `KeyedPriorityQueue`
+
+[メソッド](#keyedpriorityqueue-メソッド) · [ソース](../queue.py#L1295)
+
+挿入時にキーを 1 回計算し、同じキーの要素を挿入順に取り出せる優先度付きキューです。
+
+最小・最大のどちらを優先する場合も、同じキーの要素を挿入順に取り出します。キーは大小比較と等価判定が整合するものを使います。要素自体は比較できなくてもかまいません。格納済みの要素の優先度が変わる場合はキューを作り直してください。
+
+```python
+KeyedPriorityQueue(values: Iterable[T] = (), *, key: Callable[[T], Any], ascending: bool = True)
+```
+
+**時間計算量** — キーの計算が定数時間なら、n 個の要素からの構築に O(n)。
+
+**空間計算量** — O(n).
+
+**使用例**
+
+```python
+from cplib.datastructure import KeyedPriorityQueue
+
+q = KeyedPriorityQueue(['cat', 'dog', 'a'], key=len, ascending=False)
+q.pop(), q.pop(), q.top()  # => ('cat', 'dog', 'a')
+```
+
+### `KeyedPriorityQueue` メソッド
+
+| メンバー | 概要 |
+| --- | --- |
+| [`push`](#keyedpriorityqueuepush) | キーの計算 1 回と O(log(n+1)) 時間で要素を挿入します。 |
+| [`top`](#keyedpriorityqueuetop) | 次に取り出す要素を削除せずに O(1) 時間で返します。 |
+| [`pop`](#keyedpriorityqueuepop) | 次の要素を O(log(n+1)) 時間で取り出して返します。 |
+| [`__len__`](#keyedpriorityqueue__len__) | 格納されている要素数を O(1) 時間で返します。 |
+
+### `KeyedPriorityQueue.push`
+
+[KeyedPriorityQueue のメソッド](#keyedpriorityqueue-メソッド) · [ソース](../queue.py#L1330)
+
+```python
+push(value: T) -> None
+```
+
+キーの計算 1 回と O(log(n+1)) 時間で要素を挿入します。
+
+### `KeyedPriorityQueue.top`
+
+[KeyedPriorityQueue のメソッド](#keyedpriorityqueue-メソッド) · [ソース](../queue.py#L1334)
+
+```python
+top() -> T
+```
+
+次に取り出す要素を削除せずに O(1) 時間で返します。
+
+### `KeyedPriorityQueue.pop`
+
+[KeyedPriorityQueue のメソッド](#keyedpriorityqueue-メソッド) · [ソース](../queue.py#L1338)
+
+```python
+pop() -> T
+```
+
+次の要素を O(log(n+1)) 時間で取り出して返します。
+
+### `KeyedPriorityQueue.__len__`
+
+[KeyedPriorityQueue のメソッド](#keyedpriorityqueue-メソッド) · [ソース](../queue.py#L1326)
+
+```python
+__len__() -> int
+```
+
+格納されている要素数を O(1) 時間で返します。

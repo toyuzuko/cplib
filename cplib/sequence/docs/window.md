@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../window.py)
 
-[`count_subarrays_with_sum`](#count_subarrays_with_sum) · [`count_sum_at_most`](#count_sum_at_most) · [`shortest_sum_at_least`](#shortest_sum_at_least) · [`min_cover_length`](#min_cover_length) · [`sliding_argmin`](#sliding_argmin) · [`sliding_argmax`](#sliding_argmax) · [`sliding_minimum`](#sliding_minimum) · [`sliding_maximum`](#sliding_maximum) · [`max_subarray_sum`](#max_subarray_sum) · [`max_circular_sum`](#max_circular_sum) · [`count_at_most_k_distinct`](#count_at_most_k_distinct) · [`longest_unique_window`](#longest_unique_window) · [`sum_distinct_counts`](#sum_distinct_counts)
+[`count_subarrays_with_sum`](#count_subarrays_with_sum) · [`count_sum_at_most`](#count_sum_at_most) · [`shortest_sum_at_least`](#shortest_sum_at_least) · [`min_cover_length`](#min_cover_length) · [`sliding_argmin`](#sliding_argmin) · [`sliding_argmax`](#sliding_argmax) · [`sliding_minimum`](#sliding_minimum) · [`sliding_maximum`](#sliding_maximum) · [`max_subarray_sum`](#max_subarray_sum) · [`max_circular_sum`](#max_circular_sum) · [`count_at_most_k_distinct`](#count_at_most_k_distinct) · [`longest_unique_window`](#longest_unique_window) · [`sum_distinct_counts`](#sum_distinct_counts) · [`SubarraySummary`](#subarraysummary)
 
 ## `count_subarrays_with_sum`
 
-[Source](../window.py#L13)
+[Source](../window.py#L14)
 
 Count non-empty contiguous subarrays whose sum is exactly ``target``.
 
@@ -39,7 +39,7 @@ count_subarrays_with_sum([1, -1, 1], 1)  # => 3
 
 ## `count_sum_at_most`
 
-[Source](../window.py#L45) · [AOJ · DSL_3_C](../../../test/aoj/DSL_3_C.test.py)
+[Source](../window.py#L46) · [AOJ · DSL_3_C](../../../test/aoj/DSL_3_C.test.py)
 
 Count non-empty contiguous subarrays whose sum is at most ``upper``.
 
@@ -72,7 +72,7 @@ count_sum_at_most([1, 2, 1], 3)  # => 5
 
 ## `shortest_sum_at_least`
 
-[Source](../window.py#L88) · [AOJ · DSL_3_A](../../../test/aoj/DSL_3_A.test.py)
+[Source](../window.py#L89) · [AOJ · DSL_3_A](../../../test/aoj/DSL_3_A.test.py)
 
 Return the shortest nonempty subarray length with sum >= lower, or 0.
 
@@ -99,7 +99,7 @@ shortest_sum_at_least([1, 2], 4)  # => 0
 
 ## `min_cover_length`
 
-[Source](../window.py#L134) · [AOJ · DSL_3_B](../../../test/aoj/DSL_3_B.test.py)
+[Source](../window.py#L135) · [AOJ · DSL_3_B](../../../test/aoj/DSL_3_B.test.py)
 
 Return the shortest contiguous window covering a required multiset.
 
@@ -134,7 +134,7 @@ min_cover_length('abaca', 'aac')  # 'aca' contains two copies of 'a'.  => 3
 
 ## `sliding_argmin`
 
-[Source](../window.py#L204)
+[Source](../window.py#L205)
 
 Return the leftmost minimum's absolute index in each length-k window.
 
@@ -158,7 +158,7 @@ sliding_argmin([3, 1, 1, 4, 2], 3)  # => [1, 1, 2]
 
 ## `sliding_argmax`
 
-[Source](../window.py#L222)
+[Source](../window.py#L223)
 
 Return the leftmost maximum's absolute index in each length-k window.
 
@@ -182,7 +182,7 @@ sliding_argmax([3, 1, 1, 4, 2], 3)  # => [0, 3, 3]
 
 ## `sliding_minimum`
 
-[Source](../window.py#L240) · [AOJ · DSL_3_D.sliding_minimum](../../../test/aoj/DSL_3_D.sliding_minimum.test.py)
+[Source](../window.py#L241) · [AOJ · DSL_3_D.sliding_minimum](../../../test/aoj/DSL_3_D.sliding_minimum.test.py)
 
 Return the minimum value in each length-k window, from left to right.
 
@@ -206,7 +206,7 @@ sliding_minimum([3, 1, 1, 4, 2], 3)  # => [1, 1, 1]
 
 ## `sliding_maximum`
 
-[Source](../window.py#L258)
+[Source](../window.py#L259)
 
 Return the maximum value in each length-k window, from left to right.
 
@@ -230,7 +230,7 @@ sliding_maximum([3, 1, 1, 4, 2], 3)  # => [3, 4, 4]
 
 ## `max_subarray_sum`
 
-[Source](../window.py#L276)
+[Source](../window.py#L277)
 
 Return the largest sum of a nonempty contiguous subarray.
 
@@ -256,7 +256,7 @@ max_subarray_sum([-4, -1, -3])  # => -1
 
 ## `max_circular_sum`
 
-[Source](../window.py#L303)
+[Source](../window.py#L304)
 
 Return the largest nonempty subarray sum with wraparound allowed.
 
@@ -280,7 +280,7 @@ max_circular_sum([5, -3, 5])  # Last and first positions  => 10
 
 ## `count_at_most_k_distinct`
 
-[Source](../window.py#L330)
+[Source](../window.py#L331)
 
 Count nonempty subarrays containing at most k different values.
 
@@ -302,7 +302,7 @@ count_at_most_k_distinct('abac', 2)  # => 8
 
 ## `longest_unique_window`
 
-[Source](../window.py#L359)
+[Source](../window.py#L360)
 
 Return the longest contiguous length with no repeated value.
 
@@ -324,7 +324,7 @@ longest_unique_window('abaca')  # 'bac'  => 3
 
 ## `sum_distinct_counts`
 
-[Source](../window.py#L381)
+[Source](../window.py#L382)
 
 Sum the number of distinct values over all nonempty subarrays.
 
@@ -342,4 +342,95 @@ sum_distinct_counts(arr: Sequence[HashableT]) -> int
 from cplib.sequence import sum_distinct_counts
 
 sum_distinct_counts('aba')  # 1 + 1 + 1 + 2 + 2 + 2  => 9
+```
+
+## `SubarraySummary`
+
+[Methods](#subarraysummary-methods) · [Source](../window.py#L405)
+
+Total and maximum nonempty prefix, suffix and subarray sums.
+
+Use None for the empty interval. Negate inputs and outputs for minima.
+
+```python
+SubarraySummary(total: int, prefix: int, suffix: int, best: int)
+```
+
+**Space** — O(1)
+
+**Examples**
+
+```python
+from cplib.sequence import SubarraySummary
+
+SubarraySummary.merge(SubarraySummary.single(-3), SubarraySummary.single(2))  # => SubarraySummary(total=-1, prefix=-1, suffix=2, best=2)
+```
+
+### `SubarraySummary` methods
+
+| Member | Purpose |
+| --- | --- |
+| [`single`](#subarraysummarysingle) | Summarize one element in O(1) time. |
+| [`merge`](#subarraysummarymerge) | Summarize concatenation in O(1) time. |
+| [`merge_prefix`](#subarraysummarymerge_prefix) | Merge just the total and maximum nonempty prefix in O(1) time. |
+
+### `SubarraySummary.single`
+
+[SubarraySummary methods](#subarraysummary-methods) · [Source](../window.py#L424)
+
+```python
+SubarraySummary.single(value: int) -> 'SubarraySummary'
+```
+
+Summarize one element in O(1) time.
+
+**Examples**
+
+```python
+from cplib.sequence import SubarraySummary
+
+SubarraySummary.single(-2).best  # => -2
+```
+
+### `SubarraySummary.merge`
+
+[SubarraySummary methods](#subarraysummary-methods) · [Source](../window.py#L434)
+
+```python
+SubarraySummary.merge(
+    left: 'SubarraySummary | None',
+    right: 'SubarraySummary | None',
+) -> 'SubarraySummary | None'
+```
+
+Summarize concatenation in O(1) time.
+
+**Examples**
+
+```python
+from cplib.sequence import SubarraySummary
+
+left = SubarraySummary.single(3)
+SubarraySummary.merge(left, SubarraySummary.single(2)).best  # => 5
+```
+
+### `SubarraySummary.merge_prefix`
+
+[SubarraySummary methods](#subarraysummary-methods) · [Source](../window.py#L452)
+
+```python
+SubarraySummary.merge_prefix(
+    left: tuple[int, int] | None,
+    right: tuple[int, int] | None,
+) -> tuple[int, int] | None
+```
+
+Merge just the total and maximum nonempty prefix in O(1) time.
+
+**Examples**
+
+```python
+from cplib.sequence import SubarraySummary
+
+SubarraySummary.merge_prefix((2, 4), (1, 3))  # => (3, 5)
 ```

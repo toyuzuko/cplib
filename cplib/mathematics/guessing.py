@@ -202,10 +202,56 @@ def find_algebraic_generating_function(
     return None
 
 
+def forward_differences(values: Sequence[int]) -> tuple[int, ...]:
+    """Return the first entry of each difference row, dropping trailing zeros.
+
+    The resulting coefficients c interpolate values at i as sum(c[k]*comb(i,k)).
+
+    Time Complexity:
+        O(n^2)
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> forward_differences([0, 1, 4, 9])
+        (0, 1, 2)
+    """
+    row = list(values)
+    result: list[int] = []
+    while any(row):
+        result.append(row[0])
+        row = [y - x for x, y in zip(row, row[1:])]
+    return tuple(result)
+
+
+def evaluate_newton(coefficients: Sequence[int], n: int) -> int:
+    """Evaluate the integer Newton series sum(c[k]*comb(n,k)) at n >= 0.
+
+    Time Complexity:
+        O(d+1) arithmetic operations for degree d.
+
+    Examples:
+        >>> evaluate_newton(forward_differences([0, 1, 4]), 101)
+        10201
+    """
+    if n < 0:
+        raise ValueError('negative index')
+    if len(coefficients) == 2:
+        return coefficients[0] + coefficients[1] * n
+    value, choose = 0, 1
+    for k, c in enumerate(coefficients):
+        value += c * choose
+        if k >= n:
+            break
+        choose = choose * (n - k) // (k + 1)
+    return value
+
+
 class Quasipolynomial(NamedTuple):
     """Newton coefficients of a polynomial in the quotient for each residue.
 
-    The period is len(differences). The modulus is saved when fitting.
+    The period is len(differences). A zero modulus selects exact integer arithmetic.
 
     Examples:
         >>> Quasipolynomial([[1, 2], [3]], 17).evaluate(6)
@@ -225,13 +271,15 @@ class Quasipolynomial(NamedTuple):
             3
 
         Time Complexity:
-            O(degree+1) field operations and one inversion.
+            O(degree+1) arithmetic operations, plus one inversion in modular mode.
         """
         if k < 0:
             raise ValueError('k must be nonnegative')
         q, r = divmod(k, len(self.differences))
-        q %= self.mod
         coef = self.differences[r]
+        if not self.mod:
+            return evaluate_newton(coef, q)
+        q %= self.mod
         # Sum coef[j] * binom(q,j) with one common denominator.
         numerator, denominator = coef[-1], 1
         for j in range(len(coef) - 2, -1, -1):
@@ -241,14 +289,15 @@ class Quasipolynomial(NamedTuple):
 
 
 def find_quasipolynomial(
-    sequence: Sequence[int], max_period: int, max_degree: int
+    sequence: Sequence[int], max_period: int, max_degree: int, *, exact: bool = False
 ) -> Quasipolynomial | None:
     """Fit the shortest tested period using forward differences in each residue.
 
     Args:
-        sequence: Initial terms over the prime FPS field.
+        sequence: Initial terms in index order.
+        exact: Fit over the integers instead of the prime FPS field.
         max_period: Largest positive period to try.
-        max_degree: Maximum degree in the quotient, below the modulus.
+        max_degree: Maximum degree in the quotient, below the modulus in modular mode.
 
     Returns:
         A fit or None. Each residue must have at least degree+2 samples
@@ -268,10 +317,10 @@ def find_quasipolynomial(
     Space Complexity:
         O(L).
     """
-    mod = FormalPowerSeriesMod.get_prime_mod()
-    if max_period < 1 or not 0 <= max_degree < mod:
-        raise ValueError('require positive max_period and 0 <= max_degree < modulus')
-    values = [x % mod for x in sequence]
+    mod = 0 if exact else FormalPowerSeriesMod.get_prime_mod()
+    if max_period < 1 or max_degree < 0 or (mod and max_degree >= mod):
+        raise ValueError('require positive max_period and nonnegative degree below any modulus')
+    values = list(sequence) if exact else [x % mod for x in sequence]
     for period in range(1, min(max_period, len(values) // 2) + 1):
         differences: list[list[int]] = []
         for r in range(period):
@@ -279,7 +328,7 @@ def find_quasipolynomial(
             coef: list[int] = []
             while len(part) > 1 and len(coef) <= max_degree:
                 coef.append(part[0])
-                part = [(b - a) % mod for a, b in zip(part, part[1:])]
+                part = [(b - a) % mod if mod else b - a for a, b in zip(part, part[1:])]
                 if not any(part):
                     break
             else:

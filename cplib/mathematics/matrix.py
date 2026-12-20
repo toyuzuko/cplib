@@ -2,7 +2,7 @@
 
 from __future__ import annotations # for Library Checker
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from typing import NamedTuple, TypeVar
 from random import SystemRandom
 
@@ -3448,3 +3448,53 @@ class MatrixBit:
             basis.append(vec)
 
         return LinearEquationResult(dim, particular, basis)
+
+
+def integer_outer_products(matrix: Sequence[Sequence[int]]) -> Iterator[tuple[list[int], list[int]]]:
+    """Decompose an integer matrix into at most min(n,m) integer outer products.
+
+    Each yielded pair (u,v) contributes u[i]*v[j] to entry (i,j).
+    Integral pivots may reduce the number of terms. The count need not be minimal.
+
+    Time Complexity:
+        O((k+1)nm) arithmetic operations for k terms.
+
+    Space Complexity:
+        O(nm)
+
+    Examples:
+        >>> list(integer_outer_products([[2, 4], [3, 6]]))
+        [([2, 3], [1, 2])]
+    """
+    from math import gcd
+
+    if not matrix:
+        return
+    if any(len(row) != len(matrix[0]) for row in matrix):
+        raise ValueError('expected a rectangular matrix')
+    if not matrix[0]:
+        return
+    table = [list(row) for row in matrix]
+    limit = max(abs(x).bit_length() for row in table for x in row) + 64
+    # Pivot on a primitive row. An integral elimination removes a whole
+    # column as well. Fall back to a row indicator if division is inexact.
+    if len(table) > len(table[0]):
+        for right, left in integer_outer_products(list(zip(*table))):
+            yield left, right
+        return
+    for i, row in enumerate(table):
+        if not any(row):
+            continue
+        g = gcd(*row)
+        right = [y // g for y in row]
+        j = min((j for j, y in enumerate(right) if y), key=lambda j: abs(right[j]))
+        p = right[j]
+        # Bound coefficient growth on long sequences of pivots.
+        if max(abs(x).bit_length() for x in row) > limit or any(r[j] % p for r in table[i:]):
+            yield [int(t == i) for t in range(len(table))], row
+            continue
+        left = [0] * i + [r[j] // p for r in table[i:]]
+        for k in range(i + 1, len(table)):
+            if left[k]:
+                table[k] = [a - left[k] * b for a, b in zip(table[k], right)]
+        yield left, right

@@ -22,6 +22,21 @@
 | 木DP、最適値、係数列の遷移を推測する | [structured_automaton](docs/structured_automaton.ja.md) |
 | 漸化式の導出と検証 | [代数的母関数](docs/algebraic.ja.md)と[既知数列](docs/known_sequences.ja.md) |
 
+## 相互相関とペア和
+
+[cross_correlation](docs/convolution.ja.md#cross_correlation) はパターンが収まる各位置で得点の総和を返します。得点関数を省略すると、整数列をずらしながら内積を計算します。整数値の得点関数を渡すと、直接計算、区間和の更新、有限の得点表を整数の外積に分解する方法から選びます。
+
+[pair_sum](docs/pair_sums.ja.md#pair_sum) は入力順に i < j となる位置のペアについて得点を合計します。整数の加減乗算、非負整数乗、差がアフィン式になる比較、その差に対する `abs` や `max` が使えます。複数の入力に同じ式を使う場合は `compile_pair_sum`、ビット単位の XOR の総和には [sum_of_all_pairs_of_xor](docs/bit.ja.md#sum_of_all_pairs_of_xor) を使います。
+
+```python
+from cplib.mathematics import cross_correlation, pair_sum, sum_of_all_pairs_of_xor
+
+assert cross_correlation([1, 2, 3], [2, 1]) == [4, 7]
+assert cross_correlation("abc", "a?", lambda x, y: y != "?" and x != y) == [0, 1]
+assert pair_sum([4, 1, 3], lambda x, y: max(0, y-x)**2) == 4
+assert sum_of_all_pairs_of_xor([1, 2, 3]) == 6
+```
+
 ## DP で先頭の数項を計算し、漸化式で第 k 項を求める
 
 以下の関数は `cplib.mathematics` からインポートできます。添字は 0 始まりです。漸化式や多項式を推定する関数は、`FormalPowerSeriesMod` に設定した素数（既定値は 998244353）を法として計算します。`find_affine_cycle` は通常の整数ベクトルを扱います。
@@ -259,6 +274,8 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`Convolution64bit`](docs/convolution.ja.md#convolution64bit) | class | Garner 法による復元を使う、``2**64`` を法とする畳み込み。 |
 | [`BinaryField64`](docs/convolution.ja.md#binaryfield64) | class | ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)`` 上の演算。 |
 | [`ConvolutionBinaryField64`](docs/convolution.ja.md#convolutionbinaryfield64) | class | ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)`` 上の畳み込み。 |
+| [`CorrelationScores`](docs/convolution.ja.md#correlationscores) | class | 開始位置順の正確な得点列と、選んだ手法および内積列の計算回数。 |
+| [`cross_correlation`](docs/convolution.ja.md#cross_correlation) | function | ハッシュ可能な記号列で、パターン全体が収まる各位置 i の score(text[i+j], pattern[j]) を j について合計します。 |
 
 ### [`factorial.py`](docs/factorial.ja.md)
 
@@ -288,6 +305,8 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`find_sequence_relation`](docs/guessing.ja.md#find_sequence_relation) | function | `sum(P_i(n) sequences[i][n]) = 0` を満たす多項式 P_i を求めます。 |
 | [`find_polynomial_recurrence`](docs/guessing.ja.md#find_polynomial_recurrence) | function | 多項式を係数とする漸化式 `sum(P_i(n) a[n+i]) = 0` を推定します。 |
 | [`find_algebraic_generating_function`](docs/guessing.ja.md#find_algebraic_generating_function) | function | 普通母関数 F(x) が満たす多項式方程式 `sum(P_i(x) F(x)**i) = 0` を推定します。 |
+| [`forward_differences`](docs/guessing.ja.md#forward_differences) | function | 各階差の先頭項を並べ、末尾の 0 を取り除いて返します。 |
+| [`evaluate_newton`](docs/guessing.ja.md#evaluate_newton) | function | 非負整数 n で整数のニュートン級数 sum(c[k]*comb(n,k)) を評価します。 |
 | [`Quasipolynomial`](docs/guessing.ja.md#quasipolynomial) | class | 添字を周期で割った余りごとに、商を変数とする多項式のニュートン係数を保持します。 |
 | [`find_quasipolynomial`](docs/guessing.ja.md#find_quasipolynomial) | function | 各剰余類の前進差分を使い、指定範囲で周期が最も短い準多項式を推定します。 |
 | [`AffineCycle`](docs/guessing.ja.md#affinecycle) | class | 周期の開始位置、周期の長さ、1 周期で各成分に共通して加わる値を保持します。 |
@@ -331,6 +350,7 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`SparseMatrixMod`](docs/matrix.ja.md#sparsematrixmod) | class | 法演算を行う疎行列。 |
 | [`BitSet`](docs/matrix.ja.md#bitset) | class | 固定幅の整数にビットを詰めて保持するビット集合。 |
 | [`MatrixBit`](docs/matrix.ja.md#matrixbit) | class | ビット演算で mod 2 の演算を行う行列クラス。 |
+| [`integer_outer_products`](docs/matrix.ja.md#integer_outer_products) | function | 整数行列を高々 min(n,m) 個の整数ベクトルの外積の和に分解します。 |
 
 ### [`modular.py`](docs/modular.ja.md)
 
@@ -343,6 +363,14 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`chinese_remainder_theorem`](docs/modular.ja.md#chinese_remainder_theorem) | function | 中国剰余定理（CRT）で連立合同式を解きます。 |
 | [`sqrt_mod`](docs/modular.ja.md#sqrt_mod) | function | 任意の正の整数を法とする平方根を計算します。 |
 | [`kth_root_mod`](docs/modular.ja.md#kth_root_mod) | function | 素数を法とする k 乗根を計算します。 |
+
+### [`pair_sums.py`](docs/pair_sums.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`PairSumPlan`](docs/pair_sums.ja.md#pairsumplan) | class | 厳密な場合分けと、集計に必要な先行要素のべき指数。 |
+| [`compile_pair_sum`](docs/pair_sums.ja.md#compile_pair_sum) | function | 整数の加減乗算、非負整数乗、アフィン式の比較、abs、max を展開します。 |
+| [`pair_sum`](docs/pair_sums.ja.md#pair_sum) | function | compile_pair_sum を使い i < j の組の score(values[i], values[j]) を合計します。 |
 
 ### [`polynomial.py`](docs/polynomial.ja.md)
 
@@ -437,6 +465,8 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`count_primes`](docs/summatory.ja.md#count_primes) | function | Lucy DP アルゴリズムを使って n 以下の素数の個数を数えます。 |
 | [`count_squarefrees`](docs/summatory.ja.md#count_squarefrees) | function | n 以下の平方因子を持たない整数の個数を数えます。 |
 | [`sum_of_primes`](docs/summatory.ja.md#sum_of_primes) | function | Lucy DP アルゴリズムで n 以下の素数の和を計算します。 |
+| [`sum_over_quotients`](docs/summatory.ja.md#sum_over_quotients) | function | 1 <= i <= n で weight(n // i) の総和を求めます。weight は商ごとに 1 回呼び出します。 |
+| [`sum_over_divisors`](docs/summatory.ja.md#sum_over_divisors) | function | n の正の約数 d にわたる weight(d) の総和を求めます。n が 0 の場合は空和とします。 |
 
 ### [`utility.py`](docs/utility.ja.md)
 

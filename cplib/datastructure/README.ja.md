@@ -169,6 +169,7 @@ assert tree.prod(2, 2) == 10**9  # Empty range
 | [`DeletablePriorityQueue`](docs/queue.ja.md#deletablepriorityqueue) | class | ``remove`` で任意の値を削除できる優先度付きキュー。 |
 | [`OffsetPriorityQueue`](docs/queue.ja.md#offsetpriorityqueue) | class | 全要素へのオフセット加算に対応した優先度付きキュー。 |
 | [`PersistentLeftistHeap`](docs/queue.ja.md#persistentleftistheap) | class | 左傾ヒープ（Leftist Heap）で実装した併合可能な永続ヒープ。 |
+| [`KeyedPriorityQueue`](docs/queue.ja.md#keyedpriorityqueue) | class | 挿入時にキーを 1 回計算し、同じキーの要素を挿入順に取り出せる優先度付きキューです。 |
 
 ### [`range2d.py`](docs/range2d.ja.md)
 

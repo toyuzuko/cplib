@@ -52,6 +52,41 @@ charges a nonnegative integer when exactly one is selected. Repeated calls accum
 `solve()` returns the maximum net profit in `value` and a Boolean list in `selected`.
 Projects selected in this list belong to every optimum.
 
+## Binary quadratic costs
+
+[reduce_binary_quadratic](docs/quadratic.md#reduce_binary_quadratic) minimizes
+out bits with at most two neighbors. Forests and cycles leave no variables.
+For a remaining problem, [minimize_binary_quadratic](docs/project_selection.md#minimize_binary_quadratic)
+tries bit flips and a minimum cut. Add the reduction constant to the remaining
+cost and call `restore` to recover the bits. For score functions and automatic
+solver selection, see [auto_qubo](../tools/docs/auto_qubo.md#auto_qubo).
+
+## Variable elimination
+
+[variable_elimination](docs/elimination.md#variable_elimination) minimizes or
+maximizes the sum of local integer scores. Each variable has its own domain
+size. Pair a tuple of variables with a flat table in `itertools.product` order,
+with the last variable changing fastest. A table can depend on any number of
+variables. For two variables with 2 and 3 choices, entry `3*x + y` scores
+the choice `(x, y)`.
+
+```python
+from cplib.optimization import variable_elimination
+
+terms = [((0, 1), [5, 3, 7, 4, 6, -2]), ((0,), [0, 1])]
+r = variable_elimination([2, 3], terms)
+assert r is not None and (r.value, r.assignment) == (-1, [1, 2])
+best = variable_elimination([2, 3], terms, objective='max', decomposition=r.decomposition)
+assert best is not None and best.value == 7
+```
+
+The solver builds a [tree decomposition](../graph/docs/treewidth.md#tree_decomposition)
+by connecting every pair of variables in each table. Reuse a decomposition
+when every table fits in a bag. Each bag contributes the product of its
+domain sizes to `states`. If the chosen width exceeds `max_width` (12) or the
+sum exceeds `max_states` (2²²), the solver returns `None`. A successful call
+always returns an exact optimum and an assignment attaining it.
+
 ## Combinatorial search
 
 Use `knapsack` directly for [EDPC D](../../test/atcoder/dpd/knapsack.py) and [EDPC E](../../test/atcoder/dpe/knapsack.py). For 0/1 items, use `limits` to bound the weight already selected in input order as in [EDPC X](../../test/atcoder/dpx/knapsack.py), or `groups` and `max_groups` to bound the number of colors as in [TDPC H](../../test/atcoder/tdpch/knapsack.py).
@@ -151,6 +186,13 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 | --- | --- | --- |
 | [`DifferenceConstraints`](docs/difference_constraints.md#differenceconstraints) | class | Model inequalities x[i] - x[j] <= bound on unrestricted integer variables. |
 
+### [`elimination.py`](docs/elimination.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`EliminationResult`](docs/elimination.md#eliminationresult) | class | An optimum, one attaining assignment, the decomposition and total bag states. |
+| [`variable_elimination`](docs/elimination.md#variable_elimination) | function | Optimize a sum of integer tables over finite-domain variables and recover a witness. |
+
 ### [`knapsack.py`](docs/knapsack.md)
 
 | API | Kind | Purpose |
@@ -193,6 +235,14 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 | [`ProjectSelection`](docs/project_selection.md#projectselection) | class | Maximize signed project profits subject to prerequisites and disagreement costs. |
 | [`BinarySubmodularResult`](docs/project_selection.md#binarysubmodularresult) | class | Minimum cost and one attaining assignment of bits. |
 | [`BinarySubmodularMinimizer`](docs/project_selection.md#binarysubmodularminimizer) | class | Minimize a sum of finite signed integer costs over binary variables. |
+| [`minimize_binary_quadratic`](docs/project_selection.md#minimize_binary_quadratic) | function | Minimize linear terms plus w*x[i]*x[j] for each triple (i,j,w) by bit flips and a cut. |
+
+### [`quadratic.py`](docs/quadratic.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`BinaryQuadraticReduction`](docs/quadratic.md#binaryquadraticreduction) | class | A reduced objective and the decisions needed to recover the original bits. |
+| [`reduce_binary_quadratic`](docs/quadratic.md#reduce_binary_quadratic) | function | Minimize out bits with at most two neighbors in a binary quadratic cost. |
 
 ### [`sat.py`](docs/sat.md)
 

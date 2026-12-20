@@ -1,7 +1,9 @@
-"""Sequence candidates and checks on held-out terms."""
+"""Integer and modular sequence candidates and checks on held-out terms."""
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from dataclasses import dataclass
+from itertools import chain
+from operator import index
 from typing import Literal
 
 from cplib.mathematics import (
@@ -11,16 +13,24 @@ from cplib.mathematics import (
     WeightedAutomaton,
     algebraic_series_prefix,
     algebraic_to_recurrence,
+    count_primes,
+    count_squarefrees,
     evaluate_linear_recurrence,
+    evaluate_newton,
     evaluate_polynomial_recurrence,
     find_known_sequence_relation,
     find_linear_recurrence,
     find_polynomial_recurrence,
     find_quasipolynomial,
     find_regular_sequence,
+    forward_differences,
     polynomial_roots,
+    sum_of_primes,
+    sum_over_divisors,
+    sum_over_quotients,
 )
 from cplib.tools._dp.codegen import automaton_source, compact_word_source, export_dp_source
+from cplib.tools._search import SearchRun, SearchStatus
 
 
 @dataclass(frozen=True)
@@ -259,4 +269,108 @@ def disagreement(models: list[SequenceCandidate], values: list[int], max_n: int 
         if not predictions:
             break
         prefix.append(predictions.pop())
+    return None
+
+
+@dataclass(frozen=True)
+class IntegerSequenceFit:
+    status: SearchStatus
+    method: str
+    formula: str
+    evaluator: Callable[[int], int]
+    source: str
+
+    def evaluate(self, n: int) -> int:
+        n = index(n)
+        if n < 0:
+            raise ValueError('negative index')
+        return self.evaluator(n)
+
+    def validate(self, checks: Iterable[tuple[int, int]]) -> bool:
+        return all(self.evaluate(n) == index(y) for n, y in checks)
+
+    def report(self) -> str:
+        return self.formula
+
+    def generate_code(self, *, standalone: bool = False, minimal: bool = False) -> str:
+        return export_dp_source(self.source, standalone or minimal)
+
+
+def _weighted_sum(
+    terms: Sequence[int], degree: int, aggregate: Callable[[int, Callable[[int], int]], int],
+    method: str, status: SearchStatus,
+) -> IntegerSequenceFit:
+    # Both sums contain one copy of P(n). All other arguments are smaller.
+    offset = terms[0]
+    weights = [0]
+    for n in range(1, min(degree + 2, len(terms) - 1)):
+        weights.append(0)
+        weights[n] = terms[n] - offset - aggregate(n, weights.__getitem__)
+    coefficients = forward_differences(weights[1:])
+
+    def weight(q: int) -> int:
+        return evaluate_newton(coefficients, q-1)
+
+    def evaluate(n: int) -> int:
+        return offset + aggregate(n, weight)
+
+    formula = f'{offset} + sum P(q), coefficients of C(q-1,i)={coefficients}, O((d+1) sqrt(n))'
+    name = aggregate.__name__
+    source = (f'from cplib.mathematics import evaluate_newton, {name}\n\n'
+              f'def weight(q):\n    return evaluate_newton({coefficients!r}, q-1)\n\n'
+              f'print({offset} + {name}(int(input()), weight))\n')
+    return IntegerSequenceFit(status, method, formula, evaluate, source)
+
+
+def _integer_candidates(
+    terms: Sequence[int], degree: int, period: int, status: SearchStatus,
+) -> Iterator[IntegerSequenceFit]:
+    quasi = find_quasipolynomial(terms, period, degree, exact=True)
+    if quasi is not None:
+        formula = f'Newton rows={quasi.differences}, O(d+1)'
+        source = ('from cplib.mathematics import Quasipolynomial\n'
+                  f'print(Quasipolynomial({quasi.differences!r}, 0).evaluate(int(input())))\n')
+        yield IntegerSequenceFit(status, 'quasipolynomial', formula, quasi.evaluate, source)
+    yield _weighted_sum(terms, degree, sum_over_quotients, 'floor_quotients', status)
+    yield _weighted_sum(terms, degree, sum_over_divisors, 'divisors', status)
+    for fn, cost in ((count_primes, 'O(n^(3/4))'), (sum_of_primes, 'O(n^(3/4))'),
+                     (count_squarefrees, 'O(n^(2/5))')):
+        source = f'from cplib.mathematics import {fn.__name__}\nprint({fn.__name__}(int(input())))\n'
+        yield IntegerSequenceFit(status, fn.__name__, cost, fn, source)
+
+
+def integer_sequence_search(
+    run: SearchRun, sequence: Iterable[int], checks: dict[int, int], *,
+    max_terms: int, max_degree: int, max_period: int, probes: int,
+) -> IntegerSequenceFit | None:
+    samples: list[int] = []
+    source = iter(sequence)
+    for n in range(max_terms):
+        run.tick()
+        try:
+            x = next(source)
+        except StopIteration:
+            break
+        run.calls += 1
+        y = index(x)
+        if checks.get(n, y) != y:
+            run.log(f'check contradicts the prefix at n={n}')
+            return None
+        samples.append(y)
+    if len(samples) < 4:
+        run.log('need at least four terms')
+        return None
+    split = len(samples) - min(max(1, probes), len(samples) // 3)
+    external = [(n, y) for n, y in checks.items() if n >= len(samples)]
+    run.log(f'integer training={split} holdout={len(samples)-split} external checks={len(external)}')
+    status: SearchStatus = 'VALIDATED' if external else 'CONJECTURED'
+    for fit in _integer_candidates(samples[:split], max_degree, max_period, status):
+        for n, expected in chain(enumerate(samples), external):
+            run.tick()
+            if fit.evaluate(n) != expected:
+                run.log(f'{fit.method} rejected at n={n}')
+                break
+        else:
+            return fit
+    run.log('no matching integer formula')
     return None

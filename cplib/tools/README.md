@@ -33,6 +33,121 @@ from cplib.tools.misc import yneos
 assert yneos(7 in {3, 7}) == "Yes"
 ```
 
+## Automatic reductions and finite searches
+
+[auto_qubo](docs/auto_qubo.md#auto_qubo) maximizes or minimizes
+a sum of integer scores on individual bits and pairs of bits. Use `fixed`
+for known bits. Substituting them gives a quadratic unconstrained binary optimization
+(QUBO) problem. The solver eliminates variables with at most two neighbors, then
+tries a minimum cut on the remaining variables after suitable bit flips.
+
+If the flips are inconsistent, `auto_qubo` tries [variable elimination](../optimization/docs/elimination.md#variable_elimination)
+on an automatic [tree decomposition](../graph/docs/treewidth.md#tree_decomposition).
+The `treewidth_dp` method reports the width found on the remaining graph
+and the total number of bag assignments in `states`. The search may miss
+a narrower decomposition. The default limits are `max_width=12` and
+`max_states=1 << 22`. If the DP exceeds either limit, exact weighted
+Max-SAT can still solve up to `max_sat_variables=16` remaining bits.
+Set both `max_states` and `max_sat_variables` to zero to disable these steps.
+
+```python
+from itertools import combinations
+
+from cplib.tools.auto_qubo import auto_qubo
+
+edges = [(i, (i+1) % 3, lambda x, y: x != y) for i in range(3)]
+r = auto_qubo(3, pairwise=edges)
+assert (r.method, r.value) == ('elimination_dp', 2)
+
+clique = [(i, j, lambda x, y: x != y) for i, j in combinations(range(4), 2)]
+r = auto_qubo(4, pairwise=clique)
+assert (r.method, r.width, r.value) == ('treewidth_dp', 3, 4)
+```
+
+`PROVEN` gives an optimal value and an assignment in the original bit order.
+`FAILED` means the enabled methods could not solve the remaining problem.
+Use `auto_qubo` when you know the local scores. Use `auto_dp` to infer
+transitions from a solver for small inputs, including rooted trees.
+
+The searches below share the interface of [auto_dp](docs/auto_dp.md#auto_dp).
+Pass trusted answers as `checks`, set a soft `time_limit` in seconds and use
+`verbose=True` to trace the search. Inspect `status`, `method`, `fit` and
+`report()`. Call `evaluate(x)` for one input or `validate(checks)` to test
+fresh inputs. `FAILED` and `AMBIGUOUS` disable evaluation.
+`CONJECTURED` and `VALIDATED` both require independent justification.
+
+[auto_sequence](docs/auto_dp.md#auto_sequence) takes a function of
+a zero-based index or an iterable of terms. It returns the same
+`DPSearchResult` as `auto_dp`. Omit `mod` for integer formulas or specify a
+prime for modular recurrences. Through `auto_dp`, use `kind='sequence', mod=0`
+for integers. Both sequence and range searches accept `DPSearchOptions`.
+
+```python
+from cplib.tools.auto_dp import DPSearchOptions, auto_sequence
+
+r = auto_sequence(lambda n: n // 3, options=DPSearchOptions(max_terms=90))
+assert r.validate([(100, 33)])
+assert auto_sequence(lambda n: 2**n, mod=101, order_bound=1).evaluate(10) == 14
+```
+
+[auto_range](docs/auto_dp.md#auto_range) uses zero-based half-open
+intervals. For static queries, `solve` uses prefix sums for sums, Mo's
+algorithm for additive frequency polynomials and a segment tree for other
+summaries. Set `update='set'` or `update='swap'` to require a tree.
+An alphabet selects a modular word model. Integer probes include negative
+values. Use `kind='multiset'` for nonnegative labels and a frequency tracker.
+
+```python
+from cplib.tools.auto_dp import auto_range
+
+r = auto_range(lambda a: len(set(a)))
+assert r.solve([2, 3, 2], [(0, 3), (1, 2)]) == [2, 1]
+tracker = r.tracker()
+assert [tracker.add(2), tracker.add(2), tracker.remove(2)] == [1, 1, 1]
+tree = auto_range(sum, update='set').segment_tree([2, 3, 2])
+tree.set(0, 5)
+assert tree.evaluate(0, 2) == 8
+```
+
+[auto_greedy](docs/auto_greedy.md#auto_greedy) compares greedy rules with
+an exact solver on small inputs. Use `score(ordered_items)` for a single
+sort, `simulate(items, priority)` for repeated decisions, or `rules` for
+named solvers. You can combine them in one search. The search tries both
+directions for each key and keeps the first counterexample to each rejected
+rule. Check ties and prove the surviving rule separately.
+
+```python
+from cplib.tools.auto_greedy import auto_greedy
+
+r = auto_greedy(min, [(1, 2), (2, 1)], score=lambda a: a[0])
+assert r.evaluate([3, 4, 1]) == 1
+
+
+def simulate(items, priority):
+    q = priority.queue(items)
+    total = 0
+    while len(q) > 1:
+        merged = q.pop() + q.pop()
+        total += merged
+        q.push(merged)
+    return total
+
+
+# For three items, the cost is the total plus the sum of the two smallest.
+r = auto_greedy(lambda a: 2*sum(a) - max(a), [(1, 2, 4)], simulate=simulate)
+assert r.method == 'value min' and r.evaluate([1, 2, 4, 8]) == 25
+```
+
+The simulation supplies legal actions, state changes and a stopping condition.
+The search chooses a single priority for the entire run. Use
+[`priority.choose(actions)`](docs/auto_greedy.md#greedyprioritychoose) to
+recompute keys at each step. For example, `priority.choose(range(n), features=loads.__getitem__)`
+returns an index using the current loads. For fixed keys and a changing
+set of actions, [`priority.queue(items)`](docs/auto_greedy.md#greedypriorityqueue)
+creates a [stable heap](../datastructure/docs/queue.md#keyedpriorityqueue)
+with logarithmic insertion and removal. Ties favor the first candidate
+encountered or inserted. Reuse a unique generated priority via `r.priority`.
+
 ## Automatic DP search
 
 Use [auto_dp](docs/auto_dp.md#auto_dp) to choose a model and search limits.
@@ -600,6 +715,27 @@ for result in benchmark(targets, ["cases/a.in"], repeat=3, timeout=2):
 | [`DPSearchResult`](docs/auto_dp.md#dpsearchresult) | class | Selected fit, search history and measurements from a single search. |
 | [`auto_guess_order_statistics`](docs/auto_dp.md#auto_guess_order_statistics) | function | Learn sums by sorted rank for independent choices from each row. |
 | [`auto_dp`](docs/auto_dp.md#auto_dp) | function | Search for a DP evaluator under a soft time budget, caching oracle answers. |
+| [`auto_sequence`](docs/auto_dp.md#auto_sequence) | function | Learn a zero-based sequence from a function or an iterable. |
+| [`FrequencyFit`](docs/auto_dp.md#frequencyfit) | class | A size polynomial and an additive polynomial of positive frequencies. |
+| [`MultisetTracker`](docs/auto_dp.md#multisettracker) | class | Maintain the fitted value under single insertions and deletions. |
+| [`RangeResult`](docs/auto_dp.md#rangeresult) | class | Search result for static queries, point updates or multiset changes. |
+| [`RangeTree`](docs/auto_dp.md#rangetree) | class | Point assignments, swaps and half-open queries for a selected model. |
+| [`auto_range`](docs/auto_dp.md#auto_range) | function | Learn an interval model from a deterministic small solver. |
+
+### [`auto_greedy.py`](docs/auto_greedy.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`GreedyPriority`](docs/auto_greedy.md#greedypriority) | class | A candidate priority shared by all decisions in a simulation. |
+| [`GreedyResult`](docs/auto_greedy.md#greedyresult) | class | Surviving rules and the first counterexample for each rejected rule. |
+| [`auto_greedy`](docs/auto_greedy.md#auto_greedy) | function | Search stable orders, repeated greedy choices and named candidate solvers. |
+
+### [`auto_qubo.py`](docs/auto_qubo.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`BinaryOptimizationResult`](docs/auto_qubo.md#binaryoptimizationresult) | class | Optimal score and original bits, or FAILED when no enabled solver applies. |
+| [`auto_qubo`](docs/auto_qubo.md#auto_qubo) | function | Optimize additive integer scores on n bits with optional fixed values. |
 
 ### [`benchmark.py`](docs/benchmark.md)
 

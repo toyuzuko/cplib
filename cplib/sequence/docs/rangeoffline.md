@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../rangeoffline.py)
 
-[`OfflineStaticRangeInversionsQuery`](#offlinestaticrangeinversionsquery) · [`range_inversions`](#range_inversions) · [`OfflineStaticRangeMexQuery`](#offlinestaticrangemexquery) · [`range_mex`](#range_mex)
+[`OfflineStaticRangeInversionsQuery`](#offlinestaticrangeinversionsquery) · [`range_inversions`](#range_inversions) · [`OfflineStaticRangeMexQuery`](#offlinestaticrangemexquery) · [`range_mex`](#range_mex) · [`range_frequency_sums`](#range_frequency_sums)
 
 ## `OfflineStaticRangeInversionsQuery`
 
@@ -212,4 +212,32 @@ range_mex(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]
 from cplib.sequence import range_mex
 
 range_mex([1, 0, 3], [(0, 3), (1, 3), (0, 0)])  # => [2, 1, 0]
+```
+
+## `range_frequency_sums`
+
+[Source](../rangeoffline.py#L250)
+
+Sum f(count) over distinct values in each half-open interval with Mo's algorithm.
+
+Supply delta[k] = f(k+1) - f(k) for 0 <= k < n, with f(0) = 0.
+
+```python
+range_frequency_sums(
+    values: Sequence[int],
+    queries: Sequence[tuple[int, int]],
+    delta: Sequence[int],
+) -> list[int]
+```
+
+**Time** — O(q log(q+1) + n sqrt(q+1) + q)
+
+**Space** — O(n+q)
+
+**Examples**
+
+```python
+from cplib.sequence import range_frequency_sums
+
+range_frequency_sums([1, 2, 1], [(0, 3), (1, 3)], [0, 1, 2])  # => [1, 0]
 ```

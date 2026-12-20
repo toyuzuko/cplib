@@ -1851,5 +1851,14 @@
   "O(n + m), including validation of all edge weights.": "すべての辺の重みの検査を含めて O(n + m)。",
   "Uses `zero_one_bfs_with_prev`, with the same validation and distance sentinels. Select explicitly; ``shortest_path`` keeps its existing dispatch.": "`zero_one_bfs_with_prev` と同じ入力検査と距離の番兵値を使います。``shortest_path`` はこの関数を自動選択しません。",
   "Shortest distances, with ``Graph.dst_inf`` for unreachable vertices.": "最短距離の一覧。到達不能な頂点には ``Graph.dst_inf`` を使います。",
-  "If any edge weight is not zero or one.": "辺の重みが 0 でも 1 でもない場合。"
+  "If any edge weight is not zero or one.": "辺の重みが 0 でも 1 でもない場合。",
+  "[tree_decomposition](docs/treewidth.md#tree_decomposition) builds a tree of bags for an undirected graph. It repeatedly eliminates a vertex of minimum degree and joins all its remaining neighbors. Supply `order` for a specific permutation. With `max_width` the automatic search also tries vertex order if the first attempt exceeds the limit. A result gives an upper bound on treewidth. A return value of `None` leaves the true treewidth undecided.": "[tree_decomposition](docs/treewidth.md#tree_decomposition) は無向グラフの木分解を構築します。現在の次数が最小の頂点を取り除き、残る隣接頂点同士をすべて結ぶ操作を繰り返します。消去順は `order` で指定できます。自動選択で幅が `max_width` を超えた場合は頂点番号順も試します。得られた幅は木幅の上界です。`None` が返っても、上限内の木分解が存在する可能性があります。",
+  "A tree of bags in elimination order, one bag per vertex.": "消去順に頂点ごとに 1 個のバッグを持つ木分解です。",
+  "Build a tree decomposition by filling in edges among surviving neighbors.": "残る隣接頂点間に辺を補いながら木分解を構築します。",
+  "Bag i starts with the vertex eliminated at step i. Its remaining vertices form the separator with its parent, sorted by elimination step. Parents have larger indices. The final bag is the root with parent -1. Components are joined to that root through empty separators.": "バッグ i の先頭は手順 i で消去する頂点です。残りは親との共通部分で、消去順に並んでいます。親の番号は子より大きく、最後のバッグが根で親は -1 です。別の連結成分は共通部分を空にして根につなぎます。",
+  "O(n (w+1)) for n vertices and width w.": "頂点数 n、幅 w に対して O(n (w+1))。",
+  "Return the vertices in elimination order.": "消去順に頂点を返します。",
+  "Return the largest bag size minus one, or -1 for an empty graph.": "最大のバッグの大きさから 1 を引いた値を返します。空グラフでは -1 です。",
+  "Pass n and undirected edges, e.g. graph.n and graph.edges. Parallel edges and loops have no effect. Supply a permutation to choose the elimination order. Otherwise use minimum current degree, breaking ties by vertex ID. If this exceeds max_width, also try vertex order. None means the tried orders exceeded the bound. The width found need not be minimum.": "頂点数と無向辺列を graph.n と graph.edges のように渡します。多重辺と自己ループは結果に影響しません。消去順を順列で指定できます。省略時は現在の次数が最小の頂点を選び、同じ次数なら頂点番号が小さい方を優先します。幅が max_width を超えた場合は頂点番号順も試します。None は試した消去順で上限を超えたことを表します。幅の最小性は保証しません。",
+  "Expected O(n+m+n (w+1) (w+log(n+1))) for m edges and maximum elimination degree w across the attempted orders.": "辺数 m、試した消去順での消去時の最大次数 w に対して期待 O(n+m+n (w+1) (w+log(n+1)))。"
 }

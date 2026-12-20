@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../project_selection.py)
 
-[`ProjectSelectionResult`](#projectselectionresult) · [`ProjectSelection`](#projectselection) · [`BinarySubmodularResult`](#binarysubmodularresult) · [`BinarySubmodularMinimizer`](#binarysubmodularminimizer)
+[`ProjectSelectionResult`](#projectselectionresult) · [`ProjectSelection`](#projectselection) · [`BinarySubmodularResult`](#binarysubmodularresult) · [`BinarySubmodularMinimizer`](#binarysubmodularminimizer) · [`minimize_binary_quadratic`](#minimize_binary_quadratic)
 
 ## `ProjectSelectionResult`
 
-[ソース](../project_selection.py#L10)
+[ソース](../project_selection.py#L12)
 
 最大純利益と、プロジェクト ID ごとの選択の有無を示す真偽値の列。
 
@@ -35,7 +35,7 @@ result.value, result.selected  # => (5, [True, True])
 
 ## `ProjectSelection`
 
-[メソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L29)
+[メソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L31)
 
 前提条件を満たす選択のうち、符号付きの利益の合計から選択の不一致に伴うコストを引いた値を最大化します。
 
@@ -72,7 +72,7 @@ model.solve()  # => ProjectSelectionResult(value=4, selected=[True, True, False]
 
 ### `ProjectSelection.add_profit`
 
-[ProjectSelection のメソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L61)
+[ProjectSelection のメソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L63)
 
 ```python
 add_profit(i: int, value: int) -> None
@@ -82,7 +82,7 @@ add_profit(i: int, value: int) -> None
 
 ### `ProjectSelection.imply`
 
-[ProjectSelection のメソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L66)
+[ProjectSelection のメソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L68)
 
 ```python
 imply(i: int, j: int) -> None
@@ -92,7 +92,7 @@ imply(i: int, j: int) -> None
 
 ### `ProjectSelection.add_disagreement_cost`
 
-[ProjectSelection のメソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L73)
+[ProjectSelection のメソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L75)
 
 ```python
 add_disagreement_cost(i: int, j: int, cost: int) -> None
@@ -102,7 +102,7 @@ i と j のうちちょうど一方だけを選んだ場合に非負のコスト
 
 ### `ProjectSelection.solve`
 
-[ProjectSelection のメソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L83)
+[ProjectSelection のメソッド](#projectselection-メソッド) · [ソース](../project_selection.py#L85)
 
 ```python
 solve() -> ProjectSelectionResult
@@ -116,7 +116,7 @@ Dinic 法を用いる場合、O(V^2 E + V) の計算量となります。ここ�
 
 ## `BinarySubmodularResult`
 
-[ソース](../project_selection.py#L133)
+[ソース](../project_selection.py#L135)
 
 最小費用と、それを達成するビットの割り当ての一例。
 
@@ -133,7 +133,7 @@ BinarySubmodularResult(cost: int, assignment: list[int])
 
 ## `BinarySubmodularMinimizer`
 
-[メソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L147)
+[メソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L149)
 
 二値変数に対する有限の整数費用の総和を最小化します。負の費用も扱えます。
 
@@ -179,7 +179,7 @@ solver.solve()  # => BinarySubmodularResult(cost=-2, assignment=[1, 1])
 
 ### `BinarySubmodularMinimizer.add_unary`
 
-[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L193)
+[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L195)
 
 ```python
 add_unary(v: Node, c0: int, c1: int) -> None
@@ -201,7 +201,7 @@ add_unary(v: Node, c0: int, c1: int) -> None
 
 ### `BinarySubmodularMinimizer.add_pairwise`
 
-[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L211)
+[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L213)
 
 ```python
 add_pairwise(u: Node, v: Node, c00: int, c01: int, c10: int, c11: int) -> None
@@ -231,7 +231,7 @@ u と v が同じなら c00 と c11 だけが可能なので、単項費用と�
 
 ### `BinarySubmodularMinimizer.solve`
 
-[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L250)
+[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L252)
 
 ```python
 solve() -> BinarySubmodularResult
@@ -246,3 +246,30 @@ solve() -> BinarySubmodularResult
 解くたびにネットワークを構築します。項を追加して再度解いても以前の割り当ては変わりません。固定の無限大を使わず任意精度の整数費用を扱います。
 
 **時間計算量** — Dinic 法による最大流を使い O((n + 2)**2 * (n + m) + n)。
+
+## `minimize_binary_quadratic`
+
+[ソース](../project_selection.py#L286)
+
+各組 (i,j,w) の w*x[i]*x[j] と線形項の和を、ビット反転と最小カットで最小化します。
+
+同じ変数対の項を合算した後、全項を劣モジュラにできる反転がなければ None を返します。これは実行可能性の判定には使えません。解のビットは反転前の値で返します。
+
+```python
+minimize_binary_quadratic(
+    linear: Sequence[int],
+    quadratic: Iterable[tuple[int, int, int]],
+) -> BinarySubmodularResult | None
+```
+
+**時間計算量** — ビット数 n、項数 m に対して O((n+2)^2 (n+m))。
+
+**空間計算量** — O(n+m)
+
+**使用例**
+
+```python
+from cplib.optimization import minimize_binary_quadratic
+
+minimize_binary_quadratic([-2, -2], [(0, 1, 4)]).cost  # => -2
+```

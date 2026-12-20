@@ -40,6 +40,22 @@ The [base module](base.py) defines the shared vertex, edge and weight types.
 - `tree`: static tree algorithms; `treedecomp`: decompositions and LCA; `treequery`: queries; `treedp`: rerooting and fixed-root tree DP.
 - `linkcut` and `eulertourtree`: dynamic forests; `toptree`: static and dynamic top-tree DP; `connectivity`: dynamic graph connectivity.
 
+[tree_decomposition](docs/treewidth.md#tree_decomposition) builds a tree of
+bags for an undirected graph. It repeatedly eliminates a vertex of minimum
+degree and joins all its remaining neighbors. Supply `order` for a specific
+permutation. With `max_width` the automatic search also tries vertex order
+if the first attempt exceeds the limit. A result gives an upper bound on
+treewidth. A return value of `None` leaves the true treewidth undecided.
+
+```python
+from cplib.graph import tree_decomposition
+
+edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
+tree = tree_decomposition(4, edges, max_width=2)
+assert tree is not None and tree.width == 2
+assert tree.bags[0] == (0, 1, 3) and tree.parent[0] == 1
+```
+
 `Namori` and its alias `Pseudotree` require a connected undirected graph with exactly one cycle. `Pseudoforest` also accepts disconnected graphs and tree components; it is the former `Pseudotree` class.
 
 `planar_embedding(graph)` returns a snapshot or `None` for a nonplanar graph. Pass the result to `planar_faces` or `planar_dual`. Half-edge `2*e` follows the original edge endpoints; `2*e+1` reverses them. Face zero is the chosen outer face, shared by disconnected components. Face boundaries can therefore have multiple walks. Dual edges retain original edge IDs and weights. All four planarity operations, including `is_planar`, take `O(n + m)` time and space.
@@ -300,6 +316,13 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`TreePathQuery`](docs/treequery.md#treepathquery) | class | Support path and subtree folds on a static rooted tree. |
 | [`RangeContourSum`](docs/treequery.md#rangecontoursum) | class | Point-add, range-contour aggregation on a tree. |
 | [`RangeContourAdd`](docs/treequery.md#rangecontouradd) | class | Range-contour add and point get on a tree. |
+
+### [`treewidth.py`](docs/treewidth.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`TreeDecomposition`](docs/treewidth.md#treedecomposition) | class | A tree of bags in elimination order, one bag per vertex. |
+| [`tree_decomposition`](docs/treewidth.md#tree_decomposition) | function | Build a tree decomposition by filling in edges among surviving neighbors. |
 
 ### [`walk.py`](docs/walk.md)
 

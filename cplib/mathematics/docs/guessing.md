@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../guessing.py)
 
-[`find_sequence_relation`](#find_sequence_relation) · [`find_polynomial_recurrence`](#find_polynomial_recurrence) · [`find_algebraic_generating_function`](#find_algebraic_generating_function) · [`Quasipolynomial`](#quasipolynomial) · [`find_quasipolynomial`](#find_quasipolynomial) · [`AffineCycle`](#affinecycle) · [`find_affine_cycle`](#find_affine_cycle)
+[`find_sequence_relation`](#find_sequence_relation) · [`find_polynomial_recurrence`](#find_polynomial_recurrence) · [`find_algebraic_generating_function`](#find_algebraic_generating_function) · [`forward_differences`](#forward_differences) · [`evaluate_newton`](#evaluate_newton) · [`Quasipolynomial`](#quasipolynomial) · [`find_quasipolynomial`](#find_quasipolynomial) · [`AffineCycle`](#affinecycle) · [`find_affine_cycle`](#find_affine_cycle)
 
 ## `find_sequence_relation`
 
@@ -146,13 +146,57 @@ with L samples and U = (d+1)(h+1).
 
 **Space** — O(L U) per fit.
 
+## `forward_differences`
+
+[Source](../guessing.py#L205)
+
+Return the first entry of each difference row, dropping trailing zeros.
+
+The resulting coefficients c interpolate values at i as sum(c[k]*comb(i,k)).
+
+```python
+forward_differences(values: Sequence[int]) -> tuple[int, ...]
+```
+
+**Time** — O(n^2)
+
+**Space** — O(n)
+
+**Examples**
+
+```python
+from cplib.mathematics import forward_differences
+
+forward_differences([0, 1, 4, 9])  # => (0, 1, 2)
+```
+
+## `evaluate_newton`
+
+[Source](../guessing.py#L228)
+
+Evaluate the integer Newton series sum(c[k]*comb(n,k)) at n >= 0.
+
+```python
+evaluate_newton(coefficients: Sequence[int], n: int) -> int
+```
+
+**Time** — O(d+1) arithmetic operations for degree d.
+
+**Examples**
+
+```python
+from cplib.mathematics import evaluate_newton, forward_differences
+
+evaluate_newton(forward_differences([0, 1, 4]), 101)  # => 10201
+```
+
 ## `Quasipolynomial`
 
-[Methods](#quasipolynomial-methods) · [Source](../guessing.py#L205)
+[Methods](#quasipolynomial-methods) · [Source](../guessing.py#L251)
 
 Newton coefficients of a polynomial in the quotient for each residue.
 
-The period is len(differences). The modulus is saved when fitting.
+The period is len(differences). A zero modulus selects exact integer arithmetic.
 
 ```python
 Quasipolynomial(differences: list[list[int]], mod: int)
@@ -172,11 +216,11 @@ Quasipolynomial([[1, 2], [3]], 17).evaluate(6)  # => 7
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`evaluate`](#quasipolynomialevaluate) | Evaluate the fitted quasipolynomial at nonnegative index k. | O(degree+1) field operations and one inversion. |
+| [`evaluate`](#quasipolynomialevaluate) | Evaluate the fitted quasipolynomial at nonnegative index k. | O(degree+1) arithmetic operations, plus one inversion in modular mode. |
 
 ### `Quasipolynomial.evaluate`
 
-[Quasipolynomial methods](#quasipolynomial-methods) · [Source](../guessing.py#L220)
+[Quasipolynomial methods](#quasipolynomial-methods) · [Source](../guessing.py#L266)
 
 ```python
 evaluate(k: int) -> int
@@ -192,11 +236,11 @@ from cplib.mathematics import Quasipolynomial
 Quasipolynomial([[0, 1]], 17).evaluate(20)  # => 3
 ```
 
-**Time** — O(degree+1) field operations and one inversion.
+**Time** — O(degree+1) arithmetic operations, plus one inversion in modular mode.
 
 ## `find_quasipolynomial`
 
-[Source](../guessing.py#L243)
+[Source](../guessing.py#L291)
 
 Fit the shortest tested period using forward differences in each residue.
 
@@ -205,14 +249,17 @@ find_quasipolynomial(
     sequence: Sequence[int],
     max_period: int,
     max_degree: int,
+    *,
+    exact: bool = False,
 ) -> Quasipolynomial | None
 ```
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `sequence` | `Sequence[int]` | Initial terms over the prime FPS field. |
+| `sequence` | `Sequence[int]` | Initial terms in index order. |
+| `exact` | `bool` | Fit over the integers instead of the prime FPS field. |
 | `max_period` | `int` | Largest positive period to try. |
-| `max_degree` | `int` | Maximum degree in the quotient, below the modulus. |
+| `max_degree` | `int` | Maximum degree in the quotient, below the modulus in modular mode. |
 
 **Returns**
 
@@ -238,7 +285,7 @@ fit.evaluate(101)  # => 50
 
 ## `AffineCycle`
 
-[Methods](#affinecycle-methods) · [Source](../guessing.py#L293)
+[Methods](#affinecycle-methods) · [Source](../guessing.py#L342)
 
 A repeated state up to a uniform additive shift.
 
@@ -264,7 +311,7 @@ AffineCycle(1, 2, 5).reduce(8)  # => (2, 15)
 
 ### `AffineCycle.reduce`
 
-[AffineCycle methods](#affinecycle-methods) · [Source](../guessing.py#L307)
+[AffineCycle methods](#affinecycle-methods) · [Source](../guessing.py#L356)
 
 ```python
 reduce(k: int) -> tuple[int, int]
@@ -284,7 +331,7 @@ AffineCycle(0, 3, -2).reduce(10)  # => (1, -6)
 
 ## `find_affine_cycle`
 
-[Source](../guessing.py#L325)
+[Source](../guessing.py#L374)
 
 Find the first repeated integer state up to a common additive shift.
 

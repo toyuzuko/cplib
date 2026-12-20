@@ -6,7 +6,7 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../guessing.py)
 
-[`find_sequence_relation`](#find_sequence_relation) · [`find_polynomial_recurrence`](#find_polynomial_recurrence) · [`find_algebraic_generating_function`](#find_algebraic_generating_function) · [`Quasipolynomial`](#quasipolynomial) · [`find_quasipolynomial`](#find_quasipolynomial) · [`AffineCycle`](#affinecycle) · [`find_affine_cycle`](#find_affine_cycle)
+[`find_sequence_relation`](#find_sequence_relation) · [`find_polynomial_recurrence`](#find_polynomial_recurrence) · [`find_algebraic_generating_function`](#find_algebraic_generating_function) · [`forward_differences`](#forward_differences) · [`evaluate_newton`](#evaluate_newton) · [`Quasipolynomial`](#quasipolynomial) · [`find_quasipolynomial`](#find_quasipolynomial) · [`AffineCycle`](#affinecycle) · [`find_affine_cycle`](#find_affine_cycle)
 
 ## `find_sequence_relation`
 
@@ -135,13 +135,57 @@ find_algebraic_generating_function([1, 1, 2, 5, 14, 42, 132, 429], 2, 1)  # => [
 
 **空間計算量** — 候補 1 つあたり O(L U)。
 
+## `forward_differences`
+
+[ソース](../guessing.py#L205)
+
+各階差の先頭項を並べ、末尾の 0 を取り除いて返します。
+
+得られた係数 c に対し、添字 i の値を sum(c[k]*comb(i,k)) で補間できます。
+
+```python
+forward_differences(values: Sequence[int]) -> tuple[int, ...]
+```
+
+**時間計算量** — O(n^2)
+
+**空間計算量** — O(n)
+
+**使用例**
+
+```python
+from cplib.mathematics import forward_differences
+
+forward_differences([0, 1, 4, 9])  # => (0, 1, 2)
+```
+
+## `evaluate_newton`
+
+[ソース](../guessing.py#L228)
+
+非負整数 n で整数のニュートン級数 sum(c[k]*comb(n,k)) を評価します。
+
+```python
+evaluate_newton(coefficients: Sequence[int], n: int) -> int
+```
+
+**時間計算量** — 次数 d に対して O(d+1) 回の算術演算。
+
+**使用例**
+
+```python
+from cplib.mathematics import evaluate_newton, forward_differences
+
+evaluate_newton(forward_differences([0, 1, 4]), 101)  # => 10201
+```
+
 ## `Quasipolynomial`
 
-[メソッド](#quasipolynomial-メソッド) · [ソース](../guessing.py#L205)
+[メソッド](#quasipolynomial-メソッド) · [ソース](../guessing.py#L251)
 
 添字を周期で割った余りごとに、商を変数とする多項式のニュートン係数を保持します。
 
-`differences` の長さが周期です。推定に使った法も保存します。
+周期は len(differences) です。法が 0 のときは整数で厳密に計算します。
 
 ```python
 Quasipolynomial(differences: list[list[int]], mod: int)
@@ -161,11 +205,11 @@ Quasipolynomial([[1, 2], [3]], 17).evaluate(6)  # => 7
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
-| [`evaluate`](#quasipolynomialevaluate) | 推定した準多項式の添字 k における値を求めます。k は非負整数です。 | O(degree+1) 回の体演算と 1 回の逆元計算。 |
+| [`evaluate`](#quasipolynomialevaluate) | 推定した準多項式の添字 k における値を求めます。k は非負整数です。 | O(degree+1) 回の算術演算。剰余を取る場合はさらに逆元を 1 回求めます。 |
 
 ### `Quasipolynomial.evaluate`
 
-[Quasipolynomial のメソッド](#quasipolynomial-メソッド) · [ソース](../guessing.py#L220)
+[Quasipolynomial のメソッド](#quasipolynomial-メソッド) · [ソース](../guessing.py#L266)
 
 ```python
 evaluate(k: int) -> int
@@ -181,11 +225,11 @@ from cplib.mathematics import Quasipolynomial
 Quasipolynomial([[0, 1]], 17).evaluate(20)  # => 3
 ```
 
-**時間計算量** — O(degree+1) 回の体演算と 1 回の逆元計算。
+**時間計算量** — O(degree+1) 回の算術演算。剰余を取る場合はさらに逆元を 1 回求めます。
 
 ## `find_quasipolynomial`
 
-[ソース](../guessing.py#L243)
+[ソース](../guessing.py#L291)
 
 各剰余類の前進差分を使い、指定範囲で周期が最も短い準多項式を推定します。
 
@@ -194,14 +238,17 @@ find_quasipolynomial(
     sequence: Sequence[int],
     max_period: int,
     max_degree: int,
+    *,
+    exact: bool = False,
 ) -> Quasipolynomial | None
 ```
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
-| `sequence` | `Sequence[int]` | 数列の先頭の数項。`FormalPowerSeriesMod` に設定した素数を法として扱います。 |
+| `sequence` | `Sequence[int]` | 添字順に並べた先頭の項。 |
+| `exact` | `bool` | 整数上で当てはめます。省略時は FPS の素数を法とします。 |
 | `max_period` | `int` | 探索する周期の上限。正の整数を指定します。 |
-| `max_degree` | `int` | 添字を周期で割った商に関する次数の上限。法より小さい値を指定します。 |
+| `max_degree` | `int` | 商に関する次数の上限。剰余を取る場合は法未満とします。 |
 
 **戻り値**
 
@@ -226,7 +273,7 @@ fit.evaluate(101)  # => 50
 
 ## `AffineCycle`
 
-[メソッド](#affinecycle-メソッド) · [ソース](../guessing.py#L293)
+[メソッド](#affinecycle-メソッド) · [ソース](../guessing.py#L342)
 
 周期の開始位置、周期の長さ、1 周期で各成分に共通して加わる値を保持します。
 
@@ -252,7 +299,7 @@ AffineCycle(1, 2, 5).reduce(8)  # => (2, 15)
 
 ### `AffineCycle.reduce`
 
-[AffineCycle のメソッド](#affinecycle-メソッド) · [ソース](../guessing.py#L307)
+[AffineCycle のメソッド](#affinecycle-メソッド) · [ソース](../guessing.py#L356)
 
 ```python
 reduce(k: int) -> tuple[int, int]
@@ -272,7 +319,7 @@ AffineCycle(0, 3, -2).reduce(10)  # => (1, -6)
 
 ## `find_affine_cycle`
 
-[ソース](../guessing.py#L325)
+[ソース](../guessing.py#L374)
 
 全成分に同じ値を加えて一致する状態を同一とみなし、最初に状態が繰り返される位置を探します。
 

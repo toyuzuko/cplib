@@ -21,6 +21,7 @@ from cplib.sequence.rangelis import StaticRangeLISQuery, range_lis
 from cplib.sequence.rangeoffline import (
     OfflineStaticRangeInversionsQuery,
     OfflineStaticRangeMexQuery,
+    range_frequency_sums,
     range_inversions,
     range_mex,
 )
@@ -60,6 +61,7 @@ from cplib.sequence.subseq import (
     offline_prefix_lis,
 )
 from cplib.sequence.window import (
+    SubarraySummary,
     count_at_most_k_distinct,
     count_subarrays_with_sum,
     count_sum_at_most,
@@ -83,6 +85,7 @@ __all__ = [
     'StaticRangeMajorityQuery',
     'StaticRangeModeQuery',
     'StaticRangeOrderQuery',
+    'SubarraySummary',
     'SuffixMaxSum',
     'SuffixMinSum',
     'bit_lcs_length',
@@ -131,6 +134,7 @@ __all__ = [
     'previous_greater_indices',
     'previous_smaller_indices',
     'range_distinct',
+    'range_frequency_sums',
     'range_inversions',
     'range_lis',
     'range_mex',

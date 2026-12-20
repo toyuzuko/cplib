@@ -11,6 +11,7 @@ from cplib.optimization.convex import (
 )
 from cplib.optimization.cover import ExactCover, SetCoverResult, WeightedSetCover
 from cplib.optimization.difference_constraints import DifferenceConstraints
+from cplib.optimization.elimination import EliminationResult, variable_elimination
 from cplib.optimization.knapsack import (
     KnapsackItem,
     KnapsackResult,
@@ -42,7 +43,9 @@ from cplib.optimization.project_selection import (
     BinarySubmodularResult,
     ProjectSelection,
     ProjectSelectionResult,
+    minimize_binary_quadratic,
 )
+from cplib.optimization.quadratic import BinaryQuadraticReduction, reduce_binary_quadratic
 from cplib.optimization.sat import (
     CnfSatResult,
     CnfSatSolver,
@@ -59,6 +62,7 @@ __all__ = [
     'geometric_median', 'golden_section_search', 'isotonic_regression', 'ternary_search',
     'ExactCover', 'SetCoverResult', 'WeightedSetCover',
     'DifferenceConstraints',
+    'EliminationResult', 'variable_elimination',
     'KnapsackItem', 'KnapsackResult', 'SubsetSumResult',
     'bounded_knapsack_small_values', 'fractional_knapsack', 'knapsack',
     'subset_sum_bitset',
@@ -68,7 +72,8 @@ __all__ = [
     'aliens_minimize', 'min_plus_convolution_convex_convex', 'monotone_minima',
     'min_plus_convolution_convex', 'smawk',
     'BinarySubmodularMinimizer', 'BinarySubmodularResult',
-    'ProjectSelection', 'ProjectSelectionResult',
+    'ProjectSelection', 'ProjectSelectionResult', 'minimize_binary_quadratic',
+    'BinaryQuadraticReduction', 'reduce_binary_quadratic',
     'CnfSatResult', 'CnfSatSolver', 'MaxSatResult', 'MaxSatSolver',
     'ThreeSatResult', 'ThreeSatSolver', 'TwoSatResult', 'TwoSatSolver',
 ]

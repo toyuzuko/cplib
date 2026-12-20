@@ -139,6 +139,7 @@ from cplib.graph.treedecomp import CentroidDecomposition, HeavyLightDecompositio
 from cplib.graph.toptree import TopTree, StaticTopTree, TopTreeWithEdges, StaticTopTreeWithEdges
 from cplib.graph.treedp import FixedRootTreeDP, rerooting_dp
 from cplib.graph.treequery import DSUOnTree, RangeContourAdd, RangeContourSum, TreePathQuery, VirtualTreeBuilder, VirtualTreeResult
+from cplib.graph.treewidth import TreeDecomposition, tree_decomposition
 from cplib.graph.walk import (
     DepthFirstSearchResult,
     depth_first_search,
@@ -236,6 +237,8 @@ __all__ = [
     'eulerian_trail',
     'k_shortest_walk',
     'Tree',
+    'TreeDecomposition',
+    'tree_decomposition',
     'rerooting_dp',
     'HeavyLightDecomposition',
     'LinearTimeLCA',

@@ -34,6 +34,26 @@ for model in (LinearProgramming(2, exact=True), IntegerProgramming(2)):
 
 `ProjectSelection(n)` は、選んだプロジェクトの利益の合計から不一致コストを引いた純利益を最大化します。`add_profit(i, value)` でプロジェクト `i` の利益を整数で指定します。負の値を指定すると、その絶対値が費用になります。`imply(i, j)` は、`i` を選ぶなら `j` も選ぶという制約を加えます。`add_disagreement_cost(i, j, cost)` は、片方だけを選んだときにかかる費用を非負整数で指定します。利益や費用は呼び出すたびに加算されます。`solve()` の戻り値の `value` は最大純利益、`selected` は各プロジェクトを選んだかどうかを示す真偽値のリストです。`selected` で選ばれたプロジェクトは、どの最適解にも含まれます。
 
+## 二値変数の二次費用
+
+[reduce_binary_quadratic](docs/quadratic.ja.md#reduce_binary_quadratic) は、隣接する変数が 2 個以下の変数について最小値を取り、順に消去します。森や閉路ではすべて消去できます。変数が残る場合は [minimize_binary_quadratic](docs/project_selection.ja.md#minimize_binary_quadratic) で変数反転と最小カットへの帰着を試せます。残りの費用に消去時の定数を加え、`restore` で変数の値を復元します。得点関数を受け取って解法を選ぶ [auto_qubo](../tools/docs/auto_qubo.ja.md#auto_qubo) も利用できます。
+
+## 変数消去 DP
+
+[variable_elimination](docs/elimination.ja.md#variable_elimination) は局所的な整数得点の総和を最小化または最大化します。変数ごとに選択肢の数を指定できます。変数番号のタプルと、最後の変数が最も速く変化する `itertools.product` 順の一次元の得点表を組にして渡します。1 つの表に含める変数の個数は任意です。選択肢がそれぞれ 2 個と 3 個の変数なら、選択 `(x, y)` の得点は添字 `3*x + y` の要素です。
+
+```python
+from cplib.optimization import variable_elimination
+
+terms = [((0, 1), [5, 3, 7, 4, 6, -2]), ((0,), [0, 1])]
+r = variable_elimination([2, 3], terms)
+assert r is not None and (r.value, r.assignment) == (-1, [1, 2])
+best = variable_elimination([2, 3], terms, objective='max', decomposition=r.decomposition)
+assert best is not None and best.value == 7
+```
+
+各表に含まれる変数同士をすべて結んで[木分解](../graph/docs/treewidth.ja.md#tree_decomposition)を構築します。各表の変数がいずれかのバッグに収まれば分解を再利用できます。各バッグの状態数は含まれる変数の選択肢数の積で、その総和が `states` です。得られた幅が `max_width`（既定値 12）を超えるか、総状態数が `max_states`（既定値 2²²）を超えると `None` を返します。成功時には必ず厳密な最適値とそれを達成する割り当てを返します。
+
 ## 組合せ探索
 
 [EDPC D](../../test/atcoder/dpd/knapsack.py) と [EDPC E](../../test/atcoder/dpe/knapsack.py) は `knapsack` を直接使います。各品物を 1 回だけ選べるときは、[EDPC X](../../test/atcoder/dpx/knapsack.py) のように選択直前の重量を `limits` で制限したり、[TDPC H](../../test/atcoder/tdpch/knapsack.py) のように使える色の数を `groups` と `max_groups` で制限したりできます。
@@ -101,6 +121,13 @@ assert sat.solve().value == 10
 | --- | --- | --- |
 | [`DifferenceConstraints`](docs/difference_constraints.ja.md#differenceconstraints) | class | 符号の制限がない整数変数に対する差分制約 x[i] - x[j] <= bound を表します。 |
 
+### [`elimination.py`](docs/elimination.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`EliminationResult`](docs/elimination.ja.md#eliminationresult) | class | 最適値、それを達成する割り当ての一例、木分解、全バッグの総状態数を保持します。 |
+| [`variable_elimination`](docs/elimination.ja.md#variable_elimination) | function | 有限個の値を取る変数に対し、整数得点表の総和を最適化し、割り当てを復元します。 |
+
 ### [`knapsack.py`](docs/knapsack.ja.md)
 
 | API | 種類 | 概要 |
@@ -143,6 +170,14 @@ assert sat.solve().value == 10
 | [`ProjectSelection`](docs/project_selection.ja.md#projectselection) | class | 前提条件を満たす選択のうち、符号付きの利益の合計から選択の不一致に伴うコストを引いた値を最大化します。 |
 | [`BinarySubmodularResult`](docs/project_selection.ja.md#binarysubmodularresult) | class | 最小費用と、それを達成するビットの割り当ての一例。 |
 | [`BinarySubmodularMinimizer`](docs/project_selection.ja.md#binarysubmodularminimizer) | class | 二値変数に対する有限の整数費用の総和を最小化します。負の費用も扱えます。 |
+| [`minimize_binary_quadratic`](docs/project_selection.ja.md#minimize_binary_quadratic) | function | 各組 (i,j,w) の w*x[i]*x[j] と線形項の和を、ビット反転と最小カットで最小化します。 |
+
+### [`quadratic.py`](docs/quadratic.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`BinaryQuadraticReduction`](docs/quadratic.ja.md#binaryquadraticreduction) | class | 変数消去後の目的関数と、元の変数の値を復元するための情報。 |
+| [`reduce_binary_quadratic`](docs/quadratic.ja.md#reduce_binary_quadratic) | function | 二値変数の二次費用で、隣接する変数が 2 個以下の変数を最小化して消去します。 |
 
 ### [`sat.py`](docs/sat.ja.md)
 

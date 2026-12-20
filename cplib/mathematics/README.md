@@ -20,6 +20,28 @@ See the [API reference](#api-reference) for signatures, examples and operation c
 | Infer tree folds, optimal scores or coefficient lists | [Structured automata](docs/structured_automaton.md) |
 | Derive and verify recurrences | [Algebraic series](docs/algebraic.md) and [known sequences](docs/known_sequences.md) |
 
+## Cross-correlation and pair sums
+
+[cross_correlation](docs/convolution.md#cross_correlation) returns one sum
+per full alignment. Omit the score for integer sliding dot products.
+With a custom integer score, it chooses between direct evaluation, sliding
+sums and a decomposition of the finite score table into integer products.
+
+[pair_sum](docs/pair_sums.md#pair_sum) sums over positions i < j in input
+order. Use integer addition, subtraction, multiplication, nonnegative powers
+and comparisons of affine differences, including `abs` and `max` on those
+differences. Use `compile_pair_sum` to reuse the expression on multiple
+inputs. For bitwise XOR, use [sum_of_all_pairs_of_xor](docs/bit.md#sum_of_all_pairs_of_xor).
+
+```python
+from cplib.mathematics import cross_correlation, pair_sum, sum_of_all_pairs_of_xor
+
+assert cross_correlation([1, 2, 3], [2, 1]) == [4, 7]
+assert cross_correlation("abc", "a?", lambda x, y: y != "?" and x != y) == [0, 1]
+assert pair_sum([4, 1, 3], lambda x, y: max(0, y-x)**2) == 4
+assert sum_of_all_pairs_of_xor([1, 2, 3]) == 6
+```
+
 ## From a small DP to a distant term
 
 Import from `cplib.mathematics`. Indices start at zero. The fitting routines
@@ -406,6 +428,8 @@ require a prime modulus.
 | [`Convolution64bit`](docs/convolution.md#convolution64bit) | class | Convolution modulo ``2**64`` using Garner-style reconstruction. |
 | [`BinaryField64`](docs/convolution.md#binaryfield64) | class | Arithmetic in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. |
 | [`ConvolutionBinaryField64`](docs/convolution.md#convolutionbinaryfield64) | class | Convolution over ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. |
+| [`CorrelationScores`](docs/convolution.md#correlationscores) | class | Exact scores in alignment order, with the chosen method and product count. |
+| [`cross_correlation`](docs/convolution.md#cross_correlation) | function | Sum score(text[i+j], pattern[j]) at each full alignment of hashable symbols. |
 
 ### [`factorial.py`](docs/factorial.md)
 
@@ -435,6 +459,8 @@ require a prime modulus.
 | [`find_sequence_relation`](docs/guessing.md#find_sequence_relation) | function | Find polynomials P_i such that sum(P_i(n) sequences[i][n]) vanishes. |
 | [`find_polynomial_recurrence`](docs/guessing.md#find_polynomial_recurrence) | function | Guess a P-recursive relation sum(P_i(n) a[n+i]) = 0. |
 | [`find_algebraic_generating_function`](docs/guessing.md#find_algebraic_generating_function) | function | Guess a polynomial equation sum(P_i(x) F(x)**i) = 0 for an ordinary series. |
+| [`forward_differences`](docs/guessing.md#forward_differences) | function | Return the first entry of each difference row, dropping trailing zeros. |
+| [`evaluate_newton`](docs/guessing.md#evaluate_newton) | function | Evaluate the integer Newton series sum(c[k]*comb(n,k)) at n >= 0. |
 | [`Quasipolynomial`](docs/guessing.md#quasipolynomial) | class | Newton coefficients of a polynomial in the quotient for each residue. |
 | [`find_quasipolynomial`](docs/guessing.md#find_quasipolynomial) | function | Fit the shortest tested period using forward differences in each residue. |
 | [`AffineCycle`](docs/guessing.md#affinecycle) | class | A repeated state up to a uniform additive shift. |
@@ -478,6 +504,7 @@ require a prime modulus.
 | [`SparseMatrixMod`](docs/matrix.md#sparsematrixmod) | class | Sparse matrix with modular arithmetic. |
 | [`BitSet`](docs/matrix.md#bitset) | class | Bitset backed by packed machine words. |
 | [`MatrixBit`](docs/matrix.md#matrixbit) | class | Matrix class for Mod 2 operations using bit manipulation. |
+| [`integer_outer_products`](docs/matrix.md#integer_outer_products) | function | Decompose an integer matrix into at most min(n,m) integer outer products. |
 
 ### [`modular.py`](docs/modular.md)
 
@@ -490,6 +517,14 @@ require a prime modulus.
 | [`chinese_remainder_theorem`](docs/modular.md#chinese_remainder_theorem) | function | Chinese Remainder Theorem (CRT) solver. |
 | [`sqrt_mod`](docs/modular.md#sqrt_mod) | function | Compute a square root modulo any positive integer. |
 | [`kth_root_mod`](docs/modular.md#kth_root_mod) | function | Compute a kth root modulo a prime. |
+
+### [`pair_sums.py`](docs/pair_sums.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`PairSumPlan`](docs/pair_sums.md#pairsumplan) | class | An exact case split and the powers of earlier values required by the score. |
+| [`compile_pair_sum`](docs/pair_sums.md#compile_pair_sum) | function | Expand integer arithmetic, nonnegative powers, affine comparisons, abs and max. |
+| [`pair_sum`](docs/pair_sums.md#pair_sum) | function | Sum score(values[i], values[j]) for i < j using compile_pair_sum. |
 
 ### [`polynomial.py`](docs/polynomial.md)
 
@@ -584,6 +619,8 @@ require a prime modulus.
 | [`count_primes`](docs/summatory.md#count_primes) | function | Count the number of primes up to n using Lucy DP algorithm. |
 | [`count_squarefrees`](docs/summatory.md#count_squarefrees) | function | Count square-free integers up to n. |
 | [`sum_of_primes`](docs/summatory.md#sum_of_primes) | function | Calculate the sum of all primes up to n using Lucy DP algorithm. |
+| [`sum_over_quotients`](docs/summatory.md#sum_over_quotients) | function | Sum weight(n // i) for 1 <= i <= n, calling weight once per quotient. |
+| [`sum_over_divisors`](docs/summatory.md#sum_over_divisors) | function | Sum weight(d) over positive divisors d of n, defining the empty sum at zero. |
 
 ### [`utility.py`](docs/utility.md)
 

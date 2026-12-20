@@ -603,7 +603,7 @@ class DPSearchTest(unittest.TestCase):
         def slow(w):
             now[0] += 1
             return len(w)
-        with patch('cplib.tools.auto_dp.perf_counter', side_effect=lambda: now[0]):
+        with patch('cplib.tools._search.perf_counter', side_effect=lambda: now[0]):
             r = auto_dp(slow, 'ab', time_limit=2)
         self.assertTrue(r.timed_out)
         self.assertEqual((r.status, r.oracle_calls, r.elapsed), ('FAILED', 2, 2))

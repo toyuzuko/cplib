@@ -122,6 +122,7 @@ window. The new function returns 1 if a single element meets the bound and 0 oth
 | [`range_inversions`](docs/rangeoffline.md#range_inversions) | function | Answer static range inversion-count queries offline. |
 | [`OfflineStaticRangeMexQuery`](docs/rangeoffline.md#offlinestaticrangemexquery) | class | Offline static range mex queries on an immutable integer array. |
 | [`range_mex`](docs/rangeoffline.md#range_mex) | function | Answer static range mex queries offline on an immutable integer array. |
+| [`range_frequency_sums`](docs/rangeoffline.md#range_frequency_sums) | function | Sum f(count) over distinct values in each half-open interval with Mo's algorithm. |
 
 ### [`rangestat.py`](docs/rangestat.md)
 
@@ -184,5 +185,6 @@ window. The new function returns 1 if a single element meets the bound and 0 oth
 | [`count_at_most_k_distinct`](docs/window.md#count_at_most_k_distinct) | function | Count nonempty subarrays containing at most k different values. |
 | [`longest_unique_window`](docs/window.md#longest_unique_window) | function | Return the longest contiguous length with no repeated value. |
 | [`sum_distinct_counts`](docs/window.md#sum_distinct_counts) | function | Sum the number of distinct values over all nonempty subarrays. |
+| [`SubarraySummary`](docs/window.md#subarraysummary) | class | Total and maximum nonempty prefix, suffix and subarray sums. |
 
 <!-- END GENERATED API -->

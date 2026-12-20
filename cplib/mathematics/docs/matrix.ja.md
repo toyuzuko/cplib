@@ -6,7 +6,7 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../matrix.py)
 
-[`LinearEquationResult`](#linearequationresult) · [`DiagonalizationResult`](#diagonalizationresult) · [`FrobeniusCyclicForm`](#frobeniuscyclicform) · [`FrobeniusForm`](#frobeniusform) · [`KrylovBlockForm`](#krylovblockform) · [`MatrixMod`](#matrixmod) · [`LinearAlgebraFp`](#linearalgebrafp) · [`SparseMatrixMod`](#sparsematrixmod) · [`BitSet`](#bitset) · [`MatrixBit`](#matrixbit)
+[`LinearEquationResult`](#linearequationresult) · [`DiagonalizationResult`](#diagonalizationresult) · [`FrobeniusCyclicForm`](#frobeniuscyclicform) · [`FrobeniusForm`](#frobeniusform) · [`KrylovBlockForm`](#krylovblockform) · [`MatrixMod`](#matrixmod) · [`LinearAlgebraFp`](#linearalgebrafp) · [`SparseMatrixMod`](#sparsematrixmod) · [`BitSet`](#bitset) · [`MatrixBit`](#matrixbit) · [`integer_outer_products`](#integer_outer_products)
 
 ## `LinearEquationResult`
 
@@ -2217,3 +2217,27 @@ GF(2) における行列の逆行列を計算します。
 | `ValueError` | 行列が正方でない、または可逆でない場合。 |
 
 **時間計算量** — O(n**2 * (ceil(2 * n / word_size) + 1)).
+
+## `integer_outer_products`
+
+[ソース](../matrix.py#L3453)
+
+整数行列を高々 min(n,m) 個の整数ベクトルの外積の和に分解します。
+
+出力する各組 (u,v) は (i,j) 成分に u[i]*v[j] を加えます。整数で消去できる場合は項数を減らせますが、最小個数は保証しません。
+
+```python
+integer_outer_products(matrix: Sequence[Sequence[int]]) -> Iterator[tuple[list[int], list[int]]]
+```
+
+**時間計算量** — 項数 k に対して O((k+1)nm) 回の算術演算。
+
+**空間計算量** — O(nm)
+
+**使用例**
+
+```python
+from cplib.mathematics import integer_outer_products
+
+list(integer_outer_products([[2, 4], [3, 6]]))  # => [([2, 3], [1, 2])]
+```

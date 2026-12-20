@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../convolution.py)
 
-[`ConvolutionMod`](#convolutionmod) · [`set_convolution_mod`](#set_convolution_mod) · [`ConvolutionLargeIntegers`](#convolutionlargeintegers) · [`Convolution64bit`](#convolution64bit) · [`BinaryField64`](#binaryfield64) · [`ConvolutionBinaryField64`](#convolutionbinaryfield64)
+[`ConvolutionMod`](#convolutionmod) · [`set_convolution_mod`](#set_convolution_mod) · [`ConvolutionLargeIntegers`](#convolutionlargeintegers) · [`Convolution64bit`](#convolution64bit) · [`BinaryField64`](#binaryfield64) · [`ConvolutionBinaryField64`](#convolutionbinaryfield64) · [`CorrelationScores`](#correlationscores) · [`cross_correlation`](#cross_correlation)
 
 ## `ConvolutionMod`
 
-[メソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L10) · [Library Checker · convolution_mod.middle_product](../../../test/library_checker/convolution_mod.middle_product.test.py) · [Library Checker · convolution_mod.two_dimensional](../../../test/library_checker/convolution_mod.two_dimensional.test.py) · [Library Checker · convolution_mod](../../../test/library_checker/convolution_mod.test.py) · [Library Checker · convolution_mod_large](../../../test/library_checker/convolution_mod_large.test.py)
+[メソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L13) · [Library Checker · convolution_mod.middle_product](../../../test/library_checker/convolution_mod.middle_product.test.py) · [Library Checker · convolution_mod.two_dimensional](../../../test/library_checker/convolution_mod.two_dimensional.test.py) · [Library Checker · convolution_mod](../../../test/library_checker/convolution_mod.test.py) · [Library Checker · convolution_mod_large](../../../test/library_checker/convolution_mod_large.test.py)
 
 NTT 形式の FFT を用いて、素数を法とする畳み込みを計算します。
 
@@ -61,7 +61,7 @@ ConvolutionMod.convolution([1, 2], [3, 4])  # => [3, 10, 8]
 
 ### `ConvolutionMod.set_mod`
 
-[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L55)
+[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L58)
 
 ```python
 ConvolutionMod.set_mod(mod: int, primitive_root: int) -> None
@@ -84,7 +84,7 @@ ConvolutionMod.set_mod(mod: int, primitive_root: int) -> None
 
 ### `ConvolutionMod.get_mod`
 
-[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L98)
+[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L101)
 
 ```python
 ConvolutionMod.get_mod() -> int
@@ -98,7 +98,7 @@ ConvolutionMod.get_mod() -> int
 
 ### `ConvolutionMod.butterfly`
 
-[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L126)
+[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L129)
 
 ```python
 ConvolutionMod.butterfly(a: list[int]) -> None
@@ -126,7 +126,7 @@ ConvolutionMod.butterfly(a: list[int]) -> None
 
 ### `ConvolutionMod.butterfly_inv`
 
-[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L206)
+[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L209)
 
 ```python
 ConvolutionMod.butterfly_inv(a: list[int]) -> None
@@ -154,7 +154,7 @@ ConvolutionMod.butterfly_inv(a: list[int]) -> None
 
 ### `ConvolutionMod.convolution`
 
-[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L296)
+[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L299)
 
 ```python
 ConvolutionMod.convolution(a: list[int], b: list[int]) -> list[int]
@@ -179,7 +179,7 @@ ConvolutionMod.convolution(a: list[int], b: list[int]) -> list[int]
 
 ### `ConvolutionMod.convolution2d`
 
-[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L338)
+[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L341)
 
 ```python
 ConvolutionMod.convolution2d(left: list[list[int]], right: list[list[int]]) -> list[list[int]]
@@ -214,7 +214,7 @@ ConvolutionMod.convolution2d([[1, 2], [3, 4]], [[1, 1]])  # => [[1, 3, 2], [3, 7
 
 ### `ConvolutionMod.middle_product`
 
-[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L388)
+[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L391)
 
 ```python
 ConvolutionMod.middle_product(left: list[int], right: list[int]) -> list[int]
@@ -250,7 +250,7 @@ ConvolutionMod.middle_product([1, 2], [])  # => [0, 0, 0]
 
 ### `ConvolutionMod.autoconvolution`
 
-[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L428)
+[ConvolutionMod のメソッド](#convolutionmod-メソッド) · [ソース](../convolution.py#L431)
 
 ```python
 ConvolutionMod.autoconvolution(a: list[int]) -> list[int]
@@ -283,7 +283,7 @@ ConvolutionMod.autoconvolution([])  # => []
 
 ## `set_convolution_mod`
 
-[ソース](../convolution.py#L472)
+[ソース](../convolution.py#L475)
 
 素数法から原始根を求めて ConvolutionMod を設定します。
 
@@ -316,7 +316,7 @@ set_convolution_mod(previous)
 
 ## `ConvolutionLargeIntegers`
 
-[メソッド](#convolutionlargeintegers-メソッド) · [ソース](../convolution.py#L564) · [Library Checker · convolution_mod_1000000007](../../../test/library_checker/convolution_mod_1000000007.test.py)
+[メソッド](#convolutionlargeintegers-メソッド) · [ソース](../convolution.py#L567) · [Library Checker · convolution_mod_1000000007](../../../test/library_checker/convolution_mod_1000000007.test.py)
 
 複数の法による CRT 再構成を用いた大きな整数の畳み込み。
 
@@ -340,12 +340,37 @@ ConvolutionLargeIntegers.convolution([1, 2], [3, 4])  # => [3, 10, 8]
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
+| [`middle_product`](#convolutionlargeintegersmiddle_product) | m <= n のとき、各位置の内積を符号付き整数で厳密に求めます。 | NTT を使えば O(n log(n+1))、直接計算では O(n + m(n-m+1))。 |
 | [`convolution`](#convolutionlargeintegersconvolution) | 2 つの整数配列の畳み込みを、厳密な整数値または指定した法での剰余として返します。 | ``O(k * (n + m) log (n + m))``。``k`` は復元に使う法の個数です。係数の上界が CRT で復元できる範囲を超える場合は、厳密な O(nm) の乗算を使います。 |
 | [`autoconvolution`](#convolutionlargeintegersautoconvolution) | ``a`` の自己畳み込みを、厳密な整数値または指定した法での剰余として返します。 | ``O(k * n log n)`` となります。ここで ``k`` は復元に使用される法の数です。係数の上限が利用可能な中国剰余定理の範囲を超える場合、正確な ``O(n**2)`` 乗算が使用されます。 |
 
+### `ConvolutionLargeIntegers.middle_product`
+
+[ConvolutionLargeIntegers のメソッド](#convolutionlargeintegers-メソッド) · [ソース](../convolution.py#L585)
+
+```python
+ConvolutionLargeIntegers.middle_product(left: list[int], right: list[int]) -> list[int]
+```
+
+m <= n のとき、各位置の内積を符号付き整数で厳密に求めます。
+
+CRT で復元できる範囲や変換長の上限を超えるときは直接計算します。
+
+**時間計算量** — NTT を使えば O(n log(n+1))、直接計算では O(n + m(n-m+1))。
+
+**空間計算量** — O(n + 1)
+
+**使用例**
+
+```python
+from cplib.mathematics import ConvolutionLargeIntegers
+
+ConvolutionLargeIntegers.middle_product([-1, 2, 3], [4, -5])  # => [-14, -7]
+```
+
 ### `ConvolutionLargeIntegers.convolution`
 
-[ConvolutionLargeIntegers のメソッド](#convolutionlargeintegers-メソッド) · [ソース](../convolution.py#L598)
+[ConvolutionLargeIntegers のメソッド](#convolutionlargeintegers-メソッド) · [ソース](../convolution.py#L641)
 
 ```python
 ConvolutionLargeIntegers.convolution(a: list[int], b: list[int], mod: int = 0) -> list[int]
@@ -371,7 +396,7 @@ ConvolutionLargeIntegers.convolution(a: list[int], b: list[int], mod: int = 0) -
 
 ### `ConvolutionLargeIntegers.autoconvolution`
 
-[ConvolutionLargeIntegers のメソッド](#convolutionlargeintegers-メソッド) · [ソース](../convolution.py#L661)
+[ConvolutionLargeIntegers のメソッド](#convolutionlargeintegers-メソッド) · [ソース](../convolution.py#L704)
 
 ```python
 ConvolutionLargeIntegers.autoconvolution(a: list[int], mod: int = 0) -> list[int]
@@ -396,7 +421,7 @@ ConvolutionLargeIntegers.autoconvolution(a: list[int], mod: int = 0) -> list[int
 
 ## `Convolution64bit`
 
-[メソッド](#convolution64bit-メソッド) · [ソース](../convolution.py#L716) · [Library Checker · convolution_mod_2_64](../../../test/library_checker/convolution_mod_2_64.test.py)
+[メソッド](#convolution64bit-メソッド) · [ソース](../convolution.py#L759) · [Library Checker · convolution_mod_2_64](../../../test/library_checker/convolution_mod_2_64.test.py)
 
 Garner 法による復元を使う、``2**64`` を法とする畳み込み。
 
@@ -429,7 +454,7 @@ Convolution64bit.convolution([1, 2], [3, 4])  # => [3, 10, 8]
 
 ### `Convolution64bit.convolution`
 
-[Convolution64bit のメソッド](#convolution64bit-メソッド) · [ソース](../convolution.py#L754)
+[Convolution64bit のメソッド](#convolution64bit-メソッド) · [ソース](../convolution.py#L797)
 
 ```python
 Convolution64bit.convolution(a: list[int], b: list[int]) -> list[int]
@@ -454,7 +479,7 @@ Convolution64bit.convolution(a: list[int], b: list[int]) -> list[int]
 
 ### `Convolution64bit.autoconvolution`
 
-[Convolution64bit のメソッド](#convolution64bit-メソッド) · [ソース](../convolution.py#L817)
+[Convolution64bit のメソッド](#convolution64bit-メソッド) · [ソース](../convolution.py#L860)
 
 ```python
 Convolution64bit.autoconvolution(a: list[int]) -> list[int]
@@ -478,7 +503,7 @@ Convolution64bit.autoconvolution(a: list[int]) -> list[int]
 
 ## `BinaryField64`
 
-[メソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L948)
+[メソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L991)
 
 ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)`` 上の演算。
 
@@ -509,7 +534,7 @@ BinaryField64.add(5, 3)  # => 6
 
 ### `BinaryField64.add`
 
-[BinaryField64 のメソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L968)
+[BinaryField64 のメソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L1011)
 
 ```python
 BinaryField64.add(a: int, b: int) -> int
@@ -528,7 +553,7 @@ BinaryField64.add(a: int, b: int) -> int
 
 ### `BinaryField64.multiply`
 
-[BinaryField64 のメソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L985)
+[BinaryField64 のメソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L1028)
 
 ```python
 BinaryField64.multiply(a: int, b: int) -> int
@@ -549,7 +574,7 @@ BinaryField64.multiply(a: int, b: int) -> int
 
 ### `BinaryField64.pow`
 
-[BinaryField64 のメソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L1004)
+[BinaryField64 のメソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L1047)
 
 ```python
 BinaryField64.pow(a: int, n: int) -> int
@@ -572,7 +597,7 @@ BinaryField64.pow(a: int, n: int) -> int
 
 ### `BinaryField64.inv`
 
-[BinaryField64 のメソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L1032)
+[BinaryField64 のメソッド](#binaryfield64-メソッド) · [ソース](../convolution.py#L1075)
 
 ```python
 BinaryField64.inv(a: int) -> int
@@ -594,7 +619,7 @@ BinaryField64.inv(a: int) -> int
 
 ## `ConvolutionBinaryField64`
 
-[メソッド](#convolutionbinaryfield64-メソッド) · [ソース](../convolution.py#L1054) · [Library Checker · convolution_F_2_64](../../../test/library_checker/convolution_F_2_64.test.py)
+[メソッド](#convolutionbinaryfield64-メソッド) · [ソース](../convolution.py#L1097) · [Library Checker · convolution_F_2_64](../../../test/library_checker/convolution_F_2_64.test.py)
 
 ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)`` 上の畳み込み。
 
@@ -621,7 +646,7 @@ ConvolutionBinaryField64.convolution([1, 2], [3, 4])  # 4 XOR 6 = 2  => [3, 2, 8
 
 ### `ConvolutionBinaryField64.convolution`
 
-[ConvolutionBinaryField64 のメソッド](#convolutionbinaryfield64-メソッド) · [ソース](../convolution.py#L1231)
+[ConvolutionBinaryField64 のメソッド](#convolutionbinaryfield64-メソッド) · [ソース](../convolution.py#L1274)
 
 ```python
 ConvolutionBinaryField64.convolution(a: list[int], b: list[int]) -> list[int]
@@ -650,7 +675,7 @@ a == b の場合は交差項が相殺されるため、体上の乗算は O(len(
 
 ### `ConvolutionBinaryField64.autoconvolution`
 
-[ConvolutionBinaryField64 のメソッド](#convolutionbinaryfield64-メソッド) · [ソース](../convolution.py#L1301)
+[ConvolutionBinaryField64 のメソッド](#convolutionbinaryfield64-メソッド) · [ソース](../convolution.py#L1344)
 
 ```python
 ConvolutionBinaryField64.autoconvolution(a: list[int]) -> list[int]
@@ -669,3 +694,62 @@ ConvolutionBinaryField64.autoconvolution(a: list[int]) -> list[int]
 **時間計算量** — テーブル初期化後は O(len(a)) 回の体の乗算。
 
 **空間計算量** — O(len(a)).
+
+## `CorrelationScores`
+
+[メソッド](#correlationscores-メソッド) · [ソース](../convolution.py#L1374)
+
+開始位置順の正確な得点列と、選んだ手法および内積列の計算回数。
+
+```python
+CorrelationScores(values: list[int], method: str, products: int = 0)
+```
+
+**空間計算量** — O(n + 1)
+
+### `CorrelationScores` メソッド
+
+| メンバー | 概要 |
+| --- | --- |
+| [`report`](#correlationscoresreport) | 決定的な整数得点関数に対して選んだ計算方法を説明します。 |
+
+### `CorrelationScores.report`
+
+[CorrelationScores のメソッド](#correlationscores-メソッド) · [ソース](../convolution.py#L1388)
+
+```python
+report() -> str
+```
+
+決定的な整数得点関数に対して選んだ計算方法を説明します。
+
+## `cross_correlation`
+
+[ソース](../convolution.py#L1407)
+
+ハッシュ可能な記号列で、パターン全体が収まる各位置 i の score(text[i+j], pattern[j]) を j について合計します。
+
+score を省略すると、すべての値が異なる場合でも、整数列をずらしながら内積を計算します。得点関数を渡すと、計算量に見合う場合に出現した記号の得点表を作ります。空のパターンでは 0 を n+1 個返し、パターンが長すぎる場合は空のリストを返します。得点関数は出現した記号のすべての組に対して決定的な整数値を返してください。行と列の加算分は区間和の更新だけで求まります。残りの表を整数の外積に分解し、符号付き整数の畳み込みで正確に計算します。
+
+```python
+cross_correlation(
+    text: Sequence[Any],
+    pattern: Sequence[Any],
+    score: Callable[[Any, Any], int] | None = None,
+) -> CorrelationScores
+```
+
+**時間計算量**
+
+アルファベットの大きさ a,b、外積数 k に対して O((k+1)ab + n + k n log(n+1))。直接計算は O(n + m(n-m+1)) で、CRT の限界を超えたときも外積 1 個あたりこの時間がかかります。
+
+**空間計算量** — O(n + ab + 1)
+
+**使用例**
+
+```python
+from cplib.mathematics import cross_correlation
+
+cross_correlation([1, 2, 3], [2, 1])  # => [4, 7]
+cross_correlation('ababc', 'abc', lambda x, y: x != y)  # => [1, 3, 0]
+```

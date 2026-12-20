@@ -99,6 +99,7 @@ assert bit_lcs_length("abcde", "ace") == 3
 | [`range_inversions`](docs/rangeoffline.ja.md#range_inversions) | function | 静的な区間転倒数クエリにオフラインで答えます。 |
 | [`OfflineStaticRangeMexQuery`](docs/rangeoffline.ja.md#offlinestaticrangemexquery) | class | 固定された整数配列に対する区間 mex クエリをオフラインで処理します。 |
 | [`range_mex`](docs/rangeoffline.ja.md#range_mex) | function | 固定された整数配列への区間 mex クエリをオフラインで処理します。 |
+| [`range_frequency_sums`](docs/rangeoffline.ja.md#range_frequency_sums) | function | Mo 法で各半開区間の値ごとの出現回数を求め、異なる値について f(出現回数) を合計します。 |
 
 ### [`rangestat.py`](docs/rangestat.ja.md)
 
@@ -161,3 +162,4 @@ assert bit_lcs_length("abcde", "ace") == 3
 | [`count_at_most_k_distinct`](docs/window.ja.md#count_at_most_k_distinct) | function | 含まれる値が k 種類以下の空でない連続部分配列の個数を求めます。 |
 | [`longest_unique_window`](docs/window.ja.md#longest_unique_window) | function | 同じ値が 2 回以上現れない、最長の連続部分配列の長さを返します。 |
 | [`sum_distinct_counts`](docs/window.ja.md#sum_distinct_counts) | function | 空でないすべての連続部分配列について、含まれる値の種類数の総和を求めます。 |
+| [`SubarraySummary`](docs/window.ja.md#subarraysummary) | class | 区間和と、空でない接頭辞・接尾辞・連続部分列の和の最大値を保持します。 |

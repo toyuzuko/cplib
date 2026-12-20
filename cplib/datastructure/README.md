@@ -191,6 +191,7 @@ store a segment length alongside a sum.
 | [`DeletablePriorityQueue`](docs/queue.md#deletablepriorityqueue) | class | Priority queue with arbitrary-value removal via ``remove``. |
 | [`OffsetPriorityQueue`](docs/queue.md#offsetpriorityqueue) | class | Priority queue with global offset support for all elements. |
 | [`PersistentLeftistHeap`](docs/queue.md#persistentleftistheap) | class | Persistent meldable heap implemented as a leftist heap. |
+| [`KeyedPriorityQueue`](docs/queue.md#keyedpriorityqueue) | class | Stable priority queue with a key computed once per insertion. |
 
 ### [`range2d.py`](docs/range2d.md)
 

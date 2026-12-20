@@ -275,5 +275,12 @@
   "Integer weights on a path. Negative weights are allowed.": "パス上の整数の重み。負数も指定できます。",
   "A list whose entry ``k`` is the minimum sum of exactly ``k`` elements with no two selected indices consecutive. It contains ``(len(values) + 1) // 2 + 1`` entries and starts with zero. The input is not modified.": "隣接しない ``k`` 要素の和の最小値を添字 ``k`` に格納したリスト。長さは ``(len(values) + 1) // 2 + 1`` で先頭は 0 です。入力は変更しません。",
   "O(n log(n + 1)), where ``n`` is ``len(values)``.": "``n`` を ``len(values)`` として O(n log(n + 1))。",
-  "A list whose entry ``k`` is the maximum sum of exactly ``k`` elements with no two selected indices consecutive. It contains ``(len(values) + 1) // 2 + 1`` entries and starts with zero. The input is not modified.": "隣接しない ``k`` 要素の和の最大値を添字 ``k`` に格納したリスト。長さは ``(len(values) + 1) // 2 + 1`` で先頭は 0 です。入力は変更しません。"
+  "A list whose entry ``k`` is the maximum sum of exactly ``k`` elements with no two selected indices consecutive. It contains ``(len(values) + 1) // 2 + 1`` entries and starts with zero. The input is not modified.": "隣接しない ``k`` 要素の和の最大値を添字 ``k`` に格納したリスト。長さは ``(len(values) + 1) // 2 + 1`` で先頭は 0 です。入力は変更しません。",
+  "Sum f(count) over distinct values in each half-open interval with Mo's algorithm.": "Mo 法で各半開区間の値ごとの出現回数を求め、異なる値について f(出現回数) を合計します。",
+  "Total and maximum nonempty prefix, suffix and subarray sums.": "区間和と、空でない接頭辞・接尾辞・連続部分列の和の最大値を保持します。",
+  "Supply delta[k] = f(k+1) - f(k) for 0 <= k < n, with f(0) = 0.": "f(0) = 0 として、0 <= k < n で delta[k] = f(k+1) - f(k) を渡します。",
+  "Use None for the empty interval. Negate inputs and outputs for minima.": "空区間には None を使います。最小値を求めるには、入力と出力の符号を反転します。",
+  "Summarize one element in O(1) time.": "1 要素の要約を O(1) 時間で作ります。",
+  "Summarize concatenation in O(1) time.": "連結後の要約を O(1) 時間で求めます。",
+  "Merge just the total and maximum nonempty prefix in O(1) time.": "区間和と空でない接頭辞の最大和だけを O(1) 時間で結合します。"
 }

@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from array import array
+from collections.abc import Callable, Sequence
+from operator import index
+from typing import Any, TypeVar, overload
 
 from cplib.mathematics.modular import chinese_remainder_theorem
 
@@ -577,6 +580,46 @@ class ConvolutionLargeIntegers:
     """
     _mods = (998244353, 943718401, 918552577, 985661441, 935329793)
     _convolution_classes = (_ConvolutionMod0, _ConvolutionMod1, _ConvolutionMod2, _ConvolutionMod3, _ConvolutionMod4)
+
+    @classmethod
+    def middle_product(cls, left: list[int], right: list[int]) -> list[int]:
+        """Return exact signed sliding dot products for m <= n.
+
+        Use direct sums if the available CRT range or transform length is insufficient.
+
+        Time Complexity:
+            O(n log(n+1)) with NTT, O(n + m(n-m+1)) otherwise.
+
+        Space Complexity:
+            O(n + 1)
+
+        Examples:
+            >>> ConvolutionLargeIntegers.middle_product([-1, 2, 3], [4, -5])
+            [-14, -7]
+        """
+        n, m = len(left), len(right)
+        if m > n:
+            raise ValueError('middle_product requires len(left) >= len(right)')
+        if not m:
+            return [0] * (n + 1)
+        k = cls._determine_num_mods(left, right)
+        transforms = cls._convolution_classes[:k]
+        if not k or any(n + m - 1 > ((p-1) & -(p-1)) for p in cls._mods[:k]):
+            return [sum(left[i+j] * x for j, x in enumerate(right)) for i in range(n-m+1)]
+        result = [0] * (n - m + 1)
+        modulus = 1
+        for transform in transforms:
+            p = transform.get_mod()
+            residues = transform.middle_product([x % p for x in left], [y % p for y in right])
+            if modulus == 1:
+                result = residues
+            else:
+                inv = pow(modulus, -1, p)
+                for i, r in enumerate(residues):
+                    result[i] += modulus * ((r - result[i]) * inv % p)
+            modulus *= p
+        half = modulus // 2
+        return [x if x <= half else x - modulus for x in result]
 
     @classmethod
     def _determine_num_mods(cls, a: list[int], b: list[int]) -> int:
@@ -1322,3 +1365,114 @@ class ConvolutionBinaryField64:
         for i, value in enumerate(a):
             result[2 * i] = _bf64_mul(value, value) & ((1 << 64) - 1)
         return result
+
+
+_X = TypeVar('_X')
+_Y = TypeVar('_Y')
+
+
+class CorrelationScores(list[int]):
+    """Exact scores in alignment order, with the chosen method and product count.
+
+    Space Complexity:
+        O(n + 1)
+    """
+
+    status = 'PROVEN'
+
+    def __init__(self, values: list[int], method: str, products: int = 0) -> None:
+        super().__init__(values)
+        self.method = method
+        self.products = products
+
+    def report(self) -> str:
+        """Describe the plan for a deterministic integer score function."""
+        cost = 'O(n + m(n-m+1))' if self.method == 'direct' else 'O(n + 1)'
+        if self.products:
+            cost = 'O(k n log(n+1)), direct fallback outside CRT limits'
+        return f'{self.status} method={self.method} products={self.products} evaluation={cost}'
+
+
+@overload
+def cross_correlation(text: Sequence[int], pattern: Sequence[int], score: None = None) -> CorrelationScores:
+    ...
+
+
+@overload
+def cross_correlation(text: Sequence[_X], pattern: Sequence[_Y],
+                      score: Callable[[_X, _Y], int]) -> CorrelationScores:
+    ...
+
+
+def cross_correlation(text: Sequence[Any], pattern: Sequence[Any],
+                      score: Callable[[Any, Any], int] | None = None) -> CorrelationScores:
+    """Sum score(text[i+j], pattern[j]) at each full alignment of hashable symbols.
+
+    Omit score for integer sliding dot products, even when all values differ.
+    With a callback, build a table of the observed symbols when affordable.
+    An empty pattern gives n+1 zeros. A longer pattern gives no scores.
+    The score must be deterministic and defined on all observed symbol pairs.
+    Row and column offsets need only sliding sums. Integer outer products
+    of the remaining table use exact signed convolutions.
+
+    Time Complexity:
+        O((k+1)ab + n + k n log(n+1)) for alphabet sizes a,b and k products.
+        Direct scoring takes O(n + m(n-m+1)), also the fallback cost per product outside CRT limits.
+
+    Space Complexity:
+        O(n + ab + 1)
+
+    Examples:
+        >>> cross_correlation([1, 2, 3], [2, 1])
+        [4, 7]
+        >>> cross_correlation('ababc', 'abc', lambda x, y: x != y)
+        [1, 3, 0]
+    """
+    n, m = len(text), len(pattern)
+    if m > n or not m:
+        return CorrelationScores([0] * max(0, n-m+1), 'empty')
+
+    if score is None:
+        dots = ConvolutionLargeIntegers.middle_product(list(map(index, text)), list(map(index, pattern)))
+        return CorrelationScores(dots, 'convolution', 1)
+
+    def direct() -> CorrelationScores:
+        return CorrelationScores([
+            sum(index(score(text[i+j], y)) for j, y in enumerate(pattern))
+            for i in range(n-m+1)
+        ], 'direct')
+
+    work = m * (n-m+1)
+    if work <= 4 * n:
+        return direct()
+    xs = {x: i for i, x in enumerate(dict.fromkeys(text))}
+    ys = {y: j for j, y in enumerate(dict.fromkeys(pattern))}
+    cells = len(xs) * len(ys)
+    if cells > min(work // 2, 1 << 18):
+        return direct()
+    table = [[index(score(x, y)) for y in ys] for x in xs]
+    row = [r[0] for r in table]
+    col = [v - row[0] for v in table[0]]
+    for i, r in enumerate(table):
+        table[i] = [v - row[i] - c for v, c in zip(r, col)]
+    # matrix imports polynomial, which depends on this module.
+    from cplib.mathematics.matrix import integer_outer_products
+
+    factors: list[tuple[list[int], list[int]]] = []
+    for factor in integer_outer_products(table):
+        if (len(factors) + 1) * (cells + n * n.bit_length()) >= work:
+            return direct()
+        factors.append(factor)
+
+    offsets = [row[xs[x]] for x in text]
+    total = sum(offsets[:m]) + sum(col[ys[y]] for y in pattern)
+    result = [total]
+    for i in range(m, n):
+        total += offsets[i] - offsets[i-m]
+        result.append(total)
+    for left, right in factors:
+        dots = ConvolutionLargeIntegers.middle_product(
+            [left[xs[x]] for x in text], [right[ys[y]] for y in pattern])
+        for i, value in enumerate(dots):
+            result[i] += value
+    return CorrelationScores(result, 'convolution' if factors else 'sliding_sum', len(factors))

@@ -36,6 +36,17 @@ assert distance[2] == 6 and previous[2] == 1
 - 静的な木の基本操作には `tree`、木の分解や最小共通祖先（LCA）の計算には `treedecomp`、木上のクエリには `treequery` を使います。`treedp` は全方位木 DP と根を固定した木 DP に対応します。
 - 森への辺の追加や削除には `linkcut` と `eulertourtree`、トップツリーを使った静的・動的な木 DP には `toptree`、辺が増減するグラフの連結性判定には `connectivity` を使います。
 
+[tree_decomposition](docs/treewidth.ja.md#tree_decomposition) は無向グラフの木分解を構築します。現在の次数が最小の頂点を取り除き、残る隣接頂点同士をすべて結ぶ操作を繰り返します。消去順は `order` で指定できます。自動選択で幅が `max_width` を超えた場合は頂点番号順も試します。得られた幅は木幅の上界です。`None` が返っても、上限内の木分解が存在する可能性があります。
+
+```python
+from cplib.graph import tree_decomposition
+
+edges = [(0, 1), (1, 2), (2, 3), (3, 0)]
+tree = tree_decomposition(4, edges, max_width=2)
+assert tree is not None and tree.width == 2
+assert tree.bags[0] == (0, 1, 3) and tree.parent[0] == 1
+```
+
 `Namori`（別名 `Pseudotree`）は、閉路をちょうど 1 つ持つ連結な無向グラフを扱います。以前の `Pseudotree` クラスは `Pseudoforest` に改名されました。こちらは非連結なグラフや、木になっている連結成分も扱えます。
 
 `planar_embedding(graph)` は平面埋め込みのスナップショットを返します。平面グラフでなければ `None` を返します。結果は `planar_faces` や `planar_dual` に渡せます。半辺 `2*e` は元の辺の端点順で、`2*e+1` はその逆順です。面 0 は外面として選んだ面で、グラフが非連結なら各連結成分の外面を兼ねます。そのため、面の境界が複数の歩道からなることがあります。双対グラフの辺は元の辺 ID と重みを保持します。`is_planar` を含む平面性関連の 4 操作は、いずれも時間・空間計算量が `O(n + m)` です。
@@ -291,6 +302,13 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`TreePathQuery`](docs/treequery.ja.md#treepathquery) | class | 静的な根付き木のパス・部分木集約を扱います。 |
 | [`RangeContourSum`](docs/treequery.ja.md#rangecontoursum) | class | 木上の一点加算と、距離の範囲で指定した頂点の集約。 |
 | [`RangeContourAdd`](docs/treequery.ja.md#rangecontouradd) | class | 木上で距離の範囲を指定する加算と一点取得。 |
+
+### [`treewidth.py`](docs/treewidth.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`TreeDecomposition`](docs/treewidth.ja.md#treedecomposition) | class | 消去順に頂点ごとに 1 個のバッグを持つ木分解です。 |
+| [`tree_decomposition`](docs/treewidth.ja.md#tree_decomposition) | function | 残る隣接頂点間に辺を補いながら木分解を構築します。 |
 
 ### [`walk.py`](docs/walk.ja.md)
 

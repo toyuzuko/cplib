@@ -1,3 +1,11 @@
+# Project-wide API changes
+
+- Breaking changes are allowed throughout cplib. Keep the library internally
+  consistent and update affected exports, callers, examples, tests and docs
+  together. Compatibility wrappers are optional.
+- Record user-visible API changes in `CHANGELOG.md`, including the replacement
+  for any renamed or removed entry point.
+
 # Local verification and benchmarks
 
 - Run Library Checker and AOJ tests through `./verify.sh run PATH --tle SECONDS`.

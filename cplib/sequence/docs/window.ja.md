@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../window.py)
 
-[`count_subarrays_with_sum`](#count_subarrays_with_sum) · [`count_sum_at_most`](#count_sum_at_most) · [`shortest_sum_at_least`](#shortest_sum_at_least) · [`min_cover_length`](#min_cover_length) · [`sliding_argmin`](#sliding_argmin) · [`sliding_argmax`](#sliding_argmax) · [`sliding_minimum`](#sliding_minimum) · [`sliding_maximum`](#sliding_maximum) · [`max_subarray_sum`](#max_subarray_sum) · [`max_circular_sum`](#max_circular_sum) · [`count_at_most_k_distinct`](#count_at_most_k_distinct) · [`longest_unique_window`](#longest_unique_window) · [`sum_distinct_counts`](#sum_distinct_counts)
+[`count_subarrays_with_sum`](#count_subarrays_with_sum) · [`count_sum_at_most`](#count_sum_at_most) · [`shortest_sum_at_least`](#shortest_sum_at_least) · [`min_cover_length`](#min_cover_length) · [`sliding_argmin`](#sliding_argmin) · [`sliding_argmax`](#sliding_argmax) · [`sliding_minimum`](#sliding_minimum) · [`sliding_maximum`](#sliding_maximum) · [`max_subarray_sum`](#max_subarray_sum) · [`max_circular_sum`](#max_circular_sum) · [`count_at_most_k_distinct`](#count_at_most_k_distinct) · [`longest_unique_window`](#longest_unique_window) · [`sum_distinct_counts`](#sum_distinct_counts) · [`SubarraySummary`](#subarraysummary)
 
 ## `count_subarrays_with_sum`
 
-[ソース](../window.py#L13)
+[ソース](../window.py#L14)
 
 和が ``target`` に等しい空でない連続部分配列の個数を求めます。
 
@@ -39,7 +39,7 @@ count_subarrays_with_sum([1, -1, 1], 1)  # => 3
 
 ## `count_sum_at_most`
 
-[ソース](../window.py#L45) · [AOJ · DSL_3_C](../../../test/aoj/DSL_3_C.test.py)
+[ソース](../window.py#L46) · [AOJ · DSL_3_C](../../../test/aoj/DSL_3_C.test.py)
 
 和が ``upper`` 以下の空でない連続部分配列の個数を求めます。
 
@@ -72,7 +72,7 @@ count_sum_at_most([1, 2, 1], 3)  # => 5
 
 ## `shortest_sum_at_least`
 
-[ソース](../window.py#L88) · [AOJ · DSL_3_A](../../../test/aoj/DSL_3_A.test.py)
+[ソース](../window.py#L89) · [AOJ · DSL_3_A](../../../test/aoj/DSL_3_A.test.py)
 
 和が lower 以上の空でない連続部分配列の最短の長さを返します。存在しない場合は 0 を返します。
 
@@ -98,7 +98,7 @@ shortest_sum_at_least([1, 2], 4)  # => 0
 
 ## `min_cover_length`
 
-[ソース](../window.py#L134) · [AOJ · DSL_3_B](../../../test/aoj/DSL_3_B.test.py)
+[ソース](../window.py#L135) · [AOJ · DSL_3_B](../../../test/aoj/DSL_3_B.test.py)
 
 指定した多重集合の各値を必要な個数以上含む、最短の連続区間の長さを返します。
 
@@ -131,7 +131,7 @@ min_cover_length('abaca', 'aac')  # 'aca' contains two copies of 'a'.  => 3
 
 ## `sliding_argmin`
 
-[ソース](../window.py#L204)
+[ソース](../window.py#L205)
 
 長さ k の各区間について、最小値を取る最も左の要素の元の配列での添字を返します。
 
@@ -155,7 +155,7 @@ sliding_argmin([3, 1, 1, 4, 2], 3)  # => [1, 1, 2]
 
 ## `sliding_argmax`
 
-[ソース](../window.py#L222)
+[ソース](../window.py#L223)
 
 長さ k の各区間について、最大値を取る最も左の要素の元の配列での添字を返します。
 
@@ -179,7 +179,7 @@ sliding_argmax([3, 1, 1, 4, 2], 3)  # => [0, 3, 3]
 
 ## `sliding_minimum`
 
-[ソース](../window.py#L240) · [AOJ · DSL_3_D.sliding_minimum](../../../test/aoj/DSL_3_D.sliding_minimum.test.py)
+[ソース](../window.py#L241) · [AOJ · DSL_3_D.sliding_minimum](../../../test/aoj/DSL_3_D.sliding_minimum.test.py)
 
 長さ k の各区間の最小値を、区間の開始位置が左のものから順に返します。
 
@@ -203,7 +203,7 @@ sliding_minimum([3, 1, 1, 4, 2], 3)  # => [1, 1, 1]
 
 ## `sliding_maximum`
 
-[ソース](../window.py#L258)
+[ソース](../window.py#L259)
 
 長さ k の各区間の最大値を、区間の開始位置が左のものから順に返します。
 
@@ -227,7 +227,7 @@ sliding_maximum([3, 1, 1, 4, 2], 3)  # => [3, 4, 4]
 
 ## `max_subarray_sum`
 
-[ソース](../window.py#L276)
+[ソース](../window.py#L277)
 
 空でない連続部分配列の和の最大値を返します。
 
@@ -252,7 +252,7 @@ max_subarray_sum([-4, -1, -3])  # => -1
 
 ## `max_circular_sum`
 
-[ソース](../window.py#L303)
+[ソース](../window.py#L304)
 
 末尾から先頭に回り込むことを許し、空でない連続部分配列の和の最大値を返します。
 
@@ -276,7 +276,7 @@ max_circular_sum([5, -3, 5])  # Last and first positions  => 10
 
 ## `count_at_most_k_distinct`
 
-[ソース](../window.py#L330)
+[ソース](../window.py#L331)
 
 含まれる値が k 種類以下の空でない連続部分配列の個数を求めます。
 
@@ -298,7 +298,7 @@ count_at_most_k_distinct('abac', 2)  # => 8
 
 ## `longest_unique_window`
 
-[ソース](../window.py#L359)
+[ソース](../window.py#L360)
 
 同じ値が 2 回以上現れない、最長の連続部分配列の長さを返します。
 
@@ -320,7 +320,7 @@ longest_unique_window('abaca')  # 'bac'  => 3
 
 ## `sum_distinct_counts`
 
-[ソース](../window.py#L381)
+[ソース](../window.py#L382)
 
 空でないすべての連続部分配列について、含まれる値の種類数の総和を求めます。
 
@@ -338,4 +338,95 @@ sum_distinct_counts(arr: Sequence[HashableT]) -> int
 from cplib.sequence import sum_distinct_counts
 
 sum_distinct_counts('aba')  # 1 + 1 + 1 + 2 + 2 + 2  => 9
+```
+
+## `SubarraySummary`
+
+[メソッド](#subarraysummary-メソッド) · [ソース](../window.py#L405)
+
+区間和と、空でない接頭辞・接尾辞・連続部分列の和の最大値を保持します。
+
+空区間には None を使います。最小値を求めるには、入力と出力の符号を反転します。
+
+```python
+SubarraySummary(total: int, prefix: int, suffix: int, best: int)
+```
+
+**空間計算量** — O(1)
+
+**使用例**
+
+```python
+from cplib.sequence import SubarraySummary
+
+SubarraySummary.merge(SubarraySummary.single(-3), SubarraySummary.single(2))  # => SubarraySummary(total=-1, prefix=-1, suffix=2, best=2)
+```
+
+### `SubarraySummary` メソッド
+
+| メンバー | 概要 |
+| --- | --- |
+| [`single`](#subarraysummarysingle) | 1 要素の要約を O(1) 時間で作ります。 |
+| [`merge`](#subarraysummarymerge) | 連結後の要約を O(1) 時間で求めます。 |
+| [`merge_prefix`](#subarraysummarymerge_prefix) | 区間和と空でない接頭辞の最大和だけを O(1) 時間で結合します。 |
+
+### `SubarraySummary.single`
+
+[SubarraySummary のメソッド](#subarraysummary-メソッド) · [ソース](../window.py#L424)
+
+```python
+SubarraySummary.single(value: int) -> 'SubarraySummary'
+```
+
+1 要素の要約を O(1) 時間で作ります。
+
+**使用例**
+
+```python
+from cplib.sequence import SubarraySummary
+
+SubarraySummary.single(-2).best  # => -2
+```
+
+### `SubarraySummary.merge`
+
+[SubarraySummary のメソッド](#subarraysummary-メソッド) · [ソース](../window.py#L434)
+
+```python
+SubarraySummary.merge(
+    left: 'SubarraySummary | None',
+    right: 'SubarraySummary | None',
+) -> 'SubarraySummary | None'
+```
+
+連結後の要約を O(1) 時間で求めます。
+
+**使用例**
+
+```python
+from cplib.sequence import SubarraySummary
+
+left = SubarraySummary.single(3)
+SubarraySummary.merge(left, SubarraySummary.single(2)).best  # => 5
+```
+
+### `SubarraySummary.merge_prefix`
+
+[SubarraySummary のメソッド](#subarraysummary-メソッド) · [ソース](../window.py#L452)
+
+```python
+SubarraySummary.merge_prefix(
+    left: tuple[int, int] | None,
+    right: tuple[int, int] | None,
+) -> tuple[int, int] | None
+```
+
+区間和と空でない接頭辞の最大和だけを O(1) 時間で結合します。
+
+**使用例**
+
+```python
+from cplib.sequence import SubarraySummary
+
+SubarraySummary.merge_prefix((2, 4), (1, 3))  # => (3, 5)
 ```

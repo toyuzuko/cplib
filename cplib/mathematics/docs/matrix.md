@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../matrix.py)
 
-[`LinearEquationResult`](#linearequationresult) · [`DiagonalizationResult`](#diagonalizationresult) · [`FrobeniusCyclicForm`](#frobeniuscyclicform) · [`FrobeniusForm`](#frobeniusform) · [`KrylovBlockForm`](#krylovblockform) · [`MatrixMod`](#matrixmod) · [`LinearAlgebraFp`](#linearalgebrafp) · [`SparseMatrixMod`](#sparsematrixmod) · [`BitSet`](#bitset) · [`MatrixBit`](#matrixbit)
+[`LinearEquationResult`](#linearequationresult) · [`DiagonalizationResult`](#diagonalizationresult) · [`FrobeniusCyclicForm`](#frobeniuscyclicform) · [`FrobeniusForm`](#frobeniusform) · [`KrylovBlockForm`](#krylovblockform) · [`MatrixMod`](#matrixmod) · [`LinearAlgebraFp`](#linearalgebrafp) · [`SparseMatrixMod`](#sparsematrixmod) · [`BitSet`](#bitset) · [`MatrixBit`](#matrixbit) · [`integer_outer_products`](#integer_outer_products)
 
 ## `LinearEquationResult`
 
@@ -2332,3 +2332,28 @@ Compute matrix inverse in GF(2).
 | `ValueError` | If matrix is not square or not invertible |
 
 **Time** — O(n**2 * (ceil(2 * n / word_size) + 1)).
+
+## `integer_outer_products`
+
+[Source](../matrix.py#L3453)
+
+Decompose an integer matrix into at most min(n,m) integer outer products.
+
+Each yielded pair (u,v) contributes u[i]*v[j] to entry (i,j).
+Integral pivots may reduce the number of terms. The count need not be minimal.
+
+```python
+integer_outer_products(matrix: Sequence[Sequence[int]]) -> Iterator[tuple[list[int], list[int]]]
+```
+
+**Time** — O((k+1)nm) arithmetic operations for k terms.
+
+**Space** — O(nm)
+
+**Examples**
+
+```python
+from cplib.mathematics import integer_outer_products
+
+list(integer_outer_products([[2, 4], [3, 6]]))  # => [([2, 3], [1, 2])]
+```
