@@ -38,6 +38,8 @@
 
 ### Added
 
+- `./expander.sh --strip-comments` preserves comments starting with `# keep:`
+  or `#keep:`, including source links and license notices in expanded files.
 - `cplib.mathematics` exports `cross_correlation`, `CorrelationScores`,
   `pair_sum`, `compile_pair_sum` and `PairSumPlan`. Omit the score in
   `cross_correlation` for sliding integer dot products. The XOR-specific

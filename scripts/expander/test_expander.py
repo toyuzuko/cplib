@@ -501,6 +501,71 @@ print(read(), right(), Item.value, Alias.value, current.value)
         self.assertIn('class Empty:\n    pass', code)
         self.assertIn('text = """値 #1\n#2"""', code)
 
+    def test_strip_comments_keeps_only_marked_comments(self) -> None:
+        from ast_utils import kept_comments, strip_code_comments
+
+        source = (
+            '# keep: https://oeis.org/A000041\n'
+            '# keeper: remove\n'
+            '# ordinary # keep: remove\n'
+            'def f():\n'
+            '    """# keep: not a comment"""\n'
+            '    #keep: 出典\n'
+            '    return "# keep: data"  # keep: 行末'
+        )
+        self.assertEqual(kept_comments(source), ['# keep: https://oeis.org/A000041', '#keep: 出典', '# keep: 行末'])
+        self.assertEqual(strip_code_comments(source), (
+            '# keep: https://oeis.org/A000041\n'
+            'def f():\n'
+            '    #keep: 出典\n'
+            '    return "# keep: data"  # keep: 行末'
+        ))
+
+    def test_keep_notices_survive_rewritten_imports_and_original_copy(self) -> None:
+        source = (
+            '#!/usr/bin/env python3\n'
+            '# coding: utf-8\n'
+            'from __future__ import annotations\n'
+            'from cplib.mathematics.utility import (\n'
+            '    sign,  # keep: import source\n'
+            ')\n'
+            '# remove this\n'
+            'print(sign(-3))  # keep: 計算の根拠\n'
+        )
+        code, stdout = self.run_expander(source, options=('--strip-comments', '--include-original'))
+        self.assertEqual(stdout, '-1\n')
+        prefix = '#!/usr/bin/env python3\n# coding: utf-8\n# https://github.com/toyuzuko/cplib\n\n# Original source\n'
+        prefix += ''.join(f'# {line}\n' for line in source.splitlines()) + '\n'
+        self.assertTrue(code.startswith(prefix + '# keep: import source\n'))
+        body = code.removeprefix(prefix)
+        self.assertEqual(body.count('# keep:'), 2)
+        self.assertIn('print(sign(-3))  # keep: 計算の根拠', body)
+        self.assertNotIn('remove this', body)
+
+    def test_keep_notices_from_contributing_library_files(self) -> None:
+        with tempfile.TemporaryDirectory(prefix='cplib-expander-notices-') as folder:
+            package = Path(folder) / 'cplib'
+            for name in ('algorithm', 'datastructure', 'geometry', 'graph', 'mathematics', 'string', 'tools'):
+                (package / name).mkdir(parents=True)
+            (package / 'algorithm/unused.py').write_text('# keep: unrelated\nX = 0\n')
+            (package / 'algorithm/demo.py').write_text(
+                '# keep: file license\n'
+                'from cplib.algorithm.unused import X\n'
+                'def first():\n'
+                '    return 1  # keep: original author\n'
+                'def second():\n'
+                '    return first() + 1\n'
+            )
+            with patch.dict(os.environ, {'CPLIB_DIR': str(package)}):
+                code, stdout = self.run_expander(
+                    'from cplib.algorithm.demo import second\nprint(second())\n',
+                    options=('--strip-comments',),
+                )
+            self.assertEqual(stdout, '2\n')
+            self.assertEqual(code.count('# keep: file license'), 1)
+            self.assertEqual(code.count('# keep: original author'), 1)
+            self.assertNotIn('unrelated', code)
+
     def test_strip_comments_with_original(self) -> None:
         header = '#!/usr/bin/env python3\n# coding: utf-8\n'
         source = header + (

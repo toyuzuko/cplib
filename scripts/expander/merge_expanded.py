@@ -10,9 +10,14 @@ Input 3: raw expanded source with an explicit library/main boundary
 import ast
 import re
 import sys
+from collections import Counter
+from collections.abc import Sequence
 from pathlib import Path
 
-from ast_utils import LIBRARY_END_MARKER, find_initial_import_block_end_line, split_initial_import_block, strip_code_comments, type_checking_comments, unparse_with_comments
+from ast_utils import (
+    LIBRARY_END_MARKER, find_initial_import_block_end_line, kept_comments, split_initial_import_block,
+    strip_code_comments, type_checking_comments, unparse_with_comments,
+)
 from module_symbols import is_cplib_module
 
 
@@ -134,6 +139,7 @@ def _extract_non_cplib_imports(
 def merge_library_with_original_main(
     original_file: str, library_file: str, expanded_file: str, *,
     include_original: bool = False, strip_comments: bool = False,
+    library_notices: Sequence[str] = (),
 ) -> str:
     """Combine the library and rewritten main, optionally commenting the input in the header."""
     original_code = Path(original_file).read_text(encoding='utf-8')
@@ -175,6 +181,20 @@ def merge_library_with_original_main(
     body = library_code.rstrip('\r\n') + '\n\n\n' + main_code if library_code and main_code else library_code + main_code
     if strip_comments:
         body = strip_code_comments(body)
+
+    # Restore notices lost with rewritten imports or library ASTs. Keep surviving
+    # comments next to their code, independently of the optional source copy.
+    notices = [*library_notices, *kept_comments(original_code)]
+    if notices:
+        present = Counter(kept_comments(script_header + body))
+        missing: list[str] = []
+        for notice in notices:
+            if present[notice]:
+                present[notice] -= 1
+            else:
+                missing.append(notice)
+        if missing:
+            body = _normalize_code_lines(missing) + body
 
     script_header += '# https://github.com/toyuzuko/cplib\n'
     if include_original and original_code:

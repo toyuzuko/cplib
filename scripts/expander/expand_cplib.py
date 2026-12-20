@@ -19,7 +19,10 @@ from format_expanded import format_code
 from merge_expanded import merge_library_with_original_main
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
-from ast_utils import LIBRARY_END_MARKER, assignment_target_names, extract_loaded_names, is_simple_name_assignment, split_initial_import_block, type_checking_comments, unparse_with_comments
+from ast_utils import (
+    LIBRARY_END_MARKER, assignment_target_names, extract_loaded_names, is_simple_name_assignment,
+    kept_comments, split_initial_import_block, type_checking_comments, unparse_with_comments,
+)
 
 @dataclass
 class ImportedModule:
@@ -97,6 +100,8 @@ class CplibExpander:
         self.future_imports: Set[str] = set()
         self.parsed_modules: Dict[Path, ast.Module] = {}
         self.source_comments: dict[str, dict[int, str]] = {}
+        self.source_notices: dict[str, list[str]] = {}
+        self.library_notices: list[str] = []
 
     def register_definition(self, node: ast.AST, file_str: str) -> None:
         """Register a top-level definition node and its dependencies."""
@@ -143,8 +148,10 @@ class CplibExpander:
         if file_str in self.processed_files:
             return
         self.processed_files.add(file_str)
-        comments = type_checking_comments(file_path.read_text(encoding='utf-8'))
+        source = file_path.read_text(encoding='utf-8')
+        comments = type_checking_comments(source)
         self.source_comments[file_str] = comments
+        self.source_notices[file_str] = kept_comments(source)
         for node in self.parse_module(file_path).body:
             if isinstance(node, ast.ImportFrom):
                 if node.module == '__future__':
@@ -589,7 +596,11 @@ class {proxy_name}({type_name}):
 
         # Add expanded library definitions in dependency order only.
         original_names = {generated: symbol[1] for symbol, generated in self.symbols.names.items()}
-        for name in self.topologically_order_definitions(all_needed):
+        ordered = self.topologically_order_definitions(all_needed)
+        # A file may supply several definitions, or only be visited during import resolution.
+        used_files = dict.fromkeys(self.all_definitions[name][1] for name in ordered)
+        self.library_notices = [notice for path in used_files for notice in self.source_notices[path]]
+        for name in ordered:
             node, source_file = self.all_definitions[name]
             output_lines.append(unparse_with_comments(node, self.source_comments[source_file]))
             if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -695,7 +706,7 @@ def main() -> None:
     parser.add_argument(
         '--strip-comments', action='store_true',
         help='Remove comments, docstrings and standalone string literals from the expanded code. '
-             'Keep the header and any source included with --include-original.',
+             'Keep comments starting with "# keep:", the header and any source included with --include-original.',
     )
     parser.add_argument('input_file', type=Path, help='Python source file to expand.')
     parser.add_argument('output_file', nargs='?', help='Output path (default: ./tmp/<input stem>.expanded.py); use - for stdout.')
@@ -725,6 +736,7 @@ def main() -> None:
             result = merge_library_with_original_main(
                 str(input_file), str(formatted_file), str(raw_file),
                 include_original=args.include_original, strip_comments=args.strip_comments,
+                library_notices=expander.library_notices,
             )
         assert expander.symbols is not None
         generated_names = set(expander.symbols.names.values())

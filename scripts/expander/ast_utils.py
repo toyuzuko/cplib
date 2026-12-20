@@ -11,6 +11,17 @@ from typing import Sequence, Set, cast
 LIBRARY_END_MARKER = '__cplib_expander_library_end__'
 
 
+def is_kept_comment(token: tokenize.TokenInfo) -> bool:
+    return token.type == tokenize.COMMENT and token.string[1:].lstrip().startswith('keep:')
+
+
+def kept_comments(source: str) -> list[str]:
+    """Collect marked comments before rewriting imports or unparsing library code."""
+    if 'keep:' not in source:
+        return []
+    return [t.string for t in tokenize.generate_tokens(io.StringIO(source).readline) if is_kept_comment(t)]
+
+
 def type_checking_comments(source: str) -> dict[int, str]:
     """Collect inline type-checker directives, excluding text in strings."""
     return {token.start[0]: token.string for token in tokenize.generate_tokens(io.StringIO(source).readline) if token.type == tokenize.COMMENT and ('pyright: ignore' in token.string or 'type: ignore' in token.string)}
@@ -94,12 +105,12 @@ def is_string_statement(node: ast.stmt) -> bool:
 
 
 def strip_code_comments(source: str) -> str:
-    """Remove comments and standalone strings without reformatting executable code."""
+    """Remove unmarked comments and standalone strings without reformatting executable code."""
     # AST columns count UTF-8 bytes, whereas tokenize columns count characters.
     # Keep line indices stable until all replacements have been made.
     lines = source.encode('utf-8').splitlines(keepends=True)
     for token in tokenize.generate_tokens(io.StringIO(source).readline):
-        if token.type != tokenize.COMMENT:
+        if token.type != tokenize.COMMENT or is_kept_comment(token):
             continue
         row, column = token.start
         prefix = token.line[:column].rstrip(' \t\f')

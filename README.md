@@ -52,7 +52,7 @@ its comments, into a comment block just below the repository URL.
 ./expander.sh --include-original main.py submission.py
 ```
 
-`--strip-comments` removes `#` comments, docstrings and other standalone string
+`--strip-comments` removes unmarked comments, docstrings and other standalone string
 literals from both the library and your solution. It keeps strings used as
 data, the script header, the repository URL and the copy added by
 `--include-original`. This removes type checker directives too and can change
@@ -62,6 +62,18 @@ the value of `__doc__`.
 ./expander.sh --strip-comments main.py submission.py
 ./expander.sh --include-original --strip-comments main.py submission.py
 ```
+
+Start each comment you need to keep with `# keep:` or `#keep:`. This works on
+its own line and at the end of a statement.
+
+```python
+# keep: https://oeis.org/A000041
+initial = [1, 1, 2, 3, 5, 7]  # keep: p(0) through p(5)
+```
+
+The expander keeps marked comments in your solution wherever possible. It
+moves comments lost during rewriting to the top of the expanded code, along
+with all marked comments from each library file that contributes a definition.
 
 ## Verification
 

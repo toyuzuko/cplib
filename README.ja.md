@@ -48,12 +48,21 @@ assert uf.same(0, 1)
 ./expander.sh --include-original main.py submission.py
 ```
 
-`--strip-comments` を指定すると、展開したライブラリと解答本体から、`#` で始まるコメント、docstring、単独の文として書かれた文字列リテラルを削除します。データとして使う文字列、シバン、文字コード宣言、リポジトリの URL、`--include-original` で挿入した原文は残ります。型チェッカーへの指示コメントも削除され、`__doc__` の値が変わることがあります。
+`--strip-comments` を指定すると、展開したライブラリと解答本体から、目印のないコメント、docstring、単独の文として書かれた文字列リテラルを削除します。データとして使う文字列、シバン、文字コード宣言、リポジトリの URL、`--include-original` で挿入した原文は残ります。型チェッカーへの指示コメントも削除され、`__doc__` の値が変わることがあります。
 
 ```sh
 ./expander.sh --strip-comments main.py submission.py
 ./expander.sh --include-original --strip-comments main.py submission.py
 ```
+
+出典やライセンス表示など、残したいコメントは各行を `# keep:` または `#keep:` で始めてください。独立した行にも、コードの行末にも書けます。
+
+```python
+# keep: https://oeis.org/A000041
+initial = [1, 1, 2, 3, 5, 7]  # keep: p(0) through p(5)
+```
+
+解答中の目印付きコメントはできるだけ元の位置に残します。書き換えで位置が失われるものは、展開後のコードの先頭にまとめます。定義を取り込んだライブラリファイルの目印付きコメントも、ファイル単位ですべて先頭にまとめます。
 
 ## 検証
 
