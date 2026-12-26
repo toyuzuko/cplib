@@ -3,6 +3,7 @@ import random
 import unittest
 from unittest.mock import patch
 
+from cplib.mathematics import QFactorialMod
 from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.factorial import BinomialCoefficient, FactorialMod, LargeFactorialMod, PowMod
 
@@ -19,6 +20,27 @@ class FactorialContractsTest(unittest.TestCase):
         LargeFactorialMod.set_mod(large)
         if ConvolutionMod.get_mod() != convolution:
             set_convolution_mod(convolution)
+
+    def test_q_factorial_against_gaussian_pascal(self) -> None:
+        for q, mod in ((0, 12), (1, 97), (2, 998244353), (3, 1000000007), (6, 12)):
+            table = QFactorialMod(12, q, mod)
+            row = [1]
+            for n in range(13):
+                self.assertEqual([table.comb(n, k) for k in range(n + 1)], row)
+                self.assertEqual(table.factorial(n) * table.factorial_inv(n) % mod, 1)
+                self.assertEqual(table.comb(n, -1), 0)
+                self.assertEqual(table.comb(n, n + 1), 0)
+                row = [(x + pow(q, k, mod) * y) % mod
+                       for k, (x, y) in enumerate(zip([0] + row, row + [0]))]
+        for args in ((2, 2, 3), (3, 2, 7), (-1, 2, 5), (1, 2, 1)):
+            with self.assertRaises(ValueError):
+                QFactorialMod(*args)
+        table = QFactorialMod(0, 2)
+        for n in (-1, 1):
+            with self.assertRaises(IndexError):
+                table.comb(n, 0)
+            with self.assertRaises(IndexError):
+                table.factorial_inv(n)
 
     def test_factorial_tables_and_bounds(self) -> None:
         for modulus in (2, 3, 7, 31, 97):

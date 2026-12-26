@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../rational.py)
 
-[`Rational`](#rational) · [`SternBrocotTree`](#sternbrocottree)
+[`Rational`](#rational) · [`SternBrocotTree`](#sternbrocottree) · [`continued_fraction_convergents`](#continued_fraction_convergents) · [`sqrt_continued_fraction`](#sqrt_continued_fraction) · [`QuadraticSurd`](#quadraticsurd) · [`farey_sequence`](#farey_sequence) · [`farey_rank`](#farey_rank) · [`best_lower_approximation`](#best_lower_approximation) · [`best_upper_approximation`](#best_upper_approximation) · [`simplest_fraction`](#simplest_fraction) · [`farey_predecessor`](#farey_predecessor) · [`farey_successor`](#farey_successor) · [`farey_select`](#farey_select) · [`count_fractions`](#count_fractions) · [`egyptian_fraction`](#egyptian_fraction)
 
 ## `Rational`
 
-[Methods](#rational-methods) · [Source](../rational.py#L11) · [Library Checker · rational_approximation](../../../test/library_checker/rational_approximation.test.py)
+[Methods](#rational-methods) · [Source](../rational.py#L15) · [Library Checker · rational_approximation](../../../test/library_checker/rational_approximation.test.py)
 
 Exact rational number with lazy normalization.
 
@@ -71,6 +71,9 @@ str(Rational(6, 8))  # => '3/4'
 | [`sign`](#rationalsign) | Get the sign of the rational number. | O(1) |
 | [`bounded_floor`](#rationalbounded_floor) | Find the maximum bounded rational not greater than this value. | ``O(log max(abs(num), den))`` |
 | [`bounded_ceil`](#rationalbounded_ceil) | Find the minimum bounded rational not less than this value. | ``O(log max(abs(num), den))`` |
+| [`continued_fraction`](#rationalcontinued_fraction) | Return the finite simple continued fraction of a finite rational. | O(log(2 + den)) integer operations. |
+| [`limit_denominator`](#rationallimit_denominator) | Return the closest rational with denominator at most bound, breaking ties downward. | O(log(2 + den)) integer operations. |
+| [`approximation_bounds`](#rationalapproximation_bounds) | Return the tight lower and upper rational bounds with denominator at most bound. | O(log(bound + 1)) continued fraction steps. |
 | [`reciprocal`](#rationalreciprocal) | Return 1/self, including positive infinity for zero and zero for infinity. | — |
 | [`is_integer`](#rationalis_integer) | Return whether the value is a finite integer. | — |
 | [`is_finite`](#rationalis_finite) | Return whether the denominator is nonzero. | — |
@@ -105,7 +108,7 @@ str(Rational(6, 8))  # => '3/4'
 
 ### `Rational.ensure_normalized`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L97)
+[Rational methods](#rational-methods) · [Source](../rational.py#L101)
 
 ```python
 ensure_normalized() -> None
@@ -132,7 +135,7 @@ otherwise ``O(1)``.
 
 ### `Rational.sign`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L130)
+[Rational methods](#rational-methods) · [Source](../rational.py#L134)
 
 ```python
 sign() -> int
@@ -146,7 +149,7 @@ Get the sign of the rational number.
 
 ### `Rational.bounded_floor`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L186)
+[Rational methods](#rational-methods) · [Source](../rational.py#L190)
 
 ```python
 bounded_floor(bound: int) -> 'Rational'
@@ -171,7 +174,7 @@ The largest rational ``r`` such that ``r <= self`` and
 
 ### `Rational.bounded_ceil`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L211)
+[Rational methods](#rational-methods) · [Source](../rational.py#L215)
 
 ```python
 bounded_ceil(bound: int) -> 'Rational'
@@ -194,9 +197,61 @@ The smallest rational ``r`` such that ``self <= r`` and
 
 **Time** — ``O(log max(abs(num), den))``
 
+### `Rational.continued_fraction`
+
+[Rational methods](#rational-methods) · [Source](../rational.py#L240)
+
+```python
+continued_fraction() -> list[int]
+```
+
+Return the finite simple continued fraction of a finite rational.
+
+**Time** — O(log(2 + den)) integer operations.
+
+**Examples**
+
+```python
+from cplib.mathematics import Rational
+
+Rational(43, 30).continued_fraction()  # => [1, 2, 3, 4]
+```
+
+### `Rational.limit_denominator`
+
+[Rational methods](#rational-methods) · [Source](../rational.py#L258)
+
+```python
+limit_denominator(bound: int) -> Rational
+```
+
+Return the closest rational with denominator at most bound, breaking ties downward.
+
+**Time** — O(log(2 + den)) integer operations.
+
+**Examples**
+
+```python
+from cplib.mathematics import Rational
+
+Rational.from_string('0.45').limit_denominator(5)  # => Rational(2, 5)
+```
+
+### `Rational.approximation_bounds`
+
+[Rational methods](#rational-methods) · [Source](../rational.py#L271)
+
+```python
+approximation_bounds(bound: int) -> tuple[Rational, Rational]
+```
+
+Return the tight lower and upper rational bounds with denominator at most bound.
+
+**Time** — O(log(bound + 1)) continued fraction steps.
+
 ### `Rational.reciprocal`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L400)
+[Rational methods](#rational-methods) · [Source](../rational.py#L451)
 
 ```python
 reciprocal() -> Rational
@@ -206,7 +261,7 @@ Return 1/self, including positive infinity for zero and zero for infinity.
 
 ### `Rational.is_integer`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L412)
+[Rational methods](#rational-methods) · [Source](../rational.py#L463)
 
 ```python
 is_integer() -> bool
@@ -216,7 +271,7 @@ Return whether the value is a finite integer.
 
 ### `Rational.is_finite`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L416)
+[Rational methods](#rational-methods) · [Source](../rational.py#L467)
 
 ```python
 is_finite() -> bool
@@ -226,7 +281,7 @@ Return whether the denominator is nonzero.
 
 ### `Rational.from_string`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L421)
+[Rational methods](#rational-methods) · [Source](../rational.py#L472)
 
 ```python
 Rational.from_string(text: str) -> Rational
@@ -236,7 +291,7 @@ Parse a finite decimal, including scientific notation, without float rounding.
 
 ### `Rational.to_decimal`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L428)
+[Rational methods](#rational-methods) · [Source](../rational.py#L479)
 
 ```python
 to_decimal(precision: int = 28) -> Decimal
@@ -246,7 +301,7 @@ Round to the given number of significant decimal digits.
 
 ### `Rational.from_finite`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L448)
+[Rational methods](#rational-methods) · [Source](../rational.py#L499)
 
 ```python
 Rational.from_finite(value: int | float | Rational) -> Rational
@@ -258,7 +313,7 @@ Convert a finite number exactly, including the binary value of a float.
 
 ### `Rational.as_integer_ratio`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L462)
+[Rational methods](#rational-methods) · [Source](../rational.py#L513)
 
 ```python
 as_integer_ratio() -> tuple[int, int]
@@ -268,7 +323,7 @@ Return the reduced numerator and positive denominator of a finite value.
 
 ### `Rational.is_inf`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L555)
+[Rational methods](#rational-methods) · [Source](../rational.py#L606)
 
 ```python
 is_inf() -> bool
@@ -282,7 +337,7 @@ Return whether this value is signed infinity.
 
 ### `Rational.is_zero`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L567)
+[Rational methods](#rational-methods) · [Source](../rational.py#L618)
 
 ```python
 is_zero() -> bool
@@ -296,7 +351,7 @@ Return whether this value is zero.
 
 ### `Rational.__add__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L236)
+[Rational methods](#rational-methods) · [Source](../rational.py#L287)
 
 ```python
 __add__(other: object) -> 'Rational'
@@ -321,7 +376,7 @@ or denominator exceeds the size threshold.
 
 ### `Rational.__sub__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L271)
+[Rational methods](#rational-methods) · [Source](../rational.py#L322)
 
 ```python
 __sub__(other: object) -> 'Rational'
@@ -346,7 +401,7 @@ or denominator exceeds the size threshold.
 
 ### `Rational.__mul__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L306)
+[Rational methods](#rational-methods) · [Source](../rational.py#L357)
 
 ```python
 __mul__(other: object) -> 'Rational'
@@ -371,7 +426,7 @@ or denominator exceeds the size threshold.
 
 ### `Rational.__truediv__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L334)
+[Rational methods](#rational-methods) · [Source](../rational.py#L385)
 
 ```python
 __truediv__(other: object) -> 'Rational'
@@ -399,7 +454,7 @@ or denominator exceeds the size threshold.
 
 ### `Rational.__rsub__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L377)
+[Rational methods](#rational-methods) · [Source](../rational.py#L428)
 
 ```python
 __rsub__(other: object) -> Rational
@@ -407,7 +462,7 @@ __rsub__(other: object) -> Rational
 
 ### `Rational.__rtruediv__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L382)
+[Rational methods](#rational-methods) · [Source](../rational.py#L433)
 
 ```python
 __rtruediv__(other: object) -> Rational
@@ -415,7 +470,7 @@ __rtruediv__(other: object) -> Rational
 
 ### `Rational.__floor__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L387)
+[Rational methods](#rational-methods) · [Source](../rational.py#L438)
 
 ```python
 __floor__() -> int
@@ -423,7 +478,7 @@ __floor__() -> int
 
 ### `Rational.__ceil__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L392)
+[Rational methods](#rational-methods) · [Source](../rational.py#L443)
 
 ```python
 __ceil__() -> int
@@ -431,7 +486,7 @@ __ceil__() -> int
 
 ### `Rational.__int__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L397)
+[Rational methods](#rational-methods) · [Source](../rational.py#L448)
 
 ```python
 __int__() -> int
@@ -439,7 +494,7 @@ __int__() -> int
 
 ### `Rational.__pow__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L404)
+[Rational methods](#rational-methods) · [Source](../rational.py#L455)
 
 ```python
 __pow__(exponent: int) -> Rational
@@ -449,7 +504,7 @@ Raise to an integer power, using the reciprocal for negative powers.
 
 ### `Rational.__bool__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L436)
+[Rational methods](#rational-methods) · [Source](../rational.py#L487)
 
 ```python
 __bool__() -> bool
@@ -457,7 +512,7 @@ __bool__() -> bool
 
 ### `Rational.__abs__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L439)
+[Rational methods](#rational-methods) · [Source](../rational.py#L490)
 
 ```python
 __abs__() -> Rational
@@ -465,7 +520,7 @@ __abs__() -> Rational
 
 ### `Rational.__float__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L442)
+[Rational methods](#rational-methods) · [Source](../rational.py#L493)
 
 ```python
 __float__() -> float
@@ -473,7 +528,7 @@ __float__() -> float
 
 ### `Rational.__eq__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L469)
+[Rational methods](#rational-methods) · [Source](../rational.py#L520)
 
 ```python
 __eq__(other: object) -> bool
@@ -481,7 +536,7 @@ __eq__(other: object) -> bool
 
 ### `Rational.__lt__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L478)
+[Rational methods](#rational-methods) · [Source](../rational.py#L529)
 
 ```python
 __lt__(other: object) -> bool
@@ -489,7 +544,7 @@ __lt__(other: object) -> bool
 
 ### `Rational.__le__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L487)
+[Rational methods](#rational-methods) · [Source](../rational.py#L538)
 
 ```python
 __le__(other: object) -> bool
@@ -497,7 +552,7 @@ __le__(other: object) -> bool
 
 ### `Rational.__gt__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L496)
+[Rational methods](#rational-methods) · [Source](../rational.py#L547)
 
 ```python
 __gt__(other: object) -> bool
@@ -505,7 +560,7 @@ __gt__(other: object) -> bool
 
 ### `Rational.__ge__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L505)
+[Rational methods](#rational-methods) · [Source](../rational.py#L556)
 
 ```python
 __ge__(other: object) -> bool
@@ -513,7 +568,7 @@ __ge__(other: object) -> bool
 
 ### `Rational.__neg__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L514)
+[Rational methods](#rational-methods) · [Source](../rational.py#L565)
 
 ```python
 __neg__() -> 'Rational'
@@ -527,7 +582,7 @@ Negate this value.
 
 ### `Rational.__str__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L525)
+[Rational methods](#rational-methods) · [Source](../rational.py#L576)
 
 ```python
 __str__() -> str
@@ -544,7 +599,7 @@ additionally depends on the number of digits.
 
 ### `Rational.__repr__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L542)
+[Rational methods](#rational-methods) · [Source](../rational.py#L593)
 
 ```python
 __repr__() -> str
@@ -561,7 +616,7 @@ additionally depends on the number of digits.
 
 ### `Rational.__hash__`
 
-[Rational methods](#rational-methods) · [Source](../rational.py#L579)
+[Rational methods](#rational-methods) · [Source](../rational.py#L630)
 
 ```python
 __hash__() -> int
@@ -575,7 +630,7 @@ Hash the canonical rational value.
 
 ## `SternBrocotTree`
 
-[Methods](#sternbrocottree-methods) · [Source](../rational.py#L597) · [Library Checker · stern_brocot_tree](../../../test/library_checker/stern_brocot_tree.test.py)
+[Methods](#sternbrocottree-methods) · [Source](../rational.py#L648) · [Library Checker · stern_brocot_tree](../../../test/library_checker/stern_brocot_tree.test.py)
 
 Node on the Stern-Brocot tree of positive rational numbers.
 
@@ -637,7 +692,7 @@ tree.value()  # => Rational(3, 2)
 
 ### `SternBrocotTree.from_path`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L648)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L699)
 
 ```python
 SternBrocotTree.from_path(path: Sequence[tuple[str, int]]) -> 'SternBrocotTree'
@@ -655,7 +710,7 @@ Build a node from a run-length encoded path.
 
 ### `SternBrocotTree.value`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L679)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L730)
 
 ```python
 value() -> Rational
@@ -669,7 +724,7 @@ Return the rational number corresponding to this node.
 
 ### `SternBrocotTree.range`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L691)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L742)
 
 ```python
 range() -> tuple[Rational, Rational]
@@ -683,7 +738,7 @@ Return the open interval occupied by this node's subtree.
 
 ### `SternBrocotTree.path`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L703)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L754)
 
 ```python
 path() -> list[tuple[str, int]]
@@ -697,7 +752,7 @@ Return the run-length encoded path from the root.
 
 ### `SternBrocotTree.depth`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L715)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L766)
 
 ```python
 depth() -> int
@@ -711,7 +766,7 @@ Return the distance from the root ``1/1``.
 
 ### `SternBrocotTree.move_down`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L727)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L778)
 
 ```python
 move_down(direction: str, count: int = 1) -> None
@@ -734,7 +789,7 @@ Move this node downward by repeating one direction.
 
 ### `SternBrocotTree.move_up`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L774)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L825)
 
 ```python
 move_up(count: int = 1) -> bool
@@ -755,7 +810,7 @@ left unchanged.
 
 ### `SternBrocotTree.ancestor`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L817)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L868)
 
 ```python
 ancestor(depth: int) -> 'SternBrocotTree | None'
@@ -773,7 +828,7 @@ Return the ancestor at a given depth from the root.
 
 ### `SternBrocotTree.lca`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L836)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L887)
 
 ```python
 SternBrocotTree.lca(a: 'SternBrocotTree', b: 'SternBrocotTree') -> 'SternBrocotTree'
@@ -792,7 +847,7 @@ Find the lowest common ancestor of two Stern-Brocot nodes.
 
 ### `SternBrocotTree.is_ancestor_of`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L860)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L911)
 
 ```python
 is_ancestor_of(other: 'SternBrocotTree') -> bool
@@ -810,7 +865,7 @@ Check whether this node is an ancestor of ``other``.
 
 ### `SternBrocotTree.is_descendant_of`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L876)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L927)
 
 ```python
 is_descendant_of(other: 'SternBrocotTree') -> bool
@@ -828,7 +883,7 @@ Check whether this node is a descendant of ``other``.
 
 ### `SternBrocotTree.hops`
 
-[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L892)
+[SternBrocotTree methods](#sternbrocottree-methods) · [Source](../rational.py#L943)
 
 ```python
 SternBrocotTree.hops(a: 'SternBrocotTree', b: 'SternBrocotTree') -> int
@@ -844,3 +899,492 @@ Return the tree distance between two nodes.
 **Returns** — Number of edges on the path between ``a`` and ``b``.
 
 **Time** — ``O(k)`` where ``k`` is the common path run length.
+
+## `continued_fraction_convergents`
+
+[Source](../rational.py#L961)
+
+Yield successive convergents of a simple continued fraction.
+
+```python
+continued_fraction_convergents(coefficients: Iterable[int]) -> Iterator[Rational]
+```
+
+**Time** — O(1) integer operations per coefficient.
+
+**Examples**
+
+```python
+from cplib.mathematics import continued_fraction_convergents
+
+list(continued_fraction_convergents([1, 2, 2]))  # => [Rational(1, 1), Rational(3, 2), Rational(7, 5)]
+```
+
+## `sqrt_continued_fraction`
+
+[Source](../rational.py#L980)
+
+Return (integer part, repeating block) of sqrt(n), with an empty block for squares.
+
+```python
+sqrt_continued_fraction(n: int) -> tuple[int, list[int]]
+```
+
+**Time** — O(1 + period length) integer operations.
+
+**Examples**
+
+```python
+from cplib.mathematics import sqrt_continued_fraction
+
+sqrt_continued_fraction(13)  # => (3, [1, 1, 1, 1, 6])
+```
+
+## `QuadraticSurd`
+
+[Methods](#quadraticsurd-methods) · [Source](../rational.py#L1006)
+
+Exact real (a + b sqrt(D)) / c with nonnegative integer D and nonzero c.
+
+Arithmetic supports integers and elements with the same radicand.
+Comparisons with rationals and across different radicands are exact. Square radicands
+reduce to rational values.
+
+```python
+QuadraticSurd(a: int, b: int, D: int, c: int = 1)
+```
+
+**Space** — O(1) integers.
+
+**Examples**
+
+```python
+from cplib.mathematics import QuadraticSurd
+
+x = QuadraticSurd(0, 1, 2)
+(x**2 == 2, (10**20*x).floor())  # => (True, 141421356237309504880)
+QuadraticSurd(1, 1, 5, 2).continued_fraction()  # => ([], [1])
+```
+
+### `QuadraticSurd` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`conjugate`](#quadraticsurdconjugate) | Negate the irrational part. | O(1) integer operations including gcd and isqrt. |
+| [`norm`](#quadraticsurdnorm) | Return the product with the conjugate as a rational. | O(1) integer operations including gcd. |
+| [`reciprocal`](#quadraticsurdreciprocal) | Return the multiplicative inverse of a nonzero value. | O(1) integer operations including gcd and isqrt. |
+| [`sign`](#quadraticsurdsign) | Return -1, 0 or 1 according to the sign. | O(1) integer operations. |
+| [`floor`](#quadraticsurdfloor) | Return the greatest integer at most this value. | O(1) integer operations including isqrt. |
+| [`ceil`](#quadraticsurdceil) | Return the least integer at least this value. | O(1) integer operations including isqrt. |
+| [`continued_fraction`](#quadraticsurdcontinued_fraction) | Return the nonrepeating prefix and the period, empty for rational values. | O(number of terms returned) integer operations including gcd and isqrt. |
+| [`limit_denominator`](#quadraticsurdlimit_denominator) | Return the closest fraction with denominator at most bound, breaking ties downward. | O(log(bound + 1)) continued fraction steps. |
+| [`approximation_bounds`](#quadraticsurdapproximation_bounds) | Return the tight lower and upper rational bounds with denominator at most bound. | O(log(bound + 1)) continued fraction steps. |
+| [`__repr__`](#quadraticsurd__repr__) | Return a constructor expression. | Linear in the output size apart from integer formatting. |
+| [`__eq__`](#quadraticsurd__eq__) | Test exact equality. | O(1) integer operations. |
+| [`__lt__`](#quadraticsurd__lt__) | Compare two values exactly. | O(1) integer operations. |
+| [`__neg__`](#quadraticsurd__neg__) | Return the additive inverse. | O(1) integer operations. |
+| [`__add__`](#quadraticsurd__add__) | Add two values. | O(1) integer operations. |
+| [`__sub__`](#quadraticsurd__sub__) | Subtract two values. | O(1) integer operations. |
+| [`__rsub__`](#quadraticsurd__rsub__) | Subtract this value from an integer. | O(1) integer operations. |
+| [`__mul__`](#quadraticsurd__mul__) | Multiply two values. | O(1) integer operations. |
+| [`__truediv__`](#quadraticsurd__truediv__) | Divide by a nonzero value. | O(1) integer operations. |
+| [`__rtruediv__`](#quadraticsurd__rtruediv__) | Divide an integer by this nonzero value. | O(1) integer operations. |
+| [`__pow__`](#quadraticsurd__pow__) | Raise to an integer power using the reciprocal for negative exponents. | O(log(abs(n) + 2)) integer operations. |
+
+### `QuadraticSurd.conjugate`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1042)
+
+```python
+conjugate() -> QuadraticSurd
+```
+
+Negate the irrational part.
+
+**Time** — O(1) integer operations including gcd and isqrt.
+
+### `QuadraticSurd.norm`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1050)
+
+```python
+norm() -> Rational
+```
+
+Return the product with the conjugate as a rational.
+
+**Time** — O(1) integer operations including gcd.
+
+### `QuadraticSurd.reciprocal`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1058)
+
+```python
+reciprocal() -> QuadraticSurd
+```
+
+Return the multiplicative inverse of a nonzero value.
+
+**Time** — O(1) integer operations including gcd and isqrt.
+
+### `QuadraticSurd.sign`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1076)
+
+```python
+sign() -> int
+```
+
+Return -1, 0 or 1 according to the sign.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.floor`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1084)
+
+```python
+floor() -> int
+```
+
+Return the greatest integer at most this value.
+
+**Time** — O(1) integer operations including isqrt.
+
+### `QuadraticSurd.ceil`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1093)
+
+```python
+ceil() -> int
+```
+
+Return the least integer at least this value.
+
+**Time** — O(1) integer operations including isqrt.
+
+### `QuadraticSurd.continued_fraction`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1228)
+
+```python
+continued_fraction() -> tuple[list[int], list[int]]
+```
+
+Return the nonrepeating prefix and the period, empty for rational values.
+
+**Time** — O(number of terms returned) integer operations including gcd and isqrt.
+
+### `QuadraticSurd.limit_denominator`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1249)
+
+```python
+limit_denominator(bound: int) -> Rational
+```
+
+Return the closest fraction with denominator at most bound, breaking ties downward.
+
+**Time** — O(log(bound + 1)) continued fraction steps.
+
+**Examples**
+
+```python
+from cplib.mathematics import QuadraticSurd
+
+QuadraticSurd(0, 1, 2).limit_denominator(10)  # => Rational(7, 5)
+```
+
+### `QuadraticSurd.approximation_bounds`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1262)
+
+```python
+approximation_bounds(bound: int) -> tuple[Rational, Rational]
+```
+
+Return the tight lower and upper rational bounds with denominator at most bound.
+
+**Time** — O(log(bound + 1)) continued fraction steps.
+
+### `QuadraticSurd.__repr__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1034)
+
+```python
+__repr__() -> str
+```
+
+Return a constructor expression.
+
+**Time** — Linear in the output size apart from integer formatting.
+
+### `QuadraticSurd.__eq__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1122)
+
+```python
+__eq__(other: object) -> bool
+```
+
+Test exact equality.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.__lt__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1132)
+
+```python
+__lt__(other: Rational | QuadraticSurd | int) -> bool
+```
+
+Compare two values exactly.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.__neg__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1149)
+
+```python
+__neg__() -> QuadraticSurd
+```
+
+Return the additive inverse.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.__add__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1157)
+
+```python
+__add__(other: QuadraticSurd | int) -> QuadraticSurd
+```
+
+Add two values.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.__sub__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1166)
+
+```python
+__sub__(other: QuadraticSurd | int) -> QuadraticSurd
+```
+
+Subtract two values.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.__rsub__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1174)
+
+```python
+__rsub__(other: int) -> QuadraticSurd
+```
+
+Subtract this value from an integer.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.__mul__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1182)
+
+```python
+__mul__(other: QuadraticSurd | int) -> QuadraticSurd
+```
+
+Multiply two values.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.__truediv__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1194)
+
+```python
+__truediv__(other: QuadraticSurd | int) -> QuadraticSurd
+```
+
+Divide by a nonzero value.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.__rtruediv__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1202)
+
+```python
+__rtruediv__(other: int) -> QuadraticSurd
+```
+
+Divide an integer by this nonzero value.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticSurd.__pow__`
+
+[QuadraticSurd methods](#quadraticsurd-methods) · [Source](../rational.py#L1210)
+
+```python
+__pow__(n: int) -> QuadraticSurd
+```
+
+Raise to an integer power using the reciprocal for negative exponents.
+
+**Time** — O(log(abs(n) + 2)) integer operations.
+
+## `farey_sequence`
+
+[Source](../rational.py#L1286)
+
+Yield the reduced fractions in [0, 1] with denominator at most order, in order.
+
+```python
+farey_sequence(order: int) -> Iterator[Rational]
+```
+
+**Time** — O(1) integer operations per fraction.
+
+## `farey_rank`
+
+[Source](../rational.py#L1303)
+
+Return the zero-based index of the largest Farey fraction at most value in [0,1].
+
+```python
+farey_rank(order: int, value: Rational, *, sums: Summatory | None = None) -> int
+```
+
+**Time** — O(sqrt(order)) floor sums and cached Mertens queries.
+
+**Examples**
+
+```python
+from cplib.mathematics import Rational, farey_rank
+
+farey_rank(5, Rational(1, 2))  # => 5
+```
+
+## `best_lower_approximation`
+
+[Source](../rational.py#L1324)
+
+Return the largest fraction at most value with denominator through bound.
+
+```python
+best_lower_approximation(value: Rational | QuadraticSurd, bound: int) -> Rational
+```
+
+**Time** — O(log(bound + 1)) continued fraction steps.
+
+## `best_upper_approximation`
+
+[Source](../rational.py#L1333)
+
+Return the smallest fraction at least value with denominator through bound.
+
+```python
+best_upper_approximation(value: Rational | QuadraticSurd, bound: int) -> Rational
+```
+
+**Time** — O(log(bound + 1)) continued fraction steps.
+
+## `simplest_fraction`
+
+[Source](../rational.py#L1342)
+
+Minimize denominator then numerator in a finite interval, open by default.
+
+```python
+simplest_fraction(
+    left: Rational | QuadraticSurd,
+    right: Rational | QuadraticSurd,
+    *,
+    include_left: bool = False,
+    include_right: bool = False,
+) -> Rational
+```
+
+**Time** — O(log(q + 1)) continued fraction steps for the open interval answer of denominator q.
+
+**Examples**
+
+```python
+from cplib.mathematics import QuadraticSurd, Rational, simplest_fraction
+
+simplest_fraction(Rational(2, 5), Rational(1, 2))  # => Rational(3, 7)
+simplest_fraction(QuadraticSurd(0, 1, 2), QuadraticSurd(0, 1, 3))  # => Rational(3, 2)
+```
+
+## `farey_predecessor`
+
+[Source](../rational.py#L1414)
+
+Return the strict predecessor in the Farey sequence, or None at zero.
+
+```python
+farey_predecessor(order: int, value: Rational) -> Rational | None
+```
+
+**Time** — O(log(order + 1)) integer operations.
+
+## `farey_successor`
+
+[Source](../rational.py#L1432)
+
+Return the strict successor in the Farey sequence, or None at one.
+
+```python
+farey_successor(order: int, value: Rational) -> Rational | None
+```
+
+**Time** — O(log(order + 1)) integer operations.
+
+## `farey_select`
+
+[Source](../rational.py#L1442)
+
+Return the zero-based k-th Farey fraction, without enumerating the sequence.
+
+```python
+farey_select(order: int, k: int) -> Rational
+```
+
+**Time** — O(log(order + 1)) rank queries with shared Mertens tables.
+
+## `count_fractions`
+
+[Source](../rational.py#L1468)
+
+Count reduced fractions of denominator through order between finite bounds.
+
+```python
+count_fractions(
+    order: int,
+    left: Rational | QuadraticSurd,
+    right: Rational | QuadraticSurd,
+    *,
+    include_left: bool = False,
+    include_right: bool = False,
+) -> int
+```
+
+**Time** — Two rank queries and one totient sum.
+
+## `egyptian_fraction`
+
+[Source](../rational.py#L1491)
+
+Return distinct increasing unit denominators for a rational in [0,1].
+
+```python
+egyptian_fraction(value: Rational) -> list[int]
+```
+
+**Time** — O(number of terms) integer operations including gcd.

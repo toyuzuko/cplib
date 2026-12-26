@@ -224,8 +224,26 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`linear_indeterminate_equation_min_abs_sum`](docs/arithmetic.ja.md#linear_indeterminate_equation_min_abs_sum) | function | ``a * x + b * y = c`` を解き、``abs(x) + abs(y)`` を最小化します。 |
 | [`linear_indeterminate_equation_with_limits`](docs/arithmetic.ja.md#linear_indeterminate_equation_with_limits) | function | 解に制約を設けて、一次不定方程式 ax + by = c を解きます。 |
 | [`linear_congruence`](docs/arithmetic.ja.md#linear_congruence) | function | 一次合同式 a * x ≡ b (mod m) を解きます。 |
+| [`DivisibilityTable`](docs/arithmetic.ja.md#divisibilitytable) | class | limit 以下の正整数の出現頻度を管理します。既定の上限は入力の最大値です。 |
+| [`divisor_sum`](docs/arithmetic.ja.md#divisor_sum) | function | 各正の添字の約数にわたって成分を合計します。添字 0 の成分は保持します。 |
+| [`multiple_sum`](docs/arithmetic.ja.md#multiple_sum) | function | 各正の添字の倍数にわたって成分を合計します。添字 0 の成分は保持します。 |
+| [`divisor_max`](docs/arithmetic.ja.md#divisor_max) | function | 各正の添字の約数に対応する成分の最大値を求めます。添字 0 の成分は保持します。 |
+| [`multiple_max`](docs/arithmetic.ja.md#multiple_max) | function | 各正の添字の倍数に対応する成分の最大値を求めます。添字 0 の成分は保持します。 |
+| [`coprime_candidates`](docs/arithmetic.ja.md#coprime_candidates) | function | すべての入力値と互いに素な limit 以下の正整数を列挙します。 |
 | [`GcdConvolution`](docs/arithmetic.ja.md#gcdconvolution) | class | 最大公約数（GCD）畳み込みを計算するクラス。 |
 | [`LcmConvolution`](docs/arithmetic.ja.md#lcmconvolution) | class | 最小公倍数（LCM）畳み込みを計算するクラス。 |
+| [`QuadraticInteger`](docs/arithmetic.ja.md#quadraticinteger) | class | 環 Z[√D] の元 a + b√D を表します。負の D にも対応します。 |
+| [`PellEquation`](docs/arithmetic.ja.md#pellequation) | class | 平方数でない正整数 D に対する x² - D y² = ±1 の正の解を扱います。 |
+| [`PlaneConic`](docs/arithmetic.ja.md#planeconic) | class | 整数係数の二次曲線 ax² + bxy + cy² + dx + ey + f = 0 を表します。 |
+| [`BinaryQuadraticForm`](docs/arithmetic.ja.md#binaryquadraticform) | class | 判別式 b² - 4ac の整数係数二元二次形式 ax² + bxy + cy² を表します。 |
+| [`pythagorean_triples`](docs/arithmetic.ja.md#pythagorean_triples) | function | a < b < c <= limit を満たす正のピタゴラス数を順に返します。倍数も含められます。 |
+| [`DivisorLattice`](docs/arithmetic.ja.md#divisorlattice) | class | 指定した整数の正の約数上でゼータ変換とメビウス変換を行います。 |
+| [`EisensteinInteger`](docs/arithmetic.ja.md#eisensteininteger) | class | ω² + ω + 1 = 0 を満たす ω を用いてアイゼンシュタイン整数 a + bω を表します。 |
+| [`NumericalSemigroup`](docs/arithmetic.ja.md#numericalsemigroup) | class | 正の生成元を非負整数個ずつ足して作れる値を、0 も含めて扱います。 |
+| [`reduced_forms`](docs/arithmetic.ja.md#reduced_forms) | function | 指定した負の判別式を持つ正定値二次形式の簡約形を順に返します。 |
+| [`linear_lattice_sums`](docs/arithmetic.ja.md#linear_lattice_sums) | function | 正の a, b に対し、x,y >= 0 かつ ax+by <= c を満たす整数組の個数、x の総和、y の総和を返します。 |
+| [`ramanujan_sum`](docs/arithmetic.ja.md#ramanujan_sum) | function | 法 q の既約剰余類にわたるラマヌジャン和 c_q(n) を整数で求めます。 |
+| [`DirichletCharacter`](docs/arithmetic.ja.md#dirichletcharacter) | class | 剰余類ごとの値を指定し、周期的な乗法的指標を厳密に扱います。 |
 
 ### [`bigint.py`](docs/bigint.ja.md)
 
@@ -263,6 +281,11 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`TwelvefoldWay`](docs/combinatorics.ja.md#twelvefoldway) | class | 十二相のいずれかの条件で、ボールを箱に分配する方法の数を求めます。 |
 | [`enumerate_montmort_number`](docs/combinatorics.ja.md#enumerate_montmort_number) | function | ``mod`` を法とするモンモール数を列挙します。 |
 | [`count_all_subset_sums`](docs/combinatorics.ja.md#count_all_subset_sums) | function | 合計が 0 から target までの各値となる部分集合の個数を数えます。 |
+| [`necklace_count`](docs/combinatorics.ja.md#necklace_count) | function | 長さ n の彩色を回転で同一視して数えます。任意の正の法を指定できます。 |
+| [`bracelet_count`](docs/combinatorics.ja.md#bracelet_count) | function | 長さ n の彩色を回転と反転で同一視して数えます。 |
+| [`enumerate_cycle_types`](docs/combinatorics.ja.md#enumerate_cycle_types) | function | n 要素の置換の巡回型を、長さの昇順の組と正確な個数のペアで列挙します。 |
+| [`cycle_index`](docs/combinatorics.ja.md#cycle_index) | function | 指定された置換群の巡回型ごとの比率を求めます。群の閉性は検査しません。 |
+| [`restricted_partition`](docs/combinatorics.ja.md#restricted_partition) | function | 指定した正整数を何回でも使って n を作る順序なしの分割数を求めます。 |
 
 ### [`convolution.py`](docs/convolution.ja.md)
 
@@ -282,15 +305,34 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | API | 種類 | 概要 |
 | --- | --- | --- |
 | [`FactorialMod`](docs/factorial.ja.md#factorialmod) | class | 法演算で階乗、順列、組合せを計算するクラス。 |
+| [`QFactorialMod`](docs/factorial.ja.md#qfactorialmod) | class | q 階乗とガウスの二項係数を mod を法として前計算します。 |
 | [`LargeFactorialMod`](docs/factorial.ja.md#largefactorialmod) | class | 階乗表全体を作らずに、素数を法とする大きな階乗を計算します。 |
 | [`PowMod`](docs/factorial.ja.md#powmod) | class | 固定した底の冪を法の下で効率よく計算するクラス。 |
 | [`BinomialCoefficient`](docs/factorial.ja.md#binomialcoefficient) | class | 素数冪を使い、正の整数を法とする二項係数を計算します。 |
+| [`factorial_valuation`](docs/factorial.ja.md#factorial_valuation) | function | n >= 0 に対し、n! に含まれる素数 p の指数を返します。 |
+| [`binomial_valuation`](docs/factorial.ja.md#binomial_valuation) | function | 0 <= k <= n に対し、C(n,k) に含まれる素数 p の指数を返します。 |
+| [`min_factorial_multiple`](docs/factorial.ja.md#min_factorial_multiple) | function | 正の整数 k に対し、n! が k の倍数になる最小の正整数 n を返します。 |
+| [`factorial_trailing_zeros`](docs/factorial.ja.md#factorial_trailing_zeros) | function | 2 以上の整数を基数として n! を表したとき、末尾に連続する 0 の個数を返します。 |
+| [`binomial_factorization`](docs/factorial.ja.md#binomial_factorization) | function | 分子に対応する区間をふるい、C(n,k) の各素因数の指数を返します。 |
+| [`binomial_row_mod`](docs/factorial.ja.md#binomial_row_mod) | function | k が 0 から n までの C(n,k) を mod で割った余りを返します。合成数にも対応します。 |
+| [`binomial_nonzero_count`](docs/factorial.ja.md#binomial_nonzero_count) | function | 素数 p を法として二項係数の第 n 行の非零要素数を返します。 |
+| [`binomial_valuation_counts`](docs/factorial.ja.md#binomial_valuation_counts) | function | 二項係数の第 n 行を、指定した素数 p に対する付値が 0、1、… の順に集計します。 |
+| [`factorial_unit_part`](docs/factorial.ja.md#factorial_unit_part) | function | n! から指定した素数 p の因子をすべて取り除いた値を返します。法も指定できます。 |
+| [`multinomial_valuation`](docs/factorial.ja.md#multinomial_valuation) | function | 指定した素数 p に対する多項係数の付値を返します。 |
+| [`multinomial_mod`](docs/factorial.ja.md#multinomial_mod) | function | 任意の正整数を法として多項係数を計算します。 |
 
 ### [`factorization.py`](docs/factorization.ja.md)
 
 | API | 種類 | 概要 |
 | --- | --- | --- |
 | [`PrimeFactor`](docs/factorization.ja.md#primefactor) | class | 素因数分解、素数判定など、整数論に関するユーティリティを提供します。 |
+| [`perfect_power_decomposition`](docs/factorization.ja.md#perfect_power_decomposition) | function | n = a**k を満たす最大の k と底を (a, k) で返します。0 と ±1 では k = 1 とします。 |
+| [`is_perfect_power`](docs/factorization.ja.md#is_perfect_power) | function | n が絶対値 2 以上の整数の 2 乗以上の累乗かどうかを判定します。 |
+| [`count_perfect_powers`](docs/factorization.ja.md#count_perfect_powers) | function | n 以下の正の累乗数を重複なく数えます。1 を含めることもできます。 |
+| [`power_free_part`](docs/factorization.ja.md#power_free_part) | function | 非負整数 n から k 乗の因子をすべて取り除きます。0 には 0 を返します。 |
+| [`squarefree_part`](docs/factorization.ja.md#squarefree_part) | function | 非負整数 n から平方因子をすべて取り除いた値を返します。0 には 0 を返します。 |
+| [`radical`](docs/factorization.ja.md#radical) | function | 正の整数 n の相異なる素因数の積を返します。 |
+| [`valuation`](docs/factorization.ja.md#valuation) | function | 2 以上の整数 p と 0 でない整数 n に対し、p**e が n を割り切る最大の e を返します。 |
 
 ### [`floating.py`](docs/floating.ja.md)
 
@@ -363,6 +405,11 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`chinese_remainder_theorem`](docs/modular.ja.md#chinese_remainder_theorem) | function | 中国剰余定理（CRT）で連立合同式を解きます。 |
 | [`sqrt_mod`](docs/modular.ja.md#sqrt_mod) | function | 任意の正の整数を法とする平方根を計算します。 |
 | [`kth_root_mod`](docs/modular.ja.md#kth_root_mod) | function | 素数を法とする k 乗根を計算します。 |
+| [`min_mod_linear`](docs/modular.ja.md#min_mod_linear) | function | 0 <= i < n における (a*i+b) mod m の最小値を返します。 |
+| [`argmin_mod_linear`](docs/modular.ja.md#argmin_mod_linear) | function | min_mod_linear の最小値を達成する最初の添字を返します。 |
+| [`count_mod_less`](docs/modular.ja.md#count_mod_less) | function | 0 <= i < n のうち、(a*i+b) mod m が c 未満になる添字の個数を返します。 |
+| [`kth_mod_linear`](docs/modular.ja.md#kth_mod_linear) | function | 重複を含めて小さい順に 0 始まりで k 番目の剰余を返します。 |
+| [`count_mod_increases`](docs/modular.ja.md#count_mod_increases) | function | start から周期的に増分を加えた n 項の剰余数列で、前項より大きくなる回数を数えます。 |
 
 ### [`pair_sums.py`](docs/pair_sums.ja.md)
 
@@ -408,6 +455,19 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | --- | --- | --- |
 | [`Rational`](docs/rational.ja.md#rational) | class | 正確な有理数（正規化は遅延されます）。 |
 | [`SternBrocotTree`](docs/rational.ja.md#sternbrocottree) | class | 正の有理数からなるシュテルン・ブロコット木におけるノード。 |
+| [`continued_fraction_convergents`](docs/rational.ja.md#continued_fraction_convergents) | function | 単純連分数の近似分数を順に返します。 |
+| [`sqrt_continued_fraction`](docs/rational.ja.md#sqrt_continued_fraction) | function | √n の（整数部分、循環節）を返します。平方数では循環節は空です。 |
+| [`QuadraticSurd`](docs/rational.ja.md#quadraticsurd) | class | 非負整数 D と 0 でない c を使い、実数 (a + b√D) / c を厳密に表します。 |
+| [`farey_sequence`](docs/rational.ja.md#farey_sequence) | function | 分母が order 以下で [0, 1] に属する既約分数を昇順で返します。 |
+| [`farey_rank`](docs/rational.ja.md#farey_rank) | function | [0, 1] 内の value 以下で最大のファレイ分数の位置を 0 始まりで返します。 |
+| [`best_lower_approximation`](docs/rational.ja.md#best_lower_approximation) | function | 分母が bound 以下の分数のうち、value 以下で最大のものを返します。 |
+| [`best_upper_approximation`](docs/rational.ja.md#best_upper_approximation) | function | 分母が bound 以下の分数のうち、value 以上で最小のものを返します。 |
+| [`simplest_fraction`](docs/rational.ja.md#simplest_fraction) | function | 有限区間内で分母が最小の分数を返します。同じ分母なら分子が最小のものを選びます。既定では開区間です。 |
+| [`farey_predecessor`](docs/rational.ja.md#farey_predecessor) | function | ファレイ数列で指定した値より小さい最大の分数を返します。0 なら None を返します。 |
+| [`farey_successor`](docs/rational.ja.md#farey_successor) | function | ファレイ数列で指定した値より大きい最小の分数を返します。1 なら None を返します。 |
+| [`farey_select`](docs/rational.ja.md#farey_select) | function | ファレイ数列を列挙せずに 0 始まりの第 k 項を返します。 |
+| [`count_fractions`](docs/rational.ja.md#count_fractions) | function | 有限区間内にある分母が order 以下の既約分数の個数を求めます。 |
+| [`egyptian_fraction`](docs/rational.ja.md#egyptian_fraction) | function | [0,1] の有理数を相異なる単位分数の和に分解し、分母を昇順に返します。 |
 
 ### [`recurrence.py`](docs/recurrence.ja.md)
 
@@ -425,6 +485,11 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | --- | --- | --- |
 | [`enumerate_primes`](docs/sieve.ja.md#enumerate_primes) | function | 分割篩を使って ``n`` 以下の素数を列挙します。 |
 | [`enumerate_primes_by_index`](docs/sieve.ja.md#enumerate_primes_by_index) | function | ``n`` 以下の素数をカウントし、指定された添字位置にある素数を列挙します。 |
+| [`enumerate_primes_range`](docs/sieve.ja.md#enumerate_primes_range) | function | 半開区間 [start, stop) の素数を列挙します。 |
+| [`enumerate_prime_powers`](docs/sieve.ja.md#enumerate_prime_powers) | function | [start, stop) 内の素数冪を素数自身も含めて列挙します。引数が 1 個の場合はその値以下を対象にします。 |
+| [`smallest_prime_factors`](docs/sieve.ja.md#smallest_prime_factors) | function | n までの最小素因数を返します。添字 0、1 にはそのまま 0、1 を置きます。 |
+| [`SegmentedSieve`](docs/sieve.ja.md#segmentedsieve) | class | [start, stop) 内の正整数について必要な表を構築します。 |
+| [`LinearSieve`](docs/sieve.ja.md#linearsieve) | class | 線形篩で n までの素数と最小素因数の表 spf を求めます。 |
 
 ### [`structured_automaton.py`](docs/structured_automaton.ja.md)
 
@@ -467,17 +532,31 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`sum_of_primes`](docs/summatory.ja.md#sum_of_primes) | function | Lucy DP アルゴリズムで n 以下の素数の和を計算します。 |
 | [`sum_over_quotients`](docs/summatory.ja.md#sum_over_quotients) | function | 1 <= i <= n で weight(n // i) の総和を求めます。weight は商ごとに 1 回呼び出します。 |
 | [`sum_over_divisors`](docs/summatory.ja.md#sum_over_divisors) | function | n の正の約数 d にわたる weight(d) の総和を求めます。n が 0 の場合は空和とします。 |
+| [`DirichletSeries`](docs/summatory.ja.md#dirichletseries) | class | ディリクレ畳み込みを積とする数論的関数を、指定した項まで扱います。 |
+| [`Summatory`](docs/summatory.ja.md#summatory) | class | 商ごとの区間分割と杜教篩を用いて数論的関数の累積和を繰り返し求めます。 |
+| [`sum_of_totients`](docs/summatory.ja.md#sum_of_totients) | function | n 以下の正整数に対するオイラーの φ 関数の総和を返します。 |
+| [`mertens`](docs/summatory.ja.md#mertens) | function | n 以下の正整数に対するメビウス関数の総和を返します。 |
+| [`sum_of_divisor_counts`](docs/summatory.ja.md#sum_of_divisor_counts) | function | 1 から n の各整数の正の約数の個数を合計して返します。 |
+| [`sum_of_divisor_sums`](docs/summatory.ja.md#sum_of_divisor_sums) | function | 1 から n の各整数の正の約数の和を合計して返します。 |
+| [`count_coprime_pairs`](docs/summatory.ja.md#count_coprime_pairs) | function | 正の下限を持つ [lo,n] × [other_lo,m] 内で互いに素な順序対を数えます。 |
+| [`sum_of_gcd`](docs/summatory.ja.md#sum_of_gcd) | function | [1,n] × [1,m] の順序対について最大公約数の総和を求めます。 |
+| [`sum_of_lcm`](docs/summatory.ja.md#sum_of_lcm) | function | [1,n] × [1,m] の順序対について最小公倍数の総和を求めます。 |
+| [`count_k_free`](docs/summatory.ja.md#count_k_free) | function | k >= 2 に対して、どの素数の k 乗でも割り切れない n 以下の正整数を数えます。 |
+| [`sum_multiplicative`](docs/summatory.ja.md#sum_multiplicative) | function | Min_25 篩で乗法的関数の n までの総和を求めます。 |
+| [`beatty_sum`](docs/summatory.ja.md#beatty_sum) | function | 格子の軸を入れ替えながら i が 1 から n までの floor(i*alpha) の和を求めます。 |
 
 ### [`utility.py`](docs/utility.ja.md)
 
 | API | 種類 | 概要 |
 | --- | --- | --- |
+| [`integer_nth_root`](docs/utility.ja.md#integer_nth_root) | function | 実数の k 乗根を負の無限大方向に丸めた整数を返します。k が奇数なら負の n も扱えます。 |
 | [`absolute`](docs/utility.ja.md#absolute) | function | 任意の整数の絶対値を返します。 |
 | [`sign`](docs/utility.ja.md#sign) | function | 任意の整数の符号に応じて -1、0、1 のいずれかを返します。 |
 | [`clamp`](docs/utility.ja.md#clamp) | function | 任意の整数を閉区間 [a, b] に収めます。 |
 | [`xorshift64`](docs/utility.ja.md#xorshift64) | function | 64 ビット xorshift 乱数生成器を 1 ステップ進めます。 |
 | [`generate_quotient`](docs/utility.ja.md#generate_quotient) | function | [1, n] の各 i に対する floor(n/i) の異なる値をすべて生成します。 |
 | [`floor_sum`](docs/utility.ja.md#floor_sum) | function | sum((a * i + b) // m for i in range(n)) を返します。 |
+| [`floor_sum_moments`](docs/utility.ja.md#floor_sum_moments) | function | 0 <= i < n にわたる i**p と floor((a*i+b)/m)**q の積の総和を返します。 |
 
 ### [`weighted_automaton.py`](docs/weighted_automaton.ja.md)
 

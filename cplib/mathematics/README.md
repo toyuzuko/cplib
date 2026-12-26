@@ -378,8 +378,26 @@ require a prime modulus.
 | [`linear_indeterminate_equation_min_abs_sum`](docs/arithmetic.md#linear_indeterminate_equation_min_abs_sum) | function | Solve ``a * x + b * y = c`` while minimizing ``abs(x) + abs(y)``. |
 | [`linear_indeterminate_equation_with_limits`](docs/arithmetic.md#linear_indeterminate_equation_with_limits) | function | Solve the linear Diophantine equation ax + by = c with constraints on the solution. |
 | [`linear_congruence`](docs/arithmetic.md#linear_congruence) | function | Solve the linear congruence equation a * x ≡ b (mod m). |
+| [`DivisibilityTable`](docs/arithmetic.md#divisibilitytable) | class | Frequencies of positive integers through limit, defaulting to the maximum. |
+| [`divisor_sum`](docs/arithmetic.md#divisor_sum) | function | Sum the entries at divisors of each positive index, preserving slot zero. |
+| [`multiple_sum`](docs/arithmetic.md#multiple_sum) | function | Sum the entries at multiples of each positive index, preserving slot zero. |
+| [`divisor_max`](docs/arithmetic.md#divisor_max) | function | Maximize over divisors of each positive index, preserving slot zero. |
+| [`multiple_max`](docs/arithmetic.md#multiple_max) | function | Maximize over multiples of each positive index, preserving slot zero. |
+| [`coprime_candidates`](docs/arithmetic.md#coprime_candidates) | function | List positive integers through limit coprime to every input. |
 | [`GcdConvolution`](docs/arithmetic.md#gcdconvolution) | class | A class for computing convolutions based on Greatest Common Divisor (GCD). |
 | [`LcmConvolution`](docs/arithmetic.md#lcmconvolution) | class | A class for computing convolutions based on Least Common Multiple (LCM). |
+| [`QuadraticInteger`](docs/arithmetic.md#quadraticinteger) | class | An element a + b sqrt(D) of the order Z[sqrt(D)], also for negative D. |
+| [`PellEquation`](docs/arithmetic.md#pellequation) | class | Positive solutions of x² - D y² = ±1 for positive nonsquare D. |
+| [`PlaneConic`](docs/arithmetic.md#planeconic) | class | The conic ax² + bxy + cy² + dx + ey + f = 0 with integral coefficients. |
+| [`BinaryQuadraticForm`](docs/arithmetic.md#binaryquadraticform) | class | The integral form ax² + bxy + cy² with discriminant b² - 4ac. |
+| [`pythagorean_triples`](docs/arithmetic.md#pythagorean_triples) | function | Yield positive Pythagorean triples a < b < c <= limit, optionally including multiples. |
+| [`DivisorLattice`](docs/arithmetic.md#divisorlattice) | class | Zeta and Möbius transforms on the positive divisors of a fixed integer. |
+| [`EisensteinInteger`](docs/arithmetic.md#eisensteininteger) | class | An integer a + bω with ω² + ω + 1 = 0. |
+| [`NumericalSemigroup`](docs/arithmetic.md#numericalsemigroup) | class | Nonnegative sums of positive generators, including zero. |
+| [`reduced_forms`](docs/arithmetic.md#reduced_forms) | function | Yield reduced positive definite forms of the given negative discriminant. |
+| [`linear_lattice_sums`](docs/arithmetic.md#linear_lattice_sums) | function | Return count, sum of x and sum of y for x,y >= 0 and ax+by <= c with a,b positive. |
+| [`ramanujan_sum`](docs/arithmetic.md#ramanujan_sum) | function | Evaluate the integer Ramanujan sum c_q(n) over reduced residues modulo q. |
+| [`DirichletCharacter`](docs/arithmetic.md#dirichletcharacter) | class | An exact periodic multiplicative character given by a complete residue table. |
 
 ### [`bigint.py`](docs/bigint.md)
 
@@ -417,6 +435,11 @@ require a prime modulus.
 | [`TwelvefoldWay`](docs/combinatorics.md#twelvefoldway) | class | Count distributions of balls into boxes under one twelvefold-way case. |
 | [`enumerate_montmort_number`](docs/combinatorics.md#enumerate_montmort_number) | function | Enumerate Montmort numbers modulo ``mod``. |
 | [`count_all_subset_sums`](docs/combinatorics.md#count_all_subset_sums) | function | Count the number of subsets with each possible sum from 0 to target. |
+| [`necklace_count`](docs/combinatorics.md#necklace_count) | function | Count length n colorings up to rotation, allowing any positive modulus. |
+| [`bracelet_count`](docs/combinatorics.md#bracelet_count) | function | Count length n colorings up to rotation and reflection. |
+| [`enumerate_cycle_types`](docs/combinatorics.md#enumerate_cycle_types) | function | Yield each sorted cycle type of permutations of n elements and its exact count. |
+| [`cycle_index`](docs/combinatorics.md#cycle_index) | function | Average cycle types over a supplied permutation group, without checking closure. |
+| [`restricted_partition`](docs/combinatorics.md#restricted_partition) | function | Count unordered partitions of n using a set of positive parts with unlimited repetitions. |
 
 ### [`convolution.py`](docs/convolution.md)
 
@@ -436,15 +459,34 @@ require a prime modulus.
 | API | Kind | Purpose |
 | --- | --- | --- |
 | [`FactorialMod`](docs/factorial.md#factorialmod) | class | A class for computing factorials, permutations and combinations with modulo. |
+| [`QFactorialMod`](docs/factorial.md#qfactorialmod) | class | Tabulate q-factorials and Gaussian binomial coefficients modulo mod. |
 | [`LargeFactorialMod`](docs/factorial.md#largefactorialmod) | class | Compute large factorials modulo a prime without a full factorial table. |
 | [`PowMod`](docs/factorial.md#powmod) | class | A class for computing powers of a fixed base with modulo efficiently. |
 | [`BinomialCoefficient`](docs/factorial.md#binomialcoefficient) | class | Compute binomial coefficients modulo a positive integer using prime powers. |
+| [`factorial_valuation`](docs/factorial.md#factorial_valuation) | function | Return the exponent of the prime p in n! for n >= 0. |
+| [`binomial_valuation`](docs/factorial.md#binomial_valuation) | function | Return the exponent of a given prime p in C(n,k) for 0 <= k <= n. |
+| [`min_factorial_multiple`](docs/factorial.md#min_factorial_multiple) | function | Return the smallest positive n for which k divides n!, for positive k. |
+| [`factorial_trailing_zeros`](docs/factorial.md#factorial_trailing_zeros) | function | Count trailing zero digits of n! in any integer base >= 2. |
+| [`binomial_factorization`](docs/factorial.md#binomial_factorization) | function | Return prime exponents of C(n,k) by sieving the numerator interval. |
+| [`binomial_row_mod`](docs/factorial.md#binomial_row_mod) | function | Return C(n,k) mod mod for all k from 0 to n, including composite moduli. |
+| [`binomial_nonzero_count`](docs/factorial.md#binomial_nonzero_count) | function | Count nonzero coefficients of row n modulo a supplied prime p. |
+| [`binomial_valuation_counts`](docs/factorial.md#binomial_valuation_counts) | function | Count row n entries by exact valuation at the supplied prime p, starting at zero. |
+| [`factorial_unit_part`](docs/factorial.md#factorial_unit_part) | function | Return n! with all factors of the supplied prime p removed, optionally modulo mod. |
+| [`multinomial_valuation`](docs/factorial.md#multinomial_valuation) | function | Return the valuation of the multinomial coefficient at a supplied prime p. |
+| [`multinomial_mod`](docs/factorial.md#multinomial_mod) | function | Compute the multinomial coefficient modulo any positive integer. |
 
 ### [`factorization.py`](docs/factorization.md)
 
 | API | Kind | Purpose |
 | --- | --- | --- |
 | [`PrimeFactor`](docs/factorization.md#primefactor) | class | Provides utility functions related to prime factorization, primality testing, and other number theoretic properties. |
+| [`perfect_power_decomposition`](docs/factorization.md#perfect_power_decomposition) | function | Return (a, k) with n = a**k and maximal k, using k = 1 for 0 and ±1. |
+| [`is_perfect_power`](docs/factorization.md#is_perfect_power) | function | Test whether n is a power of an integer of absolute value at least two with exponent >= 2. |
+| [`count_perfect_powers`](docs/factorization.md#count_perfect_powers) | function | Count distinct positive perfect powers through n, optionally including one. |
+| [`power_free_part`](docs/factorization.md#power_free_part) | function | Remove all possible factors that are k-th powers from nonnegative n, returning zero for zero. |
+| [`squarefree_part`](docs/factorization.md#squarefree_part) | function | Return the square-free part of nonnegative n, with zero mapped to zero. |
+| [`radical`](docs/factorization.md#radical) | function | Return the product of the distinct prime divisors of positive n. |
+| [`valuation`](docs/factorization.md#valuation) | function | Return the largest e with p**e dividing nonzero n, for any base p >= 2. |
 
 ### [`floating.py`](docs/floating.md)
 
@@ -517,6 +559,11 @@ require a prime modulus.
 | [`chinese_remainder_theorem`](docs/modular.md#chinese_remainder_theorem) | function | Chinese Remainder Theorem (CRT) solver. |
 | [`sqrt_mod`](docs/modular.md#sqrt_mod) | function | Compute a square root modulo any positive integer. |
 | [`kth_root_mod`](docs/modular.md#kth_root_mod) | function | Compute a kth root modulo a prime. |
+| [`min_mod_linear`](docs/modular.md#min_mod_linear) | function | Return the minimum of (a*i+b) mod m over 0 <= i < n. |
+| [`argmin_mod_linear`](docs/modular.md#argmin_mod_linear) | function | Return the first index attaining min_mod_linear. |
+| [`count_mod_less`](docs/modular.md#count_mod_less) | function | Count indices 0 <= i < n with (a*i+b) mod m strictly below c. |
+| [`kth_mod_linear`](docs/modular.md#kth_mod_linear) | function | Return the zero-based k-th smallest residue with multiplicities. |
+| [`count_mod_increases`](docs/modular.md#count_mod_increases) | function | Count strict rises among n residues starting at start with cyclic increments. |
 
 ### [`pair_sums.py`](docs/pair_sums.md)
 
@@ -562,6 +609,19 @@ require a prime modulus.
 | --- | --- | --- |
 | [`Rational`](docs/rational.md#rational) | class | Exact rational number with lazy normalization. |
 | [`SternBrocotTree`](docs/rational.md#sternbrocottree) | class | Node on the Stern-Brocot tree of positive rational numbers. |
+| [`continued_fraction_convergents`](docs/rational.md#continued_fraction_convergents) | function | Yield successive convergents of a simple continued fraction. |
+| [`sqrt_continued_fraction`](docs/rational.md#sqrt_continued_fraction) | function | Return (integer part, repeating block) of sqrt(n), with an empty block for squares. |
+| [`QuadraticSurd`](docs/rational.md#quadraticsurd) | class | Exact real (a + b sqrt(D)) / c with nonnegative integer D and nonzero c. |
+| [`farey_sequence`](docs/rational.md#farey_sequence) | function | Yield the reduced fractions in [0, 1] with denominator at most order, in order. |
+| [`farey_rank`](docs/rational.md#farey_rank) | function | Return the zero-based index of the largest Farey fraction at most value in [0,1]. |
+| [`best_lower_approximation`](docs/rational.md#best_lower_approximation) | function | Return the largest fraction at most value with denominator through bound. |
+| [`best_upper_approximation`](docs/rational.md#best_upper_approximation) | function | Return the smallest fraction at least value with denominator through bound. |
+| [`simplest_fraction`](docs/rational.md#simplest_fraction) | function | Minimize denominator then numerator in a finite interval, open by default. |
+| [`farey_predecessor`](docs/rational.md#farey_predecessor) | function | Return the strict predecessor in the Farey sequence, or None at zero. |
+| [`farey_successor`](docs/rational.md#farey_successor) | function | Return the strict successor in the Farey sequence, or None at one. |
+| [`farey_select`](docs/rational.md#farey_select) | function | Return the zero-based k-th Farey fraction, without enumerating the sequence. |
+| [`count_fractions`](docs/rational.md#count_fractions) | function | Count reduced fractions of denominator through order between finite bounds. |
+| [`egyptian_fraction`](docs/rational.md#egyptian_fraction) | function | Return distinct increasing unit denominators for a rational in [0,1]. |
 
 ### [`recurrence.py`](docs/recurrence.md)
 
@@ -579,6 +639,11 @@ require a prime modulus.
 | --- | --- | --- |
 | [`enumerate_primes`](docs/sieve.md#enumerate_primes) | function | Enumerate primes up to ``n`` using a segmented sieve. |
 | [`enumerate_primes_by_index`](docs/sieve.md#enumerate_primes_by_index) | function | Count primes up to ``n`` and enumerate primes at selected indices. |
+| [`enumerate_primes_range`](docs/sieve.md#enumerate_primes_range) | function | List primes in the half-open interval [start, stop). |
+| [`enumerate_prime_powers`](docs/sieve.md#enumerate_prime_powers) | function | List prime powers including primes in [start, stop), or through a single bound. |
+| [`smallest_prime_factors`](docs/sieve.md#smallest_prime_factors) | function | Return smallest prime factors through n with entries 0 and 1 unchanged. |
+| [`SegmentedSieve`](docs/sieve.md#segmentedsieve) | class | Compute tables on demand over positive integers in [start, stop). |
+| [`LinearSieve`](docs/sieve.md#linearsieve) | class | Linear sieve through n with primes and smallest prime factors spf. |
 
 ### [`structured_automaton.py`](docs/structured_automaton.md)
 
@@ -621,17 +686,31 @@ require a prime modulus.
 | [`sum_of_primes`](docs/summatory.md#sum_of_primes) | function | Calculate the sum of all primes up to n using Lucy DP algorithm. |
 | [`sum_over_quotients`](docs/summatory.md#sum_over_quotients) | function | Sum weight(n // i) for 1 <= i <= n, calling weight once per quotient. |
 | [`sum_over_divisors`](docs/summatory.md#sum_over_divisors) | function | Sum weight(d) over positive divisors d of n, defining the empty sum at zero. |
+| [`DirichletSeries`](docs/summatory.md#dirichletseries) | class | Truncated arithmetic functions with multiplication by Dirichlet convolution. |
+| [`Summatory`](docs/summatory.md#summatory) | class | Reusable summatory functions by quotient grouping and the Du Jiao sieve. |
+| [`sum_of_totients`](docs/summatory.md#sum_of_totients) | function | Return the sum of Euler's totient through n. |
+| [`mertens`](docs/summatory.md#mertens) | function | Return the sum of the Möbius function through n. |
+| [`sum_of_divisor_counts`](docs/summatory.md#sum_of_divisor_counts) | function | Return the total number of positive divisors for integers from 1 to n. |
+| [`sum_of_divisor_sums`](docs/summatory.md#sum_of_divisor_sums) | function | Sum all positive divisors of all integers from 1 to n. |
+| [`count_coprime_pairs`](docs/summatory.md#count_coprime_pairs) | function | Count ordered coprime pairs in [lo,n] times [other_lo,m] with positive lower bounds. |
+| [`sum_of_gcd`](docs/summatory.md#sum_of_gcd) | function | Sum gcd over ordered pairs in [1,n] times [1,m]. |
+| [`sum_of_lcm`](docs/summatory.md#sum_of_lcm) | function | Sum lcm over ordered pairs in [1,n] times [1,m]. |
+| [`count_k_free`](docs/summatory.md#count_k_free) | function | Count positive integers through n divisible by no prime k-th power, for k >= 2. |
+| [`sum_multiplicative`](docs/summatory.md#sum_multiplicative) | function | Sum a multiplicative function through n by a Min_25 sieve. |
+| [`beatty_sum`](docs/summatory.md#beatty_sum) | function | Sum floor(i*alpha) for i from 1 through n by swapping lattice axes. |
 
 ### [`utility.py`](docs/utility.md)
 
 | API | Kind | Purpose |
 | --- | --- | --- |
+| [`integer_nth_root`](docs/utility.md#integer_nth_root) | function | Return the floor of the real k-th root, allowing negative n for odd k. |
 | [`absolute`](docs/utility.md#absolute) | function | Return the absolute value of an arbitrary integer. |
 | [`sign`](docs/utility.md#sign) | function | Return -1, 0, or 1 according to the sign of an arbitrary integer. |
 | [`clamp`](docs/utility.md#clamp) | function | Clamp an arbitrary integer to the inclusive interval [a, b]. |
 | [`xorshift64`](docs/utility.md#xorshift64) | function | Advance a 64-bit xorshift generator by one step. |
 | [`generate_quotient`](docs/utility.md#generate_quotient) | function | Generates all distinct quotients of floor(n/i) for i in range [1, n]. |
 | [`floor_sum`](docs/utility.md#floor_sum) | function | Return sum((a * i + b) // m for i in range(n)). |
+| [`floor_sum_moments`](docs/utility.md#floor_sum_moments) | function | Return sums of i**p times floor((a*i+b)/m)**q for 0 <= i < n. |
 
 ### [`weighted_automaton.py`](docs/weighted_automaton.md)
 

@@ -6,11 +6,31 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../utility.py)
 
-[`absolute`](#absolute) · [`sign`](#sign) · [`clamp`](#clamp) · [`xorshift64`](#xorshift64) · [`generate_quotient`](#generate_quotient) · [`floor_sum`](#floor_sum)
+[`integer_nth_root`](#integer_nth_root) · [`absolute`](#absolute) · [`sign`](#sign) · [`clamp`](#clamp) · [`xorshift64`](#xorshift64) · [`generate_quotient`](#generate_quotient) · [`floor_sum`](#floor_sum) · [`floor_sum_moments`](#floor_sum_moments)
+
+## `integer_nth_root`
+
+[ソース](../utility.py#L10)
+
+実数の k 乗根を負の無限大方向に丸めた整数を返します。k が奇数なら負の n も扱えます。
+
+```python
+integer_nth_root(n: int, k: int) -> int
+```
+
+**時間計算量** — 整数の累乗 O(1 + log(2 + abs(n)) / k) 回。
+
+**使用例**
+
+```python
+from cplib.mathematics import integer_nth_root
+
+integer_nth_root(10**60-1, 3), integer_nth_root(-9, 3)  # => (99999999999999999999, -3)
+```
 
 ## `absolute`
 
-[ソース](../utility.py#L8)
+[ソース](../utility.py#L42)
 
 任意の整数の絶対値を返します。
 
@@ -38,7 +58,7 @@ absolute(-5)  # => 5
 
 ## `sign`
 
-[ソース](../utility.py#L31)
+[ソース](../utility.py#L65)
 
 任意の整数の符号に応じて -1、0、1 のいずれかを返します。
 
@@ -68,7 +88,7 @@ sign(5)  # => 1
 
 ## `clamp`
 
-[ソース](../utility.py#L58)
+[ソース](../utility.py#L92)
 
 任意の整数を閉区間 [a, b] に収めます。
 
@@ -103,7 +123,7 @@ clamp(0, 1, 10)  # => 1
 
 ## `xorshift64`
 
-[ソース](../utility.py#L90)
+[ソース](../utility.py#L124)
 
 64 ビット xorshift 乱数生成器を 1 ステップ進めます。
 
@@ -135,7 +155,7 @@ xorshift64(1)  # => 129
 
 ## `generate_quotient`
 
-[ソース](../utility.py#L120)
+[ソース](../utility.py#L154)
 
 [1, n] の各 i に対する floor(n/i) の異なる値をすべて生成します。
 
@@ -181,7 +201,7 @@ list(generate_quotient(10))  # => [(1, 6, 11), (2, 4, 6), (3, 3, 4), (5, 2, 3), 
 
 ## `floor_sum`
 
-[ソース](../utility.py#L168) · [Library Checker · sum_of_floor_of_linear](../../../test/library_checker/sum_of_floor_of_linear.test.py)
+[ソース](../utility.py#L202) · [Library Checker · sum_of_floor_of_linear](../../../test/library_checker/sum_of_floor_of_linear.test.py)
 
 sum((a * i + b) // m for i in range(n)) を返します。
 
@@ -212,3 +232,27 @@ floor_sum(3, 5, -2, -1)  # => -3
 **時間計算量** — ビット長の影響を除き、O(log(m + 1)) 回の整数演算。
 
 **空間計算量** — 補助変数として O(1) 個の整数を使います。
+
+## `floor_sum_moments`
+
+[ソース](../utility.py#L241)
+
+0 <= i < n にわたる i**p と floor((a*i+b)/m)**q の積の総和を返します。
+
+結果は p + q <= degree を満たす [p][q] を添字とする三角形の表です。傾きと切片には負の値も指定できます。両方の 0 乗で 0**0 = 1 とします。
+
+```python
+floor_sum_moments(n: int, m: int, a: int, b: int, degree: int = 2) -> list[list[int]]
+```
+
+**時間計算量** — 整数演算 O((degree + 1)³ log(m + 1)) 回。
+
+**空間計算量** — 整数 O((degree + 1)² + log(m + 1)) 個。
+
+**使用例**
+
+```python
+from cplib.mathematics import floor_sum_moments
+
+floor_sum_moments(4, 2, 1, 0)  # => [[4, 2, 2], [6, 5], [14]]
+```

@@ -2,10 +2,14 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from decimal import Decimal, localcontext
-from math import gcd, isfinite
+from functools import total_ordering
+from math import gcd, isfinite, isqrt
 from operator import index
+
+from cplib.mathematics.summatory import Summatory
+from cplib.mathematics.utility import floor_sum, generate_quotient
 
 
 class Rational:
@@ -232,6 +236,53 @@ class Rational:
             return -(-self).bounded_floor(bound)
         _, ceil = self._bounded_nonnegative(bound, self.num, self.den)
         return ceil
+
+    def continued_fraction(self) -> list[int]:
+        """Return the finite simple continued fraction of a finite rational.
+
+        Time Complexity:
+            O(log(2 + den)) integer operations.
+
+        Examples:
+            >>> Rational(43, 30).continued_fraction()
+            [1, 2, 3, 4]
+        """
+        a, b = self.as_integer_ratio()
+        result: list[int] = []
+        while b:
+            q, r = divmod(a, b)
+            result.append(q)
+            a, b = b, r
+        return result
+
+    def limit_denominator(self, bound: int) -> Rational:
+        """Return the closest rational with denominator at most bound, breaking ties downward.
+
+        Time Complexity:
+            O(log(2 + den)) integer operations.
+
+        Examples:
+            >>> Rational.from_string('0.45').limit_denominator(5)
+            Rational(2, 5)
+        """
+        lo, hi = self.approximation_bounds(bound)
+        return lo if self-lo <= hi-self else hi
+
+    def approximation_bounds(self, bound: int) -> tuple[Rational, Rational]:
+        """Return the tight lower and upper rational bounds with denominator at most bound.
+
+        Time Complexity:
+            O(log(bound + 1)) continued fraction steps.
+        """
+        bound = index(bound)
+        if bound < 1:
+            raise ValueError('bound must be positive')
+        n, d = self.as_integer_ratio()
+        if d <= bound:
+            return Rational(n, d), Rational(n, d)
+        integer, r = divmod(n, d)
+        lo, hi = self._bounded_nonnegative(bound, r, d)
+        return lo + integer, hi + integer
 
     def __add__(self, other: object) -> 'Rational':
         """Return the exact sum.
@@ -905,3 +956,552 @@ class SternBrocotTree:
         """
         c = SternBrocotTree.lca(a, b)
         return a.depth() + b.depth() - c.depth() * 2
+
+
+def continued_fraction_convergents(coefficients: Iterable[int]) -> Iterator[Rational]:
+    """Yield successive convergents of a simple continued fraction.
+
+    Time Complexity:
+        O(1) integer operations per coefficient.
+
+    Examples:
+        >>> list(continued_fraction_convergents([1, 2, 2]))
+        [Rational(1, 1), Rational(3, 2), Rational(7, 5)]
+    """
+    p, q, r, s = 0, 1, 1, 0
+    for term in coefficients:
+        a = index(term)
+        if s and a <= 0:
+            raise ValueError('continued fraction tail must be positive')
+        p, q, r, s = r, s, a*r+p, a*s+q
+        yield Rational(r, s, _should_normalize=False)
+
+
+def sqrt_continued_fraction(n: int) -> tuple[int, list[int]]:
+    """Return (integer part, repeating block) of sqrt(n), with an empty block for squares.
+
+    Time Complexity:
+        O(1 + period length) integer operations.
+
+    Examples:
+        >>> sqrt_continued_fraction(13)
+        (3, [1, 1, 1, 1, 6])
+    """
+    n = index(n)
+    initial = isqrt(n)
+    period: list[int] = []
+    if initial*initial != n:
+        m, den, a = 0, 1, initial
+        while True:
+            m = den*a-m
+            den = (n-m*m)//den
+            a = (initial+m)//den
+            period.append(a)
+            if a == 2*initial:
+                break
+    return initial, period
+
+
+@total_ordering
+class QuadraticSurd:
+    """Exact real (a + b sqrt(D)) / c with nonnegative integer D and nonzero c.
+
+    Arithmetic supports integers and elements with the same radicand.
+    Comparisons with rationals and across different radicands are exact. Square radicands
+    reduce to rational values.
+
+    Space Complexity:
+        O(1) integers.
+
+    Examples:
+        >>> x = QuadraticSurd(0, 1, 2)
+        >>> (x**2 == 2, (10**20*x).floor())
+        (True, 141421356237309504880)
+        >>> QuadraticSurd(1, 1, 5, 2).continued_fraction()
+        ([], [1])
+    """
+    def __init__(self, a: int, b: int, D: int, c: int = 1) -> None:
+        a, b, c = map(index, (a, b, c))
+        self.D = index(D)
+        if not c:
+            raise ZeroDivisionError('zero denominator')
+        root = isqrt(D)
+        if root*root == D:
+            a, b = a+b*root, 0
+        g = gcd(a, b, c) * (1 if c > 0 else -1)
+        self.a, self.b, self.c = a//g, b//g, c//g
+
+    def __repr__(self) -> str:
+        """Return a constructor expression.
+
+        Time Complexity:
+            Linear in the output size apart from integer formatting.
+        """
+        return f'QuadraticSurd({self.a}, {self.b}, {self.D}, {self.c})'
+
+    def conjugate(self) -> QuadraticSurd:
+        """Negate the irrational part.
+
+        Time Complexity:
+            O(1) integer operations including gcd and isqrt.
+        """
+        return QuadraticSurd(self.a, -self.b, self.D, self.c)
+
+    def norm(self) -> Rational:
+        """Return the product with the conjugate as a rational.
+
+        Time Complexity:
+            O(1) integer operations including gcd.
+        """
+        return Rational(self.a*self.a-self.D*self.b*self.b, self.c*self.c)
+
+    def reciprocal(self) -> QuadraticSurd:
+        """Return the multiplicative inverse of a nonzero value.
+
+        Time Complexity:
+            O(1) integer operations including gcd and isqrt.
+        """
+        return QuadraticSurd(self.c*self.a, -self.c*self.b, self.D,
+                             self.a*self.a-self.D*self.b*self.b)
+
+    @staticmethod
+    def _sign(a: int, b: int, D: int) -> int:
+        if not b:
+            return (a > 0)-(a < 0)
+        if a*b >= 0:
+            return 1 if b > 0 else -1
+        diff = a*a-b*b*D
+        return ((diff > 0)-(diff < 0)) * (1 if a > 0 else -1)
+
+    def sign(self) -> int:
+        """Return -1, 0 or 1 according to the sign.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        return self._sign(self.a, self.b, self.D)
+
+    def floor(self) -> int:
+        """Return the greatest integer at most this value.
+
+        Time Complexity:
+            O(1) integer operations including isqrt.
+        """
+        t = isqrt(self.b*self.b*self.D)
+        return (self.a + (t if self.b >= 0 else -t-1))//self.c
+
+    def ceil(self) -> int:
+        """Return the least integer at least this value.
+
+        Time Complexity:
+            O(1) integer operations including isqrt.
+        """
+        return -(-self).floor()
+
+    __floor__ = floor
+    __ceil__ = ceil
+
+    def _compare(self, other: object) -> int:
+        if isinstance(other, int):
+            return self._sign(self.a-self.c*other, self.b, self.D)
+        if isinstance(other, Rational):
+            if not other.den:
+                return -other.sign()
+            return self._sign(self.a*other.den-self.c*other.num, self.b*other.den, self.D)
+        if not isinstance(other, QuadraticSurd):
+            raise TypeError('expected a quadratic surd, rational or integer')
+        a, b = self.a*other.c-other.a*self.c, self.b*other.c
+        y = other.b*self.c
+        # Compare A = a + b sqrt(D) to y sqrt(E) by signs, then by squares.
+        s = self._sign(a, b, self.D)
+        t = (y > 0)-(y < 0)
+        if s != t:
+            return 1 if s > t else -1
+        return s*self._sign(a*a+b*b*self.D-y*y*other.D, 2*a*b, self.D)
+
+    def __eq__(self, other: object) -> bool:
+        """Test exact equality.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        if not isinstance(other, (int, Rational, QuadraticSurd)):
+            return NotImplemented
+        return self._compare(other) == 0
+
+    def __lt__(self, other: Rational | QuadraticSurd | int) -> bool:
+        """Compare two values exactly.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        return self._compare(other) < 0
+
+    def _coerce(self, other: object) -> QuadraticSurd:
+        if isinstance(other, int):
+            return QuadraticSurd(other, 0, self.D)
+        if not isinstance(other, QuadraticSurd):
+            raise TypeError('expected a quadratic surd or an integer')
+        if self.D != other.D:
+            raise ValueError('different radicands')
+        return other
+
+    def __neg__(self) -> QuadraticSurd:
+        """Return the additive inverse.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        return QuadraticSurd(-self.a, -self.b, self.D, self.c)
+
+    def __add__(self, other: QuadraticSurd | int) -> QuadraticSurd:
+        """Add two values.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        t = self._coerce(other)
+        return QuadraticSurd(self.a*t.c+t.a*self.c, self.b*t.c+t.b*self.c, self.D, self.c*t.c)
+
+    def __sub__(self, other: QuadraticSurd | int) -> QuadraticSurd:
+        """Subtract two values.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        return self + (-other)
+
+    def __rsub__(self, other: int) -> QuadraticSurd:
+        """Subtract this value from an integer.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        return -self + other
+
+    def __mul__(self, other: QuadraticSurd | int) -> QuadraticSurd:
+        """Multiply two values.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        t = self._coerce(other)
+        return QuadraticSurd(self.a*t.a+self.b*t.b*self.D, self.a*t.b+self.b*t.a, self.D, self.c*t.c)
+
+    __rmul__ = __mul__
+    __radd__ = __add__
+
+    def __truediv__(self, other: QuadraticSurd | int) -> QuadraticSurd:
+        """Divide by a nonzero value.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        return self * self._coerce(other).reciprocal()
+
+    def __rtruediv__(self, other: int) -> QuadraticSurd:
+        """Divide an integer by this nonzero value.
+
+        Time Complexity:
+            O(1) integer operations.
+        """
+        return self.reciprocal() * other
+
+    def __pow__(self, n: int) -> QuadraticSurd:
+        """Raise to an integer power using the reciprocal for negative exponents.
+
+        Time Complexity:
+            O(log(abs(n) + 2)) integer operations.
+        """
+        n = index(n)
+        x = self.reciprocal() if n < 0 else self
+        result = QuadraticSurd(1, 0, self.D)
+        n = abs(n)
+        while n:
+            if n & 1:
+                result *= x
+            n >>= 1
+            if n:
+                x *= x
+        return result
+
+    def continued_fraction(self) -> tuple[list[int], list[int]]:
+        """Return the nonrepeating prefix and the period, empty for rational values.
+
+        Time Complexity:
+            O(number of terms returned) integer operations including gcd and isqrt.
+        """
+        x = self
+        terms: list[int] = []
+        seen: dict[tuple[int, int, int], int] = {}
+        while True:
+            key = x.a, x.b, x.c
+            if key in seen:
+                k = seen[key]
+                return terms[:k], terms[k:]
+            seen[key] = len(terms)
+            a = x.floor()
+            terms.append(a)
+            if x == a:
+                return terms, []
+            x = (x-a).reciprocal()
+
+    def limit_denominator(self, bound: int) -> Rational:
+        """Return the closest fraction with denominator at most bound, breaking ties downward.
+
+        Time Complexity:
+            O(log(bound + 1)) continued fraction steps.
+
+        Examples:
+            >>> QuadraticSurd(0, 1, 2).limit_denominator(10)
+            Rational(7, 5)
+        """
+        lo, hi = self.approximation_bounds(bound)
+        return lo if self*(2*lo.den*hi.den) <= lo.num*hi.den+hi.num*lo.den else hi
+
+    def approximation_bounds(self, bound: int) -> tuple[Rational, Rational]:
+        """Return the tight lower and upper rational bounds with denominator at most bound.
+
+        Time Complexity:
+            O(log(bound + 1)) continued fraction steps.
+        """
+        bound = index(bound)
+        if bound < 1:
+            raise ValueError('bound must be positive')
+        x = self
+        p, q, r, s = 0, 1, 1, 0
+        while True:
+            a = x.floor()
+            if q+a*s > bound:
+                break
+            p, q, r, s = r, s, p+a*r, q+a*s
+            if x == a:
+                return Rational(r, s), Rational(r, s)
+            x = (x-a).reciprocal()
+        k = (bound-q)//s
+        a1, a2 = Rational(r, s), Rational(p+k*r, q+k*s)
+        return (a1, a2) if a1 <= a2 else (a2, a1)
+
+
+def farey_sequence(order: int) -> Iterator[Rational]:
+    """Yield the reduced fractions in [0, 1] with denominator at most order, in order.
+
+    Time Complexity:
+        O(1) integer operations per fraction.
+    """
+    order = index(order)
+    if order < 1:
+        raise ValueError('order must be positive')
+    a, b, c, d = 0, 1, 1, order
+    yield Rational(0)
+    while c <= order:
+        yield Rational(c, d, _should_normalize=False)
+        k = (order+b)//d
+        a, b, c, d = c, d, k*c-a, k*d-b
+
+
+def farey_rank(order: int, value: Rational, *, sums: Summatory | None = None) -> int:
+    """Return the zero-based index of the largest Farey fraction at most value in [0,1].
+
+    Time Complexity:
+        O(sqrt(order)) floor sums and cached Mertens queries.
+
+    Examples:
+        >>> farey_rank(5, Rational(1, 2))
+        5
+    """
+    order = index(order)
+    if order < 1 or not 0 <= value <= 1:
+        raise ValueError('expected positive order and a value in [0,1]')
+    a, b = value.as_integer_ratio()
+    if sums is None:
+        sums = Summatory(order)
+    # Excluding 0/1 turns the inclusive count into a zero-based index.
+    return sum((sums.mertens(r-1)-sums.mertens(l-1))*floor_sum(q, b, a, a)
+               for q, l, r in generate_quotient(order))
+
+
+def best_lower_approximation(value: Rational | QuadraticSurd, bound: int) -> Rational:
+    """Return the largest fraction at most value with denominator through bound.
+
+    Time Complexity:
+        O(log(bound + 1)) continued fraction steps.
+    """
+    return value.approximation_bounds(bound)[0]
+
+
+def best_upper_approximation(value: Rational | QuadraticSurd, bound: int) -> Rational:
+    """Return the smallest fraction at least value with denominator through bound.
+
+    Time Complexity:
+        O(log(bound + 1)) continued fraction steps.
+    """
+    return value.approximation_bounds(bound)[1]
+
+
+def simplest_fraction(left: Rational | QuadraticSurd, right: Rational | QuadraticSurd, *,
+                      include_left: bool = False, include_right: bool = False) -> Rational:
+    """Minimize denominator then numerator in a finite interval, open by default.
+
+    Time Complexity:
+        O(log(q + 1)) continued fraction steps for the open interval answer of denominator q.
+
+    Examples:
+        >>> simplest_fraction(Rational(2, 5), Rational(1, 2))
+        Rational(3, 7)
+        >>> simplest_fraction(QuadraticSurd(0, 1, 2), QuadraticSurd(0, 1, 3))
+        Rational(3, 2)
+    """
+    # Under x -> 1/(x-a) the endpoints swap. Accumulate the inverse
+    # transformations in a unimodular matrix until an integer fits.
+    u, v, w, z = 1, 0, 0, 1
+    if isinstance(left, Rational) and isinstance(right, Rational):
+        a, b = left.as_integer_ratio()
+        c, d = right.as_integer_ratio()
+        if a*d >= b*c:
+            if a*d == b*c and include_left and include_right:
+                return Rational(a, b)
+            raise ValueError('empty interval')
+        while True:
+            t, rem = divmod(a, b)
+            if (t+1)*d < c:
+                p, q = t+1, 1
+                break
+            if not rem:
+                q = d//(c-t*d)+1
+                p = t*q+1
+                break
+            a, b, c, d = d, c-t*d, b, rem
+            u, v, w, z = t*u+v, u, t*w+z, w
+    else:
+        def surd(x: Rational | QuadraticSurd) -> QuadraticSurd:
+            if isinstance(x, QuadraticSurd):
+                return x
+            n, den = x.as_integer_ratio()
+            return QuadraticSurd(n, 0, 0, den)
+
+        x, y = surd(left), surd(right)
+        if x >= y:
+            if x == y and not x.b and include_left and include_right:
+                return Rational(x.a, x.c)
+            raise ValueError('empty interval')
+        while True:
+            t = x.floor()
+            if t+1 < y:
+                p, q = t+1, 1
+                break
+            if x == t:
+                q = (y-t).reciprocal().floor()+1
+                p = t*q+1
+                break
+            x, y = (y-t).reciprocal(), (x-t).reciprocal()
+            u, v, w, z = t*u+v, u, t*w+z, w
+    result = Rational(u*p+v*q, w*p+z*q)
+    for include, endpoint in ((include_left, left), (include_right, right)):
+        if not include:
+            continue
+        if isinstance(endpoint, QuadraticSurd):
+            if endpoint.b:
+                continue
+            n, den = endpoint.a, endpoint.c
+        else:
+            n, den = endpoint.as_integer_ratio()
+        if (den, n) < (result.den, result.num):
+            result = Rational(n, den)
+    return result
+
+
+def farey_predecessor(order: int, value: Rational) -> Rational | None:
+    """Return the strict predecessor in the Farey sequence, or None at zero.
+
+    Time Complexity:
+        O(log(order + 1)) integer operations.
+    """
+    if index(order) < 1 or not 0 <= value <= 1:
+        raise ValueError('expected positive order and a value in [0,1]')
+    a, b = value.as_integer_ratio()
+    if not a:
+        return None
+    if b > order:
+        return best_lower_approximation(value, order)
+    # a*q - b*p = 1 with q as large as allowed.
+    q = order - (order-pow(a, -1, b)) % b
+    return Rational((a*q-1)//b, q)
+
+
+def farey_successor(order: int, value: Rational) -> Rational | None:
+    """Return the strict successor in the Farey sequence, or None at one.
+
+    Time Complexity:
+        O(log(order + 1)) integer operations.
+    """
+    prev = farey_predecessor(order, 1-value)
+    return None if prev is None else 1-prev
+
+
+def farey_select(order: int, k: int) -> Rational:
+    """Return the zero-based k-th Farey fraction, without enumerating the sequence.
+
+    Time Complexity:
+        O(log(order + 1)) rank queries with shared Mertens tables.
+    """
+    order, k = index(order), index(k)
+    if order < 1:
+        raise ValueError('expected a positive order')
+    sums = Summatory(order)
+    if not 0 <= k <= sums.totient(order):
+        raise IndexError('Farey index out of range')
+    if k == 0:
+        return Rational(0)
+    # Distinct fractions are separated by at least 1/order².
+    lo, hi = 0, order*order
+    scale = hi
+    while hi-lo > 1:
+        mid = (lo+hi)//2
+        if farey_rank(order, Rational(mid, scale), sums=sums) < k:
+            lo = mid
+        else:
+            hi = mid
+    return best_lower_approximation(Rational(hi, scale), order)
+
+
+def count_fractions(order: int, left: Rational | QuadraticSurd, right: Rational | QuadraticSurd, *,
+                    include_left: bool = False, include_right: bool = False) -> int:
+    """Count reduced fractions of denominator through order between finite bounds.
+
+    Time Complexity:
+        Two rank queries and one totient sum.
+    """
+    if index(order) < 1 or left > right:
+        raise ValueError('expected positive order and ordered bounds')
+    sums = Summatory(order)
+    # Only the last permitted fraction at or below an endpoint affects its rank.
+    lo = left if isinstance(left, Rational) else best_lower_approximation(left, order)
+    hi = right if isinstance(right, Rational) else best_lower_approximation(right, order)
+    a, b = lo.as_integer_ratio()
+    c, d = hi.as_integer_ratio()
+    i, r = divmod(a, b)
+    j, s = divmod(c, d)
+    count = (j-i)*sums.totient(order) if i != j else 0
+    count += farey_rank(order, Rational(s, d), sums=sums)-farey_rank(order, Rational(r, b), sums=sums)
+    count += int(include_left and b <= order and lo == left)-int(not include_right and d <= order and hi == right)
+    return max(0, count)
+
+
+def egyptian_fraction(value: Rational) -> list[int]:
+    """Return distinct increasing unit denominators for a rational in [0,1].
+
+    Time Complexity:
+        O(number of terms) integer operations including gcd.
+    """
+    a, b = value.as_integer_ratio()
+    if not 0 <= a <= b:
+        raise ValueError('expected a value in [0,1]')
+    result: list[int] = []
+    while a:
+        d = (b+a-1)//a
+        result.append(d)
+        a, b = a*d-b, b*d
+        g = gcd(a, b)
+        a, b = a//g, b//g
+    return result

@@ -1,3 +1,4 @@
+from collections import Counter
 from fractions import Fraction
 from functools import lru_cache
 from itertools import combinations, permutations, product
@@ -5,6 +6,8 @@ from math import comb
 import random
 import unittest
 
+from cplib.mathematics import enumerate_cycle_types
+from cplib.sequence import permutation_cycles
 from cplib.mathematics.combinatorics import (
     TwelvefoldWay, count_all_subset_sums, count_four_sum,
     count_subset_sums_with_size_in_range, enumerate_bell_number,
@@ -41,6 +44,13 @@ class CombinatoricsContractsTest(unittest.TestCase):
             FormalPowerSeriesMod.set_mod(self.modulus)
         if ConvolutionMod.get_mod() != self.transform:
             set_convolution_mod(self.transform)
+
+    def test_cycle_types_against_permutations(self) -> None:
+        for n in range(8):
+            counts = Counter(tuple(sorted(map(len, permutation_cycles(p)))) for p in permutations(range(n)))
+            self.assertEqual(list(enumerate_cycle_types(n)), sorted(counts.items()))
+        with self.assertRaises(ValueError):
+            list(enumerate_cycle_types(-1))
 
     def test_twelvefold_distributions(self) -> None:
         for balls, boxes, restriction in product((False, True), (False, True), ('any', 'at_most_one', 'at_least_one')):

@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../factorial.py)
 
-[`FactorialMod`](#factorialmod) · [`LargeFactorialMod`](#largefactorialmod) · [`PowMod`](#powmod) · [`BinomialCoefficient`](#binomialcoefficient)
+[`FactorialMod`](#factorialmod) · [`QFactorialMod`](#qfactorialmod) · [`LargeFactorialMod`](#largefactorialmod) · [`PowMod`](#powmod) · [`BinomialCoefficient`](#binomialcoefficient) · [`factorial_valuation`](#factorial_valuation) · [`binomial_valuation`](#binomial_valuation) · [`min_factorial_multiple`](#min_factorial_multiple) · [`factorial_trailing_zeros`](#factorial_trailing_zeros) · [`binomial_factorization`](#binomial_factorization) · [`binomial_row_mod`](#binomial_row_mod) · [`binomial_nonzero_count`](#binomial_nonzero_count) · [`binomial_valuation_counts`](#binomial_valuation_counts) · [`factorial_unit_part`](#factorial_unit_part) · [`multinomial_valuation`](#multinomial_valuation) · [`multinomial_mod`](#multinomial_mod)
 
 ## `FactorialMod`
 
-[メソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L12)
+[メソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L15)
 
 法演算で階乗、順列、組合せを計算するクラス。
 
@@ -75,7 +75,7 @@ f2.factorial(5)  # computes 5! mod 1000000007  => 120
 
 ### `FactorialMod.set_mod`
 
-[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L89)
+[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L92)
 
 ```python
 FactorialMod.set_mod(mod: int) -> None
@@ -97,7 +97,7 @@ FactorialMod.set_mod(mod: int) -> None
 
 ### `FactorialMod.get_mod`
 
-[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L110)
+[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L113)
 
 ```python
 FactorialMod.get_mod() -> int
@@ -111,7 +111,7 @@ FactorialMod.get_mod() -> int
 
 ### `FactorialMod.factorial`
 
-[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L122)
+[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L125)
 
 ```python
 factorial(n: int) -> int
@@ -133,7 +133,7 @@ n! を p を法として計算します。
 
 ### `FactorialMod.factorial_inv`
 
-[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L141)
+[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L144)
 
 ```python
 factorial_inv(n: int) -> int
@@ -155,7 +155,7 @@ n! の逆元を p を法として計算します。
 
 ### `FactorialMod.perm`
 
-[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L160)
+[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L163)
 
 ```python
 perm(n: int, k: int) -> int
@@ -188,7 +188,7 @@ f.perm(5, 2)  # 5P2 = 20 ≡ 6 (mod 7)  => 6
 
 ### `FactorialMod.comb`
 
-[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L187)
+[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L190)
 
 ```python
 comb(n: int, k: int) -> int
@@ -221,7 +221,7 @@ f.comb(5, 2)  # 5C2 = 10 ≡ 3 (mod 7)  => 3
 
 ### `FactorialMod.inv`
 
-[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L214)
+[FactorialMod のメソッド](#factorialmod-メソッド) · [ソース](../factorial.py#L217)
 
 ```python
 inv(n: int) -> int
@@ -252,9 +252,97 @@ f.inv(3)  # 3 * 5 ≡ 1 (mod 7)  => 5
 
 **時間計算量** — O(1)
 
+## `QFactorialMod`
+
+[メソッド](#qfactorialmod-メソッド) · [ソース](../factorial.py#L245)
+
+q 階乗とガウスの二項係数を mod を法として前計算します。
+
+n! の各因子 i を ``1 + q + ... + q**(i-1)`` に置き換えます。q が素数のべき乗なら、ガウスの二項係数は、要素数 q の有限体上の n 次元ベクトル空間に含まれる k 次元部分空間の個数です。q = 1 なら通常の階乗と二項係数になります。
+
+```python
+QFactorialMod(max_n: int, q: int, mod: int = 998244353)
+```
+
+逆元を 1 回求め、max_n までの 2 つの表を構築します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | max_n が負の場合、mod が 2 未満の場合、または最後の q 階乗が mod を法として逆元を持たない場合。 |
+
+**構築時間** — O(max_n + log mod)
+
+**空間計算量** — O(max_n + 1)
+
+**使用例**
+
+```python
+from cplib.mathematics import QFactorialMod
+
+f = QFactorialMod(4, 2)
+f.factorial(3), f.comb(4, 2)  # => (21, 35)
+QFactorialMod(4, 1).comb(4, 2)  # => 6
+```
+
+### `QFactorialMod` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`factorial`](#qfactorialmodfactorial) | n の q 階乗を返します。 | O(1) |
+| [`factorial_inv`](#qfactorialmodfactorial_inv) | n の q 階乗の逆元を返します。 | O(1) |
+| [`comb`](#qfactorialmodcomb) | ガウスの二項係数を返します。k が [0, n] の範囲外なら 0 を返します。 | O(1) |
+
+### `QFactorialMod.factorial`
+
+[QFactorialMod のメソッド](#qfactorialmod-メソッド) · [ソース](../factorial.py#L290)
+
+```python
+factorial(n: int) -> int
+```
+
+n の q 階乗を返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | n が表の範囲外の場合。 |
+
+**時間計算量** — O(1)
+
+### `QFactorialMod.factorial_inv`
+
+[QFactorialMod のメソッド](#qfactorialmod-メソッド) · [ソース](../factorial.py#L303)
+
+```python
+factorial_inv(n: int) -> int
+```
+
+n の q 階乗の逆元を返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | n が表の範囲外の場合。 |
+
+**時間計算量** — O(1)
+
+### `QFactorialMod.comb`
+
+[QFactorialMod のメソッド](#qfactorialmod-メソッド) · [ソース](../factorial.py#L316)
+
+```python
+comb(n: int, k: int) -> int
+```
+
+ガウスの二項係数を返します。k が [0, n] の範囲外なら 0 を返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | n が表の範囲外の場合。 |
+
+**時間計算量** — O(1)
+
 ## `LargeFactorialMod`
 
-[メソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L242) · [Library Checker · factorial](../../../test/library_checker/factorial.test.py) · [Library Checker · many_factorials](../../../test/library_checker/many_factorials.test.py)
+[メソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L331) · [Library Checker · factorial](../../../test/library_checker/factorial.test.py) · [Library Checker · many_factorials](../../../test/library_checker/many_factorials.test.py)
 
 階乗表全体を作らずに、素数を法とする大きな階乗を計算します。
 
@@ -307,7 +395,7 @@ f.factorial(5)  # => 120
 
 ### `LargeFactorialMod.set_mod`
 
-[LargeFactorialMod のメソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L292)
+[LargeFactorialMod のメソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L381)
 
 ```python
 LargeFactorialMod.set_mod(mod: int) -> None
@@ -329,7 +417,7 @@ LargeFactorialMod.set_mod(mod: int) -> None
 
 ### `LargeFactorialMod.get_mod`
 
-[LargeFactorialMod のメソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L313)
+[LargeFactorialMod のメソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L402)
 
 ```python
 LargeFactorialMod.get_mod() -> int
@@ -343,7 +431,7 @@ LargeFactorialMod.get_mod() -> int
 
 ### `LargeFactorialMod.factorial`
 
-[LargeFactorialMod のメソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L400)
+[LargeFactorialMod のメソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L489)
 
 ```python
 factorial(n: int) -> int
@@ -361,7 +449,7 @@ factorial(n: int) -> int
 
 ### `LargeFactorialMod.factorials`
 
-[LargeFactorialMod のメソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L415)
+[LargeFactorialMod のメソッド](#largefactorialmod-メソッド) · [ソース](../factorial.py#L504)
 
 ```python
 factorials(ns: list[int]) -> list[int]
@@ -385,7 +473,7 @@ factorials(ns: list[int]) -> list[int]
 
 ## `PowMod`
 
-[メソッド](#powmod-メソッド) · [ソース](../factorial.py#L480)
+[メソッド](#powmod-メソッド) · [ソース](../factorial.py#L569)
 
 固定した底の冪を法の下で効率よく計算するクラス。
 
@@ -448,7 +536,7 @@ p.pow(-2)  # 3^(-2) = (1/3)^2 = 5^2 = 25 ≡ 4 (mod 7)  => 4
 
 ### `PowMod.pow`
 
-[PowMod のメソッド](#powmod-メソッド) · [ソース](../factorial.py#L548)
+[PowMod のメソッド](#powmod-メソッド) · [ソース](../factorial.py#L637)
 
 ```python
 pow(n: int) -> int
@@ -481,7 +569,7 @@ p.pow(-2)  # 3^(-2) = (1/3)^2 = 5^2 = 25 ≡ 4 (mod 7)  => 4
 
 ### `PowMod.set_mod`
 
-[PowMod のメソッド](#powmod-メソッド) · [ソース](../factorial.py#L579)
+[PowMod のメソッド](#powmod-メソッド) · [ソース](../factorial.py#L668)
 
 ```python
 PowMod.set_mod(mod: int) -> None
@@ -503,7 +591,7 @@ PowMod.set_mod(mod: int) -> None
 
 ### `PowMod.get_mod`
 
-[PowMod のメソッド](#powmod-メソッド) · [ソース](../factorial.py#L600)
+[PowMod のメソッド](#powmod-メソッド) · [ソース](../factorial.py#L689)
 
 ```python
 PowMod.get_mod() -> int
@@ -517,7 +605,7 @@ PowMod.get_mod() -> int
 
 ## `BinomialCoefficient`
 
-[メソッド](#binomialcoefficient-メソッド) · [ソース](../factorial.py#L613) · [Library Checker · binomial_coefficient](../../../test/library_checker/binomial_coefficient.test.py)
+[メソッド](#binomialcoefficient-メソッド) · [ソース](../factorial.py#L702) · [Library Checker · binomial_coefficient](../../../test/library_checker/binomial_coefficient.test.py)
 
 素数冪を使い、正の整数を法とする二項係数を計算します。
 
@@ -577,7 +665,7 @@ bc.binom(10, 3)  # C(10, 3) = 120 ≡ 0 (mod 12)  => 0
 
 ### `BinomialCoefficient.binom`
 
-[BinomialCoefficient のメソッド](#binomialcoefficient-メソッド) · [ソース](../factorial.py#L742)
+[BinomialCoefficient のメソッド](#binomialcoefficient-メソッド) · [ソース](../factorial.py#L831)
 
 ```python
 binom(n: int, k: int) -> int
@@ -604,7 +692,7 @@ FactorialMod と異なり、n や k に事前計算範囲の上限はありま�
 
 ### `BinomialCoefficient.set_mod`
 
-[BinomialCoefficient のメソッド](#binomialcoefficient-メソッド) · [ソース](../factorial.py#L776)
+[BinomialCoefficient のメソッド](#binomialcoefficient-メソッド) · [ソース](../factorial.py#L865)
 
 ```python
 BinomialCoefficient.set_mod(mod: int) -> None
@@ -623,3 +711,177 @@ BinomialCoefficient.set_mod(mod: int) -> None
 | `ValueError` | mod が正の数でない場合。 |
 
 **時間計算量** — O(1)
+
+## `factorial_valuation`
+
+[ソース](../factorial.py#L886)
+
+n >= 0 に対して n! に含まれる素数 p の指数を返します。p には素数を指定してください。
+
+```python
+factorial_valuation(n: int, p: int) -> int
+```
+
+**時間計算量** — O(1 + log_p(n + 1))。
+
+## `binomial_valuation`
+
+[ソース](../factorial.py#L902)
+
+0 <= k <= n に対し、C(n,k) に含まれる素数 p の指数を返します。
+
+```python
+binomial_valuation(n: int, k: int, p: int) -> int
+```
+
+**時間計算量** — O(1 + log_p(n + 1))。
+
+## `min_factorial_multiple`
+
+[ソース](../factorial.py#L911)
+
+正の整数 k に対し、n! が k の倍数になる最小の正整数 n を返します。
+
+```python
+min_factorial_multiple(k: int) -> int
+```
+
+**時間計算量** — 素因数分解と O(log²(k + 1)) 回の除算。
+
+**使用例**
+
+```python
+from cplib.mathematics import min_factorial_multiple
+
+min_factorial_multiple(280)  # => 7
+```
+
+## `factorial_trailing_zeros`
+
+[ソース](../factorial.py#L934)
+
+2 以上の整数を基数として n! を表したとき、末尾に連続する 0 の個数を返します。
+
+```python
+factorial_trailing_zeros(n: int, base: int = 10) -> int
+```
+
+**時間計算量** — 基数の素因数分解と、異なる素因数ごとに 1 回の階乗中の指数計算。
+
+## `binomial_factorization`
+
+[ソース](../factorial.py#L946)
+
+分子に対応する区間をふるい、C(n,k) の各素因数の指数を返します。
+
+```python
+binomial_factorization(n: int, k: int) -> dict[int, int]
+```
+
+**時間計算量** — r = min(k, n-k) として O((sqrt(n) + r) log log(n + 3)) 回の演算。
+
+**空間計算量** — O(sqrt(n) + r).
+
+**使用例**
+
+```python
+from cplib.mathematics import binomial_factorization
+
+binomial_factorization(10, 3)  # => {2: 3, 3: 1, 5: 1}
+```
+
+## `binomial_row_mod`
+
+[ソース](../factorial.py#L986)
+
+k が 0 から n までの C(n,k) を mod で割った余りを返します。合成数にも対応します。
+
+```python
+binomial_row_mod(n: int, mod: int) -> list[int]
+```
+
+**時間計算量** — 素因数分解と整数演算 O(n (1 + omega(mod)) log(mod + n + 1)) 回。
+
+**使用例**
+
+```python
+from cplib.mathematics import binomial_row_mod
+
+binomial_row_mod(5, 6)  # => [1, 5, 4, 4, 5, 1]
+```
+
+## `binomial_nonzero_count`
+
+[ソース](../factorial.py#L1024)
+
+素数 p を法として二項係数の第 n 行の非零要素数を返します。
+
+```python
+binomial_nonzero_count(n: int, p: int) -> int
+```
+
+**時間計算量** — O(1 + log_p(n + 1))。
+
+## `binomial_valuation_counts`
+
+[ソース](../factorial.py#L1040)
+
+二項係数の第 n 行を、指定した素数 p に対する付値が 0、1、… の順に集計します。
+
+```python
+binomial_valuation_counts(n: int, p: int) -> list[int]
+```
+
+**時間計算量** — O((1 + log_p(n + 1))²)。
+
+**使用例**
+
+```python
+from cplib.mathematics import binomial_valuation_counts
+
+binomial_valuation_counts(4, 2)  # => [2, 1, 2]
+```
+
+## `factorial_unit_part`
+
+[ソース](../factorial.py#L1067)
+
+n! から指定した素数 p の因子をすべて取り除いた値を返します。法も指定できます。
+
+```python
+factorial_unit_part(n: int, p: int, mod: int | None = None) -> int
+```
+
+**時間計算量** — 乗算 O(n + 1) 回。mod が p の倍数の場合は O(mod + log²(n + 2))。
+
+## `multinomial_valuation`
+
+[ソース](../factorial.py#L1100)
+
+指定した素数 p に対する多項係数の付値を返します。
+
+```python
+multinomial_valuation(counts: Sequence[int], p: int) -> int
+```
+
+**時間計算量** — O((1 + len(counts)) (1 + log_p(sum(counts) + 1)))。
+
+## `multinomial_mod`
+
+[ソース](../factorial.py#L1109)
+
+任意の正整数を法として多項係数を計算します。
+
+```python
+multinomial_mod(counts: Sequence[int], mod: int) -> int
+```
+
+**時間計算量** — 素因数分解に加え、各個数と各素数冪に対して階乗の単元部分を計算します。
+
+**使用例**
+
+```python
+from cplib.mathematics import multinomial_mod
+
+multinomial_mod([2, 2, 1], 12)  # => 6
+```

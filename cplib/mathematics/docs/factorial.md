@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../factorial.py)
 
-[`FactorialMod`](#factorialmod) · [`LargeFactorialMod`](#largefactorialmod) · [`PowMod`](#powmod) · [`BinomialCoefficient`](#binomialcoefficient)
+[`FactorialMod`](#factorialmod) · [`QFactorialMod`](#qfactorialmod) · [`LargeFactorialMod`](#largefactorialmod) · [`PowMod`](#powmod) · [`BinomialCoefficient`](#binomialcoefficient) · [`factorial_valuation`](#factorial_valuation) · [`binomial_valuation`](#binomial_valuation) · [`min_factorial_multiple`](#min_factorial_multiple) · [`factorial_trailing_zeros`](#factorial_trailing_zeros) · [`binomial_factorization`](#binomial_factorization) · [`binomial_row_mod`](#binomial_row_mod) · [`binomial_nonzero_count`](#binomial_nonzero_count) · [`binomial_valuation_counts`](#binomial_valuation_counts) · [`factorial_unit_part`](#factorial_unit_part) · [`multinomial_valuation`](#multinomial_valuation) · [`multinomial_mod`](#multinomial_mod)
 
 ## `FactorialMod`
 
-[Methods](#factorialmod-methods) · [Source](../factorial.py#L12)
+[Methods](#factorialmod-methods) · [Source](../factorial.py#L15)
 
 A class for computing factorials, permutations and combinations with modulo.
 
@@ -78,7 +78,7 @@ f2.factorial(5)  # computes 5! mod 1000000007  => 120
 
 ### `FactorialMod.set_mod`
 
-[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L89)
+[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L92)
 
 ```python
 FactorialMod.set_mod(mod: int) -> None
@@ -100,7 +100,7 @@ Set the default modulus for future instances.
 
 ### `FactorialMod.get_mod`
 
-[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L110)
+[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L113)
 
 ```python
 FactorialMod.get_mod() -> int
@@ -114,7 +114,7 @@ Get the default modulus for future instances.
 
 ### `FactorialMod.factorial`
 
-[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L122)
+[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L125)
 
 ```python
 factorial(n: int) -> int
@@ -136,7 +136,7 @@ Compute n! mod p.
 
 ### `FactorialMod.factorial_inv`
 
-[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L141)
+[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L144)
 
 ```python
 factorial_inv(n: int) -> int
@@ -158,7 +158,7 @@ Compute inverse of n! mod p.
 
 ### `FactorialMod.perm`
 
-[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L160)
+[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L163)
 
 ```python
 perm(n: int, k: int) -> int
@@ -191,7 +191,7 @@ f.perm(5, 2)  # 5P2 = 20 ≡ 6 (mod 7)  => 6
 
 ### `FactorialMod.comb`
 
-[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L187)
+[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L190)
 
 ```python
 comb(n: int, k: int) -> int
@@ -224,7 +224,7 @@ f.comb(5, 2)  # 5C2 = 10 ≡ 3 (mod 7)  => 3
 
 ### `FactorialMod.inv`
 
-[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L214)
+[FactorialMod methods](#factorialmod-methods) · [Source](../factorial.py#L217)
 
 ```python
 inv(n: int) -> int
@@ -255,9 +255,100 @@ f.inv(3)  # 3 * 5 ≡ 1 (mod 7)  => 5
 
 **Time** — O(1)
 
+## `QFactorialMod`
+
+[Methods](#qfactorialmod-methods) · [Source](../factorial.py#L245)
+
+Tabulate q-factorials and Gaussian binomial coefficients modulo mod.
+
+Replace each factor i of n! by ``1 + q + ... + q**(i-1)``. When q is
+a prime power, the Gaussian binomial counts k-dimensional subspaces
+of an n-dimensional vector space over the field with q elements.
+Setting q to 1 recovers ordinary factorials and binomial coefficients.
+
+```python
+QFactorialMod(max_n: int, q: int, mod: int = 998244353)
+```
+
+Build both tables through max_n using one modular inverse.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If max_n is negative, mod is below two or the last q-factorial has no inverse modulo mod. |
+
+**Construction time** — O(max_n + log mod)
+
+**Space** — O(max_n + 1)
+
+**Examples**
+
+```python
+from cplib.mathematics import QFactorialMod
+
+f = QFactorialMod(4, 2)
+f.factorial(3), f.comb(4, 2)  # => (21, 35)
+QFactorialMod(4, 1).comb(4, 2)  # => 6
+```
+
+### `QFactorialMod` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`factorial`](#qfactorialmodfactorial) | Return the q-factorial of n. | O(1) |
+| [`factorial_inv`](#qfactorialmodfactorial_inv) | Return the modular inverse of the q-factorial of n. | O(1) |
+| [`comb`](#qfactorialmodcomb) | Return the Gaussian binomial coefficient, or zero for k outside [0, n]. | O(1) |
+
+### `QFactorialMod.factorial`
+
+[QFactorialMod methods](#qfactorialmod-methods) · [Source](../factorial.py#L290)
+
+```python
+factorial(n: int) -> int
+```
+
+Return the q-factorial of n.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If n is outside the table. |
+
+**Time** — O(1)
+
+### `QFactorialMod.factorial_inv`
+
+[QFactorialMod methods](#qfactorialmod-methods) · [Source](../factorial.py#L303)
+
+```python
+factorial_inv(n: int) -> int
+```
+
+Return the modular inverse of the q-factorial of n.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If n is outside the table. |
+
+**Time** — O(1)
+
+### `QFactorialMod.comb`
+
+[QFactorialMod methods](#qfactorialmod-methods) · [Source](../factorial.py#L316)
+
+```python
+comb(n: int, k: int) -> int
+```
+
+Return the Gaussian binomial coefficient, or zero for k outside [0, n].
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If n is outside the table. |
+
+**Time** — O(1)
+
 ## `LargeFactorialMod`
 
-[Methods](#largefactorialmod-methods) · [Source](../factorial.py#L242) · [Library Checker · factorial](../../../test/library_checker/factorial.test.py) · [Library Checker · many_factorials](../../../test/library_checker/many_factorials.test.py)
+[Methods](#largefactorialmod-methods) · [Source](../factorial.py#L331) · [Library Checker · factorial](../../../test/library_checker/factorial.test.py) · [Library Checker · many_factorials](../../../test/library_checker/many_factorials.test.py)
 
 Compute large factorials modulo a prime without a full factorial table.
 
@@ -314,7 +405,7 @@ f.factorial(5)  # => 120
 
 ### `LargeFactorialMod.set_mod`
 
-[LargeFactorialMod methods](#largefactorialmod-methods) · [Source](../factorial.py#L292)
+[LargeFactorialMod methods](#largefactorialmod-methods) · [Source](../factorial.py#L381)
 
 ```python
 LargeFactorialMod.set_mod(mod: int) -> None
@@ -336,7 +427,7 @@ Set the prime modulus for large factorial computations.
 
 ### `LargeFactorialMod.get_mod`
 
-[LargeFactorialMod methods](#largefactorialmod-methods) · [Source](../factorial.py#L313)
+[LargeFactorialMod methods](#largefactorialmod-methods) · [Source](../factorial.py#L402)
 
 ```python
 LargeFactorialMod.get_mod() -> int
@@ -350,7 +441,7 @@ Get the current modulus.
 
 ### `LargeFactorialMod.factorial`
 
-[LargeFactorialMod methods](#largefactorialmod-methods) · [Source](../factorial.py#L400)
+[LargeFactorialMod methods](#largefactorialmod-methods) · [Source](../factorial.py#L489)
 
 ```python
 factorial(n: int) -> int
@@ -368,7 +459,7 @@ Compute ``n!`` modulo the current prime modulus.
 
 ### `LargeFactorialMod.factorials`
 
-[LargeFactorialMod methods](#largefactorialmod-methods) · [Source](../factorial.py#L415)
+[LargeFactorialMod methods](#largefactorialmod-methods) · [Source](../factorial.py#L504)
 
 ```python
 factorials(ns: list[int]) -> list[int]
@@ -392,7 +483,7 @@ Compute many factorials modulo the current prime modulus.
 
 ## `PowMod`
 
-[Methods](#powmod-methods) · [Source](../factorial.py#L480)
+[Methods](#powmod-methods) · [Source](../factorial.py#L569)
 
 A class for computing powers of a fixed base with modulo efficiently.
 
@@ -459,7 +550,7 @@ precomputed tables.
 
 ### `PowMod.pow`
 
-[PowMod methods](#powmod-methods) · [Source](../factorial.py#L548)
+[PowMod methods](#powmod-methods) · [Source](../factorial.py#L637)
 
 ```python
 pow(n: int) -> int
@@ -492,7 +583,7 @@ p.pow(-2)  # 3^(-2) = (1/3)^2 = 5^2 = 25 ≡ 4 (mod 7)  => 4
 
 ### `PowMod.set_mod`
 
-[PowMod methods](#powmod-methods) · [Source](../factorial.py#L579)
+[PowMod methods](#powmod-methods) · [Source](../factorial.py#L668)
 
 ```python
 PowMod.set_mod(mod: int) -> None
@@ -514,7 +605,7 @@ Set the default modulus for future instances.
 
 ### `PowMod.get_mod`
 
-[PowMod methods](#powmod-methods) · [Source](../factorial.py#L600)
+[PowMod methods](#powmod-methods) · [Source](../factorial.py#L689)
 
 ```python
 PowMod.get_mod() -> int
@@ -528,7 +619,7 @@ Get the default modulus for future instances.
 
 ## `BinomialCoefficient`
 
-[Methods](#binomialcoefficient-methods) · [Source](../factorial.py#L613) · [Library Checker · binomial_coefficient](../../../test/library_checker/binomial_coefficient.test.py)
+[Methods](#binomialcoefficient-methods) · [Source](../factorial.py#L702) · [Library Checker · binomial_coefficient](../../../test/library_checker/binomial_coefficient.test.py)
 
 Compute binomial coefficients modulo a positive integer using prime powers.
 
@@ -593,7 +684,7 @@ prime modulus, use `FactorialMod` when ``n`` is bounded.
 
 ### `BinomialCoefficient.binom`
 
-[BinomialCoefficient methods](#binomialcoefficient-methods) · [Source](../factorial.py#L742)
+[BinomialCoefficient methods](#binomialcoefficient-methods) · [Source](../factorial.py#L831)
 
 ```python
 binom(n: int, k: int) -> int
@@ -622,7 +713,7 @@ without precomputation limits.
 
 ### `BinomialCoefficient.set_mod`
 
-[BinomialCoefficient methods](#binomialcoefficient-methods) · [Source](../factorial.py#L776)
+[BinomialCoefficient methods](#binomialcoefficient-methods) · [Source](../factorial.py#L865)
 
 ```python
 BinomialCoefficient.set_mod(mod: int) -> None
@@ -641,3 +732,177 @@ Set the default modulus for future instances.
 | `ValueError` | If mod is not positive. |
 
 **Time** — O(1)
+
+## `factorial_valuation`
+
+[Source](../factorial.py#L886)
+
+Return the exponent of the prime p in n! for n >= 0. The caller supplies a prime.
+
+```python
+factorial_valuation(n: int, p: int) -> int
+```
+
+**Time** — O(1 + log_p(n + 1)).
+
+## `binomial_valuation`
+
+[Source](../factorial.py#L902)
+
+Return the exponent of a given prime p in C(n,k) for 0 <= k <= n.
+
+```python
+binomial_valuation(n: int, k: int, p: int) -> int
+```
+
+**Time** — O(1 + log_p(n + 1)).
+
+## `min_factorial_multiple`
+
+[Source](../factorial.py#L911)
+
+Return the smallest positive n for which k divides n!, for positive k.
+
+```python
+min_factorial_multiple(k: int) -> int
+```
+
+**Time** — Factorization time plus O(log²(k + 1)) divisions.
+
+**Examples**
+
+```python
+from cplib.mathematics import min_factorial_multiple
+
+min_factorial_multiple(280)  # => 7
+```
+
+## `factorial_trailing_zeros`
+
+[Source](../factorial.py#L934)
+
+Count trailing zero digits of n! in any integer base >= 2.
+
+```python
+factorial_trailing_zeros(n: int, base: int = 10) -> int
+```
+
+**Time** — Factorization of the base plus one factorial valuation per distinct prime.
+
+## `binomial_factorization`
+
+[Source](../factorial.py#L946)
+
+Return prime exponents of C(n,k) by sieving the numerator interval.
+
+```python
+binomial_factorization(n: int, k: int) -> dict[int, int]
+```
+
+**Time** — O((sqrt(n) + r) log log(n + 3)) operations for r = min(k, n-k).
+
+**Space** — O(sqrt(n) + r).
+
+**Examples**
+
+```python
+from cplib.mathematics import binomial_factorization
+
+binomial_factorization(10, 3)  # => {2: 3, 3: 1, 5: 1}
+```
+
+## `binomial_row_mod`
+
+[Source](../factorial.py#L986)
+
+Return C(n,k) mod mod for all k from 0 to n, including composite moduli.
+
+```python
+binomial_row_mod(n: int, mod: int) -> list[int]
+```
+
+**Time** — Factorization plus O(n (1 + omega(mod)) log(mod + n + 1)) integer operations.
+
+**Examples**
+
+```python
+from cplib.mathematics import binomial_row_mod
+
+binomial_row_mod(5, 6)  # => [1, 5, 4, 4, 5, 1]
+```
+
+## `binomial_nonzero_count`
+
+[Source](../factorial.py#L1024)
+
+Count nonzero coefficients of row n modulo a supplied prime p.
+
+```python
+binomial_nonzero_count(n: int, p: int) -> int
+```
+
+**Time** — O(1 + log_p(n + 1)).
+
+## `binomial_valuation_counts`
+
+[Source](../factorial.py#L1040)
+
+Count row n entries by exact valuation at the supplied prime p, starting at zero.
+
+```python
+binomial_valuation_counts(n: int, p: int) -> list[int]
+```
+
+**Time** — O((1 + log_p(n + 1))²).
+
+**Examples**
+
+```python
+from cplib.mathematics import binomial_valuation_counts
+
+binomial_valuation_counts(4, 2)  # => [2, 1, 2]
+```
+
+## `factorial_unit_part`
+
+[Source](../factorial.py#L1067)
+
+Return n! with all factors of the supplied prime p removed, optionally modulo mod.
+
+```python
+factorial_unit_part(n: int, p: int, mod: int | None = None) -> int
+```
+
+**Time** — O(n + 1) multiplications, or O(mod + log²(n + 2)) for mod divisible by p.
+
+## `multinomial_valuation`
+
+[Source](../factorial.py#L1100)
+
+Return the valuation of the multinomial coefficient at a supplied prime p.
+
+```python
+multinomial_valuation(counts: Sequence[int], p: int) -> int
+```
+
+**Time** — O((1 + len(counts)) (1 + log_p(sum(counts) + 1))).
+
+## `multinomial_mod`
+
+[Source](../factorial.py#L1109)
+
+Compute the multinomial coefficient modulo any positive integer.
+
+```python
+multinomial_mod(counts: Sequence[int], mod: int) -> int
+```
+
+**Time** — Factorization plus factorial unit parts for each count and prime power.
+
+**Examples**
+
+```python
+from cplib.mathematics import multinomial_mod
+
+multinomial_mod([2, 2, 1], 12)  # => 6
+```

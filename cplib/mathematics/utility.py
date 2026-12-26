@@ -3,6 +3,40 @@
 """Integer helpers; complexity counts integer operations, not bit operations."""
 
 from collections.abc import Iterator
+from math import comb, isqrt
+from operator import index
+
+
+def integer_nth_root(n: int, k: int) -> int:
+    """Return the floor of the real k-th root, allowing negative n for odd k.
+
+    Time Complexity:
+        O(1 + log(2 + abs(n)) / k) integer powers.
+
+    Examples:
+        >>> integer_nth_root(10**60-1, 3), integer_nth_root(-9, 3)
+        (99999999999999999999, -3)
+    """
+    n, k = index(n), index(k)
+    if k < 1 or (n < 0 and k % 2 == 0):
+        raise ValueError('expected a positive exponent and a real root')
+    if k == 1 or -1 <= n <= 1:
+        return n
+    if k == 2:
+        return isqrt(n)
+    if k >= abs(n).bit_length():
+        return 1 if n > 0 else -2
+    if n < 0:
+        return -1-integer_nth_root(-n-1, k)
+    lo = 1 << ((n.bit_length()-1)//k)
+    hi = lo*2
+    while hi-lo > 1:
+        mid = (lo+hi)//2
+        if mid**k <= n:
+            lo = mid
+        else:
+            hi = mid
+    return lo
 
 
 def absolute(x: int) -> int:
@@ -202,3 +236,64 @@ def floor_sum(n: int, m: int, a: int, b: int) -> int:
         # Count lattice points by horizontal instead of vertical slices.
         n, b = divmod(height, m)
         m, a = a, m
+
+
+def floor_sum_moments(n: int, m: int, a: int, b: int, degree: int = 2) -> list[list[int]]:
+    """Return sums of i**p times floor((a*i+b)/m)**q for 0 <= i < n.
+
+    The triangular result is indexed by [p][q] for p + q <= degree.
+    Slopes and intercepts may be negative. Both zeroth powers include 0**0 = 1.
+
+    Time Complexity:
+        O((degree + 1)³ log(m + 1)) integer operations.
+
+    Space Complexity:
+        O((degree + 1)² + log(m + 1)) integers.
+
+    Examples:
+        >>> floor_sum_moments(4, 2, 1, 0)
+        [[4, 2, 2], [6, 5], [14]]
+    """
+    n, m, a, b, degree = map(index, (n, m, a, b, degree))
+    if n < 0 or m <= 0 or degree < 0:
+        raise ValueError('expected n, degree >= 0 and m > 0')
+    choose = [[comb(i, j) for j in range(i+1)] for i in range(degree+2)]
+    stack: list[tuple[int, int, int, int]] = []
+    while True:
+        slope, a = divmod(a, m)
+        offset, b = divmod(b, m)
+        h = (a*(n-1)+b)//m if n else 0
+        stack.append((n, h, slope, offset))
+        if not h:
+            break
+        # The first i reaching level t+1 is floor((m*t + m-b+a-1)/a).
+        n, m, a, b = h, a, m, m-b+a-1
+
+    def prefix(row: list[int]) -> list[int]:
+        # Replace powers x^(p+1) by sums of i^p over 0 <= i < x.
+        # Telescope (i+1)^(p+1) - i^(p+1) to keep every division exact.
+        result: list[int] = []
+        for p in range(len(row)-1):
+            lower = sum(choose[p+1][j]*result[j] for j in range(p))
+            result.append((row[p+1]-lower)//(p+1))
+        return result
+
+    table: list[list[int]] = []
+    for n, h, slope, offset in reversed(stack):
+        powers = prefix([n**k for k in range(degree+2)])
+        rows = [[s]+[0]*(degree-p) for p, s in enumerate(powers)]
+        if h:
+            # Slice the region horizontally and telescope (t+1)^q - t^q.
+            below = [prefix(row) for row in table]
+            for p, row in enumerate(rows):
+                for q in range(1, len(row)):
+                    row[q] = powers[p]*h**q - sum(choose[q][j]*below[j][p] for j in range(q))
+        # Restore the discarded linear part in two binomial shifts.
+        for shift, step in ((slope, 1), (offset, 0)):
+            if shift:
+                factors = [shift**k for k in range(degree+1)]
+                for p, row in enumerate(rows):
+                    for q in range(len(row)-1, 0, -1):
+                        row[q] += sum(choose[q][j]*factors[j]*rows[p+step*j][q-j] for j in range(1, q+1))
+        table = rows
+    return table

@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../summatory.py)
 
-[`count_primes`](#count_primes) · [`count_squarefrees`](#count_squarefrees) · [`sum_of_primes`](#sum_of_primes) · [`sum_over_quotients`](#sum_over_quotients) · [`sum_over_divisors`](#sum_over_divisors)
+[`count_primes`](#count_primes) · [`count_squarefrees`](#count_squarefrees) · [`sum_of_primes`](#sum_of_primes) · [`sum_over_quotients`](#sum_over_quotients) · [`sum_over_divisors`](#sum_over_divisors) · [`DirichletSeries`](#dirichletseries) · [`Summatory`](#summatory) · [`sum_of_totients`](#sum_of_totients) · [`mertens`](#mertens) · [`sum_of_divisor_counts`](#sum_of_divisor_counts) · [`sum_of_divisor_sums`](#sum_of_divisor_sums) · [`count_coprime_pairs`](#count_coprime_pairs) · [`sum_of_gcd`](#sum_of_gcd) · [`sum_of_lcm`](#sum_of_lcm) · [`count_k_free`](#count_k_free) · [`sum_multiplicative`](#sum_multiplicative) · [`beatty_sum`](#beatty_sum)
 
 ## `count_primes`
 
-[Source](../summatory.py#L9) · [Library Checker · counting_primes](../../../test/library_checker/counting_primes.test.py)
+[Source](../summatory.py#L17) · [Library Checker · counting_primes](../../../test/library_checker/counting_primes.test.py)
 
 Count the number of primes up to n using Lucy DP algorithm.
 
@@ -52,7 +52,7 @@ count_primes(10)  # => 4
 
 ## `count_squarefrees`
 
-[Source](../summatory.py#L62) · [Library Checker · counting_squarefrees](../../../test/library_checker/counting_squarefrees.test.py)
+[Source](../summatory.py#L70) · [Library Checker · counting_squarefrees](../../../test/library_checker/counting_squarefrees.test.py)
 
 Count square-free integers up to n.
 
@@ -95,7 +95,7 @@ function ``M(x) = sum_{i<=x} mu(i)`` in batches.
 
 ## `sum_of_primes`
 
-[Source](../summatory.py#L161)
+[Source](../summatory.py#L169)
 
 Calculate the sum of all primes up to n using Lucy DP algorithm.
 
@@ -135,7 +135,7 @@ sum_of_primes(10)  # => 17
 
 ## `sum_over_quotients`
 
-[Source](../summatory.py#L212)
+[Source](../summatory.py#L220)
 
 Sum weight(n // i) for 1 <= i <= n, calling weight once per quotient.
 
@@ -157,7 +157,7 @@ sum_over_quotients(5, lambda q: q * q)  # => 32
 
 ## `sum_over_divisors`
 
-[Source](../summatory.py#L228)
+[Source](../summatory.py#L236)
 
 Sum weight(d) over positive divisors d of n, defining the empty sum at zero.
 
@@ -176,3 +176,412 @@ from cplib.mathematics import sum_over_divisors
 
 sum_over_divisors(12, lambda d: d)  # => 28
 ```
+
+## `DirichletSeries`
+
+[Methods](#dirichletseries-methods) · [Source](../summatory.py#L258)
+
+Truncated arithmetic functions with multiplication by Dirichlet convolution.
+
+Supply [0, f(1), ..., f(n)]. Slot zero is unused. Operations preserve
+the cutoff and optional modulus. The identity function maps i to i,
+whereas unit is the multiplicative identity supported at one.
+
+```python
+DirichletSeries(coefficients: Sequence[int], *, mod: int | None = None)
+```
+
+**Space** — O(n) integers.
+
+**Examples**
+
+```python
+from cplib.mathematics import DirichletSeries
+
+one = DirichletSeries.ones(6)
+(one**2).coefficients  # => (0, 1, 2, 2, 3, 2, 4)
+phi = DirichletSeries.identity(6) * one.inverse()
+phi[6], phi.prefix_sums()[-1]  # => (2, 12)
+```
+
+### `DirichletSeries` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`ones`](#dirichletseriesones) | Return the constant arithmetic function one through index n. | O(n). |
+| [`identity`](#dirichletseriesidentity) | Return the arithmetic function f(i) = i through index n. | O(n). |
+| [`unit`](#dirichletseriesunit) | Return the convolution identity through index n. | O(n). |
+| [`multiplicative`](#dirichletseriesmultiplicative) | Build a multiplicative function with f(p**e) = prime_power(p, e). | O(n log log(n + 3)) plus one callback per prime power. |
+| [`mobius`](#dirichletseriesmobius) | Return the Möbius function through index n. | O(n log log(n + 3)). |
+| [`prefix_sums`](#dirichletseriesprefix_sums) | Return inclusive partial sums with a leading zero. | O(n). |
+| [`inverse`](#dirichletseriesinverse) | Invert for Dirichlet convolution when f(1) is a unit. | O(n log(n + 1)). |
+| [`__getitem__`](#dirichletseries__getitem__) | Read one coefficient. | O(1) integer operations. |
+| [`__mul__`](#dirichletseries__mul__) | Convolve two series with the same cutoff and modulus. | O(n log(n + 1)). |
+| [`__pow__`](#dirichletseries__pow__) | Take a signed convolution power using the inverse for negative exponents. | O(n log(n + 1) log(abs(exponent) + 2)). |
+
+### `DirichletSeries.ones`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L301)
+
+```python
+DirichletSeries.ones(n: int, *, mod: int | None = None) -> DirichletSeries
+```
+
+Return the constant arithmetic function one through index n.
+
+**Time** — O(n).
+
+### `DirichletSeries.identity`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L310)
+
+```python
+DirichletSeries.identity(n: int, *, mod: int | None = None) -> DirichletSeries
+```
+
+Return the arithmetic function f(i) = i through index n.
+
+**Time** — O(n).
+
+### `DirichletSeries.unit`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L319)
+
+```python
+DirichletSeries.unit(n: int, *, mod: int | None = None) -> DirichletSeries
+```
+
+Return the convolution identity through index n.
+
+**Time** — O(n).
+
+### `DirichletSeries.multiplicative`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L329)
+
+```python
+DirichletSeries.multiplicative(
+    n: int,
+    prime_power: Callable[[int, int], int],
+    *,
+    mod: int | None = None,
+) -> DirichletSeries
+```
+
+Build a multiplicative function with f(p**e) = prime_power(p, e).
+
+**Time** — O(n log log(n + 3)) plus one callback per prime power.
+
+### `DirichletSeries.mobius`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L353)
+
+```python
+DirichletSeries.mobius(n: int, *, mod: int | None = None) -> DirichletSeries
+```
+
+Return the Möbius function through index n.
+
+**Time** — O(n log log(n + 3)).
+
+### `DirichletSeries.prefix_sums`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L361)
+
+```python
+prefix_sums() -> list[int]
+```
+
+Return inclusive partial sums with a leading zero.
+
+**Time** — O(n).
+
+### `DirichletSeries.inverse`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L388)
+
+```python
+inverse() -> DirichletSeries
+```
+
+Invert for Dirichlet convolution when f(1) is a unit.
+
+**Time** — O(n log(n + 1)).
+
+### `DirichletSeries.__getitem__`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L286)
+
+```python
+__getitem__(i: int) -> int
+```
+
+Read one coefficient.
+
+**Time** — O(1) integer operations.
+
+### `DirichletSeries.__mul__`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L373)
+
+```python
+__mul__(other: DirichletSeries) -> DirichletSeries
+```
+
+Convolve two series with the same cutoff and modulus.
+
+**Time** — O(n log(n + 1)).
+
+### `DirichletSeries.__pow__`
+
+[DirichletSeries methods](#dirichletseries-methods) · [Source](../summatory.py#L413)
+
+```python
+__pow__(exponent: int) -> DirichletSeries
+```
+
+Take a signed convolution power using the inverse for negative exponents.
+
+**Time** — O(n log(n + 1) log(abs(exponent) + 2)).
+
+## `Summatory`
+
+[Methods](#summatory-methods) · [Source](../summatory.py#L432)
+
+Reusable summatory functions by quotient grouping and the Du Jiao sieve.
+
+The limit sets the default sieve cutoff B = min(limit^(2/3), 2000000).
+Queries may exceed the limit. Each function builds its own small table
+on first use and caches larger quotient values.
+
+```python
+Summatory(limit: int, *, cutoff: int | None = None)
+```
+
+**Space** — O(B + n/B) integers per function for a single query n.
+
+**Examples**
+
+```python
+from cplib.mathematics import Summatory
+
+sums = Summatory(100)
+sums.totient(10), sums.mertens(10)  # => (32, -1)
+sums.gcd_sum(3, 3), sums.lcm_sum(3, 3)  # => (12, 28)
+```
+
+### `Summatory` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`totient`](#summatorytotient) | Sum Euler's totient over positive integers up to n. | O(B log log(B + 3) + n/sqrt(B)) for the first query. |
+| [`mertens`](#summatorymertens) | Sum the Möbius function over positive integers up to n. | Same as totient. |
+| [`coprime_pairs`](#summatorycoprime_pairs) | Count ordered coprime pairs in [1,n] times [1,m]. | O(sqrt(n) + sqrt(m)) cached prefix queries. |
+| [`gcd_sum`](#summatorygcd_sum) | Sum gcd over ordered pairs in [1,n] times [1,m]. | O(sqrt(n) + sqrt(m)) cached prefix queries. |
+| [`lcm_sum`](#summatorylcm_sum) | Sum lcm over ordered pairs in [1,n] times [1,m]. | O(sqrt(n) + sqrt(m)) cached prefix queries. |
+
+### `Summatory.totient`
+
+[Summatory methods](#summatory-methods) · [Source](../summatory.py#L507)
+
+```python
+totient(n: int) -> int
+```
+
+Sum Euler's totient over positive integers up to n.
+
+**Time** — O(B log log(B + 3) + n/sqrt(B)) for the first query.
+
+### `Summatory.mertens`
+
+[Summatory methods](#summatory-methods) · [Source](../summatory.py#L515)
+
+```python
+mertens(n: int) -> int
+```
+
+Sum the Möbius function over positive integers up to n.
+
+**Time** — Same as totient.
+
+### `Summatory.coprime_pairs`
+
+[Summatory methods](#summatory-methods) · [Source](../summatory.py#L538)
+
+```python
+coprime_pairs(n: int, m: int) -> int
+```
+
+Count ordered coprime pairs in [1,n] times [1,m].
+
+**Time** — O(sqrt(n) + sqrt(m)) cached prefix queries.
+
+### `Summatory.gcd_sum`
+
+[Summatory methods](#summatory-methods) · [Source](../summatory.py#L546)
+
+```python
+gcd_sum(n: int, m: int) -> int
+```
+
+Sum gcd over ordered pairs in [1,n] times [1,m].
+
+**Time** — O(sqrt(n) + sqrt(m)) cached prefix queries.
+
+### `Summatory.lcm_sum`
+
+[Summatory methods](#summatory-methods) · [Source](../summatory.py#L554)
+
+```python
+lcm_sum(n: int, m: int) -> int
+```
+
+Sum lcm over ordered pairs in [1,n] times [1,m].
+
+**Time** — O(sqrt(n) + sqrt(m)) cached prefix queries.
+
+## `sum_of_totients`
+
+[Source](../summatory.py#L563)
+
+Return the sum of Euler's totient through n.
+
+```python
+sum_of_totients(n: int) -> int
+```
+
+**Time** — One Summatory.totient query including initialization.
+
+## `mertens`
+
+[Source](../summatory.py#L572)
+
+Return the sum of the Möbius function through n.
+
+```python
+mertens(n: int) -> int
+```
+
+**Time** — One Summatory.mertens query including initialization.
+
+## `sum_of_divisor_counts`
+
+[Source](../summatory.py#L581)
+
+Return the total number of positive divisors for integers from 1 to n.
+
+```python
+sum_of_divisor_counts(n: int) -> int
+```
+
+**Time** — O(sqrt(n)).
+
+## `sum_of_divisor_sums`
+
+[Source](../summatory.py#L590)
+
+Sum all positive divisors of all integers from 1 to n.
+
+```python
+sum_of_divisor_sums(n: int) -> int
+```
+
+**Time** — O(sqrt(n)).
+
+## `count_coprime_pairs`
+
+[Source](../summatory.py#L599)
+
+Count ordered coprime pairs in [lo,n] times [other_lo,m] with positive lower bounds.
+
+```python
+count_coprime_pairs(n: int, m: int, *, lo: int = 1, other_lo: int = 1) -> int
+```
+
+**Time** — Up to four Summatory.coprime_pairs queries with shared tables.
+
+## `sum_of_gcd`
+
+[Source](../summatory.py#L614)
+
+Sum gcd over ordered pairs in [1,n] times [1,m].
+
+```python
+sum_of_gcd(n: int, m: int) -> int
+```
+
+**Time** — One Summatory.gcd_sum query including initialization.
+
+## `sum_of_lcm`
+
+[Source](../summatory.py#L623)
+
+Sum lcm over ordered pairs in [1,n] times [1,m].
+
+```python
+sum_of_lcm(n: int, m: int) -> int
+```
+
+**Time** — One Summatory.lcm_sum query including initialization.
+
+## `count_k_free`
+
+[Source](../summatory.py#L632)
+
+Count positive integers through n divisible by no prime k-th power, for k >= 2.
+
+```python
+count_k_free(n: int, k: int) -> int
+```
+
+**Time**
+
+Uses count_squarefrees for k = 2, otherwise O(r log log(r + 3))
+for r = floor(n^(1/k)).
+
+## `sum_multiplicative`
+
+[Source](../summatory.py#L651)
+
+Sum a multiplicative function through n by a Min_25 sieve.
+
+The low-to-high polynomial prime_coefficients gives f(p) at primes.
+Supply f(p**e) for e >= 2 via prime_power(p, e). Assume f(1) = 1.
+
+```python
+sum_multiplicative(
+    n: int,
+    prime_coefficients: Sequence[int],
+    prime_power: Callable[[int, int], int],
+    *,
+    mod: int | None = None,
+) -> int
+```
+
+**Time**
+
+For fixed degree, O(n^(3/4)) sieve operations plus the visits
+to products of increasing prime powers in the summation.
+
+**Space** — O((degree + 1) sqrt(n)) integers.
+
+**Examples**
+
+```python
+from cplib.mathematics import sum_multiplicative
+
+sum_multiplicative(10, [-1, 1], lambda p, e: (p-1)*p**(e-1))  # => 32
+sum_multiplicative(10, [2], lambda p, e: e+1)  # => 27
+```
+
+## `beatty_sum`
+
+[Source](../summatory.py#L721)
+
+Sum floor(i*alpha) for i from 1 through n by swapping lattice axes.
+
+```python
+beatty_sum(n: int, alpha: QuadraticSurd) -> int
+```
+
+**Time** — O(log(n + 1)) continued fraction steps.

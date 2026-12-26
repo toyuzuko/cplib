@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../combinatorics.py)
 
-[`enumerate_partition_number`](#enumerate_partition_number) · [`enumerate_stirling_number_first`](#enumerate_stirling_number_first) · [`enumerate_stirling_number_second`](#enumerate_stirling_number_second) · [`enumerate_bell_number`](#enumerate_bell_number) · [`enumerate_bernoulli_number`](#enumerate_bernoulli_number) · [`count_four_sum`](#count_four_sum) · [`count_subset_sums_with_size_in_range`](#count_subset_sums_with_size_in_range) · [`TwelvefoldWay`](#twelvefoldway) · [`enumerate_montmort_number`](#enumerate_montmort_number) · [`count_all_subset_sums`](#count_all_subset_sums)
+[`enumerate_partition_number`](#enumerate_partition_number) · [`enumerate_stirling_number_first`](#enumerate_stirling_number_first) · [`enumerate_stirling_number_second`](#enumerate_stirling_number_second) · [`enumerate_bell_number`](#enumerate_bell_number) · [`enumerate_bernoulli_number`](#enumerate_bernoulli_number) · [`count_four_sum`](#count_four_sum) · [`count_subset_sums_with_size_in_range`](#count_subset_sums_with_size_in_range) · [`TwelvefoldWay`](#twelvefoldway) · [`enumerate_montmort_number`](#enumerate_montmort_number) · [`count_all_subset_sums`](#count_all_subset_sums) · [`necklace_count`](#necklace_count) · [`bracelet_count`](#bracelet_count) · [`enumerate_cycle_types`](#enumerate_cycle_types) · [`cycle_index`](#cycle_index) · [`restricted_partition`](#restricted_partition)
 
 ## `enumerate_partition_number`
 
-[Source](../combinatorics.py#L34) · [Library Checker · partition_function](../../../test/library_checker/partition_function.test.py)
+[Source](../combinatorics.py#L38) · [Library Checker · partition_function](../../../test/library_checker/partition_function.test.py)
 
 Calculate partition numbers from 0 to n using pentagonal number theorem.
 
@@ -57,7 +57,7 @@ p(5) = 7 (1+1+1+1+1, 1+1+1+2, 1+1+3, 1+2+2, 1+4, 2+3, 5)
 
 ## `enumerate_stirling_number_first`
 
-[Source](../combinatorics.py#L97) · [Library Checker · stirling_number_of_the_first_kind](../../../test/library_checker/stirling_number_of_the_first_kind.test.py) · [Library Checker · stirling_number_of_the_first_kind_fixed_k](../../../test/library_checker/stirling_number_of_the_first_kind_fixed_k.test.py)
+[Source](../combinatorics.py#L101) · [Library Checker · stirling_number_of_the_first_kind](../../../test/library_checker/stirling_number_of_the_first_kind.test.py) · [Library Checker · stirling_number_of_the_first_kind_fixed_k](../../../test/library_checker/stirling_number_of_the_first_kind_fixed_k.test.py)
 
 Enumerate Stirling numbers of the first kind.
 
@@ -121,7 +121,7 @@ enumerate_stirling_number_first(4, 2)  # => [0, 0, 1, 998244350, 11]
 
 ## `enumerate_stirling_number_second`
 
-[Source](../combinatorics.py#L190) · [Library Checker · stirling_number_of_the_second_kind](../../../test/library_checker/stirling_number_of_the_second_kind.test.py) · [Library Checker · stirling_number_of_the_second_kind_fixed_k](../../../test/library_checker/stirling_number_of_the_second_kind_fixed_k.test.py)
+[Source](../combinatorics.py#L194) · [Library Checker · stirling_number_of_the_second_kind](../../../test/library_checker/stirling_number_of_the_second_kind.test.py) · [Library Checker · stirling_number_of_the_second_kind_fixed_k](../../../test/library_checker/stirling_number_of_the_second_kind_fixed_k.test.py)
 
 Enumerate Stirling numbers of the second kind.
 
@@ -185,7 +185,7 @@ O(n * fixed_k) for a fixed column, plus O(n) output initialization.
 
 ## `enumerate_bell_number`
 
-[Source](../combinatorics.py#L274) · [Library Checker · bell_number](../../../test/library_checker/bell_number.test.py)
+[Source](../combinatorics.py#L278) · [Library Checker · bell_number](../../../test/library_checker/bell_number.test.py)
 
 Enumerate Bell numbers from B(0) to B(n).
 
@@ -236,7 +236,7 @@ enumerate_bell_number(5)  # => [1, 1, 2, 5, 15, 52]
 
 ## `enumerate_bernoulli_number`
 
-[Source](../combinatorics.py#L343) · [Library Checker · bernoulli_number](../../../test/library_checker/bernoulli_number.test.py)
+[Source](../combinatorics.py#L347) · [Library Checker · bernoulli_number](../../../test/library_checker/bernoulli_number.test.py)
 
 Enumerate Bernoulli numbers from B₀ to Bₙ.
 
@@ -288,7 +288,7 @@ enumerate_bernoulli_number(6)  # => [1, 499122176, 166374059, 0, 565671800, 0, 3
 
 ## `count_four_sum`
 
-[Source](../combinatorics.py#L416) · [AOJ · DPL_4_A](../../../test/aoj/DPL_4_A.test.py)
+[Source](../combinatorics.py#L420) · [AOJ · DPL_4_A](../../../test/aoj/DPL_4_A.test.py)
 
 Count quadruples with one element from each list whose sum is ``target``.
 
@@ -323,7 +323,7 @@ count_four_sum([1], [2], [3], [4], 10)  # => 1
 
 ## `count_subset_sums_with_size_in_range`
 
-[Source](../combinatorics.py#L446) · [AOJ · DPL_4_B](../../../test/aoj/DPL_4_B.test.py)
+[Source](../combinatorics.py#L450) · [AOJ · DPL_4_B](../../../test/aoj/DPL_4_B.test.py)
 
 Count subsets of fixed size whose sum lies in a closed interval.
 
@@ -362,7 +362,7 @@ count_subset_sums_with_size_in_range([1, 2, 3], 2, 3, 4)  # => 2
 
 ## `TwelvefoldWay`
 
-[Methods](#twelvefoldway-methods) · [Source](../combinatorics.py#L501)
+[Methods](#twelvefoldway-methods) · [Source](../combinatorics.py#L505)
 
 Count distributions of balls into boxes under one twelvefold-way case.
 
@@ -431,7 +431,7 @@ TwelvefoldWay(True, True, restriction='at_most_one').count(2, 2)  # => 2
 
 ### `TwelvefoldWay.count`
 
-[TwelvefoldWay methods](#twelvefoldway-methods) · [Source](../combinatorics.py#L621)
+[TwelvefoldWay methods](#twelvefoldway-methods) · [Source](../combinatorics.py#L625)
 
 ```python
 count(n: int, k: int) -> int
@@ -464,7 +464,7 @@ cost); permutations use O(n) modular multiplications.
 
 ## `enumerate_montmort_number`
 
-[Source](../combinatorics.py#L691) · [Library Checker · montmort_number_mod](../../../test/library_checker/montmort_number_mod.test.py)
+[Source](../combinatorics.py#L695) · [Library Checker · montmort_number_mod](../../../test/library_checker/montmort_number_mod.test.py)
 
 Enumerate Montmort numbers modulo ``mod``.
 
@@ -505,7 +505,7 @@ enumerate_montmort_number(5, 10 ** 9 + 7)  # => [1, 0, 1, 2, 9, 44]
 
 ## `count_all_subset_sums`
 
-[Source](../combinatorics.py#L731) · [AOJ · ALDS1_5_A](../../../test/aoj/ALDS1_5_A.test.py) · [Library Checker · sharp_p_subset_sum](../../../test/library_checker/sharp_p_subset_sum.test.py)
+[Source](../combinatorics.py#L735) · [AOJ · ALDS1_5_A](../../../test/aoj/ALDS1_5_A.test.py) · [Library Checker · sharp_p_subset_sum](../../../test/library_checker/sharp_p_subset_sum.test.py)
 
 Count the number of subsets with each possible sum from 0 to target.
 
@@ -564,3 +564,115 @@ O(len(arr) * target + len(arr)).
 **Space** — ``O(target)``
 
 **Complexity Notation** — ``target`` is the maximum subset sum retained in the output.
+
+## `necklace_count`
+
+[Source](../combinatorics.py#L812)
+
+Count length n colorings up to rotation, allowing any positive modulus.
+
+```python
+necklace_count(n: int, colors: int, *, mod: int | None = None) -> int
+```
+
+**Time** — Divisor enumeration plus a totient and one power per divisor.
+
+**Examples**
+
+```python
+from cplib.mathematics import necklace_count
+
+necklace_count(6, 2)  # => 14
+```
+
+## `bracelet_count`
+
+[Source](../combinatorics.py#L831)
+
+Count length n colorings up to rotation and reflection.
+
+```python
+bracelet_count(n: int, colors: int, *, mod: int | None = None) -> int
+```
+
+**Time** — One necklace_count query plus at most two powers.
+
+**Examples**
+
+```python
+from cplib.mathematics import bracelet_count
+
+bracelet_count(6, 2)  # => 13
+```
+
+## `enumerate_cycle_types`
+
+[Source](../combinatorics.py#L852)
+
+Yield each sorted cycle type of permutations of n elements and its exact count.
+
+A fixed point contributes a cycle of length one. Counts sum to n!.
+Only integer partitions of n are enumerated.
+
+```python
+enumerate_cycle_types(n: int) -> Iterator[tuple[tuple[int, ...], int]]
+```
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n is negative. |
+
+**Time** — O((n + 1) p(n)) arithmetic operations for p(n) partitions.
+
+**Space** — O(n + 1) integers.
+
+**Examples**
+
+```python
+from cplib.mathematics import enumerate_cycle_types
+
+list(enumerate_cycle_types(3))  # => [((1, 1, 1), 1), ((1, 2), 3), ((3,), 2)]
+```
+
+## `cycle_index`
+
+[Source](../combinatorics.py#L900)
+
+Average cycle types over a supplied permutation group, without checking closure.
+
+Keys are sorted cycle lengths including fixed points. Supply every group
+element once as a zero-based permutation. Coefficients sum to one.
+
+```python
+cycle_index(permutations: Iterable[Sequence[int]]) -> dict[tuple[int, ...], Rational]
+```
+
+**Time** — O(g n log(n + 2)) for g permutations of length n.
+
+**Examples**
+
+```python
+from cplib.mathematics import cycle_index
+
+cycle_index([[0, 1], [1, 0]])  # => {(1, 1): Rational(1, 2), (2,): Rational(1, 2)}
+```
+
+## `restricted_partition`
+
+[Source](../combinatorics.py#L937)
+
+Count unordered partitions of n using a set of positive parts with unlimited repetitions.
+
+```python
+restricted_partition(n: int, parts: Iterable[int], *, mod: int | None = None) -> int
+```
+
+**Time** — O(n times the number of distinct parts plus input length).
+
+**Examples**
+
+```python
+from cplib.mathematics import restricted_partition
+
+restricted_partition(10, [2, 3, 5])  # => 4
+```

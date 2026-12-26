@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../factorization.py)
 
-[`PrimeFactor`](#primefactor)
+[`PrimeFactor`](#primefactor) · [`perfect_power_decomposition`](#perfect_power_decomposition) · [`is_perfect_power`](#is_perfect_power) · [`count_perfect_powers`](#count_perfect_powers) · [`power_free_part`](#power_free_part) · [`squarefree_part`](#squarefree_part) · [`radical`](#radical) · [`valuation`](#valuation)
 
 ## `PrimeFactor`
 
-[Methods](#primefactor-methods) · [Source](../factorization.py#L10)
+[Methods](#primefactor-methods) · [Source](../factorization.py#L14)
 
 Provides utility functions related to prime factorization, primality testing,
 and other number theoretic properties.
@@ -83,7 +83,7 @@ PrimeFactor.factorize(60)  # => [2, 2, 3, 5]
 
 ### `PrimeFactor.set_max_value`
 
-[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L56)
+[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L60)
 
 ```python
 PrimeFactor.set_max_value(max_val: int) -> None
@@ -108,7 +108,7 @@ O(max_val log log max_val)
 
 ### `PrimeFactor.is_prime`
 
-[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L110)
+[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L114)
 
 ```python
 PrimeFactor.is_prime(n: int) -> bool
@@ -129,7 +129,7 @@ per base, with a fixed number of bases.
 
 ### `PrimeFactor.factorize`
 
-[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L164)
+[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L168)
 
 ```python
 PrimeFactor.factorize(n: int) -> 'list[int]'
@@ -156,7 +156,7 @@ factorization time plus ``O(k log k)`` for sorting the factors.
 
 ### `PrimeFactor.divisors`
 
-[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L261)
+[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L265)
 
 ```python
 PrimeFactor.divisors(n: int) -> 'list[int]'
@@ -180,7 +180,7 @@ Compute the divisors of a number.
 
 ### `PrimeFactor.mobius`
 
-[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L296)
+[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L300)
 
 ```python
 PrimeFactor.mobius(n: int) -> int
@@ -202,7 +202,7 @@ Compute the Möbius function for a number.
 
 ### `PrimeFactor.totient`
 
-[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L329)
+[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L333)
 
 ```python
 PrimeFactor.totient(n: int) -> int
@@ -224,7 +224,7 @@ Compute the Euler's totient function for a number.
 
 ### `PrimeFactor.primitive_root`
 
-[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L360)
+[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L364)
 
 ```python
 PrimeFactor.primitive_root(n: int) -> int
@@ -245,7 +245,7 @@ Totient evaluation and factorization time for ``phi(n)``, plus
 
 ### `PrimeFactor.tetration`
 
-[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L395)
+[PrimeFactor methods](#primefactor-methods) · [Source](../factorization.py#L399)
 
 ```python
 PrimeFactor.tetration(base: int, height: int, mod: int) -> int
@@ -276,3 +276,111 @@ totient reductions until the modulus becomes ``1`` and ``C`` is
 the maximum cost of ``totient`` plus one modular exponentiation.
 
 **Space** — O(L) explicit stack entries, excluding factorization workspace.
+
+## `perfect_power_decomposition`
+
+[Source](../factorization.py#L453)
+
+Return (a, k) with n = a**k and maximal k, using k = 1 for 0 and ±1.
+
+```python
+perfect_power_decomposition(n: int) -> tuple[int, int]
+```
+
+**Time** — O(log(2 + abs(n))) integer root tests.
+
+**Examples**
+
+```python
+from cplib.mathematics import perfect_power_decomposition
+
+perfect_power_decomposition(64), perfect_power_decomposition(-64)  # => ((2, 6), (-4, 3))
+```
+
+## `is_perfect_power`
+
+[Source](../factorization.py#L479)
+
+Test whether n is a power of an integer of absolute value at least two with exponent >= 2.
+
+```python
+is_perfect_power(n: int) -> bool
+```
+
+**Time** — O(log(2 + abs(n))) integer root tests.
+
+## `count_perfect_powers`
+
+[Source](../factorization.py#L488)
+
+Count distinct positive perfect powers through n, optionally including one.
+
+```python
+count_perfect_powers(n: int, *, include_one: bool = False) -> int
+```
+
+**Time** — O(log(2 + n)) integer root tests and sieve entries.
+
+**Examples**
+
+```python
+from cplib.mathematics import count_perfect_powers
+
+count_perfect_powers(99, include_one=True)  # => 12
+```
+
+## `power_free_part`
+
+[Source](../factorization.py#L513)
+
+Remove all possible factors that are k-th powers from nonnegative n, returning zero for zero.
+
+```python
+power_free_part(n: int, k: int) -> int
+```
+
+**Time** — Factorization time plus O(log(2 + n)) operations.
+
+## `squarefree_part`
+
+[Source](../factorization.py#L530)
+
+Return the square-free part of nonnegative n, with zero mapped to zero.
+
+```python
+squarefree_part(n: int) -> int
+```
+
+**Time** — Factorization time plus O(log(2 + n)) operations.
+
+**Examples**
+
+```python
+from cplib.mathematics import squarefree_part
+
+squarefree_part(72)  # => 2
+```
+
+## `radical`
+
+[Source](../factorization.py#L543)
+
+Return the product of the distinct prime divisors of positive n.
+
+```python
+radical(n: int) -> int
+```
+
+**Time** — Factorization time plus O(log(2 + n)) operations.
+
+## `valuation`
+
+[Source](../factorization.py#L555)
+
+Return the largest e with p**e dividing nonzero n, for any base p >= 2.
+
+```python
+valuation(n: int, p: int) -> int
+```
+
+**Time** — O(1 + e) divisions.

@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../rational.py)
 
-[`Rational`](#rational) · [`SternBrocotTree`](#sternbrocottree)
+[`Rational`](#rational) · [`SternBrocotTree`](#sternbrocottree) · [`continued_fraction_convergents`](#continued_fraction_convergents) · [`sqrt_continued_fraction`](#sqrt_continued_fraction) · [`QuadraticSurd`](#quadraticsurd) · [`farey_sequence`](#farey_sequence) · [`farey_rank`](#farey_rank) · [`best_lower_approximation`](#best_lower_approximation) · [`best_upper_approximation`](#best_upper_approximation) · [`simplest_fraction`](#simplest_fraction) · [`farey_predecessor`](#farey_predecessor) · [`farey_successor`](#farey_successor) · [`farey_select`](#farey_select) · [`count_fractions`](#count_fractions) · [`egyptian_fraction`](#egyptian_fraction)
 
 ## `Rational`
 
-[メソッド](#rational-メソッド) · [ソース](../rational.py#L11) · [Library Checker · rational_approximation](../../../test/library_checker/rational_approximation.test.py)
+[メソッド](#rational-メソッド) · [ソース](../rational.py#L15) · [Library Checker · rational_approximation](../../../test/library_checker/rational_approximation.test.py)
 
 正確な有理数（正規化は遅延されます）。
 
@@ -63,6 +63,9 @@ str(Rational(6, 8))  # => '3/4'
 | [`sign`](#rationalsign) | 有理数の符号を取得します。 | O(1) |
 | [`bounded_floor`](#rationalbounded_floor) | 分子と分母の絶対値に上限を設けて、この値以下で最大の有理数を求めます。 | ``O(log max(abs(num), den))`` |
 | [`bounded_ceil`](#rationalbounded_ceil) | 分子と分母の絶対値に上限を設けて、この値以上で最小の有理数を求めます。 | ``O(log max(abs(num), den))`` |
+| [`continued_fraction`](#rationalcontinued_fraction) | 有限の有理数を有限単純連分数に展開して返します。 | 整数演算 O(log(2 + den)) 回。 |
+| [`limit_denominator`](#rationallimit_denominator) | 分母が bound 以下で最も近い有理数を返します。誤差が同じ場合は小さい方を選びます。 | 整数演算 O(log(2 + den)) 回。 |
+| [`approximation_bounds`](#rationalapproximation_bounds) | 分母が bound 以下の有理数で、この値に最も近い下限と上限を返します。 | 連分数の計算 O(log(bound + 1)) ステップ。 |
 | [`reciprocal`](#rationalreciprocal) | 1/self を返します。self が 0 なら正の無限大、無限大なら 0 です。 | — |
 | [`is_integer`](#rationalis_integer) | 値が有限の整数であるかどうかを判定します。 | — |
 | [`is_finite`](#rationalis_finite) | 分母がゼロでないかどうかを判定します。 | — |
@@ -97,7 +100,7 @@ str(Rational(6, 8))  # => '3/4'
 
 ### `Rational.ensure_normalized`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L97)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L101)
 
 ```python
 ensure_normalized() -> None
@@ -120,7 +123,7 @@ ensure_normalized() -> None
 
 ### `Rational.sign`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L130)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L134)
 
 ```python
 sign() -> int
@@ -134,7 +137,7 @@ sign() -> int
 
 ### `Rational.bounded_floor`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L186)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L190)
 
 ```python
 bounded_floor(bound: int) -> 'Rational'
@@ -158,7 +161,7 @@ bounded_floor(bound: int) -> 'Rational'
 
 ### `Rational.bounded_ceil`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L211)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L215)
 
 ```python
 bounded_ceil(bound: int) -> 'Rational'
@@ -180,9 +183,61 @@ bounded_ceil(bound: int) -> 'Rational'
 
 **時間計算量** — ``O(log max(abs(num), den))``
 
+### `Rational.continued_fraction`
+
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L240)
+
+```python
+continued_fraction() -> list[int]
+```
+
+有限の有理数を有限単純連分数に展開して返します。
+
+**時間計算量** — 整数演算 O(log(2 + den)) 回。
+
+**使用例**
+
+```python
+from cplib.mathematics import Rational
+
+Rational(43, 30).continued_fraction()  # => [1, 2, 3, 4]
+```
+
+### `Rational.limit_denominator`
+
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L258)
+
+```python
+limit_denominator(bound: int) -> Rational
+```
+
+分母が bound 以下で最も近い有理数を返します。誤差が同じ場合は小さい方を選びます。
+
+**時間計算量** — 整数演算 O(log(2 + den)) 回。
+
+**使用例**
+
+```python
+from cplib.mathematics import Rational
+
+Rational.from_string('0.45').limit_denominator(5)  # => Rational(2, 5)
+```
+
+### `Rational.approximation_bounds`
+
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L271)
+
+```python
+approximation_bounds(bound: int) -> tuple[Rational, Rational]
+```
+
+分母が bound 以下の有理数で、この値に最も近い下限と上限を返します。
+
+**時間計算量** — 連分数の計算 O(log(bound + 1)) ステップ。
+
 ### `Rational.reciprocal`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L400)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L451)
 
 ```python
 reciprocal() -> Rational
@@ -192,7 +247,7 @@ reciprocal() -> Rational
 
 ### `Rational.is_integer`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L412)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L463)
 
 ```python
 is_integer() -> bool
@@ -202,7 +257,7 @@ is_integer() -> bool
 
 ### `Rational.is_finite`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L416)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L467)
 
 ```python
 is_finite() -> bool
@@ -212,7 +267,7 @@ is_finite() -> bool
 
 ### `Rational.from_string`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L421)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L472)
 
 ```python
 Rational.from_string(text: str) -> Rational
@@ -222,7 +277,7 @@ Rational.from_string(text: str) -> Rational
 
 ### `Rational.to_decimal`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L428)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L479)
 
 ```python
 to_decimal(precision: int = 28) -> Decimal
@@ -232,7 +287,7 @@ to_decimal(precision: int = 28) -> Decimal
 
 ### `Rational.from_finite`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L448)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L499)
 
 ```python
 Rational.from_finite(value: int | float | Rational) -> Rational
@@ -244,7 +299,7 @@ Rational.from_finite(value: int | float | Rational) -> Rational
 
 ### `Rational.as_integer_ratio`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L462)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L513)
 
 ```python
 as_integer_ratio() -> tuple[int, int]
@@ -254,7 +309,7 @@ as_integer_ratio() -> tuple[int, int]
 
 ### `Rational.is_inf`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L555)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L606)
 
 ```python
 is_inf() -> bool
@@ -268,7 +323,7 @@ is_inf() -> bool
 
 ### `Rational.is_zero`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L567)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L618)
 
 ```python
 is_zero() -> bool
@@ -282,7 +337,7 @@ is_zero() -> bool
 
 ### `Rational.__add__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L236)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L287)
 
 ```python
 __add__(other: object) -> 'Rational'
@@ -306,7 +361,7 @@ O(1) 回の整数演算に加え、途中の分子または分母の大きさが
 
 ### `Rational.__sub__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L271)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L322)
 
 ```python
 __sub__(other: object) -> 'Rational'
@@ -330,7 +385,7 @@ O(1) 回の整数演算に加え、途中の分子または分母の大きさが
 
 ### `Rational.__mul__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L306)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L357)
 
 ```python
 __mul__(other: object) -> 'Rational'
@@ -354,7 +409,7 @@ O(1) 回の整数演算に加え、途中の分子または分母の大きさが
 
 ### `Rational.__truediv__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L334)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L385)
 
 ```python
 __truediv__(other: object) -> 'Rational'
@@ -380,7 +435,7 @@ O(1) 回の整数演算に加え、途中の分子または分母の大きさが
 
 ### `Rational.__rsub__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L377)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L428)
 
 ```python
 __rsub__(other: object) -> Rational
@@ -388,7 +443,7 @@ __rsub__(other: object) -> Rational
 
 ### `Rational.__rtruediv__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L382)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L433)
 
 ```python
 __rtruediv__(other: object) -> Rational
@@ -396,7 +451,7 @@ __rtruediv__(other: object) -> Rational
 
 ### `Rational.__floor__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L387)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L438)
 
 ```python
 __floor__() -> int
@@ -404,7 +459,7 @@ __floor__() -> int
 
 ### `Rational.__ceil__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L392)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L443)
 
 ```python
 __ceil__() -> int
@@ -412,7 +467,7 @@ __ceil__() -> int
 
 ### `Rational.__int__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L397)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L448)
 
 ```python
 __int__() -> int
@@ -420,7 +475,7 @@ __int__() -> int
 
 ### `Rational.__pow__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L404)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L455)
 
 ```python
 __pow__(exponent: int) -> Rational
@@ -430,7 +485,7 @@ __pow__(exponent: int) -> Rational
 
 ### `Rational.__bool__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L436)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L487)
 
 ```python
 __bool__() -> bool
@@ -438,7 +493,7 @@ __bool__() -> bool
 
 ### `Rational.__abs__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L439)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L490)
 
 ```python
 __abs__() -> Rational
@@ -446,7 +501,7 @@ __abs__() -> Rational
 
 ### `Rational.__float__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L442)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L493)
 
 ```python
 __float__() -> float
@@ -454,7 +509,7 @@ __float__() -> float
 
 ### `Rational.__eq__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L469)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L520)
 
 ```python
 __eq__(other: object) -> bool
@@ -462,7 +517,7 @@ __eq__(other: object) -> bool
 
 ### `Rational.__lt__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L478)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L529)
 
 ```python
 __lt__(other: object) -> bool
@@ -470,7 +525,7 @@ __lt__(other: object) -> bool
 
 ### `Rational.__le__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L487)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L538)
 
 ```python
 __le__(other: object) -> bool
@@ -478,7 +533,7 @@ __le__(other: object) -> bool
 
 ### `Rational.__gt__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L496)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L547)
 
 ```python
 __gt__(other: object) -> bool
@@ -486,7 +541,7 @@ __gt__(other: object) -> bool
 
 ### `Rational.__ge__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L505)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L556)
 
 ```python
 __ge__(other: object) -> bool
@@ -494,7 +549,7 @@ __ge__(other: object) -> bool
 
 ### `Rational.__neg__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L514)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L565)
 
 ```python
 __neg__() -> 'Rational'
@@ -508,7 +563,7 @@ __neg__() -> 'Rational'
 
 ### `Rational.__str__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L525)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L576)
 
 ```python
 __str__() -> str
@@ -524,7 +579,7 @@ O(1) の整数演算に加え、必要に応じて最大公約数（gcd）によ
 
 ### `Rational.__repr__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L542)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L593)
 
 ```python
 __repr__() -> str
@@ -540,7 +595,7 @@ O(1) の整数演算に加え、必要に応じて最大公約数（gcd）によ
 
 ### `Rational.__hash__`
 
-[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L579)
+[Rational のメソッド](#rational-メソッド) · [ソース](../rational.py#L630)
 
 ```python
 __hash__() -> int
@@ -554,7 +609,7 @@ __hash__() -> int
 
 ## `SternBrocotTree`
 
-[メソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L597) · [Library Checker · stern_brocot_tree](../../../test/library_checker/stern_brocot_tree.test.py)
+[メソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L648) · [Library Checker · stern_brocot_tree](../../../test/library_checker/stern_brocot_tree.test.py)
 
 正の有理数からなるシュテルン・ブロコット木におけるノード。
 
@@ -614,7 +669,7 @@ tree.value()  # => Rational(3, 2)
 
 ### `SternBrocotTree.from_path`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L648)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L699)
 
 ```python
 SternBrocotTree.from_path(path: Sequence[tuple[str, int]]) -> 'SternBrocotTree'
@@ -632,7 +687,7 @@ SternBrocotTree.from_path(path: Sequence[tuple[str, int]]) -> 'SternBrocotTree'
 
 ### `SternBrocotTree.value`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L679)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L730)
 
 ```python
 value() -> Rational
@@ -646,7 +701,7 @@ value() -> Rational
 
 ### `SternBrocotTree.range`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L691)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L742)
 
 ```python
 range() -> tuple[Rational, Rational]
@@ -660,7 +715,7 @@ range() -> tuple[Rational, Rational]
 
 ### `SternBrocotTree.path`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L703)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L754)
 
 ```python
 path() -> list[tuple[str, int]]
@@ -674,7 +729,7 @@ path() -> list[tuple[str, int]]
 
 ### `SternBrocotTree.depth`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L715)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L766)
 
 ```python
 depth() -> int
@@ -688,7 +743,7 @@ depth() -> int
 
 ### `SternBrocotTree.move_down`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L727)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L778)
 
 ```python
 move_down(direction: str, count: int = 1) -> None
@@ -711,7 +766,7 @@ move_down(direction: str, count: int = 1) -> None
 
 ### `SternBrocotTree.move_up`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L774)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L825)
 
 ```python
 move_up(count: int = 1) -> bool
@@ -731,7 +786,7 @@ move_up(count: int = 1) -> bool
 
 ### `SternBrocotTree.ancestor`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L817)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L868)
 
 ```python
 ancestor(depth: int) -> 'SternBrocotTree | None'
@@ -749,7 +804,7 @@ ancestor(depth: int) -> 'SternBrocotTree | None'
 
 ### `SternBrocotTree.lca`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L836)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L887)
 
 ```python
 SternBrocotTree.lca(a: 'SternBrocotTree', b: 'SternBrocotTree') -> 'SternBrocotTree'
@@ -768,7 +823,7 @@ SternBrocotTree.lca(a: 'SternBrocotTree', b: 'SternBrocotTree') -> 'SternBrocotT
 
 ### `SternBrocotTree.is_ancestor_of`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L860)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L911)
 
 ```python
 is_ancestor_of(other: 'SternBrocotTree') -> bool
@@ -786,7 +841,7 @@ is_ancestor_of(other: 'SternBrocotTree') -> bool
 
 ### `SternBrocotTree.is_descendant_of`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L876)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L927)
 
 ```python
 is_descendant_of(other: 'SternBrocotTree') -> bool
@@ -804,7 +859,7 @@ is_descendant_of(other: 'SternBrocotTree') -> bool
 
 ### `SternBrocotTree.hops`
 
-[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L892)
+[SternBrocotTree のメソッド](#sternbrocottree-メソッド) · [ソース](../rational.py#L943)
 
 ```python
 SternBrocotTree.hops(a: 'SternBrocotTree', b: 'SternBrocotTree') -> int
@@ -820,3 +875,490 @@ SternBrocotTree.hops(a: 'SternBrocotTree', b: 'SternBrocotTree') -> int
 **戻り値** — ``a`` と ``b`` の間の経路上にある辺の数。
 
 **時間計算量** — ``O(k)``。``k`` は共通経路の連続方向区間の個数です。
+
+## `continued_fraction_convergents`
+
+[ソース](../rational.py#L961)
+
+単純連分数の近似分数を順に返します。
+
+```python
+continued_fraction_convergents(coefficients: Iterable[int]) -> Iterator[Rational]
+```
+
+**時間計算量** — 係数ごとに整数演算 O(1) 回。
+
+**使用例**
+
+```python
+from cplib.mathematics import continued_fraction_convergents
+
+list(continued_fraction_convergents([1, 2, 2]))  # => [Rational(1, 1), Rational(3, 2), Rational(7, 5)]
+```
+
+## `sqrt_continued_fraction`
+
+[ソース](../rational.py#L980)
+
+√n の（整数部分、循環節）を返します。平方数では循環節は空です。
+
+```python
+sqrt_continued_fraction(n: int) -> tuple[int, list[int]]
+```
+
+**時間計算量** — 整数演算 O(1 + 周期の長さ) 回。
+
+**使用例**
+
+```python
+from cplib.mathematics import sqrt_continued_fraction
+
+sqrt_continued_fraction(13)  # => (3, [1, 1, 1, 1, 6])
+```
+
+## `QuadraticSurd`
+
+[メソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1006)
+
+非負整数 D と 0 でない c を使い、実数 (a + b√D) / c を厳密に表します。
+
+整数や根号内の値が同じ元との四則演算に対応します。有理数や根号内の値が異なる元とも厳密に比較できます。根号内が平方数なら有理数に簡約します。
+
+```python
+QuadraticSurd(a: int, b: int, D: int, c: int = 1)
+```
+
+**空間計算量** — 整数 O(1) 個分。
+
+**使用例**
+
+```python
+from cplib.mathematics import QuadraticSurd
+
+x = QuadraticSurd(0, 1, 2)
+(x**2 == 2, (10**20*x).floor())  # => (True, 141421356237309504880)
+QuadraticSurd(1, 1, 5, 2).continued_fraction()  # => ([], [1])
+```
+
+### `QuadraticSurd` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`conjugate`](#quadraticsurdconjugate) | 無理数部分の符号を反転します。 | gcd と isqrt を含む整数演算 O(1) 回。 |
+| [`norm`](#quadraticsurdnorm) | 共役との積を有理数で返します。 | 最大公約数の計算を含む整数演算 O(1) 回。 |
+| [`reciprocal`](#quadraticsurdreciprocal) | 0 でない値の乗法逆元を返します。 | gcd と isqrt を含む整数演算 O(1) 回。 |
+| [`sign`](#quadraticsurdsign) | 符号に応じて -1、0、1 のいずれかを返します。 | O(1) 回の整数演算。 |
+| [`floor`](#quadraticsurdfloor) | この値以下の最大の整数を返します。 | isqrt を含む整数演算 O(1) 回。 |
+| [`ceil`](#quadraticsurdceil) | この値以上の最小の整数を返します。 | isqrt を含む整数演算 O(1) 回。 |
+| [`continued_fraction`](#quadraticsurdcontinued_fraction) | 連分数の非循環部分と循環節を返します。有理数の循環節は空です。 | gcd と isqrt を含む整数演算 O(返す項数) 回。 |
+| [`limit_denominator`](#quadraticsurdlimit_denominator) | 分母が bound 以下で最も近い分数を返します。誤差が同じ場合は小さい方を選びます。 | 連分数の計算 O(log(bound + 1)) ステップ。 |
+| [`approximation_bounds`](#quadraticsurdapproximation_bounds) | 分母が bound 以下の有理数で、この値に最も近い下限と上限を返します。 | 連分数の計算 O(log(bound + 1)) ステップ。 |
+| [`__repr__`](#quadraticsurd__repr__) | コンストラクタを呼び出す式を返します。 | 整数の文字列化を除き、出力サイズに比例します。 |
+| [`__eq__`](#quadraticsurd__eq__) | 厳密に等しいかどうかを判定します。 | O(1) 回の整数演算。 |
+| [`__lt__`](#quadraticsurd__lt__) | 2 つの値を厳密に比較します。 | O(1) 回の整数演算。 |
+| [`__neg__`](#quadraticsurd__neg__) | 加法逆元を返します。 | O(1) 回の整数演算。 |
+| [`__add__`](#quadraticsurd__add__) | 2 つの値を加算します。 | O(1) 回の整数演算。 |
+| [`__sub__`](#quadraticsurd__sub__) | 2 つの値を減算します。 | O(1) 回の整数演算。 |
+| [`__rsub__`](#quadraticsurd__rsub__) | 整数からこの値を引きます。 | O(1) 回の整数演算。 |
+| [`__mul__`](#quadraticsurd__mul__) | 2 つの値を乗算します。 | O(1) 回の整数演算。 |
+| [`__truediv__`](#quadraticsurd__truediv__) | 0 でない値で割ります。 | O(1) 回の整数演算。 |
+| [`__rtruediv__`](#quadraticsurd__rtruediv__) | 整数をこの 0 でない値で割ります。 | O(1) 回の整数演算。 |
+| [`__pow__`](#quadraticsurd__pow__) | 整数乗を求めます。負の指数では逆数を使います。 | 整数演算 O(log(abs(n) + 2)) 回。 |
+
+### `QuadraticSurd.conjugate`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1042)
+
+```python
+conjugate() -> QuadraticSurd
+```
+
+無理数部分の符号を反転します。
+
+**時間計算量** — gcd と isqrt を含む整数演算 O(1) 回。
+
+### `QuadraticSurd.norm`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1050)
+
+```python
+norm() -> Rational
+```
+
+共役との積を有理数で返します。
+
+**時間計算量** — 最大公約数の計算を含む整数演算 O(1) 回。
+
+### `QuadraticSurd.reciprocal`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1058)
+
+```python
+reciprocal() -> QuadraticSurd
+```
+
+0 でない値の乗法逆元を返します。
+
+**時間計算量** — gcd と isqrt を含む整数演算 O(1) 回。
+
+### `QuadraticSurd.sign`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1076)
+
+```python
+sign() -> int
+```
+
+符号に応じて -1、0、1 のいずれかを返します。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.floor`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1084)
+
+```python
+floor() -> int
+```
+
+この値以下の最大の整数を返します。
+
+**時間計算量** — isqrt を含む整数演算 O(1) 回。
+
+### `QuadraticSurd.ceil`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1093)
+
+```python
+ceil() -> int
+```
+
+この値以上の最小の整数を返します。
+
+**時間計算量** — isqrt を含む整数演算 O(1) 回。
+
+### `QuadraticSurd.continued_fraction`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1228)
+
+```python
+continued_fraction() -> tuple[list[int], list[int]]
+```
+
+連分数の非循環部分と循環節を返します。有理数の循環節は空です。
+
+**時間計算量** — gcd と isqrt を含む整数演算 O(返す項数) 回。
+
+### `QuadraticSurd.limit_denominator`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1249)
+
+```python
+limit_denominator(bound: int) -> Rational
+```
+
+分母が bound 以下で最も近い分数を返します。誤差が同じ場合は小さい方を選びます。
+
+**時間計算量** — 連分数の計算 O(log(bound + 1)) ステップ。
+
+**使用例**
+
+```python
+from cplib.mathematics import QuadraticSurd
+
+QuadraticSurd(0, 1, 2).limit_denominator(10)  # => Rational(7, 5)
+```
+
+### `QuadraticSurd.approximation_bounds`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1262)
+
+```python
+approximation_bounds(bound: int) -> tuple[Rational, Rational]
+```
+
+分母が bound 以下の有理数で、この値に最も近い下限と上限を返します。
+
+**時間計算量** — 連分数の計算 O(log(bound + 1)) ステップ。
+
+### `QuadraticSurd.__repr__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1034)
+
+```python
+__repr__() -> str
+```
+
+コンストラクタを呼び出す式を返します。
+
+**時間計算量** — 整数の文字列化を除き、出力サイズに比例します。
+
+### `QuadraticSurd.__eq__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1122)
+
+```python
+__eq__(other: object) -> bool
+```
+
+厳密に等しいかどうかを判定します。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.__lt__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1132)
+
+```python
+__lt__(other: Rational | QuadraticSurd | int) -> bool
+```
+
+2 つの値を厳密に比較します。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.__neg__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1149)
+
+```python
+__neg__() -> QuadraticSurd
+```
+
+加法逆元を返します。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.__add__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1157)
+
+```python
+__add__(other: QuadraticSurd | int) -> QuadraticSurd
+```
+
+2 つの値を加算します。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.__sub__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1166)
+
+```python
+__sub__(other: QuadraticSurd | int) -> QuadraticSurd
+```
+
+2 つの値を減算します。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.__rsub__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1174)
+
+```python
+__rsub__(other: int) -> QuadraticSurd
+```
+
+整数からこの値を引きます。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.__mul__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1182)
+
+```python
+__mul__(other: QuadraticSurd | int) -> QuadraticSurd
+```
+
+2 つの値を乗算します。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.__truediv__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1194)
+
+```python
+__truediv__(other: QuadraticSurd | int) -> QuadraticSurd
+```
+
+0 でない値で割ります。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.__rtruediv__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1202)
+
+```python
+__rtruediv__(other: int) -> QuadraticSurd
+```
+
+整数をこの 0 でない値で割ります。
+
+**時間計算量** — O(1) 回の整数演算。
+
+### `QuadraticSurd.__pow__`
+
+[QuadraticSurd のメソッド](#quadraticsurd-メソッド) · [ソース](../rational.py#L1210)
+
+```python
+__pow__(n: int) -> QuadraticSurd
+```
+
+整数乗を求めます。負の指数では逆数を使います。
+
+**時間計算量** — 整数演算 O(log(abs(n) + 2)) 回。
+
+## `farey_sequence`
+
+[ソース](../rational.py#L1286)
+
+分母が order 以下で [0, 1] に属する既約分数を昇順で返します。
+
+```python
+farey_sequence(order: int) -> Iterator[Rational]
+```
+
+**時間計算量** — 分数 1 個につき整数演算 O(1) 回。
+
+## `farey_rank`
+
+[ソース](../rational.py#L1303)
+
+[0, 1] 内の value 以下で最大のファレイ分数の位置を 0 始まりで返します。
+
+```python
+farey_rank(order: int, value: Rational, *, sums: Summatory | None = None) -> int
+```
+
+**時間計算量** — floor_sum とキャッシュを使うメルテンス関数の問い合わせをそれぞれ O(sqrt(order)) 回行います。
+
+**使用例**
+
+```python
+from cplib.mathematics import Rational, farey_rank
+
+farey_rank(5, Rational(1, 2))  # => 5
+```
+
+## `best_lower_approximation`
+
+[ソース](../rational.py#L1324)
+
+分母が bound 以下の分数のうち、value 以下で最大のものを返します。
+
+```python
+best_lower_approximation(value: Rational | QuadraticSurd, bound: int) -> Rational
+```
+
+**時間計算量** — 連分数の計算 O(log(bound + 1)) ステップ。
+
+## `best_upper_approximation`
+
+[ソース](../rational.py#L1333)
+
+分母が bound 以下の分数のうち、value 以上で最小のものを返します。
+
+```python
+best_upper_approximation(value: Rational | QuadraticSurd, bound: int) -> Rational
+```
+
+**時間計算量** — 連分数の計算 O(log(bound + 1)) ステップ。
+
+## `simplest_fraction`
+
+[ソース](../rational.py#L1342)
+
+有限区間内で分母が最小の分数を返します。同じ分母なら分子が最小のものを選びます。既定では開区間です。
+
+```python
+simplest_fraction(
+    left: Rational | QuadraticSurd,
+    right: Rational | QuadraticSurd,
+    *,
+    include_left: bool = False,
+    include_right: bool = False,
+) -> Rational
+```
+
+**時間計算量** — 開区間での答えの分母を q として連分数の計算 O(log(q + 1)) ステップ。
+
+**使用例**
+
+```python
+from cplib.mathematics import QuadraticSurd, Rational, simplest_fraction
+
+simplest_fraction(Rational(2, 5), Rational(1, 2))  # => Rational(3, 7)
+simplest_fraction(QuadraticSurd(0, 1, 2), QuadraticSurd(0, 1, 3))  # => Rational(3, 2)
+```
+
+## `farey_predecessor`
+
+[ソース](../rational.py#L1414)
+
+ファレイ数列で指定した値より小さい最大の分数を返します。0 なら None を返します。
+
+```python
+farey_predecessor(order: int, value: Rational) -> Rational | None
+```
+
+**時間計算量** — 整数演算 O(log(order + 1)) 回。
+
+## `farey_successor`
+
+[ソース](../rational.py#L1432)
+
+ファレイ数列で指定した値より大きい最小の分数を返します。1 なら None を返します。
+
+```python
+farey_successor(order: int, value: Rational) -> Rational | None
+```
+
+**時間計算量** — 整数演算 O(log(order + 1)) 回。
+
+## `farey_select`
+
+[ソース](../rational.py#L1442)
+
+ファレイ数列を列挙せずに 0 始まりの第 k 項を返します。
+
+```python
+farey_select(order: int, k: int) -> Rational
+```
+
+**時間計算量** — メルテンス関数の表を共有し、順位を O(log(order + 1)) 回問い合わせます。
+
+## `count_fractions`
+
+[ソース](../rational.py#L1468)
+
+有限区間内にある分母が order 以下の既約分数の個数を求めます。
+
+```python
+count_fractions(
+    order: int,
+    left: Rational | QuadraticSurd,
+    right: Rational | QuadraticSurd,
+    *,
+    include_left: bool = False,
+    include_right: bool = False,
+) -> int
+```
+
+**時間計算量** — 順位の問い合わせ 2 回とトーシェント関数の総和 1 回。
+
+## `egyptian_fraction`
+
+[ソース](../rational.py#L1491)
+
+[0,1] の有理数を相異なる単位分数の和に分解し、分母を昇順に返します。
+
+```python
+egyptian_fraction(value: Rational) -> list[int]
+```
+
+**時間計算量** — gcd を含む整数演算 O(項数) 回。
