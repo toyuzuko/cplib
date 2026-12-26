@@ -148,11 +148,11 @@ result.feasible, result.cost  # => (True, 6)
 
 ## `MaximumFlow`
 
-[メソッド](#maximumflow-メソッド) · [ソース](../flow.py#L131) · [AOJ · GRL_6_A](../../../test/aoj/GRL_6_A.test.py)
+[メソッド](#maximumflow-メソッド) · [ソース](../flow.py#L132) · [AOJ · GRL_6_A](../../../test/aoj/GRL_6_A.test.py)
 
 探索を再開する辺を記録して高速化する、Dinic 法の最大流ソルバー。
 
-Dinic 法で始点から終点への最大流を求めます。この実装では、レベルグラフとブロッキングフローを使います。
+Dinic 法で始点から終点への最大流を求めます。追加流量だけが必要なら `augment`、各辺の結果も取得するなら `solve`、残余グラフの到達可能集合を調べるなら `reachable` を使います。辺は `add_edge` で追加し、`edges` と `flow` は読み取り専用として扱ってください。
 
 ```python
 MaximumFlow(n: int)
@@ -172,11 +172,10 @@ n 個の頂点を持つフローネットワークを初期化します。
 
 | 属性 | 説明 |
 | --- | --- |
-| `flow_inf` | 無限容量を表すクラス変数（既定：2^60） |
+| `flow_inf` | 1 回の呼び出しで追加する流量の既定の上限（2^60） |
 | `n` | フローネットワークの頂点数 |
 | `m` | ネットワークに追加済みの辺の数 |
 | `edges` | (from, to, capacity) の形で辺を並べたリスト。 |
-| `graph` | 辺番号を含む隣接リスト表現 |
 | `flow` | 各辺に現在流れている流量 |
 
 **使用例**
@@ -216,11 +215,13 @@ n: 頂点の数。m: ``add_edge`` で追加された有向辺の数。
 | [`add_edge`](#maximumflowadd_edge) | 指定容量の有向辺をフローネットワークに追加します。 | O(1) |
 | [`get_edge`](#maximumflowget_edge) | 指定した辺の情報を取得します。 | O(1) |
 | [`get_edges`](#maximumflowget_edges) | ネットワーク内のすべての辺の情報を取得します。 | O(m) |
+| [`augment`](#maximumflowaugment) | 全辺の結果を生成せずに追加の流量を送ります。 | O(n^2 m) |
+| [`reachable`](#maximumflowreachable) | 現在の残余グラフで始点から到達できる頂点を求めます。 | O(n + m) |
 | [`solve`](#maximumflowsolve) | Dinic 法で始点から終点への最大流を求めます。 | O(n^2 m) |
 
 ### `MaximumFlow.add_edge`
 
-[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L205)
+[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L207)
 
 ```python
 add_edge(u: Node, v: Node, cap: Capacity) -> None
@@ -250,7 +251,7 @@ add_edge(u: Node, v: Node, cap: Capacity) -> None
 
 ### `MaximumFlow.get_edge`
 
-[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L236)
+[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L238)
 
 ```python
 get_edge(e: EdgeNum) -> tuple[Node, Node, Capacity, Capacity]
@@ -272,7 +273,7 @@ get_edge(e: EdgeNum) -> tuple[Node, Node, Capacity, Capacity]
 
 ### `MaximumFlow.get_edges`
 
-[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L257)
+[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L259)
 
 ```python
 get_edges() -> list[tuple[Node, Node, Capacity, Capacity]]
@@ -284,9 +285,88 @@ get_edges() -> list[tuple[Node, Node, Capacity, Capacity]]
 
 **時間計算量** — O(m)
 
+### `MaximumFlow.augment`
+
+[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L388)
+
+```python
+augment(source: Node, target: Node, flow_limit: Capacity | None = None) -> Capacity
+```
+
+全辺の結果を生成せずに追加の流量を送ります。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `source` | `Node` | 始点（頂点番号は 0 始まり） |
+| `target` | `Node` | 終点（頂点番号は 0 始まり） |
+| `flow_limit` | `Capacity \| None` | 今回の呼び出しで追加する流量の上限。既定値は ``flow_inf``（``2**60``）です。 |
+
+**戻り値** — 今回の呼び出しで追加した流量。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | ``source`` または ``target`` が ``[0, n)`` の範囲外の場合。 |
+| `ValueError` | 端点が同じ場合、または ``flow_limit`` が負の場合。 |
+
+**注意点**
+
+- `augment` と `solve` は残余グラフを共有します。流量が 0 でない間は始点と終点を同じ組にしてください。
+- 次の呼び出しまでに辺を追加できます。各辺の累積流量は `get_edge` で確認できます。
+
+**時間計算量** — O(n^2 m)
+
+**使用例**
+
+```python
+from cplib.graph import MaximumFlow
+
+mf = MaximumFlow(2)
+mf.add_edge(0, 1, 5)
+mf.augment(0, 1, flow_limit=3)  # => 3
+mf.solve(0, 1).flow  # => 2
+```
+
+### `MaximumFlow.reachable`
+
+[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L443)
+
+```python
+reachable(source: Node) -> list[bool]
+```
+
+現在の残余グラフで始点から到達できる頂点を求めます。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `source` | `Node` | 始点（頂点番号は 0 始まり） |
+
+**戻り値** — 頂点番号を添字とする真偽値のリスト。始点自身も到達可能です。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | `source` が `[0, n)` の範囲外の場合。 |
+
+**注意点**
+
+終点に到達できなくなった時点で、到達可能集合が最小カットの始点側になります。流量の上限で停止した場合は、終点への経路が残ることがあります。
+
+**時間計算量** — O(n + m)
+
+**使用例**
+
+```python
+from cplib.graph import MaximumFlow
+
+mf = MaximumFlow(3)
+mf.add_edge(0, 1, 5)
+mf.add_edge(1, 2, 3)
+mf.augment(0, 2)  # => 3
+mf.reachable(0)  # => [True, True, False]
+```
+
 ### `MaximumFlow.solve`
 
-[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L364)
+[MaximumFlow のメソッド](#maximumflow-メソッド) · [ソース](../flow.py#L477)
 
 ```python
 solve(source: Node, target: Node, flow_limit: Capacity | None = None) -> MaximumFlowResult
@@ -322,11 +402,13 @@ Dinic 法で始点から終点への最大流を求めます。
 
 ## `BipartiteMatching`
 
-[メソッド](#bipartitematching-メソッド) · [ソース](../flow.py#L423) · [Library Checker · bipartitematching.dinic](../../../test/library_checker/bipartitematching.dinic.test.py)
+[メソッド](#bipartitematching-メソッド) · [ソース](../flow.py#L515) · [Library Checker · bipartitematching.dinic](../../../test/library_checker/bipartitematching.dinic.test.py)
 
 最大流アルゴリズムを使う二部マッチングソルバー。
 
 二部グラフの最大マッチングを最大流問題に帰着して求めます。左右 2 つの頂点集合を持つ二部グラフで、どの 2 辺も頂点を共有しないように、できるだけ多くの辺を選びます。
+
+マッチングの本数とペアだけが必要なら、`cplib.graph.matching` の `BipartiteMaximumMatching` を使うとフローネットワークの構築を省けます。
 
 ```python
 BipartiteMatching(n1: int, n2: int)
@@ -387,7 +469,7 @@ n1 は左側の頂点数、n2 は右側の頂点数、m は ``add_edge`` で左�
 
 ### `BipartiteMatching.add_edge`
 
-[BipartiteMatching のメソッド](#bipartitematching-メソッド) · [ソース](../flow.py#L493)
+[BipartiteMatching のメソッド](#bipartitematching-メソッド) · [ソース](../flow.py#L588)
 
 ```python
 add_edge(u: Node, v: Node) -> None
@@ -415,7 +497,7 @@ add_edge(u: Node, v: Node) -> None
 
 ### `BipartiteMatching.solve`
 
-[BipartiteMatching のメソッド](#bipartitematching-メソッド) · [ソース](../flow.py#L518)
+[BipartiteMatching のメソッド](#bipartitematching-メソッド) · [ソース](../flow.py#L613)
 
 ```python
 solve() -> MatchingSuccess
@@ -442,7 +524,7 @@ solve() -> MatchingSuccess
 
 ## `MinimumCostBFlow`
 
-[メソッド](#minimumcostbflow-メソッド) · [ソース](../flow.py#L549) · [AOJ · GRL_6_B](../../../test/aoj/GRL_6_B.test.py) · [Library Checker · min_cost_b_flow](../../../test/library_checker/min_cost_b_flow.test.py)
+[メソッド](#minimumcostbflow-メソッド) · [ソース](../flow.py#L643) · [AOJ · GRL_6_B](../../../test/aoj/GRL_6_B.test.py) · [Library Checker · min_cost_b_flow](../../../test/library_checker/min_cost_b_flow.test.py)
 
 コストスケーリング法を使う最小費用 b-flow ソルバー。
 
@@ -528,7 +610,7 @@ n: 頂点の数。m: ``add_edge`` で追加された辺の数。
 
 ### `MinimumCostBFlow.add_edge`
 
-[MinimumCostBFlow のメソッド](#minimumcostbflow-メソッド) · [ソース](../flow.py#L642)
+[MinimumCostBFlow のメソッド](#minimumcostbflow-メソッド) · [ソース](../flow.py#L731)
 
 ```python
 add_edge(fr: Node, to: Node, lower: Capacity, upper: Capacity, cost: Cost) -> None
@@ -550,13 +632,13 @@ add_edge(fr: Node, to: Node, lower: Capacity, upper: Capacity, cost: Cost) -> No
 
 - 下限・上限のどちらにも負の値を指定できます。
 - この辺に流せる流量は [lower, upper] の範囲内で、流量に比例して費用がかかります。
-- 費用の絶対値の最大値を保持し、epsilon の初期化に使います。
+- 自己ループの流量には費用が負なら上限、それ以外なら下限を使います。
 
 **時間計算量** — O(1)
 
 ### `MinimumCostBFlow.add_excess`
 
-[MinimumCostBFlow のメソッド](#minimumcostbflow-メソッド) · [ソース](../flow.py#L668)
+[MinimumCostBFlow のメソッド](#minimumcostbflow-メソッド) · [ソース](../flow.py#L757)
 
 ```python
 add_excess(v: Node, x: Capacity) -> None
@@ -582,7 +664,7 @@ add_excess(v: Node, x: Capacity) -> None
 
 ### `MinimumCostBFlow.solve`
 
-[MinimumCostBFlow のメソッド](#minimumcostbflow-メソッド) · [ソース](../flow.py#L690)
+[MinimumCostBFlow のメソッド](#minimumcostbflow-メソッド) · [ソース](../flow.py#L779)
 
 ```python
 solve() -> MinimumCostBFlowResult
@@ -599,9 +681,9 @@ solve() -> MinimumCostBFlowResult
 
 **アルゴリズム**
 
-1. まず最大流問題に帰着して実行可能性を確認します。
-2. 実行可能な場合は、ε を段階的に小さくするコストスケーリング法を適用します。
-3. 最適性を満たす双対変数（頂点ポテンシャル）を求めます。
+1. 各辺の下限を反映し、需給の差が残る場合は最大流で補います。
+2. 負費用の残余辺がある場合は、コストスケーリング法で流量を最適化します。
+3. O(n) 時間で各頂点の整数ポテンシャルを復元します。
 
 **注意点**
 
@@ -611,8 +693,7 @@ solve() -> MinimumCostBFlowResult
   - ある辺の上限が下限を下回る
 - 呼び出しごとに、登録済みの辺と余剰量を使って最初から解きます。次の呼び出しまでに辺や余剰量を追加できます。
 - 求解しても登録済みの余剰量は変わりません。
-- 改良処理を通じて epsilon 最適性を保ちます。
-- epsilon が 1 に達すると、厳密な最適解が得られます。
+- 実行可能な場合、u から v への残余辺の符号付き費用を c とすると、各残余辺について `c + dual[u] - dual[v] >= 0` が成り立ちます。
 
 **時間計算量**
 

@@ -1,7 +1,9 @@
+from collections.abc import Sequence
 import itertools
 import random
 import unittest
 
+from cplib.graph import constrained_topological_sort, linear_sum_assignment, minimum_weight_bipartite_edge_cover
 from cplib.graph.base import Capacity, Cost, Node, Weight
 from cplib.graph.core import Graph, Tree
 from cplib.graph.flow import MinimumCostBFlow
@@ -13,6 +15,121 @@ from cplib.graph.treedp import rerooting_dp
 
 
 class GraphOptimizationBugsTest(unittest.TestCase):
+    def test_bipartite_edge_cover_against_subsets(self) -> None:
+        rng = random.Random(231)
+        for n, m in itertools.product(range(5), repeat=2):
+            for _ in range(25):
+                edges = [(rng.randrange(n), rng.randrange(m), rng.randrange(-4, 10))
+                         for _ in range(rng.randrange(10) if n * m else 0)]
+
+                def covers(ids: Sequence[int]) -> bool:
+                    return (len({edges[i][0] for i in ids}) == n
+                            and len({edges[i][1] for i in ids}) == m)
+
+                best = min((sum(edges[i][2] for i in ids)
+                            for size in range(len(edges) + 1)
+                            for ids in itertools.combinations(range(len(edges)), size)
+                            if covers(ids)), default=None)
+                result = minimum_weight_bipartite_edge_cover(n, m, edges)
+                if result is None:
+                    self.assertIsNone(best)
+                else:
+                    self.assertEqual(result.edges, sorted(set(result.edges)))
+                    self.assertTrue(covers(result.edges))
+                    self.assertEqual(result.weight, sum(edges[i][2] for i in result.edges))
+                    self.assertEqual(result.weight, best)
+        with self.assertRaises(ValueError):
+            minimum_weight_bipartite_edge_cover(1, -1, [])
+        with self.assertRaises(IndexError):
+            minimum_weight_bipartite_edge_cover(1, 2, [(1, 0, 1)])
+
+    def test_constrained_topological_sort(self) -> None:
+        rng = random.Random(304)
+        for n in range(7):
+            for _ in range(45):
+                graph = Graph(n, is_directed=True)
+                for u, v in itertools.product(range(n), repeat=2):
+                    if rng.randrange(9) == 0:
+                        graph.add_edge(Node(u), Node(v))
+                lower = [rng.randrange(n) for _ in range(n)]
+                upper = [rng.randrange(lo, n) for lo in lower]
+
+                def valid(order):
+                    pos = [order.index(v) for v in range(n)]
+                    return (all(lo <= p <= hi for lo, p, hi in zip(lower, pos, upper))
+                            and all(pos[u] < pos[v] for u, v in graph.edges))
+
+                order = constrained_topological_sort(graph, lower, upper)
+                if order is None:
+                    self.assertFalse(any(map(valid, itertools.permutations(range(n)))))
+                else:
+                    self.assertEqual(sorted(order), list(range(n)))
+                    self.assertTrue(valid(order))
+        graph = Graph(3, is_directed=True)
+        graph.add_edge(Node(2), Node(1))
+        self.assertEqual(constrained_topological_sort(graph, [0] * 3, [2, 1, 2]), [2, 1, 0])
+        self.assertIsNone(constrained_topological_sort(graph, [2, 0, 0], [1, 2, 2]))
+        with self.assertRaises(ValueError):
+            constrained_topological_sort(Graph(1), [0], [0])
+        with self.assertRaises(ValueError):
+            constrained_topological_sort(graph, [], [])
+        with self.assertRaises(ValueError):
+            constrained_topological_sort(graph, [-1] * 3, [2] * 3)
+
+    def test_linear_sum_assignment_against_permutations(self) -> None:
+        rng = random.Random(39)
+        for n, m in itertools.product(range(1, 6), repeat=2):
+            for scale in (0, 1, 10**100):
+                matrix = [[scale * rng.randrange(-5, 6) for _ in range(m)] for _ in range(n)]
+                original = [row.copy() for row in matrix]
+                values = [
+                    sum(matrix[i][j] if n <= m else matrix[j][i] for i, j in enumerate(cols))
+                    for cols in itertools.permutations(range(max(n, m)), min(n, m))
+                ]
+                for maximize in (False, True):
+                    result = linear_sum_assignment(matrix, maximize=maximize)
+                    self.assertEqual(result.weight, max(values) if maximize else min(values))
+                    self.assertEqual(result.edges, sorted(result.edges))
+                    self.assertEqual(len(result.edges), min(n, m))
+                    self.assertEqual(len({i for i, _ in result.edges}), len(result.edges))
+                    self.assertEqual(len({j for _, j in result.edges}), len(result.edges))
+                    self.assertEqual(sum(matrix[i][j] for i, j in result.edges), result.weight)
+                    self.assertEqual(matrix, original)
+
+    def test_assignment_shapes_and_solver_reuse(self) -> None:
+        self.assertEqual(linear_sum_assignment([]), MatchingSuccess(0, [], True))
+        self.assertEqual(linear_sum_assignment([[], []]), MatchingSuccess(0, [], True))
+        for matrix in ([[], [1]], [[1], [2, 3]]):
+            with self.assertRaises(ValueError):
+                linear_sum_assignment(matrix)
+        self.assertEqual(linear_sum_assignment(((9, -1, 2),)).edges, [(0, 1)])
+        self.assertEqual(linear_sum_assignment([[0], [-1], [0]]).edges, [(1, 0)])
+
+        # A later row can displace a matched row to its private dummy.
+        solver = BipartiteMinimumWeightMaximumMatching(3, 4)
+        solver.add_edge(0, 0, 5)
+        solver.add_edge(1, 0, -2)
+        with self.assertRaises(ValueError):
+            solver.solve(method='unknown')  # type: ignore[arg-type]
+        self.assertEqual(solver.solve(method='sparse'), MatchingSuccess(-2, [(1, 0)], True))
+        solver.add_edge(0, 1, 9)
+        solver.add_edge(0, 1, 7)
+        expected = MatchingSuccess(5, [(0, 1), (1, 0)], True)
+        self.assertEqual(solver.solve(method='dense'), expected)
+        self.assertEqual(solver.solve(method='sparse'), expected)
+        self.assertEqual(solver.solve(), expected)
+
+    def test_large_sparse_bipartite_matching(self) -> None:
+        # The default must avoid allocating a matrix even for tall graphs.
+        solver = BipartiteMaximumWeightMatching(20_000, 10_000)
+        for i in range(10_000):
+            solver.add_edge(i + 10_000, i, 1)
+        solver.add_edge(0, 1, 3)
+        solver.add_edge(0, 1, 2)
+        result = solver.solve()
+        self.assertEqual((len(result), result.weight), (10_000, 10_002))
+        self.assertEqual(result.edges[:2], [(0, 1), (10_000, 0)])
+
     def test_sparse_weighted_matching_against_enumeration(self) -> None:
         rng = random.Random(0)
         for cls in (BipartiteMinimumWeightMaximumMatching, BipartiteMaximumWeightMatching):
@@ -37,14 +154,16 @@ class GraphOptimizationBugsTest(unittest.TestCase):
                         continue
                     weight = sum(costs[pair] for pair in pairs)
                     best = max(best, (len(pairs), weight if maximize else -weight))
-                result = solver.solve()
-                self.assertIsInstance(result, MatchingSuccess)
-                self.assertIs(result.success, True)
-                self.assertEqual((len(result.edges), result.weight if maximize else -result.weight), best)
-                self.assertEqual(sum(costs[pair] for pair in result.edges), result.weight)
-                self.assertEqual(len({u for u, _ in result.edges}), len(result.edges))
-                self.assertEqual(len({v for _, v in result.edges}), len(result.edges))
-                self.assertEqual(solver.solve(), result)
+                auto = solver.solve()
+                for result in (auto, solver.solve(method='dense'), solver.solve(method='sparse')):
+                    self.assertIsInstance(result, MatchingSuccess)
+                    self.assertIs(result.success, True)
+                    self.assertEqual((len(result.edges), result.weight if maximize else -result.weight), best)
+                    self.assertEqual(sum(costs[pair] for pair in result.edges), result.weight)
+                    self.assertEqual(len({u for u, _ in result.edges}), len(result.edges))
+                    self.assertEqual(len({v for _, v in result.edges}), len(result.edges))
+                    self.assertEqual(result.edges, sorted(result.edges))
+                self.assertEqual(solver.solve(), auto)
         for cls in (BipartiteMinimumWeightMaximumMatching, BipartiteMaximumWeightMatching):
             for n, m in ((0, 0), (0, 3), (3, 0), (2, 3)):
                 solver = cls(n, m)
@@ -78,8 +197,8 @@ class GraphOptimizationBugsTest(unittest.TestCase):
                         adjacency[u].append(v)
                         adjacency[v].append(u)
                         cost += graph.wt[e]
-                reached = {terminals[0]}
-                stack = [terminals[0]]
+                reached: set[int] = {terminals[0]}
+                stack: list[int] = [terminals[0]]
                 while stack:
                     for v in adjacency[stack.pop()]:
                         if v not in reached:
@@ -157,6 +276,32 @@ class GraphOptimizationBugsTest(unittest.TestCase):
             self.assertEqual(result.cost, 0)
             self.assertEqual(result.edges[0].flow, 0)
 
+    def test_b_flow_exceeds_default_flow_limit(self) -> None:
+        for amount in (2**60, 2**60 + 1, 10**40):
+            solver = MinimumCostBFlow(2)
+            solver.add_excess(Node(0), Capacity(amount))
+            solver.add_excess(Node(1), Capacity(-amount))
+            solver.add_edge(Node(0), Node(1), Capacity(0), Capacity(amount), Cost(1))
+            result = solver.solve()
+            self.assertTrue(result.feasible)
+            self.assertEqual(result.cost, amount)
+            self.assertEqual(result.edges[0].flow, amount)
+
+    def test_b_flow_balanced_lower_bounds_with_negative_cycle(self) -> None:
+        solver = MinimumCostBFlow(3)
+        solver.add_excess(Node(1), Capacity(2))
+        solver.add_excess(Node(2), Capacity(-2))
+        for u, v, lo, hi, c in [
+            (0, 1, 0, 4, -5), (1, 0, 0, 3, 2), (1, 2, 2, 2, 5),
+            (0, 0, -2, 3, -4), (1, 1, -2, 3, 4),
+        ]:
+            solver.add_edge(Node(u), Node(v), Capacity(lo), Capacity(hi), Cost(c))
+        result = solver.solve()
+        self.assertTrue(result.feasible)
+        self.assertEqual(result.cost, -19)
+        self.assertEqual([edge.flow for edge in result.edges], [3, 3, 2, 3, -2])
+        self.assertEqual(solver.dual[0] - solver.dual[1], 5)
+
     def test_b_flow_against_enumeration(self) -> None:
         rng = random.Random(0)
         for _ in range(160):
@@ -199,6 +344,11 @@ class GraphOptimizationBugsTest(unittest.TestCase):
                 for edge in result.edges:
                     self.assertLessEqual(edge.lower, edge.flow)
                     self.assertLessEqual(edge.flow, edge.upper)
+                    reduced = edge.cost + solver.dual[edge.source] - solver.dual[edge.target]
+                    if edge.flow < edge.upper:
+                        self.assertGreaterEqual(reduced, 0)
+                    if edge.flow > edge.lower:
+                        self.assertLessEqual(reduced, 0)
                     balance[edge.source] += edge.flow
                     balance[edge.target] -= edge.flow
                 self.assertEqual(balance, supply)

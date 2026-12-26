@@ -6,11 +6,52 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../scheduling.py)
 
-[`optimal_scheduling_on_tree`](#optimal_scheduling_on_tree) · [`optimal_scheduling_on_dag`](#optimal_scheduling_on_dag)
+[`constrained_topological_sort`](#constrained_topological_sort) · [`optimal_scheduling_on_tree`](#optimal_scheduling_on_tree) · [`optimal_scheduling_on_dag`](#optimal_scheduling_on_dag)
+
+## `constrained_topological_sort`
+
+[ソース](../scheduling.py#L14)
+
+頂点ごとの位置の下限と上限を満たすトポロジカル順序を求めます。
+
+```python
+constrained_topological_sort(
+    graph: Graph,
+    lower: Sequence[int],
+    upper: Sequence[int],
+) -> list[Node] | None
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `graph` | `Graph` | 有向グラフ。 |
+| `lower` | `Sequence[int]` | 各頂点を置ける最初の位置（0 始まり）。 |
+| `upper` | `Sequence[int]` | 各頂点を置ける最後の位置（0 始まり）。 |
+
+**戻り値** — 頂点を順に並べたリスト。閉路がある場合や位置の制約を満たせない場合は None。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 無向グラフの場合、上下限の配列の長さが不正な場合、または位置が ``[0, n)`` の範囲外の場合。 |
+
+**時間計算量** — O(n log(n + 1) + m)
+
+**空間計算量** — O(n)
+
+**使用例**
+
+```python
+from cplib.graph import Graph, constrained_topological_sort
+
+g = Graph(3, is_directed=True)
+g.add_edge(0, 1)
+constrained_topological_sort(g, [0, 0, 0], [2, 1, 2])  # => [0, 1, 2]
+constrained_topological_sort(g, [1, 0, 0], [2, 1, 2]) is None  # => True
+```
 
 ## `optimal_scheduling_on_tree`
 
-[ソース](../scheduling.py#L9) · [Library Checker · rooted_tree_topological_order_with_minimum_inversions](../../../test/library_checker/rooted_tree_topological_order_with_minimum_inversions.test.py)
+[ソース](../scheduling.py#L82) · [Library Checker · rooted_tree_topological_order_with_minimum_inversions](../../../test/library_checker/rooted_tree_topological_order_with_minimum_inversions.test.py)
 
 先行関係の制約が根付き木を形成するジョブに対して、最適なスケジューリング順序を求めます。
 
@@ -72,7 +113,7 @@ cost + sum(t * w for t, w in zip(proc_time, weight))  # => 199
 
 ## `optimal_scheduling_on_dag`
 
-[ソース](../scheduling.py#L137)
+[ソース](../scheduling.py#L210)
 
 先行関係制約を持つ有向非巡回グラフ（DAG）上のジョブに対する最適なスケジューリング順序を決定します。
 

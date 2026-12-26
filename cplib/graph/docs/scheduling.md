@@ -6,11 +6,52 @@
 
 [Package guide](../README.md) · [Source](../scheduling.py)
 
-[`optimal_scheduling_on_tree`](#optimal_scheduling_on_tree) · [`optimal_scheduling_on_dag`](#optimal_scheduling_on_dag)
+[`constrained_topological_sort`](#constrained_topological_sort) · [`optimal_scheduling_on_tree`](#optimal_scheduling_on_tree) · [`optimal_scheduling_on_dag`](#optimal_scheduling_on_dag)
+
+## `constrained_topological_sort`
+
+[Source](../scheduling.py#L14)
+
+Find a topological order with inclusive position bounds for each vertex.
+
+```python
+constrained_topological_sort(
+    graph: Graph,
+    lower: Sequence[int],
+    upper: Sequence[int],
+) -> list[Node] | None
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `graph` | `Graph` | Directed graph. |
+| `lower` | `Sequence[int]` | Earliest zero-based position of each vertex. |
+| `upper` | `Sequence[int]` | Latest zero-based position of each vertex. |
+
+**Returns** — Vertices in order, or None for a cycle or infeasible bounds.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the graph is undirected, a bound list has the wrong length or a position lies outside ``[0, n)``. |
+
+**Time** — O(n log(n + 1) + m)
+
+**Space** — O(n)
+
+**Examples**
+
+```python
+from cplib.graph import Graph, constrained_topological_sort
+
+g = Graph(3, is_directed=True)
+g.add_edge(0, 1)
+constrained_topological_sort(g, [0, 0, 0], [2, 1, 2])  # => [0, 1, 2]
+constrained_topological_sort(g, [1, 0, 0], [2, 1, 2]) is None  # => True
+```
 
 ## `optimal_scheduling_on_tree`
 
-[Source](../scheduling.py#L9) · [Library Checker · rooted_tree_topological_order_with_minimum_inversions](../../../test/library_checker/rooted_tree_topological_order_with_minimum_inversions.test.py)
+[Source](../scheduling.py#L82) · [Library Checker · rooted_tree_topological_order_with_minimum_inversions](../../../test/library_checker/rooted_tree_topological_order_with_minimum_inversions.test.py)
 
 Find an optimal scheduling order for jobs whose precedence constraints form a rooted tree.
 
@@ -81,7 +122,7 @@ weight-to-processing-time ratio while maintaining the tree structure constraints
 
 ## `optimal_scheduling_on_dag`
 
-[Source](../scheduling.py#L137)
+[Source](../scheduling.py#L210)
 
 Finds the optimal scheduling order for jobs on a DAG with precedence constraints.
 

@@ -185,11 +185,15 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`MatchingSuccess`](docs/matching.md#matchingsuccess) | class | Successful matching result. |
 | [`MatchingFailure`](docs/matching.md#matchingfailure) | class | Failed matching result. |
+| [`MaximumMatching`](docs/matching.md#maximummatching) | class | Maximum-cardinality matching in a general undirected graph. |
 | [`MaximumWeightMatching`](docs/matching.md#maximumweightmatching) | class | General weighted matching algorithm for undirected graphs. |
 | [`MinimumWeightPerfectMatching`](docs/matching.md#minimumweightperfectmatching) | class | Minimum‑weight **perfect** matching for general (non‑bipartite) graphs. |
-| [`BipartiteMaximumMatching`](docs/matching.md#bipartitemaximummatching) | class | Maximum bipartite matching solver using augmenting path algorithm with DFS. |
-| [`BipartiteMinimumWeightMaximumMatching`](docs/matching.md#bipartiteminimumweightmaximummatching) | class | Minimum weight maximum bipartite matching solver using the Hungarian algorithm. |
-| [`BipartiteMaximumWeightMatching`](docs/matching.md#bipartitemaximumweightmatching) | class | Maximum weight bipartite matching solver using Hungarian algorithm. |
+| [`BipartiteMaximumMatching`](docs/matching.md#bipartitemaximummatching) | class | Maximum-cardinality bipartite matching using greedy initialization, DFS and Hopcroft-Karp. |
+| [`linear_sum_assignment`](docs/matching.md#linear_sum_assignment) | function | Find an optimal assignment for a complete rectangular integer matrix. |
+| [`BipartiteMinimumWeightMaximumMatching`](docs/matching.md#bipartiteminimumweightmaximummatching) | class | Minimize total weight among maximum-cardinality bipartite matchings. |
+| [`EdgeCoverResult`](docs/matching.md#edgecoverresult) | class | A minimum-weight edge cover. |
+| [`minimum_weight_bipartite_edge_cover`](docs/matching.md#minimum_weight_bipartite_edge_cover) | function | Choose minimum-cost edges incident to every vertex of a bipartite graph. |
+| [`BipartiteMaximumWeightMatching`](docs/matching.md#bipartitemaximumweightmatching) | class | Maximize total weight among maximum-cardinality bipartite matchings. |
 
 ### [`optimization.py`](docs/optimization.md)
 
@@ -235,6 +239,7 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 
 | API | Kind | Purpose |
 | --- | --- | --- |
+| [`constrained_topological_sort`](docs/scheduling.md#constrained_topological_sort) | function | Find a topological order with inclusive position bounds for each vertex. |
 | [`optimal_scheduling_on_tree`](docs/scheduling.md#optimal_scheduling_on_tree) | function | Find an optimal scheduling order for jobs whose precedence constraints form a rooted tree. |
 | [`optimal_scheduling_on_dag`](docs/scheduling.md#optimal_scheduling_on_dag) | function | Finds the optimal scheduling order for jobs on a DAG with precedence constraints. |
 

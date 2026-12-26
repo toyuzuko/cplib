@@ -154,12 +154,14 @@ result.feasible, result.cost  # => (True, 6)
 
 ## `MaximumFlow`
 
-[Methods](#maximumflow-methods) · [Source](../flow.py#L131) · [AOJ · GRL_6_A](../../../test/aoj/GRL_6_A.test.py)
+[Methods](#maximumflow-methods) · [Source](../flow.py#L132) · [AOJ · GRL_6_A](../../../test/aoj/GRL_6_A.test.py)
 
 Maximum flow solver using Dinic's algorithm with current-edge optimization.
 
 Dinic's algorithm finds the maximum flow from a source to a target in a flow network.
-This implementation uses level graphs and blocking flows for efficiency.
+Use `augment` to get just the additional flow, `solve` to also get a
+snapshot of every edge, and `reachable` to inspect the residual graph.
+Add edges through `add_edge` and treat `edges` and `flow` as read-only.
 
 ```python
 MaximumFlow(n: int)
@@ -179,11 +181,10 @@ Initialize a flow network with n vertices.
 
 | Attribute | Description |
 | --- | --- |
-| `flow_inf` | Class variable representing infinite capacity (default: 2^60) |
+| `flow_inf` | Default limit on additional flow per call (2^60) |
 | `n` | Number of vertices in the flow network |
 | `m` | Number of edges added to the network |
 | `edges` | List of edge tuples (from, to, capacity) |
-| `graph` | Adjacency list representation with edge indices |
 | `flow` | Current flow values for each edge |
 
 **Examples**
@@ -224,11 +225,13 @@ m: Number of directed edges added with ``add_edge``.
 | [`add_edge`](#maximumflowadd_edge) | Add a directed edge with given capacity to the flow network. | O(1) |
 | [`get_edge`](#maximumflowget_edge) | Get information about a specific edge. | O(1) |
 | [`get_edges`](#maximumflowget_edges) | Get information about all edges in the network. | O(m) |
+| [`augment`](#maximumflowaugment) | Send additional flow without constructing an edge snapshot. | O(n^2 m) |
+| [`reachable`](#maximumflowreachable) | Find the vertices reachable from source in the current residual graph. | O(n + m) |
 | [`solve`](#maximumflowsolve) | Find the maximum flow from source to target using Dinic's algorithm. | O(n^2 m) |
 
 ### `MaximumFlow.add_edge`
 
-[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L205)
+[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L207)
 
 ```python
 add_edge(u: Node, v: Node, cap: Capacity) -> None
@@ -258,7 +261,7 @@ Add a directed edge with given capacity to the flow network.
 
 ### `MaximumFlow.get_edge`
 
-[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L236)
+[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L238)
 
 ```python
 get_edge(e: EdgeNum) -> tuple[Node, Node, Capacity, Capacity]
@@ -280,7 +283,7 @@ Get information about a specific edge.
 
 ### `MaximumFlow.get_edges`
 
-[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L257)
+[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L259)
 
 ```python
 get_edges() -> list[tuple[Node, Node, Capacity, Capacity]]
@@ -292,9 +295,90 @@ Get information about all edges in the network.
 
 **Time** — O(m)
 
+### `MaximumFlow.augment`
+
+[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L388)
+
+```python
+augment(source: Node, target: Node, flow_limit: Capacity | None = None) -> Capacity
+```
+
+Send additional flow without constructing an edge snapshot.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `source` | `Node` | Source vertex (0-indexed) |
+| `target` | `Node` | Target vertex (0-indexed) |
+| `flow_limit` | `Capacity \| None` | Upper bound on additional flow in this call. Defaults to ``flow_inf`` (``2**60``). |
+
+**Returns** — The additional flow sent in this call.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If ``source`` or ``target`` is outside ``[0, n)``. |
+| `ValueError` | If the endpoints are equal or ``flow_limit`` is negative. |
+
+**Notes**
+
+- Calls to `augment` and `solve` share the same residual graph.
+  Keep the same endpoints while a nonzero flow is retained.
+- Edges may be added between calls. Use `get_edge` to inspect cumulative flow.
+
+**Time** — O(n^2 m)
+
+**Examples**
+
+```python
+from cplib.graph import MaximumFlow
+
+mf = MaximumFlow(2)
+mf.add_edge(0, 1, 5)
+mf.augment(0, 1, flow_limit=3)  # => 3
+mf.solve(0, 1).flow  # => 2
+```
+
+### `MaximumFlow.reachable`
+
+[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L443)
+
+```python
+reachable(source: Node) -> list[bool]
+```
+
+Find the vertices reachable from source in the current residual graph.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `source` | `Node` | Source vertex (0-indexed) |
+
+**Returns** — A Boolean list indexed by vertex, including the source itself.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If `source` is outside `[0, n)`. |
+
+**Notes**
+
+The reachable set gives the source side of a minimum cut once
+the target is unreachable. A limited flow may leave a path to the target.
+
+**Time** — O(n + m)
+
+**Examples**
+
+```python
+from cplib.graph import MaximumFlow
+
+mf = MaximumFlow(3)
+mf.add_edge(0, 1, 5)
+mf.add_edge(1, 2, 3)
+mf.augment(0, 2)  # => 3
+mf.reachable(0)  # => [True, True, False]
+```
+
 ### `MaximumFlow.solve`
 
-[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L364)
+[MaximumFlow methods](#maximumflow-methods) · [Source](../flow.py#L477)
 
 ```python
 solve(source: Node, target: Node, flow_limit: Capacity | None = None) -> MaximumFlowResult
@@ -332,13 +416,16 @@ MaximumFlowResult containing:
 
 ## `BipartiteMatching`
 
-[Methods](#bipartitematching-methods) · [Source](../flow.py#L423) · [Library Checker · bipartitematching.dinic](../../../test/library_checker/bipartitematching.dinic.test.py)
+[Methods](#bipartitematching-methods) · [Source](../flow.py#L515) · [Library Checker · bipartitematching.dinic](../../../test/library_checker/bipartitematching.dinic.test.py)
 
 Bipartite matching solver using maximum flow.
 
 Solves the maximum bipartite matching problem by reducing it to a maximum flow problem.
 Given a bipartite graph with two sets of vertices (left and right), finds the maximum
 number of edges such that no two edges share a vertex.
+
+For just the pair count and matched pairs, `BipartiteMaximumMatching`
+in `cplib.graph.matching` avoids constructing a flow network.
 
 ```python
 BipartiteMatching(n1: int, n2: int)
@@ -401,7 +488,7 @@ m: Number of bipartite edges added with ``add_edge``.
 
 ### `BipartiteMatching.add_edge`
 
-[BipartiteMatching methods](#bipartitematching-methods) · [Source](../flow.py#L493)
+[BipartiteMatching methods](#bipartitematching-methods) · [Source](../flow.py#L588)
 
 ```python
 add_edge(u: Node, v: Node) -> None
@@ -429,7 +516,7 @@ Add an edge from left vertex u to right vertex v.
 
 ### `BipartiteMatching.solve`
 
-[BipartiteMatching methods](#bipartitematching-methods) · [Source](../flow.py#L518)
+[BipartiteMatching methods](#bipartitematching-methods) · [Source](../flow.py#L613)
 
 ```python
 solve() -> MatchingSuccess
@@ -456,7 +543,7 @@ MatchingSuccess containing:
 
 ## `MinimumCostBFlow`
 
-[Methods](#minimumcostbflow-methods) · [Source](../flow.py#L549) · [AOJ · GRL_6_B](../../../test/aoj/GRL_6_B.test.py) · [Library Checker · min_cost_b_flow](../../../test/library_checker/min_cost_b_flow.test.py)
+[Methods](#minimumcostbflow-methods) · [Source](../flow.py#L643) · [AOJ · GRL_6_B](../../../test/aoj/GRL_6_B.test.py) · [Library Checker · min_cost_b_flow](../../../test/library_checker/min_cost_b_flow.test.py)
 
 Minimum cost b-flow solver using cost-scaling algorithm.
 
@@ -545,7 +632,7 @@ m: Number of edges added with ``add_edge``.
 
 ### `MinimumCostBFlow.add_edge`
 
-[MinimumCostBFlow methods](#minimumcostbflow-methods) · [Source](../flow.py#L642)
+[MinimumCostBFlow methods](#minimumcostbflow-methods) · [Source](../flow.py#L731)
 
 ```python
 add_edge(fr: Node, to: Node, lower: Capacity, upper: Capacity, cost: Cost) -> None
@@ -567,13 +654,13 @@ Add a directed edge with capacity bounds and cost to the flow network.
 
 - Both lower and upper bounds can be negative
 - The edge allows flow in range [lower, upper] with cost per unit
-- The algorithm tracks the maximum absolute cost for epsilon initialization
+- A self-loop takes its upper bound for a negative cost and its lower bound otherwise.
 
 **Time** — O(1)
 
 ### `MinimumCostBFlow.add_excess`
 
-[MinimumCostBFlow methods](#minimumcostbflow-methods) · [Source](../flow.py#L668)
+[MinimumCostBFlow methods](#minimumcostbflow-methods) · [Source](../flow.py#L757)
 
 ```python
 add_excess(v: Node, x: Capacity) -> None
@@ -599,7 +686,7 @@ Add supply/demand to a vertex.
 
 ### `MinimumCostBFlow.solve`
 
-[MinimumCostBFlow methods](#minimumcostbflow-methods) · [Source](../flow.py#L690)
+[MinimumCostBFlow methods](#minimumcostbflow-methods) · [Source](../flow.py#L779)
 
 ```python
 solve() -> MinimumCostBFlowResult
@@ -616,9 +703,9 @@ MinimumCostBFlowResult containing:
 
 **Algorithm**
 
-1. First checks feasibility by reducing to maximum flow problem
-2. If feasible, applies cost-scaling algorithm with epsilon refinement
-3. Computes optimal dual variables (vertex potentials) for optimality
+1. Apply the lower bounds and use maximum flow for any remaining imbalance.
+2. Refine the flow by cost scaling if a residual edge has negative cost.
+3. Recover integer vertex potentials in O(n) time.
 
 **Notes**
 
@@ -629,8 +716,8 @@ MinimumCostBFlowResult containing:
 - Each call solves from scratch using the currently registered edges
   and excesses. Further edges or excesses may be added between calls.
 - Registered excesses are not changed by solving.
-- The algorithm maintains epsilon-optimality throughout refinement
-- Final solution is exactly optimal when epsilon reaches 1
+- On success, every residual edge from u to v with signed cost c
+  satisfies `c + dual[u] - dual[v] >= 0`.
 
 **Time**
 

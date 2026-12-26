@@ -128,19 +128,21 @@ class MinimumCostBFlowResult(NamedTuple):
     cost: Cost
     edges: list[MinimumCostBFlowEdge]
 
+
 class MaximumFlow:
     """
     Maximum flow solver using Dinic's algorithm with current-edge optimization.
 
     Dinic's algorithm finds the maximum flow from a source to a target in a flow network.
-    This implementation uses level graphs and blocking flows for efficiency.
+    Use `augment` to get just the additional flow, `solve` to also get a
+    snapshot of every edge, and `reachable` to inspect the residual graph.
+    Add edges through `add_edge` and treat `edges` and `flow` as read-only.
 
     Attributes:
-        flow_inf: Class variable representing infinite capacity (default: 2^60)
+        flow_inf: Default limit on additional flow per call (2^60)
         n: Number of vertices in the flow network
         m: Number of edges added to the network
         edges: List of edge tuples (from, to, capacity)
-        graph: Adjacency list representation with edge indices
         flow: Current flow values for each edge
 
     Examples:
@@ -266,7 +268,11 @@ class MaximumFlow:
         """
         return [self.get_edge(EdgeNum(e)) for e in range(self.m)]
 
-    def _build_graph(self) -> None:
+    def _ensure_graph(self) -> None:
+        # Only add_edge changes the topology. Rebuild from cumulative flows
+        # after insertions, otherwise the residual capacities are current.
+        if len(self._forward_arc) == self.m:
+            return
         degree = [0] * self.n
         for u, v, _ in self.edges:
             degree[u] += 1
@@ -311,7 +317,7 @@ class MaximumFlow:
         for e, (_, _, c) in enumerate(self.edges):
             self.flow[e] = Capacity(c - cap[forward_arc[e]])
 
-    def _bfs(self, source: Node, target: Node) -> list[int]:
+    def _bfs(self, source: Node, target: Node | None = None) -> list[int]:
         start = self._start
         to = self._to
         cap = self._cap
@@ -330,36 +336,143 @@ class MaximumFlow:
                 que.append(c)
         return level
 
-    def _dfs(self, source: Node, target: Node, flow_limit: Capacity, level: list[int], work: list[int]) -> Capacity:
+    def _blocking_flow(self, source: Node, target: Node, limit: int, level: list[int]) -> int:
+        """Send up to limit units by traversing the level graph backwards."""
         start = self._start
         to = self._to
         rev = self._rev
         cap = self._cap
-        stack = [target]
-        while stack:
-            v = stack.pop()
+        work = start[:-1]
+        # Each active vertex is one level closer to the source than its
+        # parent. Store the DFS frames by level, even on very deep paths.
+        height = level[target]
+        requested = [0] * (height + 1)
+        remaining = [0] * (height + 1)
+        requested[height] = remaining[height] = limit
+        parents: list[Node] = []
+        v = target
+        while True:
+            depth = level[v]
             if v == source:
-                f = int(flow_limit)
-                for v in stack:
-                    f = min(f, cap[rev[work[v]]])
-                for v in stack:
-                    e = work[v]
-                    r = rev[e]
-                    cap[r] -= f
-                    cap[e] += f
-                return Capacity(f)
-            lv = level[v]
-            for i in range(work[v], start[v + 1]):
-                c = to[i]
-                if lv > level[c] and cap[rev[i]] > 0:
-                    work[v] = i
-                    stack.append(v)
-                    stack.append(c)
-                    break
+                pushed = requested[depth]
             else:
-                work[v] = start[v + 1]
-                level[v] = self.n
-        return Capacity(0)
+                if remaining[depth]:
+                    i = work[v]
+                    end = start[v + 1]
+                    while i < end:
+                        if level[to[i]] == depth - 1 and cap[rev[i]]:
+                            break
+                        i += 1
+                    work[v] = i
+                    if i < end:
+                        amount = min(remaining[depth], cap[rev[i]])
+                        requested[depth - 1] = remaining[depth - 1] = amount
+                        parents.append(v)
+                        v = to[i]
+                        continue
+                    level[v] = self.n  # No more flow can reach v in this phase.
+                pushed = requested[depth] - remaining[depth]
+
+            # Commit the sum from all branches once on the shared edge.
+            if not parents:
+                return pushed
+            v = parents.pop()
+            e = work[v]
+            cap[e] += pushed
+            cap[rev[e]] -= pushed
+            remaining[depth + 1] -= pushed
+            if remaining[depth + 1]:
+                # Either the edge is saturated or the child is exhausted.
+                work[v] += 1
+
+    def augment(self, source: Node, target: Node, flow_limit: Capacity | None = None) -> Capacity:
+        """
+        Send additional flow without constructing an edge snapshot.
+
+        Args:
+            source: Source vertex (0-indexed)
+            target: Target vertex (0-indexed)
+            flow_limit: Upper bound on additional flow in this call. Defaults
+                to ``flow_inf`` (``2**60``).
+
+        Returns:
+            The additional flow sent in this call.
+
+        Raises:
+            IndexError: If ``source`` or ``target`` is outside ``[0, n)``.
+            ValueError: If the endpoints are equal or ``flow_limit`` is negative.
+
+        Notes:
+            - Calls to `augment` and `solve` share the same residual graph.
+              Keep the same endpoints while a nonzero flow is retained.
+            - Edges may be added between calls. Use `get_edge` to inspect cumulative flow.
+
+        Time Complexity:
+            O(n^2 m)
+
+        Examples:
+            >>> mf = MaximumFlow(2)
+            >>> mf.add_edge(0, 1, 5)
+            >>> mf.augment(0, 1, flow_limit=3)
+            3
+            >>> mf.solve(0, 1).flow
+            2
+        """
+        if not 0 <= source < self.n or not 0 <= target < self.n:
+            raise IndexError('vertex must be within [0, n)')
+        if source == target:
+            raise ValueError('source and target must be different')
+        if flow_limit is not None and flow_limit < 0:
+            raise ValueError('flow_limit must be non-negative')
+        if flow_limit is None:
+            flow_limit = self.flow_inf
+        if not flow_limit:
+            return Capacity(0)
+
+        self._ensure_graph()
+        sent = 0
+        while sent < flow_limit:
+            level = self._bfs(source, target)
+            if level[target] < 0:
+                break
+            sent += self._blocking_flow(source, target, flow_limit - sent, level)
+        if sent:
+            self._sync_flow()
+        return Capacity(sent)
+
+    def reachable(self, source: Node) -> list[bool]:
+        """
+        Find the vertices reachable from source in the current residual graph.
+
+        Args:
+            source: Source vertex (0-indexed)
+
+        Returns:
+            A Boolean list indexed by vertex, including the source itself.
+
+        Raises:
+            IndexError: If `source` is outside `[0, n)`.
+
+        Notes:
+            The reachable set gives the source side of a minimum cut once
+            the target is unreachable. A limited flow may leave a path to the target.
+
+        Time Complexity:
+            O(n + m)
+
+        Examples:
+            >>> mf = MaximumFlow(3)
+            >>> mf.add_edge(0, 1, 5)
+            >>> mf.add_edge(1, 2, 3)
+            >>> mf.augment(0, 2)
+            3
+            >>> mf.reachable(0)
+            [True, True, False]
+        """
+        if not 0 <= source < self.n:
+            raise IndexError('vertex must be within [0, n)')
+        self._ensure_graph()
+        return [d >= 0 for d in self._bfs(source)]
 
     def solve(self, source: Node, target: Node, flow_limit: Capacity | None = None) -> MaximumFlowResult:
         """
@@ -391,33 +504,12 @@ class MaximumFlow:
         Time Complexity:
             O(n^2 m)
         """
-        if not 0 <= source < self.n or not 0 <= target < self.n:
-            raise IndexError('vertex must be within [0, n)')
-        if source == target:
-            raise ValueError('source and target must be different')
-        if flow_limit is not None and flow_limit < 0:
-            raise ValueError('flow_limit must be non-negative')
-        if flow_limit is None:
-            flow_limit = self.flow_inf
-        self._build_graph()
-        flow = Capacity(0)
-        while flow < flow_limit:
-            level = self._bfs(source, target)
-            if level[target] == -1:
-                break
-            work = self._start[:self.n]
-            while flow < flow_limit:
-                f = self._dfs(source, target, Capacity(flow_limit - flow), level, work)
-                if f == 0:
-                    break
-                flow = Capacity(flow + f)
-
-        self._sync_flow()
-        edges: list[MaximumFlowEdge] = []
-        for e in range(self.m):
-            u, v, cap = self.edges[e]
-            edges.append(MaximumFlowEdge(u, v, cap, self.flow[e]))
-        return MaximumFlowResult(flow=flow, edges=edges)
+        sent = self.augment(source, target, flow_limit)
+        edges = [
+            MaximumFlowEdge(u, v, cap, self.flow[i])
+            for i, (u, v, cap) in enumerate(self.edges)
+        ]
+        return MaximumFlowResult(sent, edges)
 
 
 class BipartiteMatching:
@@ -427,6 +519,9 @@ class BipartiteMatching:
     Solves the maximum bipartite matching problem by reducing it to a maximum flow problem.
     Given a bipartite graph with two sets of vertices (left and right), finds the maximum
     number of edges such that no two edges share a vertex.
+
+    For just the pair count and matched pairs, `BipartiteMaximumMatching`
+    in `cplib.graph.matching` avoids constructing a flow network.
 
     Attributes:
         n1: Number of vertices in the left partition
@@ -535,14 +630,13 @@ class BipartiteMatching:
         Time Complexity:
             O((n1 + n2)^2 (n1 + n2 + m))
         """
-        result = self.mf.solve(self.source, self.target)
-        matching: list[tuple[int, int]] = []
-        for edge in result.edges:
-            if edge.flow == 0 or edge.source == self.source or edge.target == self.target:
-                continue
-            left = int(edge.source)
-            right = int(edge.target - self.n1)
-            matching.append((left, right))
+        mf = self.mf
+        mf.augment(self.source, self.target)
+        # The first n1 + n2 edges connect the partitions to the terminals.
+        matching = [
+            (int(mf.edges[i][0]), mf.edges[i][1] - self.n1)
+            for i in range(self.n1 + self.n2, mf.m) if mf.flow[i]
+        ]
         return MatchingSuccess(weight=len(matching), edges=matching, success=True)
 
 
@@ -632,12 +726,7 @@ class MinimumCostBFlow:
         self.flow: list[Capacity] = []
         self.cost: list[Cost] = []
         self.maxcost = Cost(0)
-        self._start: list[int] = [0] * (n + 1)
-        self._to: list[int] = []
-        self._edge_id: list[int] = []
-        self._direction: list[int] = []
-        self._lower: list[int] = []
-        self._upper: list[int] = []
+        self.eps = 0
 
     def add_edge(self, fr: Node, to: Node, lower: Capacity, upper: Capacity, cost: Cost) -> None:
         """
@@ -656,12 +745,12 @@ class MinimumCostBFlow:
         Notes:
             - Both lower and upper bounds can be negative
             - The edge allows flow in range [lower, upper] with cost per unit
-            - The algorithm tracks the maximum absolute cost for epsilon initialization
+            - A self-loop takes its upper bound for a negative cost and its lower bound otherwise.
 
         Time Complexity:
             O(1)
         """
-        self.maxcost = max(self.maxcost, cost, -cost)
+        self.maxcost = Cost(max(self.maxcost, abs(cost)))
         self.edges.append((fr, to, lower, upper, cost))
         self.m += 1
 
@@ -698,9 +787,9 @@ class MinimumCostBFlow:
             - edges: List of all edges with their flow values
 
         Algorithm:
-            1. First checks feasibility by reducing to maximum flow problem
-            2. If feasible, applies cost-scaling algorithm with epsilon refinement
-            3. Computes optimal dual variables (vertex potentials) for optimality
+            1. Apply the lower bounds and use maximum flow for any remaining imbalance.
+            2. Refine the flow by cost scaling if a residual edge has negative cost.
+            3. Recover integer vertex potentials in O(n) time.
 
         Notes:
             - Returns infeasible if:
@@ -710,8 +799,8 @@ class MinimumCostBFlow:
             - Each call solves from scratch using the currently registered edges
               and excesses. Further edges or excesses may be added between calls.
             - Registered excesses are not changed by solving.
-            - The algorithm maintains epsilon-optimality throughout refinement
-            - Final solution is exactly optimal when epsilon reaches 1
+            - On success, every residual edge from u to v with signed cost c
+              satisfies `c + dual[u] - dual[v] >= 0`.
 
         Time Complexity:
             Dominated by feasibility max-flow computation and repeated
@@ -721,254 +810,184 @@ class MinimumCostBFlow:
         self.cost = []
         self.dual = [Cost(0)] * self.n
         self.eps = 0
-        excess = self.excess.copy()
-        invalid_bounds = False
+        initial = self._initial_flow()
+        if initial is None:
+            edges = [
+                MinimumCostBFlowEdge(u, v, lo, hi, c, Capacity(0))
+                for u, v, lo, hi, c in self.edges
+            ]
+            return MinimumCostBFlowResult(False, Cost(0), edges)
+
+        flow, active = initial
+        if self.maxcost:
+            self._optimize(flow, active)
+        self.flow = flow
+        self.cost = [edge[4] for edge in self.edges]
+        total = sum(f * c for f, c in zip(flow, self.cost))
+        edges = [
+            MinimumCostBFlowEdge(u, v, lo, hi, c, flow[i])
+            for i, (u, v, lo, hi, c) in enumerate(self.edges)
+        ]
+        return MinimumCostBFlowResult(True, Cost(total), edges)
+
+    def _initial_flow(self) -> tuple[list[Capacity], list[int]] | None:
+        """Find a feasible flow and the indices of edges still free to change."""
+        if sum(self.excess):
+            return None
+        balance: list[int] = list(self.excess)
+        flow = [Capacity(0)] * self.m
+        active: list[int] = []
+        for i, (u, v, lo, hi, c) in enumerate(self.edges):
+            if hi < lo:
+                return None
+            if not 0 <= u < self.n or not 0 <= v < self.n:
+                raise IndexError('edge endpoint must be within [0, n)')
+            if u == v:
+                flow[i] = hi if c < 0 else lo
+                continue
+            balance[u] -= lo
+            balance[v] += lo
+            flow[i] = lo
+            if lo < hi:
+                active.append(i)
+
+        demand = sum(b for b in balance if b > 0)
+        if not demand:
+            return flow, active
+
+        source, target = Node(self.n), Node(self.n + 1)
         mf = MaximumFlow(self.n + 2)
-        sv = Node(self.n)
-        tv = Node(self.n + 1)
-        for fr, to, lower, upper, cost in self.edges:
-            if upper < lower:
-                invalid_bounds = True
-                break
-            excess[to] = Capacity(excess[to] + lower)
-            excess[fr] = Capacity(excess[fr] - lower)
-            mf.add_edge(fr, to, Capacity(upper - lower))
-        excess_s_sum = excess_t_sum = Capacity(0)
-        for i in range(self.n):
-            if excess[i] > 0:
-                excess_s_sum = Capacity(excess_s_sum + excess[i])
-                mf.add_edge(sv, Node(i), excess[i])
-            if excess[i] < 0:
-                excess_t_sum = Capacity(excess_t_sum - excess[i])
-                mf.add_edge(Node(i), tv, Capacity(-excess[i]))
-        if invalid_bounds or excess_s_sum != excess_t_sum or mf.solve(sv, tv).flow != excess_s_sum:
-            edges: list[MinimumCostBFlowEdge] = []
-            for i in range(self.m):
-                fr, to, lower, upper, cost = self.edges[i]
-                edges.append(MinimumCostBFlowEdge(fr, to, lower, upper, cost, Capacity(0)))
-            return MinimumCostBFlowResult(feasible=False, cost=Cost(0), edges=edges)
+        for i in active:
+            u, v, lo, hi, _ = self.edges[i]
+            mf.add_edge(u, v, Capacity(hi - lo))
+        for vertex, b in enumerate(balance):
+            if b > 0:
+                mf.add_edge(source, Node(vertex), Capacity(b))
+            elif b < 0:
+                mf.add_edge(Node(vertex), target, Capacity(-b))
+        # The required amount can exceed MaximumFlow.flow_inf.
+        if mf.augment(source, target, Capacity(demand)) != demand:
+            return None
+        for k, i in enumerate(active):
+            flow[i] = Capacity(flow[i] + mf.flow[k])
+        return flow, active
 
-        for i in range(self.m):
-            fr, to, cap, flow = mf.get_edge(EdgeNum(i))
-            _, _, lower, upper, cost = self.edges[i]
-            self.flow.append(Capacity(flow))
-            self.cost.append(Cost(cost))
-        self._build_graph()
+    def _optimize(self, flow: list[Capacity], active: list[int]) -> None:
+        """Improve a feasible flow, starting with zero vertex potentials."""
+        violation = 0
+        for i in active:
+            _, _, lo, hi, c = self.edges[i]
+            if flow[i] < hi and -c > violation:
+                violation = -c
+            if flow[i] > lo and c > violation:
+                violation = c
+        if not violation:
+            return
 
-        self.eps = self.maxcost * (self.n + 1)
-        while self.eps > 1:
-            self.eps = max(self.eps >> 2, 1)
-            self._refine()
-
-        res = Cost(0)
-        for i in range(self.m):
-            fr, to, lower, upper, _ = self.edges[i]
-            cost = self.cost[i]
-            res = Cost(res + (self.flow[i] + lower) * cost)
-
-        while True:
-            update = False
-            start = self._start
-            to = self._to
-            edge_id = self._edge_id
-            direction = self._direction
-            lower_list = self._lower
-            upper_list = self._upper
-            flow = self.flow
-            cost_list = self.cost
-            dual = self.dual
-            for v in range(self.n):
-                for i in range(start[v], start[v + 1]):
-                    c = to[i]
-                    e = edge_id[i]
-                    if direction[i] == 1:
-                        cap = upper_list[e] - lower_list[e] - flow[e]
-                        cost = cost_list[e] + dual[v]
-                    else:
-                        cap = flow[e]
-                        cost = -cost_list[e] + dual[v]
-                    if cap == 0:
-                        continue
-                    if cost < dual[c]:
-                        dual[c] = Cost(cost)
-                        update = True
-            if not update:
-                break
-
-        edges: list[MinimumCostBFlowEdge] = []
-
-        for i in range(self.m):
-            fr, to, lower, upper, cost = self.edges[i]
-            self.flow[i] = Capacity(self.flow[i] + lower)
-            edges.append(MinimumCostBFlowEdge(fr, to, lower, upper, cost, self.flow[i]))
-
-        return MinimumCostBFlowResult(feasible=True, cost=res, edges=edges)
-
-    def _build_graph(self) -> None:
-        degree = [0] * self.n
-        lower_list = [0] * self.m
-        upper_list = [0] * self.m
-        for e, (fr, to, lower, upper, _) in enumerate(self.edges):
-            fr_i = int(fr)
-            to_i = int(to)
-            lower_list[e] = int(lower)
-            upper_list[e] = int(upper)
-            degree[fr_i] += 1
-            degree[to_i] += 1
-
-        start = [0] * (self.n + 1)
-        for i in range(self.n):
-            start[i + 1] = start[i] + degree[i]
-
-        arc_count = start[self.n]
-        to = [0] * arc_count
-        edge_id = [0] * arc_count
-        direction = [0] * arc_count
-        cursor = start[:]
-
-        for e, (fr, to_node, _, _, _) in enumerate(self.edges):
-            fr_i = int(fr)
-            to_i = int(to_node)
-
-            p = cursor[fr_i]
-            cursor[fr_i] += 1
-            to[p] = to_i
-            edge_id[p] = e
-            direction[p] = 1
-
-            q = cursor[to_i]
-            cursor[to_i] += 1
-            to[q] = fr_i
-            edge_id[q] = e
-            direction[q] = -1
-
-        self._start = start
-        self._to = to
-        self._edge_id = edge_id
-        self._direction = direction
-        self._lower = lower_list
-        self._upper = upper_list
-
-    def _refine(self) -> None:
-        """
-        Refine the current epsilon-optimal solution.
-
-        This method performs one iteration of the cost-scaling algorithm by:
-        1. Pushing flow along negative reduced cost edges to achieve epsilon-optimality
-        2. Using a queue-based approach to handle excess flow at vertices
-        3. Adjusting dual variables (potentials) when vertices have remaining excess
-
-        The refinement maintains the invariant that all edges satisfy epsilon-optimality:
-        For each edge (u,v) with positive residual capacity, the reduced cost
-        c'(u,v) = c(u,v) + dual[u] - dual[v] ≥ -epsilon
-
-        After refinement, epsilon is updated to the maximum violation of optimality
-        conditions, preparing for the next scaling phase.
-
-        Time Complexity:
-            ``O(m sqrt(n))`` amortized for one cost-scaling refinement phase.
-            Across ``solve()``, the refinement phases contribute
-            ``O(m sqrt(n) log(nC))`` where ``C`` is the maximum absolute edge
-            cost.
-        """
-        start = self._start
-        to = self._to
-        edge_id = self._edge_id
-        direction = self._direction
-        lower = self._lower
-        upper = self._upper
-        flow = self.flow
-        cost_list = self.cost
-        dual = self.dual
+        # Arc e and its reverse e ^ 1 store signed, scaled costs. Only the
+        # residual capacities change during the refinement phases.
         scale = self.n + 1
+        adj: list[list[int]] = [[] for _ in range(self.n)]
+        to: list[Node] = []
+        cap: list[int] = []
+        cost: list[int] = []
+        for i in active:
+            u, v, lo, hi, c = self.edges[i]
+            e = len(to)
+            adj[u].append(e)
+            adj[v].append(e + 1)
+            to.append(v)
+            to.append(u)
+            cap.append(hi - flow[i])
+            cap.append(flow[i] - lo)
+            scaled = c * scale
+            cost.append(scaled)
+            cost.append(-scaled)
 
-        excess = [Capacity(0)] * self.n
-        for v in range(self.n):
-            for i in range(start[v], start[v + 1]):
-                c = to[i]
-                e = edge_id[i]
-                if direction[i] == 1:
-                    cap = upper[e] - lower[e] - flow[e]
-                    cost = cost_list[e] * scale
-                else:
-                    cap = flow[e]
-                    cost = -cost_list[e] * scale
-                if cap != 0 and cost + dual[v] - dual[c] < 0:
-                    excess[v] = Capacity(excess[v] - cap)
-                    excess[c] = Capacity(excess[c] + cap)
+        eps = violation * scale
+        while eps > 1:
+            eps = self._refine(max(eps >> 2, 1), adj, to, cap, cost)
+        self.eps = eps
+        self._restore_dual()
+        for k, i in enumerate(active):
+            flow[i] = Capacity(self.edges[i][3] - cap[2 * k])
 
-                    if direction[i] == 1:
-                        flow[e] = Capacity(flow[e] + cap)
-                    else:
-                        flow[e] = Capacity(flow[e] - cap)
-
-        que:  deque[int] = deque()
-        in_que = [False] * self.n
-        work = start[:self.n]
-        for i in range(self.n):
-            if excess[i] > 0:
-                in_que[i] = True
-                que.append(i)
-
-        while que:
-            v = que.popleft()
-            in_que[v] = False
-            for i in range(work[v], start[v + 1]):
-                c = to[i]
-                e = edge_id[i]
-                if direction[i] == 1:
-                    cap = upper[e] - lower[e] - flow[e]
-                    cost = cost_list[e] * scale
-                else:
-                    cap = flow[e]
-                    cost = -cost_list[e] * scale
-                if cap != 0 and cost + dual[v] - dual[c] < 0:
-                    cap = min(cap, excess[v])
-                    excess[v] = Capacity(excess[v] - cap)
-                    excess[c] = Capacity(excess[c] + cap)
-
-                    if direction[i] == 1:
-                        flow[e] = Capacity(flow[e] + cap)
-                    else:
-                        flow[e] = Capacity(flow[e] - cap)
-
-                    if not in_que[c] and excess[c] > 0:
-                        in_que[c] = True
-                        que.append(c)
-                    if excess[v] == 0:
-                        work[v] = i
-                        break
+    def _refine(
+        self, eps: int, adj: list[list[int]], to: list[Node], cap: list[int], cost: list[int],
+    ) -> int:
+        """Restore feasibility at this epsilon and return the maximum violation."""
+        price = self.dual
+        excess = [0] * self.n
+        # Saturate negative reduced-cost arcs. At most one direction of
+        # each pair can have negative reduced cost.
+        for e in range(0, len(to), 2):
+            u, v = to[e + 1], to[e]
+            reduced = cost[e] + price[u] - price[v]
+            if reduced < 0:
+                f = cap[e]
+            elif reduced > 0:
+                f = -cap[e + 1]
             else:
-                work[v] = start[v + 1]
+                continue
+            if f:
+                excess[u] -= f
+                excess[v] += f
+                cap[e] -= f
+                cap[e + 1] += f
 
-            if excess[v] > 0:
-                work[v] = start[v]
-                down = scale * self.maxcost
-                for i in range(start[v], start[v + 1]):
-                    c = to[i]
-                    e = edge_id[i]
-                    if direction[i] == 1:
-                        cap = upper[e] - lower[e] - flow[e]
-                        cost = cost_list[e] * scale
-                    else:
-                        cap = flow[e]
-                        cost = -cost_list[e] * scale
-                    if cap != 0:
-                        down = min(down, self.eps + cost + dual[v] - dual[c])
-                dual[v] = Cost(dual[v] - down)
-                que.append(v)
-                in_que[v] = True
+        queue = deque(i for i, b in enumerate(excess) if b > 0)
+        work = [0] * self.n
+        while queue:
+            vertex = queue.popleft()
+            row = adj[vertex]
+            p = price[vertex]
+            for k in range(work[vertex], len(row)):
+                e = row[k]
+                v = to[e]
+                if cap[e] and cost[e] + p < price[v]:
+                    f = min(cap[e], excess[vertex])
+                    cap[e] -= f
+                    cap[e ^ 1] += f
+                    excess[vertex] -= f
+                    # Positive excess vertices are already in the queue.
+                    if excess[v] <= 0 < excess[v] + f:
+                        queue.append(v)
+                    excess[v] += f
+                    if not excess[vertex]:
+                        work[vertex] = k
+                        break
+            if excess[vertex]:
+                # Relabel so that the best residual arc has reduced cost
+                # -eps. Earlier arcs can also become admissible, so scan
+                # from the start before relabeling this vertex again.
+                best = None
+                for e in row:
+                    if cap[e]:
+                        candidate = price[to[e]] - cost[e]
+                        if best is None or candidate > best:
+                            best = candidate
+                assert best is not None
+                price[vertex] = Cost(best - eps)
+                work[vertex] = 0
+                queue.append(vertex)
 
-        self.eps = 0
-        for v in range(self.n):
-            for i in range(start[v], start[v + 1]):
-                c = to[i]
-                e = edge_id[i]
-                if direction[i] == 1:
-                    cap = upper[e] - lower[e] - flow[e]
-                    cost = cost_list[e] * scale
-                else:
-                    cap = flow[e]
-                    cost = -cost_list[e] * scale
-                if cap != 0:
-                    self.eps = max(self.eps, -cost - dual[v] + dual[c])
+        violation = 0
+        for e in range(0, len(to), 2):
+            reduced = cost[e] + price[to[e + 1]] - price[to[e]]
+            if cap[e] and -reduced > violation:
+                violation = -reduced
+            if cap[e + 1] and reduced > violation:
+                violation = reduced
+        return violation
+
+    def _restore_dual(self) -> None:
+        """Round the final scaled potentials to exact integer potentials."""
+        # On each residual arc, p[v] <= p[u] + scale * c + 1.
+        # With n potentials and n+1 residues, shift an unused residue to
+        # scale-1. Then the +1 can never carry into the quotient.
+        scale = self.n + 1
+        seen = bytearray(scale)
+        for p in self.dual:
+            seen[p % scale] = 1
+        shift = scale - 1 - seen.index(0)
+        self.dual = [Cost((p + shift) // scale) for p in self.dual]

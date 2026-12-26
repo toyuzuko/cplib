@@ -12,5 +12,4 @@ for _ in range(E):
     u, v, c = FastIO.read_ints(3)
     solver.add_edge(Node(u), Node(v), Capacity(c))
 
-result = solver.solve(Node(0), Node(V - 1))
-FastIO.writeln(f'{result.flow}')
+FastIO.writeln(str(solver.augment(Node(0), Node(V - 1))))

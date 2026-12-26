@@ -65,10 +65,14 @@ from cplib.graph.matching import (
     BipartiteMaximumMatching,
     BipartiteMaximumWeightMatching,
     BipartiteMinimumWeightMaximumMatching,
+    EdgeCoverResult,
     MatchingFailure,
     MatchingSuccess,
+    MaximumMatching,
     MaximumWeightMatching,
     MinimumWeightPerfectMatching,
+    linear_sum_assignment,
+    minimum_weight_bipartite_edge_cover,
 )
 from cplib.graph.optimization import (
     MinimumSteinerTreeResult,
@@ -100,7 +104,7 @@ from cplib.graph.reachability import (
     strongly_connected_components_csr,
     topological_sort,
 )
-from cplib.graph.scheduling import optimal_scheduling_on_dag, optimal_scheduling_on_tree
+from cplib.graph.scheduling import constrained_topological_sort, optimal_scheduling_on_dag, optimal_scheduling_on_tree
 from cplib.graph.shortest import (
     ShortestPathResult,
     bellman_ford,
@@ -261,11 +265,15 @@ __all__ = [
     'tree_distance_frequency_table',
     'MatchingSuccess',
     'MatchingFailure',
+    'MaximumMatching',
     'MaximumWeightMatching',
     'MinimumWeightPerfectMatching',
     'BipartiteMaximumMatching',
+    'linear_sum_assignment',
     'BipartiteMinimumWeightMaximumMatching',
     'BipartiteMaximumWeightMatching',
+    'EdgeCoverResult',
+    'minimum_weight_bipartite_edge_cover',
     'MaximumFlowEdge',
     'MaximumFlowResult',
     'MaximumFlow',
@@ -282,6 +290,7 @@ __all__ = [
     'binary_tree_traversals',
     'optimal_scheduling_on_tree',
     'optimal_scheduling_on_dag',
+    'constrained_topological_sort',
     'reconstruct_postorder_from_preorder_inorder',
     'TreePathQuery',
     'FunctionalGraph',

@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../matching.py)
 
-[`MatchingSuccess`](#matchingsuccess) · [`MatchingFailure`](#matchingfailure) · [`MaximumWeightMatching`](#maximumweightmatching) · [`MinimumWeightPerfectMatching`](#minimumweightperfectmatching) · [`BipartiteMaximumMatching`](#bipartitemaximummatching) · [`BipartiteMinimumWeightMaximumMatching`](#bipartiteminimumweightmaximummatching) · [`BipartiteMaximumWeightMatching`](#bipartitemaximumweightmatching)
+[`MatchingSuccess`](#matchingsuccess) · [`MatchingFailure`](#matchingfailure) · [`MaximumMatching`](#maximummatching) · [`MaximumWeightMatching`](#maximumweightmatching) · [`MinimumWeightPerfectMatching`](#minimumweightperfectmatching) · [`BipartiteMaximumMatching`](#bipartitemaximummatching) · [`linear_sum_assignment`](#linear_sum_assignment) · [`BipartiteMinimumWeightMaximumMatching`](#bipartiteminimumweightmaximummatching) · [`EdgeCoverResult`](#edgecoverresult) · [`minimum_weight_bipartite_edge_cover`](#minimum_weight_bipartite_edge_cover) · [`BipartiteMaximumWeightMatching`](#bipartitemaximumweightmatching)
 
 ## `MatchingSuccess`
 
-[メソッド](#matchingsuccess-メソッド) · [ソース](../matching.py#L9) · [Library Checker · general_matching](../../../test/library_checker/general_matching.test.py) · [Library Checker · general_weighted_matching](../../../test/library_checker/general_weighted_matching.test.py)
+[メソッド](#matchingsuccess-メソッド) · [ソース](../matching.py#L11) · [Library Checker · general_weighted_matching](../../../test/library_checker/general_weighted_matching.test.py)
 
 マッチングに成功したときの結果。
 
@@ -47,7 +47,7 @@ result.success, result.weight, result.edges  # => (True, 5, [(0, 1)])
 
 ### `MatchingSuccess.__len__`
 
-[MatchingSuccess のメソッド](#matchingsuccess-メソッド) · [ソース](../matching.py#L39)
+[MatchingSuccess のメソッド](#matchingsuccess-メソッド) · [ソース](../matching.py#L41)
 
 ```python
 __len__() -> int
@@ -61,7 +61,7 @@ __len__() -> int
 
 ## `MatchingFailure`
 
-[メソッド](#matchingfailure-メソッド) · [ソース](../matching.py#L52)
+[メソッド](#matchingfailure-メソッド) · [ソース](../matching.py#L54)
 
 マッチングに失敗したときの結果。
 
@@ -96,7 +96,7 @@ result.success, result.edges  # => (False, None)
 
 ### `MatchingFailure.__len__`
 
-[MatchingFailure のメソッド](#matchingfailure-メソッド) · [ソース](../matching.py#L77)
+[MatchingFailure のメソッド](#matchingfailure-メソッド) · [ソース](../matching.py#L79)
 
 ```python
 __len__() -> int
@@ -108,9 +108,89 @@ __len__() -> int
 
 **時間計算量** — O(1)
 
+## `MaximumMatching`
+
+[メソッド](#maximummatching-メソッド) · [ソース](../matching.py#L95) · [Library Checker · general_matching](../../../test/library_checker/general_matching.test.py)
+
+一般無向グラフの最大マッチングを求めます。
+
+貪欲法で初期マッチングを作り、Edmonds の Blossom 法で増加路を探します。隣接リストと頂点数に比例する作業領域だけを使います。
+
+```python
+MaximumMatching(n: int)
+```
+
+辺のない無向グラフを初期化します。
+
+**構築時間** — O(n)
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `n` | `int` | 頂点数。 |
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | n が負の場合。 |
+
+**計算量の記号**
+
+n: 頂点の数。m: ``add_edge`` で追加された辺の数。
+
+**空間計算量** — O(n + m)
+
+**使用例**
+
+```python
+from cplib.graph import MaximumMatching
+
+solver = MaximumMatching(4)
+for u, v in [(0, 1), (1, 2), (2, 0), (1, 3)]:
+    solver.add_edge(u, v)
+result = solver.solve()
+result.weight, result.edges  # => (2, [(0, 2), (1, 3)])
+```
+
+### `MaximumMatching` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`add_edge`](#maximummatchingadd_edge) | 0 始まりの頂点間に無向辺を追加します。 | 償却 O(1) 時間 |
+| [`solve`](#maximummatchingsolve) | 現在登録されている辺から最大マッチングを求めます。 | O(n^3 + n m)。単純グラフでは O(n^3)。 |
+
+### `MaximumMatching.add_edge`
+
+[MaximumMatching のメソッド](#maximummatching-メソッド) · [ソース](../matching.py#L134)
+
+```python
+add_edge(u: int, v: int) -> None
+```
+
+0 始まりの頂点間に無向辺を追加します。多重辺も指定できます。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | いずれかの頂点が [0, n) の範囲外の場合。 |
+| `ValueError` | 辺が自己ループの場合。 |
+
+**時間計算量** — 償却 O(1) 時間
+
+### `MaximumMatching.solve`
+
+[MaximumMatching のメソッド](#maximummatching-メソッド) · [ソース](../matching.py#L207)
+
+```python
+solve() -> MatchingSuccess
+```
+
+現在登録されている辺から最大マッチングを求めます。
+
+**戻り値** — マッチした辺の本数と、u < v を満たす頂点対のリストを返します。
+
+**時間計算量** — O(n^3 + n m)。単純グラフでは O(n^3)。
+
 ## `MaximumWeightMatching`
 
-[メソッド](#maximumweightmatching-メソッド) · [ソース](../matching.py#L93) · [Library Checker · general_matching](../../../test/library_checker/general_matching.test.py) · [Library Checker · general_weighted_matching](../../../test/library_checker/general_weighted_matching.test.py)
+[メソッド](#maximumweightmatching-メソッド) · [ソース](../matching.py#L230) · [Library Checker · general_weighted_matching](../../../test/library_checker/general_weighted_matching.test.py)
 
 一般の無向グラフに対する重み付きマッチングアルゴリズム。
 
@@ -163,12 +243,12 @@ print(result.edges)  # => [(1, 2)]
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
-| [`add_edge`](#maximumweightmatchingadd_edge) | 頂点 u と v を結ぶ重み付き辺を追加します。 | O(1) |
+| [`add_edge`](#maximumweightmatchingadd_edge) | 頂点 u と v を結ぶ重み付き辺を追加します。 | 償却 O(1) 時間 |
 | [`solve`](#maximumweightmatchingsolve) | 重みの合計が最大になるマッチングを求めます。 | O(n^3) |
 
 ### `MaximumWeightMatching.add_edge`
 
-[MaximumWeightMatching のメソッド](#maximumweightmatching-メソッド) · [ソース](../matching.py#L176)
+[MaximumWeightMatching のメソッド](#maximumweightmatching-メソッド) · [ソース](../matching.py#L318)
 
 ```python
 add_edge(u: int, v: int, w: int) -> None
@@ -193,11 +273,11 @@ add_edge(u: int, v: int, w: int) -> None
 
 同じ端点を結ぶ辺では最大の重みを保持します。空のマッチングも解として許されるため、重みが 0 以下の辺は省けます。
 
-**時間計算量** — O(1)
+**時間計算量** — 償却 O(1) 時間
 
 ### `MaximumWeightMatching.solve`
 
-[MaximumWeightMatching のメソッド](#maximumweightmatching-メソッド) · [ソース](../matching.py#L431)
+[MaximumWeightMatching のメソッド](#maximumweightmatching-メソッド) · [ソース](../matching.py#L602)
 
 ```python
 solve() -> MatchingResult
@@ -228,11 +308,13 @@ print(result.edges)   # [(0, 1), (2, 3)]
 
 ## `MinimumWeightPerfectMatching`
 
-[メソッド](#minimumweightperfectmatching-メソッド) · [ソース](../matching.py#L489)
+[メソッド](#minimumweightperfectmatching-メソッド) · [ソース](../matching.py#L663)
 
 一般グラフ（非二部グラフ）の最小重み**完全**マッチング。
 
-`MaximumWeightMatching` を利用するラッパーです。補助グラフで重みを*最大化*すると元のグラフの費用が*最小*になる**完全**マッチングが得られるように、全辺の重みを変換します。
+次数 1 の頂点に接続する辺を確定し、残った連結成分を個別に解きます。孤立頂点や頂点数が奇数の成分があれば、完全マッチングは存在しません。
+
+各成分で、どのマッチングの総費用よりも大きい C を取り、費用 c を重み C - c に変換します。これにより、``MaximumWeightMatching`` は辺数を最大化し、その中で費用を最小化します。
 
 ```python
 MinimumWeightPerfectMatching(n: int)
@@ -248,20 +330,7 @@ MinimumWeightPerfectMatching(n: int)
 | --- | --- |
 | `ValueError` | n が負または奇数の場合。 |
 
-**構築時間** — O(1)
-
-**方針**
-
-辺 e の元のコストを *c*ₑ ≥ 0 とします。``C = (n // 2) * max_e c_e + 1`` と定義します。各辺には次の変換後の重みを割り当てます：
-
-``wₑ = C − cₑ``.
-
-* 完全マッチング *M* (|M| = n/2) では次の式が成り立ちます。
-
-Σₑ∈M wₑ = |M|·C − Σₑ∈M cₑ
-
-したがって左辺の最大化は、完全マッチングの中で右辺を最小化することと等価です。
-* C はどのマッチングの総費用よりも大きいため、マッチングに辺が 1 本増えることによる利得は、費用の増加分を必ず上回ります。したがって内部の最大重みソルバーは、まずマッチングの辺数を最大化します。得られたマッチングが完全かどうかを確認し、完全でなければ失敗を返します。
+**構築時間** — O(n)
 
 **使用例**
 
@@ -282,22 +351,22 @@ sorted(result.edges)  # => [(0, 1), (2, 3)]
 | --- | --- |
 | `ValueError` | n が負または奇数の場合。 |
 
-**空間計算量** — O(n^2 + m)
+**空間計算量** — 辺の保持に O(n + m)。
 
 **計算量の記号**
 
-n: 頂点の数。m: ``add_edge`` で追加された辺の数。
+n は頂点数、m は辺で結ばれた異なる頂点対の数。
 
 ### `MinimumWeightPerfectMatching` メソッド
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
 | [`add_edge`](#minimumweightperfectmatchingadd_edge) | 最小化の対象となる非負の費用 *cost* を持つ無向辺 (u, v) を追加します。 | 償却 O(1) 時間 |
-| [`solve`](#minimumweightperfectmatchingsolve) | 最小重み完全マッチングを求めます。 | O(n^3 + m) |
+| [`solve`](#minimumweightperfectmatchingsolve) | 最小重み完全マッチングを求めます。 | O(n + m + 残った各成分の頂点数の 3 乗の和) |
 
 ### `MinimumWeightPerfectMatching.add_edge`
 
-[MinimumWeightPerfectMatching のメソッド](#minimumweightperfectmatching-メソッド) · [ソース](../matching.py#L562)
+[MinimumWeightPerfectMatching のメソッド](#minimumweightperfectmatching-メソッド) · [ソース](../matching.py#L721)
 
 ```python
 add_edge(u: int, v: int, cost: int) -> None
@@ -311,7 +380,7 @@ add_edge(u: int, v: int, cost: int) -> None
 | `v` | `int` | 2 番目の頂点の 0 始まりの番号。 |
 | `cost` | `int` | 最小化の対象となる辺の費用（非負）。 |
 
-**戻り値** — ``None``。solve() 用に辺を記録します。
+**戻り値** — なし。同じ頂点対には最小の費用だけを残します。
 
 | 例外 | 説明 |
 | --- | --- |
@@ -322,7 +391,7 @@ add_edge(u: int, v: int, cost: int) -> None
 
 ### `MinimumWeightPerfectMatching.solve`
 
-[MinimumWeightPerfectMatching のメソッド](#minimumweightperfectmatching-メソッド) · [ソース](../matching.py#L589)
+[MinimumWeightPerfectMatching のメソッド](#minimumweightperfectmatching-メソッド) · [ソース](../matching.py#L807)
 
 ```python
 solve() -> MatchingResult
@@ -334,17 +403,15 @@ solve() -> MatchingResult
 
 マッチングの結果。成功時、``weight`` は総費用の最小値、``edges`` は ``u < v`` を満たす元の頂点番号の組のリストです。失敗時は ``success`` が ``False`` になります。頂点数が 0 の場合は、空のマッチングが重み 0 の解になります。
 
-**時間計算量** — O(n^3 + m)
+**時間計算量** — O(n + m + 残った各成分の頂点数の 3 乗の和)
+
+**空間計算量** — O(n + m + k^2)。k は残った連結成分の頂点数の最大値です。
 
 ## `BipartiteMaximumMatching`
 
-[メソッド](#bipartitemaximummatching-メソッド) · [ソース](../matching.py#L625) · [AOJ · GRL_7_A](../../../test/aoj/GRL_7_A.test.py) · [Library Checker · bipartitematching.hopcroft](../../../test/library_checker/bipartitematching.hopcroft.test.py)
+[メソッド](#bipartitemaximummatching-メソッド) · [ソース](../matching.py#L845) · [AOJ · GRL_7_A](../../../test/aoj/GRL_7_A.test.py) · [Library Checker · bipartitematching.hopcroft](../../../test/library_checker/bipartitematching.hopcroft.test.py)
 
-DFS による増加路を使う最大二部マッチングソルバー。
-
-二部グラフの最大マッチングを求めます。一般の最大流アルゴリズムより効率的な、二部グラフ専用のアルゴリズムを使います。
-
-未マッチの左側の頂点すべてを始点に、DFS で繰り返し増加路を探します。未マッチの左側の頂点を根とする交互木の森を保ち、増加路が見つかるまで広げます。
+貪欲法、DFS、Hopcroft–Karp 法を組み合わせて二部グラフの最大マッチングを求めます。
 
 ```python
 BipartiteMaximumMatching(n1: int, n2: int)
@@ -408,11 +475,11 @@ n1 は左側の頂点数、n2 は右側の頂点数、m は ``add_edge`` で追�
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
 | [`add_edge`](#bipartitemaximummatchingadd_edge) | 左側の頂点 u から右側の頂点 v に辺を追加します。 | 償却 O(1) 時間 |
-| [`solve`](#bipartitemaximummatchingsolve) | DFS による増加路探索で最大二部マッチングを求めます。 | 計算量の上界は O((min(n1, n2) + 1) * (n1 + n2 + m))。 |
+| [`solve`](#bipartitemaximummatchingsolve) | 現在登録されている辺から最大マッチングを求めます。 | O((n1 + n2 + m) sqrt(n1 + n2)) |
 
 ### `BipartiteMaximumMatching.add_edge`
 
-[BipartiteMaximumMatching のメソッド](#bipartitemaximummatching-メソッド) · [ソース](../matching.py#L702)
+[BipartiteMaximumMatching のメソッド](#bipartitemaximummatching-メソッド) · [ソース](../matching.py#L914)
 
 ```python
 add_edge(u: int, v: int) -> None
@@ -441,125 +508,133 @@ add_edge(u: int, v: int) -> None
 
 ### `BipartiteMaximumMatching.solve`
 
-[BipartiteMaximumMatching のメソッド](#bipartitemaximummatching-メソッド) · [ソース](../matching.py#L728)
+[BipartiteMaximumMatching のメソッド](#bipartitemaximummatching-メソッド) · [ソース](../matching.py#L1037)
 
 ```python
 solve() -> MatchingSuccess
 ```
 
-DFS による増加路探索で最大二部マッチングを求めます。
+現在登録されている辺から最大マッチングを求めます。
 
-**戻り値**
-
-戻り値 MatchingSuccess の各フィールド
-- `weight` は最大マッチングに含まれる辺の数です。
-- edges はマッチングに含まれる ``(left_vertex, right_vertex)`` のリスト。左側と右側の頂点にはそれぞれ独立に番号を付けます。
-- 二部グラフのマッチングには必ず解が存在するため、`success` は常に `True` です。
-
-**アルゴリズム**
-
-実装では多始点 DFS を使います。
-1. 未マッチの左頂点すべてを根とする交互木の森を作ります。
-2. 複数の木を同時に DFS で探索します。
-3. 未マッチの右頂点が見つかったら、その経路に沿ってマッチングを増やします。
-4. すべての木を探索し終えるまで続け、その後また繰り返します。
-
-**実装の詳細**
-
-- pre[v]：交互木における左頂点 v の親
-- root[v]：左側の頂点 v を含む木の根
-- match_l[u]：左頂点 u にマッチする右頂点（未マッチなら -1）
-- match_r[v]：右頂点 v にマッチする左頂点（未マッチなら -1）
-- x != -1 の判定に ~x を使います（-1 のビット反転は 0）。
+**戻り値** — マッチした辺の本数と、左頂点の昇順に並べた 0 始まりの (左頂点, 右頂点) の組を返します。
 
 **注意点**
 
-増加路が見つかったラウンドごとにマッチングの辺数が増えます。そのようなラウンドは高々 min(n1, n2) 回で、その後に増加路が見つからないラウンドが 1 回あります。探索する増加路は最短のものに限りません。
+貪欲法で初期化した後、多始点 DFS を最大 32 ラウンド試します。さらに探索が必要なら Hopcroft–Karp 法に切り替えます。どちらの探索も反復で実装しています。
 
-**時間計算量** — 計算量の上界は O((min(n1, n2) + 1) * (n1 + n2 + m))。
+**時間計算量** — O((n1 + n2 + m) sqrt(n1 + n2))
+
+## `linear_sum_assignment`
+
+[ソース](../matching.py#L1074) · [Library Checker · assignment](../../../test/library_checker/assignment.test.py)
+
+長方形の整数行列に対する最適な割り当てを求めます。
+
+頂点数の少ない側をすべてマッチさせます。欠辺がある場合は ``BipartiteMinimumWeightMaximumMatching`` または ``BipartiteMaximumWeightMatching`` を使います。
+
+```python
+linear_sum_assignment(
+    matrix: Sequence[Sequence[int]],
+    *,
+    maximize: bool = False,
+) -> MatchingSuccess
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `matrix` | `Sequence[Sequence[int]]` | 符号付き整数の重みを並べた長方形行列。行と列がそれぞれ左右の頂点に対応します。 |
+| `maximize` | `bool` | True なら重みの合計を最大化し、False なら最小化します。 |
+
+**戻り値**
+
+最適な重みの合計と、行番号の昇順に並べた 0 始まりの (行, 列) の組を返します。行数または列数が 0 なら、重み 0 の空マッチングを返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 行によって長さが異なる場合。 |
+
+**注意点**
+
+Jonker–Volgenant 法に基づく最短増加路法を使います。入力行列は変更しません。
+
+**使用例**
+
+```python
+from cplib.graph import linear_sum_assignment
+
+a = [[4, 1, 4], [2, 0, 5]]
+result = linear_sum_assignment(a)
+result.weight, result.edges  # => (3, [(0, 1), (1, 0)])
+linear_sum_assignment(a, maximize=True).weight  # => 9
+```
+
+**計算量の記号**
+
+r は行数と列数のうち小さい方、c は大きい方。
+
+**時間計算量** — O(r^2 c + c)
+
+**空間計算量** — 行数が列数以下の最小化では補助領域 O(c)、それ以外では O(r c + c)。
 
 ## `BipartiteMinimumWeightMaximumMatching`
 
-[メソッド](#bipartiteminimumweightmaximummatching-メソッド) · [ソース](../matching.py#L799) · [Library Checker · assignment](../../../test/library_checker/assignment.test.py)
+[メソッド](#bipartiteminimumweightmaximummatching-メソッド) · [ソース](../matching.py#L1205)
 
-ハンガリー法で最大二部マッチングのうち重みの合計が最小のものを求めるソルバー。
+二部グラフの最大マッチングのうち、重みの合計が最小のものを求めます。
 
-二部グラフで、マッチする辺の本数を最大化し、その中で辺の重みの合計を最小化します。割り当て問題の最適解を求めるためにハンガリー法（Kuhn–Munkres 法）を使います。
-
-アルゴリズムの手順は次のとおりです。
-1. 二部グラフを費用を成分とする正方行列に変換します。
-2. ハンガリー法で最適な割り当てを求めます。
-3. 辺数が最大で重みの合計が最小のマッチングを成す辺を取り出します。
+負の重みも指定できます。すべての辺の重みが行列で与えられる場合、``linear_sum_assignment(matrix)`` を使えば辺の登録を省けます。
 
 ```python
 BipartiteMinimumWeightMaximumMatching(n1: int, n2: int)
 ```
 
-最大マッチングのうち重みの合計が最小のものを求めるソルバーを初期化します。
+費用行列を確保せずに左右の頂点集合を初期化します。
+
+**構築時間** — O(min(n1, n2))
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
-| `n1` | `int` | 左側の頂点数（添字は 0 始まりで ``0`` から ``n1 - 1``）。 |
-| `n2` | `int` | 右側の頂点数（添字は 0 始まりで ``0`` から ``n2 - 1``）。 |
+| `n1` | `int` | 左側の頂点数。 |
+| `n2` | `int` | 右側の頂点数。 |
 
 | 例外 | 説明 |
 | --- | --- |
 | `ValueError` | いずれかの側の頂点数が負の場合。 |
-
-**構築時間** — O(n1 * (n2 + 1))
-
-| 属性 | 説明 |
-| --- | --- |
-| `n1` | 左側の集合の頂点数 |
-| `n2` | 右側の集合に属する頂点数 |
-| `cost_matrix` | 辺コストを格納する隣接行列（辺がない場合は inf） |
-| `inf` | 辺が存在しないことを表す正の無限大 |
 
 **使用例**
 
 ```python
 from cplib.graph import BipartiteMinimumWeightMaximumMatching
 
-# Task assignment: assign workers to tasks minimizing total cost
 solver = BipartiteMinimumWeightMaximumMatching(3, 4)
-# Worker 0 can do task 0 (cost 5) or task 1 (cost 3)
 solver.add_edge(0, 0, 5)
 solver.add_edge(0, 1, 3)
-# Worker 1 can do task 1 (cost 2) or task 2 (cost 4)
 solver.add_edge(1, 1, 2)
 solver.add_edge(1, 2, 4)
-# Worker 2 can do task 2 (cost 1) or task 3 (cost 6)
 solver.add_edge(2, 2, 1)
 solver.add_edge(2, 3, 6)
 result = solver.solve()
 result.weight, len(result.edges)  # => (8, 3)
-
-# Handling negative weights
-solver2 = BipartiteMinimumWeightMaximumMatching(2, 2)
-solver2.add_edge(0, 0, -5)  # Profit of 5
-solver2.add_edge(0, 1, 3)
-solver2.add_edge(1, 0, 2)
-solver2.add_edge(1, 1, -2)  # Profit of 2
-result2 = solver2.solve()
-assert result2.weight == -7  # Total profit of 7
+solver.add_edge(2, 2, -1)
+solver.solve(method='sparse').weight  # => 6
 ```
 
 **計算量の記号**
 
-n1 は左側の頂点数、n2 は右側の頂点数。
+r は左右の頂点数のうち小さい方、c は大きい方。m は辺で結ばれた異なる頂点対の数。
 
-**空間計算量** — O(n1 n2)
+**空間計算量** — O(r + m)
 
 ### `BipartiteMinimumWeightMaximumMatching` メソッド
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
-| [`add_edge`](#bipartiteminimumweightmaximummatchingadd_edge) | 左側の頂点 u から右側の頂点 v へ重み付き辺を追加します。 | O(1) |
-| [`solve`](#bipartiteminimumweightmaximummatchingsolve) | 二部グラフの最大マッチングのうち、重みの合計が最小のものを求めます。 | O(max(n1, n2)^3 + n1 n2) |
+| [`add_edge`](#bipartiteminimumweightmaximummatchingadd_edge) | 左側の頂点 u から右側の頂点 v へ重み付き辺を追加します。 | 償却 O(1) 時間 |
+| [`solve`](#bipartiteminimumweightmaximummatchingsolve) | マッチする辺の本数を最大化し、その中で重みの合計を最小化します。 | 密グラフ用は O(r^2 c + c)、疎グラフ用は O(c + r m log(m + 2))。 |
 
 ### `BipartiteMinimumWeightMaximumMatching.add_edge`
 
-[BipartiteMinimumWeightMaximumMatching のメソッド](#bipartiteminimumweightmaximummatching-メソッド) · [ソース](../matching.py#L877)
+[BipartiteMinimumWeightMaximumMatching のメソッド](#bipartiteminimumweightmaximummatching-メソッド) · [ソース](../matching.py#L1255)
 
 ```python
 add_edge(u: int, v: int, w: int) -> None
@@ -571,131 +646,160 @@ add_edge(u: int, v: int, w: int) -> None
 | --- | --- | --- |
 | `u` | `int` | 左側の集合に属する頂点（0 ≤ u < n1） |
 | `v` | `int` | 右側の集合の頂点（0 ≤ v < n2） |
-| `w` | `int` | 辺の重み（コスト。負の値も可） |
+| `w` | `int` | 整数の重み。負の値も指定できます。 |
 
-**戻り値** — なし。
+**戻り値** — なし。同じ頂点対には最小の重みだけを残します。
 
 | 例外 | 説明 |
 | --- | --- |
-| `IndexError` | 頂点番号が範囲外の場合。 |
+| `IndexError` | いずれかの頂点が対応する側の範囲外にある場合。 |
 
-**注意点**
-
-- 同じ頂点間に複数の辺があれば、最小重みを保持します。
-- 負の重みに対応しており、利益最大化に利用できます。
-- 負の重みを扱うため、アルゴリズム内でオフセットを適用します。
-
-**時間計算量** — O(1)
+**時間計算量** — 償却 O(1) 時間
 
 ### `BipartiteMinimumWeightMaximumMatching.solve`
 
-[BipartiteMinimumWeightMaximumMatching のメソッド](#bipartiteminimumweightmaximummatching-メソッド) · [ソース](../matching.py#L959)
+[BipartiteMinimumWeightMaximumMatching のメソッド](#bipartiteminimumweightmaximummatching-メソッド) · [ソース](../matching.py#L1342)
 
 ```python
-solve() -> MatchingSuccess
+solve(*, method: Literal['auto', 'dense', 'sparse'] = 'auto') -> MatchingSuccess
 ```
 
-二部グラフの最大マッチングのうち、重みの合計が最小のものを求めます。
+マッチする辺の本数を最大化し、その中で重みの合計を最小化します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `method` | `Literal['auto', 'dense', 'sparse']` | ``'auto'`` は辺の密度に応じて解法を選びます。``'dense'`` は長方形の費用行列、``'sparse'`` は隣接リストと二分ヒープを使います。 |
 
 **戻り値**
 
-戻り値 MatchingSuccess の各フィールド
-- weight は最大マッチングで達成できる重みの合計の最小値。
-- `edges` はマッチングに含まれる辺を ``(left_vertex, right_vertex)`` の組で表したリストです。
-- success：常に True。空のマッチングも有効解です。
+最適な重みの合計と、左頂点の昇順に並べた 0 始まりの (左頂点, 右頂点) の組を返します。辺がなければ、重み 0 の空マッチングを返します。
 
-**アルゴリズム**
-
-ハンガリー法は双対変数を管理しながら、以下の処理を繰り返します。
-1. 等値部分グラフで増加路を探します。
-2. 双対変数を更新し、新たに双対制約の等号を満たす辺を作ります。
-3. 正方行列で完全マッチングが見つかるまで続けます。
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 未知の解法を指定した場合。 |
 
 **注意点**
 
-- 最大マッチングのうち、重みの合計が最小のものを返します。
-- オフセットを適用して負の重みを扱います。
-- 辺がないグラフでは weight=0、edges=[] を返します。
-- このアルゴリズムは常に最適解を求めます。
+呼び出すたびに最初から解くため、求解後に辺を追加できます。最適解が複数ある場合、解法によって返す頂点対が異なることがあります。
 
-**時間計算量** — O(max(n1, n2)^3 + n1 n2)
+**時間計算量** — 密グラフ用は O(r^2 c + c)、疎グラフ用は O(c + r m log(m + 2))。
+
+**空間計算量** — 密グラフ用は O(r c + c)、疎グラフ用は O(c + m)。
+
+## `EdgeCoverResult`
+
+[ソース](../matching.py#L1405)
+
+重みの合計が最小の辺被覆です。
+
+```python
+EdgeCoverResult(weight: int, edges: list[int])
+```
+
+| 属性 | 説明 |
+| --- | --- |
+| `weight` | 選んだ辺の重みの合計。 |
+| `edges` | 入力の辺列における 0 始まりの添字を昇順に並べた列。 |
+
+**空間計算量** — O(m)
+
+## `minimum_weight_bipartite_edge_cover`
+
+[ソース](../matching.py#L1420)
+
+二部グラフの全頂点を覆う辺を、費用の合計が最小になるように選びます。
+
+```python
+minimum_weight_bipartite_edge_cover(
+    n1: int,
+    n2: int,
+    edges: Sequence[tuple[int, int, int]],
+) -> EdgeCoverResult | None
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `n1` | `int` | 左側の頂点数。 |
+| `n2` | `int` | 右側の頂点数。 |
+| `edges` | `Sequence[tuple[int, int, int]]` | 左右の頂点にそれぞれ 0 から番号を付けた (左頂点, 右頂点, 費用) の列。多重辺や負の費用も使えます。 |
+
+**戻り値** — 最小費用の辺被覆。孤立頂点がある場合は None です。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | いずれかの側の頂点数が負の場合。 |
+| `IndexError` | 端点が対応する側の頂点範囲外にある場合。 |
+
+**時間計算量**
+
+頂点数を n、辺数を m、左右の頂点数の小さい方を r として O(n + m + r (m + r) log(m + r + 2))。
+
+**空間計算量** — O(n + m)
+
+**使用例**
+
+```python
+from cplib.graph import minimum_weight_bipartite_edge_cover
+
+edges = [(0, 0, 4), (0, 1, 1), (1, 0, 2)]
+minimum_weight_bipartite_edge_cover(2, 2, edges)  # => EdgeCoverResult(weight=3, edges=[1, 2])
+minimum_weight_bipartite_edge_cover(2, 3, edges) is None  # => True
+```
 
 ## `BipartiteMaximumWeightMatching`
 
-[メソッド](#bipartitemaximumweightmatching-メソッド) · [ソース](../matching.py#L1024)
+[メソッド](#bipartitemaximumweightmatching-メソッド) · [ソース](../matching.py#L1496)
 
-ハンガリー法を使う最大重み二部マッチングのソルバー。
+二部グラフの最大マッチングのうち、重みの合計が最大のものを求めます。
 
-二部グラフの最大マッチングを求め、辺数が同じなら重みの合計が最大のものを選びます。重みを変換し、最大マッチングの中で重みの合計を最小化する問題に帰着します。
+重みは非負に限ります。すべての辺の重みが行列で与えられる場合、``linear_sum_assignment(matrix, maximize=True)`` を使えば辺の登録を省けます。
 
 ```python
 BipartiteMaximumWeightMatching(n1: int, n2: int)
 ```
 
-最大重み二部マッチングのソルバーを初期化します。
+費用行列を確保せずに左右の頂点集合を初期化します。
+
+**構築時間** — O(min(n1, n2))
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
-| `n1` | `int` | 左側の頂点数（添字は 0 始まりで ``0`` から ``n1 - 1``）。 |
-| `n2` | `int` | 右側の頂点数（添字は 0 始まりで ``0`` から ``n2 - 1``）。 |
+| `n1` | `int` | 左側の頂点数。 |
+| `n2` | `int` | 右側の頂点数。 |
 
 | 例外 | 説明 |
 | --- | --- |
 | `ValueError` | いずれかの側の頂点数が負の場合。 |
-
-**構築時間** — O(n1 * (n2 + 1))
-
-| 属性 | 説明 |
-| --- | --- |
-| `n1` | 左側の集合の頂点数 |
-| `n2` | 右側の集合に属する頂点数 |
-| `weight_matrix` | 辺の重みを格納する隣接行列（辺がない場合は -1） |
 
 **使用例**
 
 ```python
 from cplib.graph import BipartiteMaximumWeightMatching
 
-# Profit maximization: assign workers to projects for maximum profit
-solver = BipartiteMaximumWeightMatching(3, 4)
-# Worker 0 on project 0 (profit 10) or project 1 (profit 15)
+solver = BipartiteMaximumWeightMatching(2, 2)
 solver.add_edge(0, 0, 10)
-solver.add_edge(0, 1, 15)
-# Worker 1 on project 1 (profit 20) or project 2 (profit 5)
-solver.add_edge(1, 1, 20)
-solver.add_edge(1, 2, 5)
-# Worker 2 on project 2 (profit 8) or project 3 (profit 12)
-solver.add_edge(2, 2, 8)
-solver.add_edge(2, 3, 12)
+solver.add_edge(0, 1, 1)
+solver.add_edge(1, 0, 0)
 result = solver.solve()
-result.weight, len(result.edges)  # => (42, 3)
-
-# Handling zero weights
-solver2 = BipartiteMaximumWeightMatching(2, 2)
-solver2.add_edge(0, 0, 5)
-solver2.add_edge(0, 1, 0)
-solver2.add_edge(1, 0, 3)
-solver2.add_edge(1, 1, 0)   # Break-even
-result2 = solver2.solve()
-assert result2.weight == 5
+result.weight, result.edges  # => (1, [(0, 1), (1, 0)])
 ```
 
 **計算量の記号**
 
-n1 は左側の頂点数、n2 は右側の頂点数。
+r は左右の頂点数のうち小さい方、c は大きい方。m は辺で結ばれた異なる頂点対の数。
 
-**空間計算量** — O(n1 n2)
+**空間計算量** — O(r + m)
 
 ### `BipartiteMaximumWeightMatching` メソッド
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
-| [`add_edge`](#bipartitemaximumweightmatchingadd_edge) | 左側の頂点 u から右側の頂点 v へ重み付き辺を追加します。 | O(1) |
-| [`solve`](#bipartitemaximumweightmatchingsolve) | 最大重み二部マッチングを求めます。 | O(max(n1, n2)^3 + n1 n2) |
+| [`add_edge`](#bipartitemaximumweightmatchingadd_edge) | 左側の頂点 u から右側の頂点 v へ重み付き辺を追加します。 | 償却 O(1) 時間 |
+| [`solve`](#bipartitemaximumweightmatchingsolve) | マッチする辺の本数を最大化し、その中で重みの合計を最大化します。 | 密グラフ用は O(r^2 c + c)、疎グラフ用は O(c + r m log(m + 2))。 |
 
 ### `BipartiteMaximumWeightMatching.add_edge`
 
-[BipartiteMaximumWeightMatching のメソッド](#bipartitemaximumweightmatching-メソッド) · [ソース](../matching.py#L1095)
+[BipartiteMaximumWeightMatching のメソッド](#bipartitemaximumweightmatching-メソッド) · [ソース](../matching.py#L1538)
 
 ```python
 add_edge(u: int, v: int, w: int) -> None
@@ -707,50 +811,43 @@ add_edge(u: int, v: int, w: int) -> None
 | --- | --- | --- |
 | `u` | `int` | 左側の集合に属する頂点（0 ≤ u < n1） |
 | `v` | `int` | 右側の集合の頂点（0 ≤ v < n2） |
-| `w` | `int` | 辺の非負の重み（利益・価値）。 |
+| `w` | `int` | 非負整数の重み。 |
 
-**戻り値** — なし。
+**戻り値** — なし。同じ頂点対には最大の重みだけを残します。
 
 | 例外 | 説明 |
 | --- | --- |
-| `IndexError` | 頂点番号が範囲外の場合。 |
+| `IndexError` | いずれかの頂点が対応する側の範囲外にある場合。 |
 | `ValueError` | w が負の場合。 |
 
-**注意点**
-
-- 同じ頂点間に複数の辺があれば、最大重みを保持します。
-- 重み 0 の辺も有効な辺として扱います。
-
-**時間計算量** — O(1)
+**時間計算量** — 償却 O(1) 時間
 
 ### `BipartiteMaximumWeightMatching.solve`
 
-[BipartiteMaximumWeightMatching のメソッド](#bipartitemaximumweightmatching-メソッド) · [ソース](../matching.py#L1125)
+[BipartiteMaximumWeightMatching のメソッド](#bipartitemaximumweightmatching-メソッド) · [ソース](../matching.py#L1563)
 
 ```python
-solve() -> MatchingSuccess
+solve(*, method: Literal['auto', 'dense', 'sparse'] = 'auto') -> MatchingSuccess
 ```
 
-最大重み二部マッチングを求めます。
+マッチする辺の本数を最大化し、その中で重みの合計を最大化します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `method` | `Literal['auto', 'dense', 'sparse']` | ``'auto'`` は辺の密度に応じて解法を選びます。``'dense'`` は長方形の費用行列、``'sparse'`` は隣接リストと二分ヒープを使います。 |
 
 **戻り値**
 
-戻り値 MatchingSuccess の各フィールド
-- weight はマッチングの重みの合計の最大値。
-- `edges` はマッチングに含まれる辺を ``(left_vertex, right_vertex)`` の組で表したリストです。
-- success：常に True。空のマッチングも有効解です。
+最適な重みの合計と、左頂点の昇順に並べた 0 始まりの (左頂点, 右頂点) の組を返します。辺がなければ、重み 0 の空マッチングを返します。
 
-**アルゴリズム**
-
-次の変換で最大重みマッチングを最小重みマッチングに帰着します：
-1. 重みを w' = max_weight + 1 - w に変換します。
-2. 変換後の重みで、最大マッチングの中で重みの合計が最小のものを求めます。
-3. 重みの変換を元に戻して、合計重みを最大化する解を得ます。
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 未知の解法を指定した場合。 |
 
 **注意点**
 
-- まず辺数を最大化し、その条件下で合計重みも最大化します。
-- 辺がないグラフでは weight=0、edges=[] を返します。
-- 内部で BipartiteMinimumWeightMaximumMatching を使用します。
+呼び出すたびに最初から解くため、求解後に辺を追加できます。最適解が複数ある場合、解法によって返す頂点対が異なることがあります。
 
-**時間計算量** — O(max(n1, n2)^3 + n1 n2)
+**時間計算量** — 密グラフ用は O(r^2 c + c)、疎グラフ用は O(c + r m log(m + 2))。
+
+**空間計算量** — 密グラフ用は O(r c + c)、疎グラフ用は O(c + m)。

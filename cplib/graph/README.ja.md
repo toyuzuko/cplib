@@ -171,11 +171,15 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`MatchingSuccess`](docs/matching.ja.md#matchingsuccess) | class | マッチングに成功したときの結果。 |
 | [`MatchingFailure`](docs/matching.ja.md#matchingfailure) | class | マッチングに失敗したときの結果。 |
+| [`MaximumMatching`](docs/matching.ja.md#maximummatching) | class | 一般無向グラフの最大マッチングを求めます。 |
 | [`MaximumWeightMatching`](docs/matching.ja.md#maximumweightmatching) | class | 一般の無向グラフに対する重み付きマッチングアルゴリズム。 |
 | [`MinimumWeightPerfectMatching`](docs/matching.ja.md#minimumweightperfectmatching) | class | 一般グラフ（非二部グラフ）の最小重み**完全**マッチング。 |
-| [`BipartiteMaximumMatching`](docs/matching.ja.md#bipartitemaximummatching) | class | DFS による増加路を使う最大二部マッチングソルバー。 |
-| [`BipartiteMinimumWeightMaximumMatching`](docs/matching.ja.md#bipartiteminimumweightmaximummatching) | class | ハンガリー法で最大二部マッチングのうち重みの合計が最小のものを求めるソルバー。 |
-| [`BipartiteMaximumWeightMatching`](docs/matching.ja.md#bipartitemaximumweightmatching) | class | ハンガリー法を使う最大重み二部マッチングのソルバー。 |
+| [`BipartiteMaximumMatching`](docs/matching.ja.md#bipartitemaximummatching) | class | 貪欲法、DFS、Hopcroft–Karp 法を組み合わせて二部グラフの最大マッチングを求めます。 |
+| [`linear_sum_assignment`](docs/matching.ja.md#linear_sum_assignment) | function | 長方形の整数行列に対する最適な割り当てを求めます。 |
+| [`BipartiteMinimumWeightMaximumMatching`](docs/matching.ja.md#bipartiteminimumweightmaximummatching) | class | 二部グラフの最大マッチングのうち、重みの合計が最小のものを求めます。 |
+| [`EdgeCoverResult`](docs/matching.ja.md#edgecoverresult) | class | 重みの合計が最小の辺被覆です。 |
+| [`minimum_weight_bipartite_edge_cover`](docs/matching.ja.md#minimum_weight_bipartite_edge_cover) | function | 二部グラフの全頂点を覆う辺を、費用の合計が最小になるように選びます。 |
+| [`BipartiteMaximumWeightMatching`](docs/matching.ja.md#bipartitemaximumweightmatching) | class | 二部グラフの最大マッチングのうち、重みの合計が最大のものを求めます。 |
 
 ### [`optimization.py`](docs/optimization.ja.md)
 
@@ -221,6 +225,7 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 
 | API | 種類 | 概要 |
 | --- | --- | --- |
+| [`constrained_topological_sort`](docs/scheduling.ja.md#constrained_topological_sort) | function | 頂点ごとの位置の下限と上限を満たすトポロジカル順序を求めます。 |
 | [`optimal_scheduling_on_tree`](docs/scheduling.ja.md#optimal_scheduling_on_tree) | function | 先行関係の制約が根付き木を形成するジョブに対して、最適なスケジューリング順序を求めます。 |
 | [`optimal_scheduling_on_dag`](docs/scheduling.ja.md#optimal_scheduling_on_dag) | function | 先行関係制約を持つ有向非巡回グラフ（DAG）上のジョブに対する最適なスケジューリング順序を決定します。 |
 

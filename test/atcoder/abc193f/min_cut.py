@@ -32,4 +32,4 @@ for i in range(n):
         if i:
             connect(Node(cell - n), cell)
 
-FastIO.writeln(str(edge_count - network.solve(source, sink).flow))
+FastIO.writeln(str(edge_count - network.augment(source, sink)))
