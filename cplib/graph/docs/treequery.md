@@ -10,7 +10,7 @@
 
 ## `DSUOnTree`
 
-[Methods](#dsuontree-methods) · [Source](../treequery.py#L23)
+[Methods](#dsuontree-methods) · [Source](../treequery.py#L22)
 
 Reusable executor for subtree queries on a rooted tree.
 
@@ -100,7 +100,7 @@ solver.run(add, remove, answer)  # => [3, 2, 1, 1, 1]
 
 ### `DSUOnTree.subtree_range`
 
-[DSUOnTree methods](#dsuontree-methods) · [Source](../treequery.py#L129)
+[DSUOnTree methods](#dsuontree-methods) · [Source](../treequery.py#L128)
 
 ```python
 subtree_range(v: Node) -> tuple[int, int]
@@ -124,7 +124,7 @@ Return the Euler-tour interval of a subtree.
 
 ### `DSUOnTree.run`
 
-[DSUOnTree methods](#dsuontree-methods) · [Source](../treequery.py#L149)
+[DSUOnTree methods](#dsuontree-methods) · [Source](../treequery.py#L148)
 
 ```python
 run(
@@ -163,7 +163,7 @@ solver.run(active.add, active.remove, lambda v: len(active))  # => [2, 1]
 
 ## `VirtualTreeResult`
 
-[Source](../treequery.py#L216)
+[Source](../treequery.py#L215)
 
 Result of one virtual-tree construction.
 
@@ -199,7 +199,7 @@ sorted(result.original)  # The LCA is included.  => [0, 1, 2]
 
 ## `VirtualTreeBuilder`
 
-[Methods](#virtualtreebuilder-methods) · [Source](../treequery.py#L248)
+[Methods](#virtualtreebuilder-methods) · [Source](../treequery.py#L247)
 
 Build virtual trees from repeated subset queries on one rooted tree.
 
@@ -271,7 +271,7 @@ result.original  # => [0, 3, 5, 6, 7, 8, 9]
 
 ### `VirtualTreeBuilder.lca`
 
-[VirtualTreeBuilder methods](#virtualtreebuilder-methods) · [Source](../treequery.py#L315)
+[VirtualTreeBuilder methods](#virtualtreebuilder-methods) · [Source](../treequery.py#L314)
 
 ```python
 lca(u: int, v: int) -> int
@@ -292,7 +292,7 @@ Return the lowest common ancestor of two vertices.
 
 ### `VirtualTreeBuilder.build`
 
-[VirtualTreeBuilder methods](#virtualtreebuilder-methods) · [Source](../treequery.py#L333)
+[VirtualTreeBuilder methods](#virtualtreebuilder-methods) · [Source](../treequery.py#L332)
 
 ```python
 build(vertices: Sequence[int]) -> VirtualTreeResult
@@ -327,7 +327,7 @@ length-``n`` ``virtual_id`` list filled with ``-1``.
 
 ## `TreePathQuery`
 
-[Methods](#treepathquery-methods) · [Source](../treequery.py#L435) · [Library Checker · vertex_add_path_sum](../../../test/library_checker/vertex_add_path_sum.test.py) · [Library Checker · vertex_set_path_composite](../../../test/library_checker/vertex_set_path_composite.test.py)
+[Methods](#treepathquery-methods) · [Source](../treequery.py#L434) · [Library Checker · vertex_add_path_sum](../../../test/library_checker/vertex_add_path_sum.test.py) · [Library Checker · vertex_set_path_composite](../../../test/library_checker/vertex_set_path_composite.test.py)
 
 Support path and subtree folds on a static rooted tree.
 
@@ -397,7 +397,7 @@ query.path_prod(0, 2), query.subtree_prod(1)  # => (9, 8)
 
 ### `TreePathQuery.set`
 
-[TreePathQuery methods](#treepathquery-methods) · [Source](../treequery.py#L540)
+[TreePathQuery methods](#treepathquery-methods) · [Source](../treequery.py#L539)
 
 ```python
 set(index: int, value: ValueT) -> None
@@ -416,7 +416,7 @@ Overwrite one stored vertex or edge value.
 
 ### `TreePathQuery.get`
 
-[TreePathQuery methods](#treepathquery-methods) · [Source](../treequery.py#L557)
+[TreePathQuery methods](#treepathquery-methods) · [Source](../treequery.py#L556)
 
 ```python
 get(index: int) -> ValueT
@@ -434,7 +434,7 @@ Return one stored vertex or edge value.
 
 ### `TreePathQuery.path_prod`
 
-[TreePathQuery methods](#treepathquery-methods) · [Source](../treequery.py#L573)
+[TreePathQuery methods](#treepathquery-methods) · [Source](../treequery.py#L572)
 
 ```python
 path_prod(u: int, v: int) -> ValueT
@@ -453,7 +453,7 @@ Fold values on the simple path between ``u`` and ``v``.
 
 ### `TreePathQuery.subtree_prod`
 
-[TreePathQuery methods](#treepathquery-methods) · [Source](../treequery.py#L627)
+[TreePathQuery methods](#treepathquery-methods) · [Source](../treequery.py#L626)
 
 ```python
 subtree_prod(vertex: int) -> ValueT
@@ -477,7 +477,7 @@ from the parent of ``vertex`` is excluded.
 
 ## `RangeContourSum`
 
-[Methods](#rangecontoursum-methods) · [Source](../treequery.py#L742) · [Library Checker · vertex_add_range_contour_sum_on_tree](../../../test/library_checker/vertex_add_range_contour_sum_on_tree.test.py)
+[Methods](#rangecontoursum-methods) · [Source](../treequery.py#L667) · [Library Checker · vertex_add_range_contour_sum_on_tree](../../../test/library_checker/vertex_add_range_contour_sum_on_tree.test.py)
 
 Point-add, range-contour aggregation on a tree.
 
@@ -488,10 +488,10 @@ vertices whose distance from ``v`` lies in the half-open interval
 Distance means the number of edges on the path; stored edge weights are
 ignored. The aggregation operation must form a commutative group.
 
-It is implemented with centroid decomposition. For every centroid, vertices
-in its current component are bucketed by distance from that centroid, and
-inclusion-exclusion removes the overcount from the child component that
-contains the query vertex.
+Each child component of a centroid has a Fenwick tree of aggregates
+by distance from that centroid. With at most two children, a query can
+visit the other child directly. With more children, it subtracts the
+query vertex's component from a combined table.
 
 ```python
 RangeContourSum(
@@ -517,7 +517,7 @@ Initialize a range-contour sum structure.
 | --- | --- |
 | `ValueError` | If ``len(values)`` is not ``tree.n``. |
 
-**Construction time** — O(n log^2 n)
+**Construction time** — O(n log n)
 
 **Space**
 
@@ -554,7 +554,7 @@ query.aggregate(1, 1, 2)  # Vertices at distance one from vertex 1.  => 4
 
 ### `RangeContourSum.add`
 
-[RangeContourSum methods](#rangecontoursum-methods) · [Source](../treequery.py#L841)
+[RangeContourSum methods](#rangecontoursum-methods) · [Source](../treequery.py#L813)
 
 ```python
 add(v: int, value: ValueT) -> None
@@ -573,7 +573,7 @@ Add ``value`` to one vertex.
 
 ### `RangeContourSum.get`
 
-[RangeContourSum methods](#rangecontoursum-methods) · [Source](../treequery.py#L861)
+[RangeContourSum methods](#rangecontoursum-methods) · [Source](../treequery.py#L835)
 
 ```python
 get(v: int) -> ValueT
@@ -591,7 +591,7 @@ Return the current value stored at one vertex.
 
 ### `RangeContourSum.set`
 
-[RangeContourSum methods](#rangecontoursum-methods) · [Source](../treequery.py#L876)
+[RangeContourSum methods](#rangecontoursum-methods) · [Source](../treequery.py#L850)
 
 ```python
 set(v: int, value: ValueT) -> None
@@ -610,7 +610,7 @@ Overwrite one vertex value.
 
 ### `RangeContourSum.aggregate`
 
-[RangeContourSum methods](#rangecontoursum-methods) · [Source](../treequery.py#L892)
+[RangeContourSum methods](#rangecontoursum-methods) · [Source](../treequery.py#L866)
 
 ```python
 aggregate(v: int, l: int, r: int) -> ValueT
@@ -643,6 +643,11 @@ vertex after all applied contour additions.
 
 Distance means the number of edges on the path; stored edge weights are
 ignored. The accumulation operation must form a commutative group.
+
+Each centroid stores range updates in difference Fenwick trees indexed
+by distance. With at most two child components, updates go directly to
+the target component. Otherwise a shared update is cancelled in the
+component containing the center.
 
 ```python
 RangeContourAdd(
@@ -704,7 +709,7 @@ query.add(1, 1, 2, 10)
 
 ### `RangeContourAdd.add`
 
-[RangeContourAdd methods](#rangecontouradd-methods) · [Source](../treequery.py#L1012)
+[RangeContourAdd methods](#rangecontouradd-methods) · [Source](../treequery.py#L1044)
 
 ```python
 add(v: int, l: int, r: int, value: ValueT) -> None
@@ -725,7 +730,7 @@ Add ``value`` to every vertex at distance in ``[l, r)`` from ``v``.
 
 ### `RangeContourAdd.get`
 
-[RangeContourAdd methods](#rangecontouradd-methods) · [Source](../treequery.py#L1040)
+[RangeContourAdd methods](#rangecontouradd-methods) · [Source](../treequery.py#L1095)
 
 ```python
 get(v: int) -> ValueT

@@ -7,6 +7,27 @@ from cplib.graph.eulertourtree import EulerTourTree
 
 
 class EulerTourReuseTest(unittest.TestCase):
+    def test_tour_order_and_marks_across_both_cut_orientations(self) -> None:
+        for root in (0, 4):
+            tree = EulerTourTree(6, 0, add)
+            tree.build([1, 2, 4, 8, 16, 32])
+            for child, parent in enumerate([0, 0, 1, 1, 2], 1):
+                tree.link(child, parent)
+            tree.set_mark(4, 3)
+            tree.set_mark(5, 1)
+            tree.reroot(root)
+            tree.cut(0, 1)
+            self.assertEqual(tree.component_vertices(4), [1, 4, 3])
+            self.assertEqual(tree.component_vertices(5), [0, 2, 5])
+            self.assertEqual(tree.find_marked(1), 4)
+            self.assertEqual(tree.find_marked(0), 5)
+            tree.set_mark(4, 0)
+            self.assertEqual(tree.find_marked(1), -1)
+            tree.link(3, 2)
+            self.assertEqual(tree.component_vertices(1), [0, 2, 3, 1, 4, 5])
+            self.assertEqual(tree.component_aggregate(4), 63)
+            self.assertEqual(tree.find_marked(4), 5)
+
     def test_repeated_cut_and_link_use_bounded_storage(self) -> None:
         tree = EulerTourTree(2, 0, add)
         tree.build([10, 20])

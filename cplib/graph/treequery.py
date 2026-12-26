@@ -12,7 +12,6 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Generic, NamedTuple, cast
 
-from cplib.datastructure.fenwicktree import GroupFenwickTree, GroupRangeAddPointGet
 from cplib.datastructure.segtree import SegmentTree
 from cplib.graph.base import Node, Weight
 from cplib.graph.core import Tree
@@ -665,80 +664,6 @@ class TreePathQuery(Generic[ValueT]):
             raise IndexError('stored index out of range')
 
 
-class _DepthBuckets(Generic[ValueT]):
-    def __init__(
-        self,
-        pairs: list[tuple[int, int]],
-        values: Sequence[ValueT],
-        op: Callable[[ValueT, ValueT], ValueT],
-        inv: Callable[[ValueT], ValueT],
-        e: ValueT,
-    ) -> None:
-        self.starts: list[int]
-        size = len(pairs)
-        if size == 0:
-            self.starts = [0]
-            self.bit = GroupFenwickTree(0, op, inv, e)
-            return
-        max_depth = pairs[-1][0]
-        self.starts = [0] * (max_depth + 2)
-        arr = [e] * size
-        position: dict[int, int] = {}
-        i = 0
-        for depth in range(max_depth + 1):
-            self.starts[depth] = i
-            while i < size and pairs[i][0] == depth:
-                _, vertex = pairs[i]
-                arr[i] = values[vertex]
-                position[vertex] = i
-                i += 1
-        self.starts[max_depth + 1] = size
-        self.position = position
-        self.bit = GroupFenwickTree(size, op, inv, e)
-        self.bit.build(arr)
-
-    def add_vertex(self, vertex: int, value: ValueT) -> None:
-        """
-        add_vertex API.
-
-        Args:
-            vertex: Vertex index.
-            value: Stored value or update value.
-
-        Time Complexity:
-            O(log n)
-
-        Space Complexity:
-            O(1) auxiliary space
-        """
-        self.bit.add(self.position[vertex], value)
-
-    def prod_by_depth(self, l: int, r: int) -> ValueT:
-        """
-        prod_by_depth API.
-
-        Args:
-            l: Inclusive left boundary of a range.
-            r: Exclusive right boundary of a range.
-
-        Time Complexity:
-            O(log n)
-
-        Space Complexity:
-            O(1) auxiliary space
-        """
-        if r <= 0:
-            return self.bit.e
-        l = max(l, 0)
-        upper = len(self.starts) - 1
-        if l >= upper:
-            return self.bit.e
-        r = min(r, upper)
-        if l >= r:
-            return self.bit.e
-        return self.bit.prod(self.starts[l], self.starts[r])
-
-
 class RangeContourSum(Generic[ValueT]):
     """
     Point-add, range-contour aggregation on a tree.
@@ -750,10 +675,10 @@ class RangeContourSum(Generic[ValueT]):
     Distance means the number of edges on the path; stored edge weights are
     ignored. The aggregation operation must form a commutative group.
 
-    It is implemented with centroid decomposition. For every centroid, vertices
-    in its current component are bucketed by distance from that centroid, and
-    inclusion-exclusion removes the overcount from the child component that
-    contains the query vertex.
+    Each child component of a centroid has a Fenwick tree of aggregates
+    by distance from that centroid. With at most two children, a query can
+    visit the other child directly. With more children, it subtracts the
+    query vertex's component from a combined table.
 
     Space Complexity:
         - ``O(n log n)``
@@ -799,44 +724,91 @@ class RangeContourSum(Generic[ValueT]):
             ValueError: If ``len(values)`` is not ``tree.n``.
 
         Time Complexity:
-            O(n log^2 n)
+            O(n log n)
         """
         if len(values) != tree.n:
             raise ValueError('len(values) must be equal to tree.n')
         self.tree = tree
-        self.n = tree.n
+        self.n = n = tree.n
         self.op = op
         self.inv = inv
         self.e = e
         self.values = list(values)
-        self.cdpar = [int(Node(-1))] * self.n
-        self._all = [_DepthBuckets([], values, op, inv, e) for _ in range(self.n)]
-        self._child: list[dict[int, _DepthBuckets[ValueT]]] = [dict() for _ in range(self.n)]
-        self._path: list[list[tuple[int, int, int]]] = [[] for _ in range(self.n)]
+        # For each vertex, distances to strict centroid ancestors, root first.
+        self._dist: list[list[int]] = [[] for _ in range(n)]
+        # Index d - 1 stores distance d. The centroid itself stays in values.
+        self._part: list[list[ValueT]] = [[] for _ in range(n)]
+        self._all: list[list[ValueT] | None] = [None] * n
+        self._first = [-1] * n
+        self._second = [-1] * n
 
-        def process_centroid(cd: CentroidDecomposition, centroid: Node) -> None:
-            centroid_int = int(centroid)
-            self.cdpar[centroid_int] = int(cd.cdpar[centroid])
+        def build_bit(bit: list[ValueT]) -> None:
+            for i in range(len(bit)):
+                j = i | (i + 1)
+                if j < len(bit):
+                    bit[j] = op(bit[j], bit[i])
 
-            child_of = {centroid_int: -1}
-            for i in range(len(cd.subtree_idx) - 1):
-                start = cd.subtree_idx[i]
-                end = cd.subtree_idx[i + 1]
-                child = int(cd.dfs_order[start])
-                for j in range(start, end):
-                    child_of[int(cd.dfs_order[j])] = child
+        def process_centroid(cd: CentroidDecomposition, c: Node) -> None:
+            parent = cd.cdpar[c]
+            part = self._part[c]
+            # subtree_idx has one more boundary than the number of children.
+            whole: list[ValueT] | None = [] if len(cd.subtree_idx) > 3 else None
+            for v in cd.dfs_order:
+                distances = self._dist[v]
+                value = self.values[v]
+                if parent != -1:
+                    # This entire component is one branch of parent. Its
+                    # distance from parent is still the last entry for v.
+                    i = distances[-1] - 1
+                    if i >= len(part):
+                        part.extend([e] * (i + 1 - len(part)))
+                    part[i] = op(part[i], value)
+                d = cd.dep[v]
+                if d == 0:
+                    continue
+                distances.append(d)
+                if whole is not None:
+                    # DFS encounters new depths in increasing order.
+                    if d > len(whole):
+                        whole.append(value)
+                    else:
+                        whole[d - 1] = op(whole[d - 1], value)
 
-            pairs = sorted((cd.dep[vertex], int(vertex)) for vertex in cd.dfs_order)
-            self._all[centroid_int] = _DepthBuckets(pairs, self.values, op, inv, e)
+            if whole is not None:
+                build_bit(whole)
+                self._all[c] = whole
+            if parent != -1:
+                build_bit(part)
+                if self._all[parent] is None:
+                    if self._first[parent] == -1:
+                        self._first[parent] = c
+                    else:
+                        self._second[parent] = c
 
-            for vertex in cd.dfs_order:
-                self._path[vertex].append((centroid_int, cd.dep[vertex], child_of[int(vertex)]))
+        cd = CentroidDecomposition.build_with_callbacks(tree, process_centroid)
+        self.cdpar: list[int] = list(cd.cdpar)
 
-        def process_child(cd: CentroidDecomposition, centroid: Node, root: Node, start_idx: int, end_idx: int) -> None:
-            pairs = sorted((cd.dep[vertex], int(vertex)) for vertex in cd.dfs_order[start_idx:end_idx])
-            self._child[int(centroid)][int(root)] = _DepthBuckets(pairs, self.values, op, inv, e)
+    def _bit_add(self, bit: list[ValueT], i: int, value: ValueT) -> None:
+        op = self.op
+        while i < len(bit):
+            bit[i] = op(bit[i], value)
+            i |= i + 1
 
-        CentroidDecomposition.build_with_callbacks(tree, process_centroid, process_child)
+    def _accumulate(
+        self, bit: list[ValueT], l: int, r: int, pos: ValueT, neg: ValueT,
+    ) -> tuple[ValueT, ValueT]:
+        # Accumulate the two prefixes separately and take one inverse per query.
+        r = min(r, len(bit))
+        if l >= r:
+            return pos, neg
+        op = self.op
+        while r > 0:
+            pos = op(pos, bit[r - 1])
+            r &= r - 1
+        while l > 0:
+            neg = op(neg, bit[l - 1])
+            l &= l - 1
+        return pos, neg
 
     def add(self, v: int, value: ValueT) -> None:
         """
@@ -853,10 +825,12 @@ class RangeContourSum(Generic[ValueT]):
             O(log^2 n)
         """
         self.values[v] = self.op(self.values[v], value)
-        for centroid, _, child_id in self._path[v]:
-            self._all[centroid].add_vertex(v, value)
-            if child_id != -1:
-                self._child[centroid][child_id].add_vertex(v, value)
+        for d in reversed(self._dist[v]):
+            self._bit_add(self._part[v], d - 1, value)
+            v = self.cdpar[v]
+            whole = self._all[v]
+            if whole is not None:
+                self._bit_add(whole, d - 1, value)
 
     def get(self, v: int) -> ValueT:
         """
@@ -905,14 +879,40 @@ class RangeContourSum(Generic[ValueT]):
         Time Complexity:
             O(log^2 n)
         """
-        res = self.e
-        for centroid, distance, child_id in self._path[v]:
-            left = l - distance
-            right = r - distance
-            res = self.op(res, self._all[centroid].prod_by_depth(left, right))
-            if child_id != -1:
-                res = self.op(res, self.inv(self._child[centroid][child_id].prod_by_depth(left, right)))
-        return res
+        if r <= 0 or l >= r:
+            return self.e
+        pos = self.values[v] if l <= 0 else self.e
+        neg = self.e
+        # Start with the entire component for which v is the centroid.
+        if r > 1:
+            whole = self._all[v]
+            if whole is not None:
+                pos, neg = self._accumulate(whole, l - 1, r - 1, pos, neg)
+            else:
+                for child in (self._first[v], self._second[v]):
+                    if child != -1:
+                        pos, neg = self._accumulate(self._part[child], l - 1, r - 1, pos, neg)
+
+        # At each ancestor include only vertices outside the branch just left.
+        for d in reversed(self._dist[v]):
+            child = v
+            v = self.cdpar[v]
+            if d >= r:
+                continue
+            if l <= d:
+                pos = self.op(pos, self.values[v])
+            left, right = l - d - 1, r - d - 1
+            if right == 0:
+                continue
+            whole = self._all[v]
+            if whole is None:
+                other = self._second[v] if self._first[v] == child else self._first[v]
+                if other != -1:
+                    pos, neg = self._accumulate(self._part[other], left, right, pos, neg)
+            else:
+                pos, neg = self._accumulate(whole, left, right, pos, neg)
+                neg, pos = self._accumulate(self._part[child], left, right, neg, pos)
+        return self.op(pos, self.inv(neg))
 
 
 class RangeContourAdd(Generic[ValueT]):
@@ -925,6 +925,11 @@ class RangeContourAdd(Generic[ValueT]):
 
     Distance means the number of edges on the path; stored edge weights are
     ignored. The accumulation operation must form a commutative group.
+
+    Each centroid stores range updates in difference Fenwick trees indexed
+    by distance. With at most two child components, updates go directly to
+    the target component. Otherwise a shared update is cancelled in the
+    component containing the center.
 
     Space Complexity:
         - ``O(n log n)``
@@ -976,38 +981,65 @@ class RangeContourAdd(Generic[ValueT]):
         if len(values) != tree.n:
             raise ValueError('len(values) must be equal to tree.n')
         self.tree = tree
-        self.n = tree.n
+        self.n = n = tree.n
         self.values = list(values)
         self.op = op
         self.inv = inv
         self.e = e
-        self.cdpar = [int(Node(-1))] * self.n
-        self._all = [GroupRangeAddPointGet(1, op, inv, e) for _ in range(self.n)]
-        self._child: list[dict[int, GroupRangeAddPointGet[ValueT]]] = [dict() for _ in range(self.n)]
-        self._path: list[list[tuple[int, int, int]]] = [[] for _ in range(self.n)]
+        self._point = [e] * n
+        self._dist: list[list[int]] = [[] for _ in range(n)]
+        self._part: list[list[ValueT]] = [[] for _ in range(n)]
+        self._all: list[list[ValueT] | None] = [None] * n
+        self._first = [-1] * n
+        self._second = [-1] * n
 
-        def process_centroid(cd: CentroidDecomposition, centroid: Node) -> None:
-            centroid_int = int(centroid)
-            self.cdpar[centroid_int] = int(cd.cdpar[centroid])
-            max_depth = max(cd.dep[vertex] for vertex in cd.dfs_order)
-            self._all[centroid_int] = GroupRangeAddPointGet(max_depth + 1, op, inv, e)
+        def process_centroid(cd: CentroidDecomposition, c: Node) -> None:
+            parent = cd.cdpar[c]
+            radius = parent_radius = 0
+            for v in cd.dfs_order:
+                # The last distance still refers to the parent centroid.
+                distances = self._dist[v]
+                if distances and distances[-1] > parent_radius:
+                    parent_radius = distances[-1]
+                d = cd.dep[v]
+                if d:
+                    distances.append(d)
+                    if d > radius:
+                        radius = d
 
-            child_of = {centroid_int: -1}
-            for i in range(len(cd.subtree_idx) - 1):
-                start = cd.subtree_idx[i]
-                end = cd.subtree_idx[i + 1]
-                child = int(cd.dfs_order[start])
-                for j in range(start, end):
-                    child_of[int(cd.dfs_order[j])] = child
+            # Distance zero is handled separately by _point. A shared
+            # table is only needed for three or more child components.
+            if len(cd.subtree_idx) > 3:
+                self._all[c] = [e] * radius
+            if parent != -1:
+                self._part[c] = [e] * parent_radius
+                if self._all[parent] is None:
+                    if self._first[parent] == -1:
+                        self._first[parent] = c
+                    else:
+                        self._second[parent] = c
 
-            for vertex in cd.dfs_order:
-                self._path[vertex].append((centroid_int, cd.dep[vertex], child_of[int(vertex)]))
+        cd = CentroidDecomposition.build_with_callbacks(tree, process_centroid)
+        self.cdpar: list[int] = list(cd.cdpar)
 
-        def process_child(cd: CentroidDecomposition, centroid: Node, root: Node, start_idx: int, end_idx: int) -> None:
-            max_depth = max(cd.dep[vertex] for vertex in cd.dfs_order[start_idx:end_idx])
-            self._child[int(centroid)][int(root)] = GroupRangeAddPointGet(max_depth + 1, op, inv, e)
+    def _range_add(self, bit: list[ValueT], l: int, r: int, value: ValueT, inverse: ValueT) -> None:
+        # The caller supplies a nonempty interval with r > 0. An endpoint
+        # beyond the last depth requires no entry in the difference array.
+        op = self.op
+        l = max(l, 0)
+        while l < len(bit):
+            bit[l] = op(bit[l], value)
+            l |= l + 1
+        while r < len(bit):
+            bit[r] = op(bit[r], inverse)
+            r |= r + 1
 
-        CentroidDecomposition.build_with_callbacks(tree, process_centroid, process_child)
+    def _prefix(self, bit: list[ValueT], d: int, result: ValueT) -> ValueT:
+        op = self.op
+        while d:
+            result = op(result, bit[d - 1])
+            d &= d - 1
+        return result
 
     def add(self, v: int, l: int, r: int, value: ValueT) -> None:
         """
@@ -1025,17 +1057,40 @@ class RangeContourAdd(Generic[ValueT]):
         Time Complexity:
             O(log^2 n)
         """
-        for centroid, distance, child_id in self._path[v]:
-            left = max(0, l - distance)
-            right = min(r - distance, self._all[centroid].n)
-            if left < right:
-                self._all[centroid].range_add(left, right, value)
-            if child_id != -1:
-                child = self._child[centroid][child_id]
-                left = max(0, l - distance)
-                right = min(r - distance, child.n)
-                if left < right:
-                    child.range_add(left, right, value)
+        if r <= 0 or l >= r:
+            return
+        if l <= 0:
+            self._point[v] = self.op(self._point[v], value)
+        if r == 1:
+            return
+        inverse = self.inv(value)
+        whole = self._all[v]
+        if whole is not None:
+            self._range_add(whole, l - 1, r - 1, value, inverse)
+        else:
+            for child in (self._first[v], self._second[v]):
+                if child != -1:
+                    self._range_add(self._part[child], l - 1, r - 1, value, inverse)
+
+        for d in reversed(self._dist[v]):
+            child = v
+            v = self.cdpar[v]
+            if d >= r:
+                continue
+            if l <= d:
+                self._point[v] = self.op(self._point[v], value)
+            left, right = l - d - 1, r - d - 1
+            if right == 0:
+                continue
+            whole = self._all[v]
+            if whole is None:
+                other = self._second[v] if self._first[v] == child else self._first[v]
+                if other != -1:
+                    self._range_add(self._part[other], left, right, value, inverse)
+            else:
+                # Cancel this update in the branch containing the center.
+                self._range_add(whole, left, right, value, inverse)
+                self._range_add(self._part[child], left, right, inverse, value)
 
     def get(self, v: int) -> ValueT:
         """
@@ -1050,11 +1105,13 @@ class RangeContourAdd(Generic[ValueT]):
         Time Complexity:
             O(log^2 n)
         """
-        res = self.values[v]
-        for centroid, distance, child_id in self._path[v]:
-            res = self.op(res, self._all[centroid].get(distance))
-            if child_id != -1:
-                res = self.op(res, self.inv(self._child[centroid][child_id].get(distance)))
+        res = self.op(self.values[v], self._point[v])
+        for d in reversed(self._dist[v]):
+            res = self._prefix(self._part[v], d, res)
+            v = self.cdpar[v]
+            whole = self._all[v]
+            if whole is not None:
+                res = self._prefix(whole, d, res)
         return res
 
 

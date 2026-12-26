@@ -621,6 +621,17 @@ class TopTree(Generic[ValueT, PointT, PathT]):
         self.reroot(vertex)
         return self._forward[vertex]
 
+    def _expose_path(self, root: int, vertex: int) -> bool:
+        """Expose root to vertex, restoring the old root on failure."""
+        self.reroot(root)
+        self._access(vertex)
+        if root == vertex or self._parent[root] != -1:
+            return True
+        # The second access was in a different component, so the first
+        # reversal is still at root and can be undone directly.
+        self._toggle(root)
+        return False
+
     def subtree_value(self, vertex: int, root: int | None = None) -> PathT:
         """Return the DP of a represented subtree.
 
@@ -641,12 +652,11 @@ class TopTree(Generic[ValueT, PointT, PathT]):
         """
         if not 0 <= vertex < self.n:
             raise IndexError('vertex index out of range')
-        if root is not None:
-            if not self.same(root, vertex):
-                raise ValueError('root and vertex must be connected')
-            self.reroot(root)
-        self._access(vertex)
-        # access leaves all descendants virtual and all ancestors on the left.
+        if root is None:
+            self._access(vertex)
+        elif not self._expose_path(root, vertex):
+            raise ValueError('root and vertex must be connected')
+        # All descendants are now virtual and the ancestors are on the left.
         return self._key[vertex]
 
     def path_cluster_value(self, u: int, v: int) -> PathT:
@@ -666,10 +676,10 @@ class TopTree(Generic[ValueT, PointT, PathT]):
         Time Complexity:
             O(log n) amortized, assuming O(1) callbacks.
         """
-        if not self.same(u, v):
+        if not 0 <= v < self.n:
+            raise IndexError('vertex index out of range')
+        if not self._expose_path(u, v):
             raise ValueError('path endpoints must be connected')
-        self.reroot(u)
-        self._access(v)
         return self._forward[v]
 
 
@@ -719,21 +729,8 @@ class _StaticTopTreeClusters(Generic[ValueT, PointT, PathT]):
         self._path_values = [add_vertex(point_identity, values[0])] * self.n
         self._point_values = [point_identity] * self.n
 
+        # Each cluster is built after its children and can be folded at once.
         self._root = self._build_compress(int(tree.root))
-
-        order: list[int] = []
-        stack = [self._root]
-        while stack:
-            node = stack.pop()
-            order.append(node)
-            left = self._left[node]
-            right = self._right[node]
-            if left != -1:
-                stack.append(left)
-            if right != -1:
-                stack.append(right)
-        for node in reversed(order):
-            self._pull(node)
 
     def _new_node(self, left: int, right: int, is_compress: bool) -> int:
         node = len(self._left)
@@ -747,6 +744,7 @@ class _StaticTopTreeClusters(Generic[ValueT, PointT, PathT]):
             self._parent[left] = node
         if right != -1:
             self._parent[right] = node
+        self._pull(node)
         return node
 
     def _merge_nodes(self, nodes: list[int], weights: list[int], is_compress: bool) -> int:
@@ -784,6 +782,7 @@ class _StaticTopTreeClusters(Generic[ValueT, PointT, PathT]):
         self._right[vertex_id] = -1
         if rake_node != -1:
             self._parent[rake_node] = vertex_id
+        self._pull(vertex_id)
         return vertex_id
 
     def _build_add_edge(self, vertex_id: int) -> int:

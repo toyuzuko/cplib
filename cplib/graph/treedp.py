@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 from typing import Generic, TypeVar
 
-from cplib.datastructure.segtree import SegmentTree
 from cplib.graph.base import EdgeNum, Node
 from cplib.graph.core import Tree
 from cplib.graph.treedecomp import HeavyLightDecomposition
@@ -33,8 +32,8 @@ def rerooting_dp(tree: Tree, ie: ValueT, merge: Callable[[ValueT, ValueT], Value
         independent of the root used to build ``tree``.
 
     Notes:
-        Callbacks must not mutate their arguments; identity and intermediate
-        values may be shared between vertices.
+        Each edge contributes once in each direction. Callbacks must not
+        mutate their arguments because vertices may share intermediate values.
 
     Raises:
         ValueError: If ``tree`` has not been built yet.
@@ -58,30 +57,65 @@ def rerooting_dp(tree: Tree, ie: ValueT, merge: Callable[[ValueT, ValueT], Value
     """
     if tree.root == -1:
         raise ValueError('This tree has not been built yet')
-    down = [ie] * tree.n
-    up = [ie] * tree.n
-    res = [ie] * tree.n
+    dp = [ie] * tree.n
+    adj, parents, edges = tree.tree, tree.par_v, tree.par_e
+    # Tree.build appends siblings consecutively in adjacency order.
+    # Prepend each contribution in reverse order, even for noncommutative merge.
+    last_parent = -1
     for v in reversed(tree.ord):
-        val = ie
-        for a, e in tree.tree[v]:
-            if tree.par_v[v] != a:
-                val = merge(val, put_edge(down[a], e))
-        down[v] = put_vertex(val, v)
+        p = parents[v]
+        if p == -1:
+            break
+        x = dp[v] = put_edge(put_vertex(dp[v], v), edges[v])
+        dp[p] = merge(x, dp[p]) if p == last_parent else x
+        last_parent = p
+
+    # On entry, dp[v] holds the incoming contribution from the parent
+    # (all children for the root). Each child slot still points toward v.
     for v in tree.ord:
-        contributions: list[ValueT] = []
-        prefix = [ie]
-        for a, e in tree.tree[v]:
-            contribution = up[v] if a == tree.par_v[v] else put_edge(down[a], e)
-            contributions.append(contribution)
-            prefix.append(merge(prefix[-1], contribution))
-        res[v] = put_vertex(prefix[-1], v)
-        suffix = ie
-        for i in range(len(contributions) - 1, -1, -1):
-            a, e = tree.tree[v][i]
-            if a != tree.par_v[v]:
-                up[a] = put_edge(put_vertex(merge(prefix[i], suffix), v), e)
-            suffix = merge(contributions[i], suffix)
-    return res
+        p, row = parents[v], adj[v]
+        degree = len(row)
+        if degree <= 1:
+            if p == -1 and row:
+                a, e = row[0]
+                dp[a] = put_edge(put_vertex(ie, v), e)
+            dp[v] = put_vertex(dp[v], v)
+            continue
+        if degree == 2:
+            (a, e), (b, f) = row
+            x = dp[v] if a == p else dp[a]
+            y = dp[v] if b == p else dp[b]
+            if a != p:
+                dp[a] = put_edge(put_vertex(y, v), e)
+            if b != p:
+                dp[b] = put_edge(put_vertex(x, v), f)
+            dp[v] = put_vertex(merge(x, y), v)
+            continue
+
+        # prefix[i] includes neighbor i. Save each incoming value before
+        # replacing it with the outgoing value during the suffix scan.
+        a = row[0][0]
+        x = dp[v] if a == p else dp[a]
+        prefix = [x] * (degree - 1)
+        for i in range(1, degree - 1):
+            a = row[i][0]
+            x = prefix[i] = merge(x, dp[v] if a == p else dp[a])
+        a, e = row[-1]
+        suffix = dp[v] if a == p else dp[a]
+        answer = put_vertex(merge(x, suffix), v)
+        if a != p:
+            dp[a] = put_edge(put_vertex(x, v), e)
+        for i in range(degree - 2, 0, -1):
+            a, e = row[i]
+            x = dp[v] if a == p else dp[a]
+            if a != p:
+                dp[a] = put_edge(put_vertex(merge(prefix[i - 1], suffix), v), e)
+            suffix = merge(x, suffix)
+        a, e = row[0]
+        if a != p:
+            dp[a] = put_edge(put_vertex(suffix, v), e)
+        dp[v] = answer
+    return dp
 
 
 class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
@@ -98,11 +132,11 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
     2. the contributions of all light children merged into one value, and
     3. the contribution coming from the heavy child chain, represented as a transform.
 
-    The DP state of one subtree is represented by ``ValueT``. Each vertex stores a
-    transform ``TransformT`` that says how the heavy-child contribution should be folded
-    together with the vertex payload and the already-merged light-child value.
-    Heavy-light decomposition is then used to compose those transforms along a
-    chain, so point updates on vertices or edges can refresh the whole rooted DP.
+    Each heavy path has its own binary tree of transforms. A vertex's weight
+    counts itself and all vertices in its light subtrees. Balancing by this
+    weight bounds the total number of compositions per update by ``O(log n)``.
+    Light-edge contributions are cached. Keep the input tree fixed and use
+    callbacks that do not mutate their arguments.
 
     The expected interpretation of the callbacks is:
 
@@ -177,8 +211,9 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
             put_edge: Converts a child subtree value into the contribution that
                 enters the parent through one edge.
             transform_identity: Identity element of ``compose``.
-            compose: Composition operation on heavy-path transforms.
-            apply: Evaluates a composed heavy-path transform on an ``ValueT`` value.
+            compose: Associative composition of heavy-path transforms.
+                ``compose(upper, lower)`` applies ``lower`` first, then ``upper``.
+            apply: Evaluates a composed heavy-path transform on a ``ValueT`` value.
             make_transform: Builds the transform stored at one vertex. Its
                 arguments are:
                 1. the payload of the vertex itself,
@@ -200,7 +235,7 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
             ``None``.
 
         Time Complexity:
-            O(n log n)
+            O(n)
         """
         if tree.root == -1:
             raise ValueError('tree must be built before constructing FixedRootTreeDP')
@@ -225,94 +260,119 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
         self.edge_values = list(edge_values)
 
         self.hld = HeavyLightDecomposition(tree)
-        self.parent = [int(v) for v in tree.par_v]
-        self.parent_edge = [int(e) for e in tree.par_e]
-        self.heavy = [int(v) for v in self.hld.nxt]
-        self.top = [int(v) for v in self.hld.top]
-        self.position = self.hld.id[:]
+        self.parent = tree.par_v
+        self.parent_edge = self.edge_to_child = tree.par_e
+        self.heavy = self.hld.nxt
+        self.top = self.hld.top
+        self.position = self.hld.id
+        self.edge_child = [child for _, child in tree.edges]
 
-        self.edge_child = [0] * tree.m
-        self.edge_to_child = [-1] * self.n
-        for edge_id in range(tree.m):
-            _, child = tree.edges[edge_id]
-            child = int(child)
-            self.edge_child[edge_id] = child
-            self.edge_to_child[child] = edge_id
+        self.vertex_base = [put_vertex(value, Node(v)) for v, value in enumerate(self.vertex_values)]
+        self.light_value = self.vertex_base.copy()
+        self.chain_value = [value_identity] * self.n
+        self._contribution = [value_identity] * self.n
 
-        self.vertex_base = [self.value_identity] * self.n
-        self.light_value = [self.value_identity] * self.n
-        self.chain_end = [0] * self.n
-        self.chain_value = [self.value_identity] * self.n
+        # Vertices are leaves. Internal nodes are appended after both children.
+        self._data = [transform_identity] * self.n
+        self._up = [-1] * self.n
+        self._left = [-1] * self.n
+        self._right = [-1] * self.n
 
-        for vertex in range(self.n):
-            self.vertex_base[vertex] = self.put_vertex(self.vertex_values[vertex], Node(vertex))
-            self.light_value[vertex] = self.vertex_base[vertex]
-            head = self.top[vertex]
-            self.chain_end[head] = max(self.chain_end[head], self.position[vertex] + 1)
+        # Every light subtree has already contributed when we build a path.
+        for head in reversed(tree.ord):
+            if self.top[head] != head:
+                continue
+            if self.heavy[head] == -1:
+                result = self.light_value[head]
+            else:
+                root = self._build_chain(head)
+                result = apply(self._data[root], value_identity)
+            self.chain_value[head] = result
+            parent = self.parent[head]
+            if parent != -1:
+                edge = self.parent_edge[head]
+                contribution = put_edge(result, self.edge_values[edge], edge)
+                self._contribution[head] = contribution
+                self.light_value[parent] = merge(self.light_value[parent], contribution)
 
-        self.subtree_value_cache = [self.value_identity] * self.n
-        for vertex in tree.ord[::-1]:
-            value = self.vertex_base[vertex]
-            for child, edge_id in tree.tree[vertex]:
-                child = int(child)
-                if child == self.parent[vertex]:
-                    continue
-                child_value = self.put_edge(self.subtree_value_cache[child], self.edge_values[int(edge_id)], edge_id)
-                value = self.merge(value, child_value)
-                if child != self.heavy[vertex]:
-                    self.light_value[vertex] = self.merge(self.light_value[vertex], child_value)
-            self.subtree_value_cache[vertex] = value
-
-        base = [self.transform_identity] * self.n
-        for vertex in range(self.n):
-            base[self.position[vertex]] = self._build_transform(vertex)
-
-        self.seg = SegmentTree[TransformT](self.n, self.compose, self.transform_identity)
-        self.seg.build(base)
-
-        for vertex in range(self.n):
-            if self.top[vertex] == vertex:
-                self.chain_value[vertex] = self._chain_value(vertex)
-
-    def _build_transform(self, vertex: int) -> TransformT:
+    def _build_transform(self, vertex: Node) -> TransformT:
         heavy = self.heavy[vertex]
         if heavy == -1:
-            return self.make_transform(self.vertex_values[vertex], self.light_value[vertex], Node(vertex), None, None)
-        edge_id = self.edge_to_child[heavy]
-        return self.make_transform(
-            self.vertex_values[vertex],
-            self.light_value[vertex],
-            Node(vertex),
-            self.edge_values[edge_id],
-            EdgeNum(edge_id),
-        )
+            return self.make_transform(self.vertex_values[vertex], self.light_value[vertex], vertex, None, None)
+        edge = self.parent_edge[heavy]
+        return self.make_transform(self.vertex_values[vertex], self.light_value[vertex], vertex, self.edge_values[edge], edge)
 
-    def _rebuild_vertex(self, vertex: int) -> None:
-        self.seg.set(self.position[vertex], self._build_transform(vertex))
+    def _join(self, left: int, right: int) -> int:
+        node = len(self._up)
+        self._up[left] = self._up[right] = node
+        self._up.append(-1)
+        self._left.append(left)
+        self._right.append(right)
+        self._data.append(self.compose(self._data[left], self._data[right]))
+        return node
 
-    def _chain_value(self, head: int) -> ValueT:
-        return self.apply(self.seg.prod(self.position[head], self.chain_end[head]), self.value_identity)
+    def _build_chain(self, head: Node) -> int:
+        # The intervals [size[heavy], size[v]) partition [0, size[head]).
+        # Build a radix tree of their doubled midpoints in path order.
+        # A leaf of weight w has depth O(1 + log(size[head] / w)).
+        # Across a light edge the next w includes this entire path's subtree,
+        # so the logarithms telescope on the way to the root.
+        size = self.tree.size
+        stack: list[int] = []
+        levels: list[int] = []
+        v = head
+        previous = 0
+        while v != -1:
+            self._data[v] = self._build_transform(v)
+            heavy = self.heavy[v]
+            midpoint = size[v] + (size[heavy] if heavy != -1 else 0)
+            if stack:
+                # Finish lower splits before starting a higher one.
+                level = (previous ^ midpoint).bit_length()
+                while levels and levels[-1] < level:
+                    levels.pop()
+                    right = stack.pop()
+                    stack[-1] = self._join(stack[-1], right)
+                levels.append(level)
+            stack.append(v)
+            previous = midpoint
+            v = heavy
+        while len(stack) > 1:
+            right = stack.pop()
+            stack[-1] = self._join(stack[-1], right)
+        return stack[0]
 
-    def _propagate(self, vertex: int) -> None:
-        head = self.top[vertex]
-        while True:
-            new_value = self._chain_value(head)
-            old_value = self.chain_value[head]
-            if new_value == old_value:
+    def _replace_light(self, head: Node) -> Node:
+        edge = self.parent_edge[head]
+        new = self.put_edge(self.chain_value[head], self.edge_values[edge], edge)
+        old = self._contribution[head]
+        if new == old:
+            return Node(-1)
+        self._contribution[head] = new
+        parent = self.parent[head]
+        self.light_value[parent] = self.merge(self.merge(self.light_value[parent], self.inv(old)), new)
+        return parent
+
+    def _propagate(self, vertex: Node) -> None:
+        up, left, right = self._up, self._left, self._right
+        data, compose = self._data, self.compose
+        while vertex != -1:
+            head = self.top[vertex]
+            if self.heavy[head] == -1:
+                new = self.light_value[head]
+            else:
+                data[vertex] = self._build_transform(vertex)
+                node: int = vertex
+                while up[node] != -1:
+                    node = up[node]
+                    data[node] = compose(data[left[node]], data[right[node]])
+                new = self.apply(data[node], self.value_identity)
+            if new == self.chain_value[head]:
                 return
-            self.chain_value[head] = new_value
-            if head == int(self.tree.root):
+            self.chain_value[head] = new
+            if head == self.tree.root:
                 return
-            parent = self.parent[head]
-            edge_id = self.parent_edge[head]
-            old_contribution = self.put_edge(old_value, self.edge_values[edge_id], EdgeNum(edge_id))
-            new_contribution = self.put_edge(new_value, self.edge_values[edge_id], EdgeNum(edge_id))
-            self.light_value[parent] = self.merge(
-                self.merge(self.light_value[parent], self.inv(old_contribution)),
-                new_contribution,
-            )
-            self._rebuild_vertex(parent)
-            head = self.top[parent]
+            vertex = self._replace_light(head)
 
     def set_vertex(self, vertex: int, value: VertexValueT) -> None:
         """
@@ -326,15 +386,14 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
             ``None``.
 
         Time Complexity:
-            O(log^2 n)
+            O(log n)
         """
         old_base = self.vertex_base[vertex]
         self.vertex_values[vertex] = value
         new_base = self.put_vertex(value, Node(vertex))
         self.vertex_base[vertex] = new_base
         self.light_value[vertex] = self.merge(self.merge(self.light_value[vertex], self.inv(old_base)), new_base)
-        self._rebuild_vertex(vertex)
-        self._propagate(vertex)
+        self._propagate(Node(vertex))
 
     def get_vertex(self, vertex: int) -> VertexValueT:
         """
@@ -363,21 +422,14 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
             ``None``.
 
         Time Complexity:
-            O(log^2 n)
+            O(log n)
         """
         child = self.edge_child[edge_id]
-        parent = self.parent[child]
-        old_value = self.edge_values[edge_id]
         self.edge_values[edge_id] = value
-        if self.heavy[parent] != child:
-            old_contribution = self.put_edge(self.chain_value[child], old_value, EdgeNum(edge_id))
-            new_contribution = self.put_edge(self.chain_value[child], value, EdgeNum(edge_id))
-            self.light_value[parent] = self.merge(
-                self.merge(self.light_value[parent], self.inv(old_contribution)),
-                new_contribution,
-            )
-        self._rebuild_vertex(parent)
-        self._propagate(parent)
+        if self.top[child] == child:
+            self._propagate(self._replace_light(child))
+        else:
+            self._propagate(self.parent[child])
 
     def get_edge(self, edge_id: int) -> EdgeValueT:
         """
@@ -398,9 +450,8 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
         """
         Return the current DP value of the subtree rooted at ``vertex``.
 
-        This is the subtree value under the fixed root of ``tree``. It does not
-        reroot the tree at ``vertex``; it simply asks for the maintained DP
-        value of the existing rooted subtree.
+        The root stays fixed. The incoming parent edge is excluded.
+        At a heavy-path head the cached result is available in ``O(1)``.
 
         Args:
             vertex: Root of the queried subtree.
@@ -411,8 +462,18 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
         Time Complexity:
             O(log n)
         """
-        head = self.top[vertex]
-        return self.apply(self.seg.prod(self.position[vertex], self.chain_end[head]), self.value_identity)
+        if self.top[vertex] == vertex:
+            return self.chain_value[vertex]
+        # Only right siblings belong to the suffix starting at vertex.
+        up, left, right = self._up, self._left, self._right
+        data, compose = self._data, self.compose
+        result = data[vertex]
+        while up[vertex] != -1:
+            parent = up[vertex]
+            if left[parent] == vertex:
+                result = compose(result, data[right[parent]])
+            vertex = parent
+        return self.apply(result, self.value_identity)
 
     def tree_value(self) -> ValueT:
         """
@@ -424,4 +485,4 @@ class FixedRootTreeDP(Generic[VertexValueT, EdgeValueT, ValueT, TransformT]):
         Time Complexity:
             O(1)
         """
-        return self.chain_value[int(self.tree.root)]
+        return self.chain_value[self.tree.root]

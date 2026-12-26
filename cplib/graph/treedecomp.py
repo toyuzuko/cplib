@@ -99,28 +99,33 @@ class HeavyLightDecomposition:
         self._top = self.top
         self._nxt = self.nxt
         self._rev = self.rev
-        stack = [tree.root]
-        cnt = 0
-        while stack:
-            v = stack.pop()
-            self.id[v] = cnt
-            self.rev[cnt] = v
-            cnt += 1
-            max_sz = 0
-            for a, _ in tree.tree[v]:
-                if a == tree.par_v[v]:
-                    continue
-                if max_sz < tree.size[a]:
-                    max_sz = tree.size[a]
-                    self.nxt[v] = a
-            for a, _ in tree.tree[v]:
-                if a == tree.par_v[v] or self.nxt[v] == a:
-                    continue
-                self.top[a] = a
-                stack.append(a)
-            if self.nxt[v] != -1:
-                self.top[self.nxt[v]] = self.top[v]
-                stack.append(self.nxt[v])
+        order, par, size = tree.ord, tree.par_v, tree.size
+        pos, rev, top, nxt = self.id, self.rev, self.top, self.nxt
+        # Siblings occur in adjacency order. Keep the first largest child.
+        for i in range(1, self.n):
+            v = order[i]
+            p = par[v]
+            if nxt[p] == -1 or size[v] > size[nxt[p]]:
+                nxt[p] = v
+
+        # Each parent precedes its children. Place the heavy child first
+        # and fill the remaining interval from the right, in stack order.
+        pos[tree.root] = 0
+        rev[0] = tree.root
+        end = size.copy()
+        for i in range(1, self.n):
+            v = order[i]
+            p = par[v]
+            if v == nxt[p]:
+                j = pos[p] + 1
+                top[v] = top[p]
+            else:
+                end[p] -= size[v]
+                j = end[p]
+                top[v] = v
+            pos[v] = j
+            rev[j] = v
+            end[v] += j
 
     def lca(self, u: Node, v: Node) -> Node:
         """
@@ -233,6 +238,69 @@ class HeavyLightDecomposition:
         """
         return self.tree.dep[u] + self.tree.dep[v] - 2 * self.tree.dep[self.lca(u, v)]
 
+    def kth_ancestor(self, v: Node, k: int) -> Node:
+        """Move k edges from v toward the root, returning -1 past the root.
+
+        Edge weights are ignored. At k = 0 the answer is v.
+
+        Raises:
+            IndexError: If a vertex is out of range.
+            ValueError: If k is negative.
+
+        Time Complexity:
+            O(log n)
+
+        Examples:
+            >>> tree = Tree(3)
+            >>> tree.add_edge(0, 1, 8)
+            >>> tree.add_edge(1, 2, 5)
+            >>> tree.build()
+            >>> hld = HeavyLightDecomposition(tree)
+            >>> [hld.kth_ancestor(2, k) for k in range(4)]
+            [2, 1, 0, -1]
+        """
+        if not 0 <= v < self.n:
+            raise IndexError('vertex out of range')
+        if k < 0:
+            raise ValueError('k must be non-negative')
+        depth = self.tree.dep[v] - k
+        if depth < 0:
+            return Node(-1)
+        while self.tree.dep[self.top[v]] > depth:
+            v = self.tree.par_v[self.top[v]]
+        return self.rev[self.id[v] - (self.tree.dep[v] - depth)]
+
+    def jump(self, u: Node, v: Node, k: int) -> Node:
+        """Move k edges from u toward v, returning -1 past v.
+
+        Edge weights are ignored. At k = 0 the answer is u.
+
+        Raises:
+            IndexError: If a vertex is out of range.
+            ValueError: If k is negative.
+
+        Time Complexity:
+            O(log n)
+
+        Examples:
+            >>> tree = Tree(3)
+            >>> tree.add_edge(0, 1)
+            >>> tree.add_edge(0, 2)
+            >>> tree.build()
+            >>> hld = HeavyLightDecomposition(tree)
+            >>> [hld.jump(1, 2, k) for k in range(4)]
+            [1, 0, 2, -1]
+        """
+        if not (0 <= u < self.n and 0 <= v < self.n):
+            raise IndexError('vertex out of range')
+        dep = self.tree.dep
+        ancestor = self.lca(u, v)
+        up = dep[u] - dep[ancestor]
+        if k <= up:
+            return self.kth_ancestor(u, k)
+        remaining = up + dep[v] - dep[ancestor] - k
+        return self.kth_ancestor(v, remaining) if remaining >= 0 else Node(-1)
+
     def convert_array(self, arr: list[T]) -> list[T]:
         """
         Permute a vertex-indexed array into heavy-light order.
@@ -246,7 +314,7 @@ class HeavyLightDecomposition:
         Time Complexity:
             O(n)
         """
-        return [arr[self.rev[i]] for i in range(self.n)]
+        return [arr[v] for v in self.rev]
 
     def get_vertex(self, i: int) -> Node:
         """
@@ -277,6 +345,7 @@ class CentroidDecomposition:
     Attributes:
         tree: Original tree.
         n: Number of vertices.
+        root: First centroid selected, the root of the centroid tree.
         cdpar: Parent of each vertex in the centroid tree, or ``-1`` for the
             centroid-tree root.
         used: Whether a vertex has already been selected as a centroid.
@@ -298,8 +367,13 @@ class CentroidDecomposition:
         >>> tree.add_edge(0, 1)
         >>> tree.add_edge(1, 2)
         >>> tree.build()
-        >>> CentroidDecomposition(tree).cdpar
+        >>> cd = CentroidDecomposition(tree)
+        >>> cd.cdpar
         [1, -1, 1]
+        >>> cd.root, list(cd.ancestors(Node(2)))
+        (1, [2, 1])
+        >>> cd.centroid_lca(Node(0), Node(2))
+        1
     """
 
     def __init__(self, tree: Tree) -> None:
@@ -314,79 +388,111 @@ class CentroidDecomposition:
         Time Complexity:
             O(n log n)
         """
+        self._build(tree)
+
+    def _build(
+        self,
+        tree: Tree,
+        process_centroid: Callable[[CentroidDecomposition, Node], None] | None = None,
+        process_child: Callable[[CentroidDecomposition, Node, Node, int, int], None] | None = None,
+    ) -> None:
         self.tree = tree
-        self.n = tree.n
-        self.cdpar = [Node(-1)] * self.n
-        self.used = [False] * self.n
-        self.size = [1] * self.n
-        self.par = [Node(-1)] * self.n
-        self.dep = [0] * self.n
+        self.n = n = tree.n
+        self.cdpar = [Node(-1)] * n
+        self.used = [False] * n
+        self.dep = [0] * n
+        # Starting at 0 fixes the choice when there are two centroids.
+        # The decomposition overwrites its working arrays, so copy both.
+        if tree.root == 0:
+            self.size = tree.size.copy()
+            self.par = tree.par_v.copy()
+        else:
+            self.size = [1] * n
+            self.par = [Node(-1)] * n
+            self._dfs(Node(0))
         self._used = self.used
         self._size = self.size
         self._par = self.par
         self._dep = self.dep
-        self._dfs(Node(0))
-        stack = [self._get_centroid(Node(0))]
+        self.root = self._get_centroid(Node(0))
+        stack = [self.root]
         while stack:
             v = stack.pop()
             self.used[v] = True
-            self._dfs(v)
-            for a in self._unused_child(v):
-                self.cdpar[c := self._get_centroid(a)] = v
+            if self.size[v] == 1:
+                self.par[v] = Node(-1)
+                self.dep[v] = 0
+                self.dfs_order = [v]
+                self.subtree_idx = [1]
+            else:
+                self._dfs(v)
+            if process_centroid is not None:
+                process_centroid(self, v)
+            order, starts = self.dfs_order, self.subtree_idx
+            for i in range(len(starts) - 1):
+                a = order[starts[i]]
+                if process_child is not None:
+                    process_child(self, v, a, starts[i], starts[i + 1])
+                c = self._get_centroid(a)
+                self.cdpar[c] = v
                 stack.append(c)
 
     def _get_centroid(self, v: Node) -> Node:
-        if self.size[v] <= 2:
+        size, par, used, adj = self.size, self.par, self.used, self.tree.tree
+        if size[v] <= 2:
             return v
-        half = self.size[v] // 2
+        half = size[v] // 2
         while True:
-            for a in self._unused_child(v):
-                if self.size[a] > half:
+            for a, _ in adj[v]:
+                if a != par[v] and not used[a] and size[a] > half:
                     v = a
                     break
             else:
                 return v
 
-    def _unused_child(self, v: Node) -> Iterator[Node]:
-        for a, _ in self.tree.tree[v]:
-            if self.par[v] == a or self.used[a]:
-                continue
-            yield a
-
     def _dfs(self, r: Node) -> None:
-        self.par[r] = Node(-1)
-        self.size[r] = 1
-        self.dep[r] = 0
-        self.dfs_order: list[Node] = []
-        self.subtree_idx: list[int] = []
+        par, size, dep = self.par, self.size, self.dep
+        used, adj = self.used, self.tree.tree
+        par[r], size[r], dep[r] = Node(-1), 1, 0
+        order: list[Node] = []
+        starts: list[int] = []
         stack = [r]
         while stack:
             v = stack.pop()
-            self.dfs_order.append(v)
-            if self.par[v] == r:
-                self.subtree_idx.append(len(self.dfs_order) - 1)
-            for a in reversed(tuple(self._unused_child(v))):
-                self.par[a] = v
-                self.size[a] = 1
-                self.dep[a] = self.dep[v] + 1
-                stack.append(a)
-        self.subtree_idx.append(len(self.dfs_order))
-        for v in self.dfs_order[::-1]:
-            for a in self._unused_child(v):
-                self.size[v] += self.size[a]
+            p = par[v]
+            if p == r:
+                starts.append(len(order))
+            order.append(v)
+            for a, _ in reversed(adj[v]):
+                if a != p and not used[a]:
+                    par[a], size[a], dep[a] = v, 1, dep[v] + 1
+                    stack.append(a)
+        starts.append(len(order))
+        for i in range(len(order) - 1, 0, -1):
+            v = order[i]
+            size[par[v]] += size[v]
+        self.dfs_order = order
+        self.subtree_idx = starts
 
     @classmethod
     def build_with_callbacks(
         cls,
         tree: Tree,
-        process_centroid: Callable[['CentroidDecomposition', Node], None],
-        process_child: Callable[['CentroidDecomposition', Node, Node, int, int], None],
+        process_centroid: Callable[['CentroidDecomposition', Node], None] | None = None,
+        process_child: Callable[['CentroidDecomposition', Node, Node, int, int], None] | None = None,
     ) -> 'CentroidDecomposition':
         """
         Build a centroid decomposition while invoking callbacks.
 
-        This alternate constructor is intended for centroid-based data
-        structures that need to preprocess each centroid component.
+        Both callbacks are optional. For each centroid, ``process_centroid``
+        runs first. Each consecutive pair of boundaries in ``cd.subtree_idx``
+        gives a child interval ``[l, r)`` in ``cd.dfs_order``, with child root
+        ``cd.dfs_order[l]``.
+
+        The decomposition calls ``process_child`` in interval order, then
+        records the centroid parent for that child component before moving
+        to the next interval. The traversal arrays describe only the current
+        component and are overwritten as the decomposition proceeds.
 
         Args:
             tree: Built rooted tree to decompose.
@@ -394,16 +500,8 @@ class CentroidDecomposition:
                 after the current component has been traversed. The arguments
                 are the partially built decomposition object and the centroid
                 vertex.
-            process_child: Callback invoked once for every child component
-                hanging from the current centroid. Its arguments are:
-                1. the decomposition object,
-                2. the current centroid vertex,
-                3. the root vertex of that child component in the current DFS,
-                4. the start index of that component in ``cd.dfs_order``,
-                5. the exclusive end index in ``cd.dfs_order``.
-                Temporary arrays such as ``cd.dfs_order``, ``cd.subtree_idx``,
-                ``cd.dep``, ``cd.par``, and ``cd.size`` describe only the
-                current component and are overwritten by later decompositions.
+            process_child: Callback called as ``process_child(cd, centroid,
+                child_root, l, r)`` for each child interval.
 
         Returns:
             CentroidDecomposition: Constructed decomposition object.
@@ -412,38 +510,75 @@ class CentroidDecomposition:
             ``O(n log n)`` plus the total cost of all callback invocations.
         """
         cd = cls.__new__(cls)
-        cd.tree = tree
-        cd.n = tree.n
-        cd.cdpar = [Node(-1)] * cd.n
-        cd.used = [False] * cd.n
-        cd.size = [1] * cd.n
-        cd.par = [Node(-1)] * cd.n
-        cd.dep = [0] * cd.n
-        cd._used = cd.used
-        cd._size = cd.size
-        cd._par = cd.par
-        cd._dep = cd.dep
-        cd._dfs(Node(0))
-        stack = [cd._get_centroid(Node(0))]
-        while stack:
-            v = stack.pop()
-            cd.used[v] = True
-            cd._dfs(v)
-            process_centroid(cd, v)
-            for i, a in enumerate(cd._unused_child(v)):
-                process_child(cd, v, a, cd.subtree_idx[i], cd.subtree_idx[i + 1])
-                cd.cdpar[c := cd._get_centroid(a)] = v
-                stack.append(c)
+        cd._build(tree, process_centroid, process_child)
         return cd
+
+    def ancestors(self, v: Node) -> Iterator[Node]:
+        """Yield the centroid-tree path from ``v`` to ``root``, including both endpoints.
+
+        Args:
+            v: Starting vertex.
+
+        Yields:
+            Each vertex on the path in upward order.
+
+        Raises:
+            IndexError: If ``v`` is outside ``[0, n)``.
+
+        Time Complexity:
+            O(log n)
+
+        Space Complexity:
+            O(1) auxiliary space.
+        """
+        if not 0 <= v < self.n:
+            raise IndexError('vertex must be within [0, n)')
+        while v != -1:
+            yield v
+            v = self.cdpar[v]
+
+    def centroid_lca(self, u: Node, v: Node) -> Node:
+        """Return the lowest common ancestor of two vertices in the centroid tree.
+
+        This centroid lies on the original path between the two vertices.
+        It may differ from their LCA in the original rooted tree.
+
+        Args:
+            u: First vertex.
+            v: Second vertex.
+
+        Returns:
+            The first common vertex of the two centroid ancestor paths.
+
+        Raises:
+            IndexError: If either vertex is outside ``[0, n)``.
+
+        Time Complexity:
+            O(log n)
+
+        Space Complexity:
+            O(1) auxiliary space.
+        """
+        if not 0 <= u < self.n or not 0 <= v < self.n:
+            raise IndexError('vertex must be within [0, n)')
+        # Switching starting points after the root cancels the difference
+        # in path lengths, so both walks meet at their first common ancestor.
+        x, y = u, v
+        while x != y:
+            x = self.cdpar[x] if x != -1 else v
+            y = self.cdpar[y] if y != -1 else u
+        return x
 
 
 class SparseTableLCA:
     """
-    Lowest common ancestor by Euler tour and sparse table.
+    Lowest common ancestor by DFS preorder and sparse table.
 
-    This structure performs one Euler tour of a built rooted tree and answers
-    lowest common ancestor queries in ``O(1)`` time via a range-minimum query
-    over depths.
+    For each non-root vertex in DFS preorder, the sparse table stores its
+    parent's preorder number. For two distinct vertices, the minimum parent
+    number after the earlier vertex through the later one identifies their
+    lowest common ancestor. ``first[v]`` gives the first occurrence of ``v``
+    in the full Euler tour.
 
     Compared with :class:`HeavyLightDecomposition`, preprocessing is
     ``O(n log n)`` instead of ``O(n)``, but each LCA query is ``O(1)``. In
@@ -473,7 +608,7 @@ class SparseTableLCA:
     """
 
     def __init__(self, tree: Tree) -> None:
-        """Build an Euler-tour LCA structure for one rooted tree.
+        """Build a sparse table of parent preorder numbers for one rooted tree.
 
         Args:
             tree: Built rooted tree.
@@ -490,25 +625,27 @@ class SparseTableLCA:
         if tree.root == -1:
             raise ValueError('This tree has not been built yet')
         self.tree = tree
-        self.n = tree.n
-        self.first = [-1] * self.n
-        tour: list[tuple[int, int]] = []
-        stack: list[tuple[int, int, int]] = [(int(tree.root), -1, 0)]
-        while stack:
-            vertex, parent, state = stack.pop()
-            if state == 0:
-                if self.first[vertex] == -1:
-                    self.first[vertex] = len(tour)
-                tour.append((tree.dep[vertex], vertex))
-                stack.append((vertex, parent, 1))
-                for to, _ in reversed(tree.tree[vertex]):
-                    if to == parent:
-                        continue
-                    stack.append((int(to), vertex, 0))
-            else:
-                if parent != -1:
-                    tour.append((tree.dep[parent], parent))
-        self._st = SparseTable(tour, min)
+        self.n = n = tree.n
+        order, par, size, dep = tree.ord, tree.par_v, tree.size, tree.dep
+        self._pre = pre = [0] * n
+        self._rev = rev = [tree.root] * n
+        ranks = [0] * (n - 1)
+        # Tree.ord visits parents first and preserves sibling order. Reserve
+        # each child's whole subtree to obtain a contiguous DFS preorder.
+        cursor = [1] * n
+        for i in range(1, n):
+            v = order[i]
+            p = par[v]
+            j = cursor[p]
+            cursor[p] += size[v]
+            cursor[v] = j + 1
+            pre[v] = j
+            rev[j] = v
+            ranks[j - 1] = pre[p]
+        del cursor
+        # At first visit there have been pre[v] descents and pre[v] - dep[v] returns.
+        self.first = [2 * pre[v] - dep[v] for v in range(n)]
+        self._st = SparseTable(ranks, min)
 
     def lca(self, u: Node, v: Node) -> int:
         """
@@ -524,11 +661,15 @@ class SparseTableLCA:
         Time Complexity:
             O(1)
         """
-        left = self.first[u]
-        right = self.first[v]
+        left = self._pre[u]
+        right = self._pre[v]
+        if left == right:
+            return self._rev[left]
         if left > right:
             left, right = right, left
-        return self._st.prod(left, right + 1)[1]
+        # Preorder (left, right] enters a child of the LCA and never
+        # leaves its subtree. Its smallest parent rank is the LCA's rank.
+        return self._rev[self._st.prod(left, right)]
 
     def dist(self, u: Node, v: Node) -> int:
         """
@@ -617,56 +758,50 @@ class LinearTimeLCA:
         if tree.root == -1:
             raise ValueError('This tree has not been built yet')
         self.tree = tree
-        self.n = tree.n
-        self.first = [-1] * self.n
-        tour_vertices: list[int] = []
-        depths: list[int] = []
-        stack: list[tuple[int, int, int]] = [(int(tree.root), -1, 0)]
-        while stack:
-            vertex, parent, state = stack.pop()
-            if state == 0:
-                if self.first[vertex] == -1:
-                    self.first[vertex] = len(depths)
-                tour_vertices.append(vertex)
-                depths.append(tree.dep[vertex])
-                stack.append((vertex, parent, 1))
-                for to, _ in reversed(tree.tree[vertex]):
-                    if to == parent:
-                        continue
-                    stack.append((int(to), vertex, 0))
-            elif parent != -1:
-                tour_vertices.append(parent)
-                depths.append(tree.dep[parent])
-        self.euler = tour_vertices
-        self.depths = depths
-        m = len(depths)
+        self.n = n = tree.n
+        order, par, size, dep = tree.ord, tree.par_v, tree.size, tree.dep
+        self.first = first = [0] * n
+        m = 2 * n - 1
+        self.euler = euler = [int(tree.root)] * m
+        # Each child occupies 2 * size[v] entries, including the return
+        # to its parent. Assign both endpoints before visiting its children.
+        cursor = [1] * n
+        for i in range(1, n):
+            v = order[i]
+            p = par[v]
+            start = cursor[p]
+            stop = start + 2 * size[v] - 1
+            first[v] = start
+            cursor[v] = start + 1
+            cursor[p] = stop + 1
+            euler[start], euler[stop] = v, p
+        del cursor
+        self.depths = depths = [dep[v] for v in euler]
+
         self.block_size = max(1, m.bit_length() // 2)
         block_size = self.block_size
         block_cnt = (m + block_size - 1) // block_size
-        pad = block_cnt * block_size - m
-        if pad:
-            last_depth = depths[-1]
-            depths = depths + [last_depth + i + 1 for i in range(pad)]
-            tour_vertices = tour_vertices + [-1] * pad
         self.block_pattern = [0] * block_cnt
         self.block_min_index = [0] * block_cnt
-        block_mins: list[tuple[int, int]] = []
-        lookup = self._get_lookup(block_size)
+        self._lookup = self._get_lookup(block_size)
+        # Pack (depth, position) in lexicographic order for inter-block RMQ.
+        bits = m.bit_length()
+        self._index_mask = (1 << bits) - 1
+        block_mins = [0] * block_cnt
         for block in range(block_cnt):
             start = block * block_size
-            pattern = 0
+            length = min(block_size, m - start)
+            # Encode missing steps of the last block as +1 in the pattern.
+            pattern = (1 << (block_size - 1)) - (1 << (length - 1))
             best = start
-            for i in range(block_size - 1):
-                if depths[start + i + 1] > depths[start + i]:
-                    pattern |= 1 << i
-                elif depths[start + i + 1] < depths[best]:
-                    best = start + i + 1
+            for i in range(start + 1, start + length):
+                if depths[i] > depths[i - 1]:
+                    pattern |= 1 << (i - start - 1)
+                elif depths[i] < depths[best]:
+                    best = i
             self.block_pattern[block] = pattern
             self.block_min_index[block] = best
-            block_mins.append((depths[best], best))
-        self._tour_vertices_padded = tour_vertices
-        self._depths_padded = depths
-        self._lookup = lookup
+            block_mins[block] = (depths[best] << bits) | best
         self._block_st = SparseTable(block_mins, min)
 
     @classmethod
@@ -702,16 +837,15 @@ class LinearTimeLCA:
         br = right // block_size
         if bl == br:
             return self._block_argmin(bl, left % block_size, right % block_size)
-        candidates = [
-            self._block_argmin(bl, left % block_size, block_size - 1),
-            self._block_argmin(br, 0, right % block_size),
-        ]
-        if bl + 1 <= br - 1:
-            candidates.append(self._block_st.prod(bl + 1, br)[1])
-        best = candidates[0]
-        for idx in candidates[1:]:
-            if self._depths_padded[idx] < self._depths_padded[best]:
-                best = idx
+        depths = self.depths
+        best = self._block_argmin(bl, left % block_size, block_size - 1)
+        other = self._block_argmin(br, 0, right % block_size)
+        if depths[other] < depths[best]:
+            best = other
+        if bl + 1 < br:
+            mid = self._block_st.prod(bl + 1, br) & self._index_mask
+            if depths[mid] < depths[best]:
+                best = mid
         return best
 
     def lca(self, u: Node, v: Node) -> int:
@@ -732,7 +866,7 @@ class LinearTimeLCA:
         right = self.first[v]
         if left > right:
             left, right = right, left
-        return self._tour_vertices_padded[self._rmq_index(left, right)]
+        return self.euler[self._rmq_index(left, right)]
 
     def dist(self, u: Node, v: Node) -> int:
         """

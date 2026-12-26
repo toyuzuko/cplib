@@ -416,7 +416,7 @@ lct.path_prod(0, 2)  # => ('abc', 'cba')
 
 ### `BidirectionalLinkCutTree.build`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L598)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L602)
 
 ```python
 build(arr: list[ValueT]) -> None
@@ -438,7 +438,7 @@ to update vertex values after linking.
 
 ### `BidirectionalLinkCutTree.access`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L620)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L624)
 
 ```python
 access(v: int) -> None
@@ -456,7 +456,7 @@ Expose the preferred path from ``v`` to the current root.
 
 ### `BidirectionalLinkCutTree.link`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L643)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L649)
 
 ```python
 link(child: int, parent: int) -> None
@@ -483,7 +483,7 @@ links preserve topology, vertex values, and represented roots.
 
 ### `BidirectionalLinkCutTree.cut`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L677)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L683)
 
 ```python
 cut(u: int, v: int) -> None
@@ -510,7 +510,7 @@ Rejected cuts preserve topology, values, and represented roots.
 
 ### `BidirectionalLinkCutTree.cut_parent`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L724)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L730)
 
 ```python
 cut_parent(child: int) -> None
@@ -536,7 +536,7 @@ rooted at ``child``. Rejected cuts preserve topology, values, and roots.
 
 ### `BidirectionalLinkCutTree.reroot`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L753)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L759)
 
 ```python
 reroot(v: int) -> None
@@ -557,7 +557,7 @@ splay-tree roots are managed internally.
 
 ### `BidirectionalLinkCutTree.set`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L773)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L779)
 
 ```python
 set(v: int, x: ValueT) -> None
@@ -576,7 +576,7 @@ Overwrite the value stored at one vertex.
 
 ### `BidirectionalLinkCutTree.get`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L791)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L797)
 
 ```python
 get(v: int) -> ValueT
@@ -594,7 +594,7 @@ Return the value stored at one vertex without changing the root.
 
 ### `BidirectionalLinkCutTree.path_prod`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L805)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L811)
 
 ```python
 path_prod(u: int, v: int) -> tuple[ValueT, ValueT]
@@ -616,7 +616,7 @@ Return both directional aggregates on the path between ``u`` and ``v``.
 
 ### `BidirectionalLinkCutTree.root`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L824)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L830)
 
 ```python
 root(v: int) -> int
@@ -634,7 +634,7 @@ Return the represented-tree root containing ``v``.
 
 ### `BidirectionalLinkCutTree.same`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L846)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L852)
 
 ```python
 same(u: int, v: int) -> bool
@@ -655,7 +655,7 @@ The represented roots are preserved.
 
 ### `BidirectionalLinkCutTree.parent`
 
-[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L867)
+[BidirectionalLinkCutTree methods](#bidirectionallinkcuttree-methods) · [Source](../linkcut.py#L873)
 
 ```python
 parent(v: int) -> int
@@ -673,7 +673,7 @@ Return the parent of ``v`` in the current represented tree.
 
 ## `LazyPathLinkCutTree`
 
-[Methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L892)
+[Methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L898)
 
 Link-cut tree with lazy path updates and path queries.
 
@@ -745,7 +745,7 @@ tree.path_prod(0, 1)  # => 11
 
 ### `LazyPathLinkCutTree.build`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1046)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1052)
 
 ```python
 build(arr: list[ValueT]) -> None
@@ -767,7 +767,7 @@ to update vertex values after linking.
 
 ### `LazyPathLinkCutTree.access`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1068)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1074)
 
 ```python
 access(v: int) -> None
@@ -785,7 +785,7 @@ Expose the preferred path from ``v`` to the current root.
 
 ### `LazyPathLinkCutTree.link`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1091)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1097)
 
 ```python
 link(child: int, parent: int) -> None
@@ -812,7 +812,7 @@ links preserve topology, vertex values, and represented roots.
 
 ### `LazyPathLinkCutTree.cut`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1125)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1131)
 
 ```python
 cut(u: int, v: int) -> None
@@ -839,7 +839,7 @@ Rejected cuts preserve topology, values, and represented roots.
 
 ### `LazyPathLinkCutTree.cut_parent`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1172)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1178)
 
 ```python
 cut_parent(child: int) -> None
@@ -865,7 +865,7 @@ rooted at ``child``. Rejected cuts preserve topology, values, and roots.
 
 ### `LazyPathLinkCutTree.reroot`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1201)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1207)
 
 ```python
 reroot(v: int) -> None
@@ -886,7 +886,7 @@ splay-tree roots are managed internally.
 
 ### `LazyPathLinkCutTree.set`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1221)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1227)
 
 ```python
 set(v: int, x: ValueT) -> None
@@ -905,7 +905,7 @@ Overwrite the value stored at one vertex.
 
 ### `LazyPathLinkCutTree.get`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1239)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1245)
 
 ```python
 get(v: int) -> ValueT
@@ -923,7 +923,7 @@ Return the value stored at one vertex.
 
 ### `LazyPathLinkCutTree.path_apply`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1255)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1261)
 
 ```python
 path_apply(u: int, v: int, tag: ActionT) -> None
@@ -943,7 +943,7 @@ Apply ``tag`` to every vertex on the path from ``u`` to ``v``.
 
 ### `LazyPathLinkCutTree.path_prod`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1274)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1280)
 
 ```python
 path_prod(u: int, v: int) -> ValueT
@@ -962,7 +962,7 @@ Return the aggregate on the simple path from ``u`` to ``v``.
 
 ### `LazyPathLinkCutTree.root`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1292)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1298)
 
 ```python
 root(v: int) -> int
@@ -980,7 +980,7 @@ Return the represented-tree root containing ``v``.
 
 ### `LazyPathLinkCutTree.same`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1313)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1319)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1001,7 +1001,7 @@ The represented roots are preserved.
 
 ### `LazyPathLinkCutTree.parent`
 
-[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1334)
+[LazyPathLinkCutTree methods](#lazypathlinkcuttree-methods) · [Source](../linkcut.py#L1340)
 
 ```python
 parent(v: int) -> int
@@ -1019,7 +1019,7 @@ Return the parent of ``v`` in the current represented tree.
 
 ## `LazySubtreeLinkCutTree`
 
-[Methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1359)
+[Methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1365)
 
 Link-cut tree with lazy subtree updates and commutative aggregates.
 
@@ -1069,13 +1069,13 @@ Initialize an empty lazy subtree-capable dynamic forest.
 | `size_light` | Size of the light (virtual-child) subtree at each vertex. |
 | `sum_total` | Aggregate of the entire splay subtree rooted at each vertex. |
 | `sum_light` | Aggregate of the light (virtual-child) subtree at each vertex. |
-| `lazy_total` | Accumulated lazy tag from the root of the represented tree to each vertex. |
-| `lazy_snapshot` | Lazy tag snapshot at the last time the vertex was on the preferred path. |
+| `lazy_total` | Cumulative tag at each node, used to propagate updates to its children. |
+| `lazy_snapshot` | Baseline for computing pending updates from this node's current parent. |
 | `op` | Associative operation for path aggregation. It must form a commutative group with ``inv``. |
 | `inv` | Inverse on aggregates for moving clusters between preferred path and virtual children. |
 | `mapping` | Lazy action on an aggregate value. The first argument is the lazy tag, the second argument is the aggregate value, and the third argument is the size of the aggregate (number of vertices it represents). |
 | `composition` | Lazy composition operator. |
-| `lazy_difference` | Difference operator on lazy tags for recovering the correct tag at a node. The first argument is the accumulated tag from the parent, and the second argument is the snapshot at the last time the node was on the preferred path. The result is the tag that needs to be applied to the node to reflect all lazy updates from the parent. |
+| `lazy_difference` | Returns the pending tag given the parent's cumulative tag and the child's snapshot. For noncommuting actions, ``composition(lazy_difference(f, g), g)`` must equal ``f``. |
 | `lazy_identity` | Identity lazy tag. |
 
 **Space** — O(n)
@@ -1126,7 +1126,7 @@ lct.subtree_aggregate(0)  # => 26
 
 ### `LazySubtreeLinkCutTree.build`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1563)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1570)
 
 ```python
 build(arr: list[ValueT]) -> None
@@ -1148,7 +1148,7 @@ to update vertex values after linking.
 
 ### `LazySubtreeLinkCutTree.access`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1586)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1593)
 
 ```python
 access(vertex: int) -> None
@@ -1166,7 +1166,7 @@ Expose the preferred path from ``vertex`` to the current root.
 
 ### `LazySubtreeLinkCutTree.reroot`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1618)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1625)
 
 ```python
 reroot(vertex: int) -> None
@@ -1187,7 +1187,7 @@ splay-tree roots are managed internally.
 
 ### `LazySubtreeLinkCutTree.link`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1638)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1645)
 
 ```python
 link(child: int, parent: int) -> None
@@ -1214,7 +1214,7 @@ links preserve topology, vertex values, and represented roots.
 
 ### `LazySubtreeLinkCutTree.cut`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1673)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1680)
 
 ```python
 cut(u: int, v: int) -> None
@@ -1241,7 +1241,7 @@ Rejected cuts preserve topology, values, and represented roots.
 
 ### `LazySubtreeLinkCutTree.cut_parent`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1722)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1729)
 
 ```python
 cut_parent(child: int) -> None
@@ -1267,7 +1267,7 @@ rooted at ``child``. Rejected cuts preserve topology, values, and roots.
 
 ### `LazySubtreeLinkCutTree.set`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1751)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1758)
 
 ```python
 set(vertex: int, value: ValueT) -> None
@@ -1286,7 +1286,7 @@ Overwrite the value of one vertex.
 
 ### `LazySubtreeLinkCutTree.get`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1769)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1776)
 
 ```python
 get(vertex: int) -> ValueT
@@ -1304,7 +1304,7 @@ Return the current value of one vertex.
 
 ### `LazySubtreeLinkCutTree.root`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1785)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1792)
 
 ```python
 root(vertex: int) -> int
@@ -1322,7 +1322,7 @@ Return the root of the tree containing ``vertex``.
 
 ### `LazySubtreeLinkCutTree.same`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1806)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1813)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1343,7 +1343,7 @@ The represented roots are preserved.
 
 ### `LazySubtreeLinkCutTree.parent`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1827)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1834)
 
 ```python
 parent(vertex: int) -> int
@@ -1361,7 +1361,7 @@ Return the parent of ``vertex`` or ``-1`` if it is a root.
 
 ### `LazySubtreeLinkCutTree.tree_apply`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1857)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1864)
 
 ```python
 tree_apply(vertex: int, tag: ActionT) -> None
@@ -1383,7 +1383,7 @@ call is required.
 
 ### `LazySubtreeLinkCutTree.tree_aggregate`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1877)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1884)
 
 ```python
 tree_aggregate(vertex: int) -> ValueT
@@ -1404,7 +1404,7 @@ call is required.
 
 ### `LazySubtreeLinkCutTree.subtree_apply`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1896)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1903)
 
 ```python
 subtree_apply(vertex: int, tag: ActionT, root: int | None = None) -> None
@@ -1424,7 +1424,7 @@ Apply ``tag`` to the subtree rooted at ``vertex``.
 
 ### `LazySubtreeLinkCutTree.subtree_aggregate`
 
-[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1923)
+[LazySubtreeLinkCutTree methods](#lazysubtreelinkcuttree-methods) · [Source](../linkcut.py#L1935)
 
 ```python
 subtree_aggregate(vertex: int, root: int | None = None) -> ValueT
@@ -1443,7 +1443,7 @@ Return the aggregate over the subtree rooted at ``vertex``.
 
 ## `DynamicTreeAddTreeSum`
 
-[Methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L1950) · [Library Checker · dynamic_tree_subtree_add_subtree_sum](../../../test/library_checker/dynamic_tree_subtree_add_subtree_sum.test.py)
+[Methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L1957) · [Library Checker · dynamic_tree_subtree_add_subtree_sum](../../../test/library_checker/dynamic_tree_subtree_add_subtree_sum.test.py)
 
 Dynamic tree for subtree-add and subtree-sum queries.
 
@@ -1499,7 +1499,7 @@ tree.subtree_sum(1, root=0), tree.tree_sum(0)  # => (15, 16)
 
 ### `DynamicTreeAddTreeSum.build`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L1994)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2001)
 
 ```python
 build(arr: list[int]) -> None
@@ -1521,7 +1521,7 @@ to update vertex values after linking.
 
 ### `DynamicTreeAddTreeSum.access`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2013)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2020)
 
 ```python
 access(v: int) -> None
@@ -1539,7 +1539,7 @@ Expose the preferred path from ``v`` to the current root.
 
 ### `DynamicTreeAddTreeSum.link`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2028)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2035)
 
 ```python
 link(child: int, parent: int) -> None
@@ -1566,7 +1566,7 @@ links preserve topology, vertex values, and represented roots.
 
 ### `DynamicTreeAddTreeSum.cut`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2050)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2057)
 
 ```python
 cut(u: int, v: int) -> None
@@ -1593,7 +1593,7 @@ Rejected cuts preserve topology, values, and represented roots.
 
 ### `DynamicTreeAddTreeSum.cut_parent`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2072)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2079)
 
 ```python
 cut_parent(child: int) -> None
@@ -1619,7 +1619,7 @@ rooted at ``child``. Rejected cuts preserve topology, values, and roots.
 
 ### `DynamicTreeAddTreeSum.reroot`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2093)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2100)
 
 ```python
 reroot(vertex: int) -> None
@@ -1640,7 +1640,7 @@ splay-tree roots are managed internally.
 
 ### `DynamicTreeAddTreeSum.root`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2111)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2118)
 
 ```python
 root(vertex: int) -> int
@@ -1658,7 +1658,7 @@ Return the root of the tree containing ``vertex``.
 
 ### `DynamicTreeAddTreeSum.same`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2126)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2133)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1679,7 +1679,7 @@ The represented roots are preserved.
 
 ### `DynamicTreeAddTreeSum.parent`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2143)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2150)
 
 ```python
 parent(vertex: int) -> int
@@ -1697,7 +1697,7 @@ Return the parent of ``vertex`` or ``-1`` if it is a root.
 
 ### `DynamicTreeAddTreeSum.set`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2158)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2165)
 
 ```python
 set(vertex: int, value: int) -> None
@@ -1716,7 +1716,7 @@ Overwrite the value of one vertex.
 
 ### `DynamicTreeAddTreeSum.get`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2174)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2181)
 
 ```python
 get(vertex: int) -> int
@@ -1734,7 +1734,7 @@ Return the current value of one vertex.
 
 ### `DynamicTreeAddTreeSum.subtree_add`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2189)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2196)
 
 ```python
 subtree_add(vertex: int, value: int, root: int | None = None) -> None
@@ -1754,7 +1754,7 @@ Add ``value`` to every vertex in the subtree rooted at ``vertex``.
 
 ### `DynamicTreeAddTreeSum.subtree_sum`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2208)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2215)
 
 ```python
 subtree_sum(vertex: int, root: int | None = None) -> int
@@ -1773,7 +1773,7 @@ Return the sum over the subtree rooted at ``vertex``.
 
 ### `DynamicTreeAddTreeSum.tree_add`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2226)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2233)
 
 ```python
 tree_add(vertex: int, value: int) -> None
@@ -1794,7 +1794,7 @@ The represented root is preserved; no preparatory call is required.
 
 ### `DynamicTreeAddTreeSum.tree_sum`
 
-[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2244)
+[DynamicTreeAddTreeSum methods](#dynamictreeaddtreesum-methods) · [Source](../linkcut.py#L2251)
 
 ```python
 tree_sum(vertex: int) -> int
@@ -1814,7 +1814,7 @@ The represented root is preserved; no preparatory call is required.
 
 ## `RerootingLinkCutTree`
 
-[Methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2262)
+[Methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2269)
 
 Link-cut tree for dynamic rerooting-style tree aggregation.
 
@@ -1941,7 +1941,7 @@ contribution. Use a path-only link-cut tree for ordinary path sums.
 
 ### `RerootingLinkCutTree.access`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2468)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2475)
 
 ```python
 access(vertex: int) -> int
@@ -1966,7 +1966,7 @@ represented-tree root.
 
 ### `RerootingLinkCutTree.reroot`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2506)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2513)
 
 ```python
 reroot(vertex: int) -> None
@@ -1987,7 +1987,7 @@ splay-tree roots are managed internally.
 
 ### `RerootingLinkCutTree.link`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2526)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2533)
 
 ```python
 link(child: int, parent: int) -> None
@@ -2014,7 +2014,7 @@ links preserve topology, vertex values, and represented roots.
 
 ### `RerootingLinkCutTree.cut`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2560)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2567)
 
 ```python
 cut(u: int, v: int) -> None
@@ -2041,7 +2041,7 @@ Rejected cuts preserve topology, values, and represented roots.
 
 ### `RerootingLinkCutTree.cut_parent`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2608)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2615)
 
 ```python
 cut_parent(child: int) -> None
@@ -2067,7 +2067,7 @@ rooted at ``child``. Rejected cuts preserve topology, values, and roots.
 
 ### `RerootingLinkCutTree.same`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2637)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2644)
 
 ```python
 same(u: int, v: int) -> bool
@@ -2088,7 +2088,7 @@ The represented roots are preserved.
 
 ### `RerootingLinkCutTree.set`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2659)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2666)
 
 ```python
 set(vertex: int, value: ValueT) -> None
@@ -2107,7 +2107,7 @@ Overwrite the stored information at ``vertex``.
 
 ### `RerootingLinkCutTree.get`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2677)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2684)
 
 ```python
 get(vertex: int) -> ValueT
@@ -2125,7 +2125,7 @@ Return the stored information at ``vertex``.
 
 ### `RerootingLinkCutTree.tree_value`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2692)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2699)
 
 ```python
 tree_value(vertex: int) -> PathT
@@ -2145,7 +2145,7 @@ The represented root becomes ``vertex`` and remains so after the query.
 
 ### `RerootingLinkCutTree.path_cluster_value`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2710)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2717)
 
 ```python
 path_cluster_value(u: int, v: int) -> PathT
@@ -2171,7 +2171,7 @@ The represented root becomes ``u`` and remains so after the query.
 
 ### `RerootingLinkCutTree.subtree_value`
 
-[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2735)
+[RerootingLinkCutTree methods](#rerootinglinkcuttree-methods) · [Source](../linkcut.py#L2742)
 
 ```python
 subtree_value(vertex: int, root: int | None = None) -> PathT
@@ -2190,7 +2190,7 @@ Return the aggregate of the subtree rooted at ``vertex``.
 
 ## `RerootingLinkCutTreeWithEdges`
 
-[Methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2763) · [Library Checker · dynamic_tree_vertex_add_subtree_sum.rerooting_lct](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.rerooting_lct.test.py) · [Library Checker · point_set_tree_path_composite_sum](../../../test/library_checker/point_set_tree_path_composite_sum.test.py)
+[Methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2770) · [Library Checker · dynamic_tree_vertex_add_subtree_sum.rerooting_lct](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.rerooting_lct.test.py) · [Library Checker · point_set_tree_path_composite_sum](../../../test/library_checker/point_set_tree_path_composite_sum.test.py)
 
 Rerooting link-cut forest with values on vertices and edges.
 
@@ -2336,7 +2336,7 @@ tree.tree_value(1)  # => 17
 
 ### `RerootingLinkCutTreeWithEdges.set_vertex`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2908)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2915)
 
 ```python
 set_vertex(vertex: int, value: ValueT) -> None
@@ -2360,7 +2360,7 @@ Initialize or overwrite the information of an original vertex.
 
 ### `RerootingLinkCutTreeWithEdges.get_vertex`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2934)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2941)
 
 ```python
 get_vertex(vertex: int) -> ValueT
@@ -2383,7 +2383,7 @@ Return the current payload of an original vertex.
 
 ### `RerootingLinkCutTreeWithEdges.set_edge`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2958)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2965)
 
 ```python
 set_edge(edge_id: int, value: ValueT) -> None
@@ -2406,7 +2406,7 @@ Overwrite the payload of a registered edge, including a detached edge.
 
 ### `RerootingLinkCutTreeWithEdges.get_edge`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2980)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L2987)
 
 ```python
 get_edge(edge_id: int) -> ValueT
@@ -2428,7 +2428,7 @@ Return the current payload of a registered edge, including a detached edge.
 
 ### `RerootingLinkCutTreeWithEdges.add_edge`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3000)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3007)
 
 ```python
 add_edge(u: int, v: int, value: ValueT, edge_id: int = -1) -> int
@@ -2454,7 +2454,7 @@ Register one initial undirected edge before build.
 
 ### `RerootingLinkCutTreeWithEdges.build`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3038)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3045)
 
 ```python
 build(root: int = 0) -> None
@@ -2477,7 +2477,7 @@ Build the registered forest once, preserving its edge IDs.
 
 ### `RerootingLinkCutTreeWithEdges.set`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3100)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3107)
 
 ```python
 set(vertex: int, value: ValueT) -> None
@@ -2502,7 +2502,7 @@ Overwrite the value of a built vertex or edge node.
 
 ### `RerootingLinkCutTreeWithEdges.get`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3130)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3137)
 
 ```python
 get(vertex: int) -> ValueT
@@ -2525,7 +2525,7 @@ Return the payload of a built vertex or edge node.
 
 ### `RerootingLinkCutTreeWithEdges.cut_edge`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3151)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3158)
 
 ```python
 cut_edge(edge_id: int) -> None
@@ -2551,7 +2551,7 @@ rooted at ``u`` and ``v`` respectively. The edge node is isolated.
 
 ### `RerootingLinkCutTreeWithEdges.link_edge`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3180)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3187)
 
 ```python
 link_edge(edge_id: int, child: int, parent: int) -> None
@@ -2579,7 +2579,7 @@ the edge node. The previous root of ``parent``'s component is preserved.
 
 ### `RerootingLinkCutTreeWithEdges.same`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3216)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3223)
 
 ```python
 same(u: int, v: int) -> bool
@@ -2603,7 +2603,7 @@ Return whether two original vertices belong to the same tree.
 
 ### `RerootingLinkCutTreeWithEdges.reroot`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3238)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3245)
 
 ```python
 reroot(vertex: int) -> None
@@ -2629,7 +2629,7 @@ splay-tree roots are managed internally.
 
 ### `RerootingLinkCutTreeWithEdges.subtree_value`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3261)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3268)
 
 ```python
 subtree_value(vertex: int, root: int | None = None) -> PathT
@@ -2653,7 +2653,7 @@ Return the DP of a rooted subtree, excluding its incoming parent edge.
 
 ### `RerootingLinkCutTreeWithEdges.path_cluster_value`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3288)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3295)
 
 ```python
 path_cluster_value(u: int, v: int) -> PathT
@@ -2680,7 +2680,7 @@ branches as well as the path. The represented root remains ``u``.
 
 ### `RerootingLinkCutTreeWithEdges.tree_value`
 
-[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3313)
+[RerootingLinkCutTreeWithEdges methods](#rerootinglinkcuttreewithedges-methods) · [Source](../linkcut.py#L3320)
 
 ```python
 tree_value(vertex: int) -> PathT

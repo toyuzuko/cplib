@@ -99,7 +99,7 @@ ett.same(0, 2)  # => False
 
 ### `EulerTourTree.build`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L223)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L230)
 
 ```python
 build(values: Sequence[ValueT]) -> None
@@ -123,7 +123,7 @@ build(values: Sequence[ValueT]) -> None
 
 ### `EulerTourTree.same`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L250)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L257)
 
 ```python
 same(u: int, v: int) -> bool
@@ -142,7 +142,7 @@ same(u: int, v: int) -> bool
 
 ### `EulerTourTree.reroot`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L266)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L273)
 
 ```python
 reroot(v: int) -> None
@@ -160,7 +160,7 @@ reroot(v: int) -> None
 
 ### `EulerTourTree.link`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L287)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L288)
 
 ```python
 link(child: int, parent: int) -> None
@@ -186,7 +186,7 @@ link(child: int, parent: int) -> None
 
 ### `EulerTourTree.cut`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L324)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L322)
 
 ```python
 cut(u: int, v: int) -> None
@@ -210,7 +210,7 @@ cut(u: int, v: int) -> None
 
 ### `EulerTourTree.set`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L366)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L353)
 
 ```python
 set(v: int, value: ValueT) -> None
@@ -229,7 +229,7 @@ set(v: int, value: ValueT) -> None
 
 ### `EulerTourTree.get`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L386)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L373)
 
 ```python
 get(v: int) -> ValueT
@@ -247,7 +247,7 @@ get(v: int) -> ValueT
 
 ### `EulerTourTree.set_mark`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L401)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L388)
 
 ```python
 set_mark(v: int, mark: int) -> None
@@ -266,7 +266,7 @@ set_mark(v: int, mark: int) -> None
 
 ### `EulerTourTree.component_has_marked`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L421)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L411)
 
 ```python
 component_has_marked(v: int) -> bool
@@ -284,7 +284,7 @@ component_has_marked(v: int) -> bool
 
 ### `EulerTourTree.find_marked`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L436)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L426)
 
 ```python
 find_marked(v: int) -> int
@@ -302,7 +302,7 @@ find_marked(v: int) -> int
 
 ### `EulerTourTree.component_aggregate`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L462)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L452)
 
 ```python
 component_aggregate(v: int) -> ValueT
@@ -320,7 +320,7 @@ component_aggregate(v: int) -> ValueT
 
 ### `EulerTourTree.component_size`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L477)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L467)
 
 ```python
 component_size(v: int) -> int
@@ -338,7 +338,7 @@ component_size(v: int) -> int
 
 ### `EulerTourTree.component_vertices`
 
-[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L492)
+[EulerTourTree のメソッド](#eulertourtree-メソッド) · [ソース](../eulertourtree.py#L482)
 
 ```python
 component_vertices(v: int) -> list[int]

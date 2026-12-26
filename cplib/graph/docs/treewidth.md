@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../treewidth.py)
 
-[`TreeDecomposition`](#treedecomposition) · [`tree_decomposition`](#tree_decomposition)
+[`TreeDecomposition`](#treedecomposition) · [`tree_decomposition`](#tree_decomposition) · [`FrontierConnectivity`](#frontierconnectivity) · [`connected_grid_dp`](#connected_grid_dp)
 
 ## `TreeDecomposition`
 
-[Methods](#treedecomposition-methods) · [Source](../treewidth.py#L11)
+[Methods](#treedecomposition-methods) · [Source](../treewidth.py#L15)
 
 A tree of bags in elimination order, one bag per vertex.
 
@@ -34,7 +34,7 @@ TreeDecomposition(bags: tuple[tuple[int, ...], ...], parent: tuple[int, ...])
 
 ### `TreeDecomposition.order`
 
-[TreeDecomposition methods](#treedecomposition-methods) · [Source](../treewidth.py#L45)
+[TreeDecomposition methods](#treedecomposition-methods) · [Source](../treewidth.py#L49)
 
 ```python
 order: tuple[int, ...]
@@ -44,7 +44,7 @@ Return the vertices in elimination order.
 
 ### `TreeDecomposition.width`
 
-[TreeDecomposition methods](#treedecomposition-methods) · [Source](../treewidth.py#L50)
+[TreeDecomposition methods](#treedecomposition-methods) · [Source](../treewidth.py#L54)
 
 ```python
 width: int
@@ -54,7 +54,7 @@ Return the largest bag size minus one, or -1 for an empty graph.
 
 ## `tree_decomposition`
 
-[Source](../treewidth.py#L66)
+[Source](../treewidth.py#L70)
 
 Build a tree decomposition by filling in edges among surviving neighbors.
 
@@ -88,4 +88,281 @@ from cplib.graph import tree_decomposition
 
 t = tree_decomposition(4, [(0, 1), (1, 2), (2, 3), (3, 0)])
 t.width, t.bags[0], t.parent  # => (2, (0, 1, 3), (1, 2, 3, -1))
+```
+
+## `FrontierConnectivity`
+
+[Methods](#frontierconnectivity-methods) · [Source](../treewidth.py#L148)
+
+Track the partition of active frontier slots into connected components.
+
+State IDs are local to one instance and remain valid after every operation.
+Slot labels are zero for absent vertices and positive for active vertices.
+Equal labels mean connected through the processed part of the graph.
+Keep any data about completed components separately in the DP key.
+
+```python
+FrontierConnectivity(width: int)
+```
+
+Create an empty frontier with slots numbered from zero.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If width is negative. |
+
+**Construction time** — O(w + 1)
+
+| Attribute | Description |
+| --- | --- |
+| `width` | Number of available slots. |
+| `empty` | ID of the all-zero state. |
+
+**Space** — O((w + 1) S) for width w and S distinct states encountered.
+
+**Examples**
+
+```python
+from cplib.graph import FrontierConnectivity
+
+f = FrontierConnectivity(3)
+s = f.introduce(f.empty, 0)
+t = f.introduce(s, 2)
+f.labels(t), f.labels(f.merge(t, 0, 2))  # => ((1, 0, 2), (1, 0, 1))
+f.forget(s, 0) == (f.empty, True)  # => True
+```
+
+### `FrontierConnectivity` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`state`](#frontierconnectivitystate) | Return a state ID after renumbering positive labels in first occurrence order. | O(w + 1) expected. |
+| [`labels`](#frontierconnectivitylabels) | Return the canonical labels of a state. | O(1) |
+| [`introduce`](#frontierconnectivityintroduce) | Place an isolated vertex in an empty slot and return the new state ID. | O(w) expected. |
+| [`merge`](#frontierconnectivitymerge) | Join the components at two occupied slots and return the new state ID. | O(w) expected. |
+| [`forget`](#frontierconnectivityforget) | Remove a slot and report whether its component left the frontier. | O(w) expected. |
+| [`grid_step`](#frontierconnectivitygrid_step) | Advance one cell in a left-to-right, top-to-bottom 4-neighbor scan. | Expected O(w) on first use and O(1) for a cached transition. |
+
+### `FrontierConnectivity.state`
+
+[FrontierConnectivity methods](#frontierconnectivity-methods) · [Source](../treewidth.py#L192)
+
+```python
+state(labels: Sequence[int]) -> int
+```
+
+Return a state ID after renumbering positive labels in first occurrence order.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the length differs from width or a label is negative. |
+
+**Time** — O(w + 1) expected.
+
+**Examples**
+
+```python
+from cplib.graph import FrontierConnectivity
+
+f = FrontierConnectivity(4)
+f.state([4, 0, 7, 4]) == f.state([1, 0, 2, 1])  # => True
+```
+
+### `FrontierConnectivity.labels`
+
+[FrontierConnectivity methods](#frontierconnectivity-methods) · [Source](../treewidth.py#L220)
+
+```python
+labels(state: int) -> tuple[int, ...]
+```
+
+Return the canonical labels of a state.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If the state ID is out of range. |
+
+**Time** — O(1)
+
+**Examples**
+
+```python
+from cplib.graph import FrontierConnectivity
+
+f = FrontierConnectivity(4)
+f.labels(f.state([4, 0, 7, 4]))  # => (1, 0, 2, 1)
+```
+
+### `FrontierConnectivity.introduce`
+
+[FrontierConnectivity methods](#frontierconnectivity-methods) · [Source](../treewidth.py#L242)
+
+```python
+introduce(state: int, slot: int) -> int
+```
+
+Place an isolated vertex in an empty slot and return the new state ID.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If the state ID or slot is out of range. |
+| `ValueError` | If the slot is occupied. |
+
+**Time** — O(w) expected.
+
+**Examples**
+
+```python
+from cplib.graph import FrontierConnectivity
+
+f = FrontierConnectivity(2)
+f.labels(f.introduce(f.empty, 1))  # => (0, 1)
+```
+
+### `FrontierConnectivity.merge`
+
+[FrontierConnectivity methods](#frontierconnectivity-methods) · [Source](../treewidth.py#L264)
+
+```python
+merge(state: int, a: int, b: int) -> int
+```
+
+Join the components at two occupied slots and return the new state ID.
+
+The ID stays unchanged if both vertices were already connected.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If the state ID or a slot is out of range. |
+| `ValueError` | If either slot is empty. |
+
+**Time** — O(w) expected.
+
+**Examples**
+
+```python
+from cplib.graph import FrontierConnectivity
+
+f = FrontierConnectivity(3)
+f.labels(f.merge(f.state([1, 2, 1]), 0, 1))  # => (1, 1, 1)
+```
+
+### `FrontierConnectivity.forget`
+
+[FrontierConnectivity methods](#frontierconnectivity-methods) · [Source](../treewidth.py#L291)
+
+```python
+forget(state: int, slot: int) -> tuple[int, bool]
+```
+
+Remove a slot and report whether its component left the frontier.
+
+Forget a vertex only after processing all edges incident to it.
+Other vertices stay connected through the forgotten vertex.
+
+**Returns** — The new state ID and a flag that is true only for the last slot of a component.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If the state ID or slot is out of range. |
+
+**Time** — O(w) expected.
+
+**Examples**
+
+```python
+from cplib.graph import FrontierConnectivity
+
+f = FrontierConnectivity(3)
+s, closed = f.forget(f.state([1, 2, 1]), 0)
+f.labels(s), closed  # => ((0, 1, 2), False)
+f.forget(s, 1)[1]  # => True
+```
+
+### `FrontierConnectivity.grid_step`
+
+[FrontierConnectivity methods](#frontierconnectivity-methods) · [Source](../treewidth.py#L322)
+
+```python
+grid_step(state: int, col: int, selected: bool) -> tuple[int, bool]
+```
+
+Advance one cell in a left-to-right, top-to-bottom 4-neighbor scan.
+
+The cell replaces the slot above it. A selected cell connects to
+its selected upper and left neighbors. Column zero starts a new row.
+This operation reports a closure even if other components are active.
+
+**Returns** — The new state ID and a flag indicating that a component left the frontier.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If the state ID or column is out of range. |
+
+**Time** — Expected O(w) on first use and O(1) for a cached transition.
+
+**Examples**
+
+```python
+from cplib.graph import FrontierConnectivity
+
+f = FrontierConnectivity(3)
+s = f.state([1, 2, 2])
+f.labels(f.grid_step(s, 1, True)[0])  # => (1, 1, 1)
+f.grid_step(s, 0, False)[1]  # => True
+```
+
+## `connected_grid_dp`
+
+[Source](../treewidth.py#L370)
+
+Aggregate nonempty 4-connected cell sets on a narrow rectangular grid.
+
+The shorter side is the frontier. Scan rows when columns are no more
+numerous than rows, otherwise scan columns. Each cell is selected or
+skipped exactly once. A finished component permits only skips.
+
+```python
+connected_grid_dp(
+    grid: Sequence[Sequence[T]],
+    initial: ValueT,
+    transition: Callable[[ValueT, T, bool], ValueT | None],
+    combine: Callable[[ValueT, ValueT], ValueT],
+) -> ValueT | None
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `grid` | `Sequence[Sequence[T]]` | Rectangular grid of cell data. |
+| `initial` | `ValueT` | DP value before processing any cell. None is reserved for infeasibility. |
+| `transition` | `Callable[[ValueT, T, bool], ValueT \| None]` | Map (value, cell, selected) to the next value or None to forbid that choice. |
+| `combine` | `Callable[[ValueT, ValueT], ValueT]` | Combine alternatives with the same state, for example min, max or addition. |
+
+**Returns** — The aggregate over all valid selections, or None if there are none.
+
+**Notes**
+
+Use pure callbacks. The combine operation must be associative and commutative.
+Each transition must distribute over combine, treating None as the absent value.
+The number of states can grow exponentially with the shorter side.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the grid is ragged or initial is None. |
+
+**Time** — Expected O(h w S + w² S) for longer side h, shorter side w and S distinct frontier states, assuming constant-time callbacks.
+
+**Space** — O(w S) for nonempty grids, excluding input and callback data.
+
+**Examples**
+
+```python
+from cplib.graph import connected_grid_dp
+
+def cost(total: int, cell: str, take: bool) -> int | None:
+    if cell == '#':
+        return total if take else None
+    return total + int(take)
+connected_grid_dp(['#.#', '...'], 0, cost, min)  # => 1
+connected_grid_dp(['...'], 1, lambda ways, cell, take: ways, lambda a, b: a + b)  # => 6
 ```

@@ -510,10 +510,13 @@ class BidirectionalLinkCutTree(Generic[ValueT]):
         self.ptr = [0 if i % 4 == 3 else -1 for i in range(n << 2)]
 
     def _update(self, v: int) -> None:
-        left = self.ptr[v << 2 | 0]
+        left = self.ptr[v << 2]
         right = self.ptr[v << 2 | 1]
-        self.sum[v] = self.op(self.op(self.sum[left], self.val[v]), self.sum[right])
-        self.rev[v] = self.op(self.op(self.rev[right], self.val[v]), self.rev[left])
+        value = self.val[v]
+        forward = self.op(self.sum[left], value) if left != -1 else value
+        backward = self.op(self.rev[right], value) if right != -1 else value
+        self.sum[v] = self.op(forward, self.sum[right]) if right != -1 else forward
+        self.rev[v] = self.op(backward, self.rev[left]) if left != -1 else backward
 
     def _toggle(self, v: int) -> None:
         if v == -1:
@@ -561,8 +564,10 @@ class BidirectionalLinkCutTree(Generic[ValueT]):
                 self.ptr[l << 2 | 2] = p
         self.ptr[p << 2 | 2] = v
         self.ptr[v << 2 | 2] = g
+        # The rotation preserves the entire path in both directions.
+        self.sum[v] = self.sum[p]
+        self.rev[v] = self.rev[p]
         self._update(p)
-        self._update(v)
         if t == 0:
             return
         if t == 1:
@@ -574,8 +579,7 @@ class BidirectionalLinkCutTree(Generic[ValueT]):
         if v == -1:
             return
         self._push(v)
-        while self._state(v):
-            s = self._state(v)
+        while (s := self._state(v)):
             p = self.ptr[v << 2 | 2]
             t = self._state(p)
             if t == 0:
@@ -634,11 +638,13 @@ class BidirectionalLinkCutTree(Generic[ValueT]):
         r = -1
         while v != -1:
             self._splay(v)
-            self.ptr[v << 2 | 1] = r
-            self._update(v)
+            if self.ptr[v << 2 | 1] != r:
+                self.ptr[v << 2 | 1] = r
+                self._update(v)
             r = v
             v = self.ptr[v << 2 | 2]
-        self._splay(c)
+        if r != c:
+            self._splay(c)
 
     def link(self, child: int, parent: int) -> None:
         """Reroot the child's tree and attach it under ``parent``.
@@ -1377,16 +1383,15 @@ class LazySubtreeLinkCutTree(Generic[ValueT, ActionT]):
         size_light: Size of the light (virtual-child) subtree at each vertex.
         sum_total: Aggregate of the entire splay subtree rooted at each vertex.
         sum_light: Aggregate of the light (virtual-child) subtree at each vertex.
-        lazy_total: Accumulated lazy tag from the root of the represented tree to each vertex.
-        lazy_snapshot: Lazy tag snapshot at the last time the vertex was on the preferred path.
+        lazy_total: Cumulative tag at each node, used to propagate updates to its children.
+        lazy_snapshot: Baseline for computing pending updates from this node's current parent.
         op: Associative operation for path aggregation. It must form a commutative group with ``inv``.
         inv: Inverse on aggregates for moving clusters between preferred path and virtual children.
         mapping: Lazy action on an aggregate value.
                         The first argument is the lazy tag, the second argument is the aggregate value, and the third argument is the size of the aggregate (number of vertices it represents).
         composition: Lazy composition operator.
-        lazy_difference: Difference operator on lazy tags for recovering the correct tag at a node.
-                        The first argument is the accumulated tag from the parent, and the second argument is the snapshot at the last time the node was on the preferred path.
-                        The result is the tag that needs to be applied to the node to reflect all lazy updates from the parent.
+        lazy_difference: Returns the pending tag given the parent's cumulative tag and the child's snapshot.
+                        For noncommuting actions, ``composition(lazy_difference(f, g), g)`` must equal ``f``.
         lazy_identity: Identity lazy tag.
 
     Space Complexity:
@@ -1531,8 +1536,10 @@ class LazySubtreeLinkCutTree(Generic[ValueT, ActionT]):
             elif parent_state == -1:
                 self.ptr[grand << 2 | 1] = vertex
             self.lazy_snapshot[vertex] = self.lazy_total[grand]
+        # Only the demoted parent changes which vertices its cluster covers.
+        self.sum_total[vertex] = self.sum_total[parent]
+        self.size_total[vertex] = self.size_total[parent]
         self._update(parent)
-        self._update(vertex)
 
     def _splay(self, vertex: int) -> None:
         if vertex == -1:
@@ -1610,7 +1617,7 @@ class LazySubtreeLinkCutTree(Generic[ValueT, ActionT]):
                 self._push(last)
                 self.size_light[current] -= self.size_total[last]
                 self.sum_light[current] = self.op(self.sum_light[current], self.inv(self.sum_total[last]))
-            self._update(current)
+            # Moving a child between preferred and virtual keeps both totals.
             last = current
             current = self.ptr[current << 2 | 2]
         self._splay(vertex)
@@ -1912,13 +1919,18 @@ class LazySubtreeLinkCutTree(Generic[ValueT, ActionT]):
         """
         if root is not None:
             self.reroot(root)
-        parent = self.parent(vertex)
-        if parent == -1:
-            self._apply_cluster(vertex, tag)
-            return
-        self.cut_parent(vertex)
-        self._apply_cluster(vertex, tag)
-        self.link(vertex, parent)
+        self.access(vertex)
+        left = self.ptr[vertex << 2]
+        # All descendants are virtual. The left child contains the ancestors,
+        # which must receive earlier tags but skip this one.
+        self._push(left)
+        self.val[vertex] = self.mapping(tag, self.val[vertex], 1)
+        self.sum_light[vertex] = self.mapping(tag, self.sum_light[vertex], self.size_light[vertex])
+        self.lazy_total[vertex] = self.composition(tag, self.lazy_total[vertex])
+        if left != -1:
+            self.lazy_snapshot[left] = self.lazy_total[vertex]
+        subtree = self.op(self.val[vertex], self.sum_light[vertex])
+        self.sum_total[vertex] = self.op(subtree, self.sum_total[left])
 
     def subtree_aggregate(self, vertex: int, root: int | None = None) -> ValueT:
         """
@@ -1938,13 +1950,8 @@ class LazySubtreeLinkCutTree(Generic[ValueT, ActionT]):
         """
         if root is not None:
             self.reroot(root)
-        parent = self.parent(vertex)
-        if parent == -1:
-            return self.sum_total[vertex]
-        self.cut_parent(vertex)
-        result = self.sum_total[vertex]
-        self.link(vertex, parent)
-        return result
+        self.access(vertex)
+        return self.op(self.val[vertex], self.sum_light[vertex])
 
 
 class DynamicTreeAddTreeSum:

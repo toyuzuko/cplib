@@ -282,7 +282,7 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`HeavyLightDecomposition`](docs/treedecomp.ja.md#heavylightdecomposition) | class | 構築済みの根付き木に対する重軽分解（HLD）。 |
 | [`CentroidDecomposition`](docs/treedecomp.ja.md#centroiddecomposition) | class | 静的な木の重心分解。 |
-| [`SparseTableLCA`](docs/treedecomp.ja.md#sparsetablelca) | class | オイラーツアーとスパーステーブルによる最小共通祖先。 |
+| [`SparseTableLCA`](docs/treedecomp.ja.md#sparsetablelca) | class | DFS の行きがけ順とスパーステーブルによる最小共通祖先。 |
 | [`LinearTimeLCA`](docs/treedecomp.ja.md#lineartimelca) | class | 線形時間の前処理と ``±1`` RMQ で求める最小共通祖先。 |
 
 ### [`treedp.py`](docs/treedp.ja.md)
@@ -309,6 +309,8 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`TreeDecomposition`](docs/treewidth.ja.md#treedecomposition) | class | 消去順に頂点ごとに 1 個のバッグを持つ木分解です。 |
 | [`tree_decomposition`](docs/treewidth.ja.md#tree_decomposition) | function | 残る隣接頂点間に辺を補いながら木分解を構築します。 |
+| [`FrontierConnectivity`](docs/treewidth.ja.md#frontierconnectivity) | class | 境界上の使用中のスロットを連結成分ごとに分けて管理します。 |
+| [`connected_grid_dp`](docs/treewidth.ja.md#connected_grid_dp) | function | 幅の狭い長方形グリッドで、空でない 4 近傍連結なマス集合を集約します。 |
 
 ### [`walk.py`](docs/walk.ja.md)
 

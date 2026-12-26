@@ -296,7 +296,7 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`HeavyLightDecomposition`](docs/treedecomp.md#heavylightdecomposition) | class | Heavy-light decomposition of a built rooted tree. |
 | [`CentroidDecomposition`](docs/treedecomp.md#centroiddecomposition) | class | Centroid decomposition of a static tree. |
-| [`SparseTableLCA`](docs/treedecomp.md#sparsetablelca) | class | Lowest common ancestor by Euler tour and sparse table. |
+| [`SparseTableLCA`](docs/treedecomp.md#sparsetablelca) | class | Lowest common ancestor by DFS preorder and sparse table. |
 | [`LinearTimeLCA`](docs/treedecomp.md#lineartimelca) | class | Lowest common ancestor by ``±1`` RMQ in linear preprocessing time. |
 
 ### [`treedp.py`](docs/treedp.md)
@@ -323,6 +323,8 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`TreeDecomposition`](docs/treewidth.md#treedecomposition) | class | A tree of bags in elimination order, one bag per vertex. |
 | [`tree_decomposition`](docs/treewidth.md#tree_decomposition) | function | Build a tree decomposition by filling in edges among surviving neighbors. |
+| [`FrontierConnectivity`](docs/treewidth.md#frontierconnectivity) | class | Track the partition of active frontier slots into connected components. |
+| [`connected_grid_dp`](docs/treewidth.md#connected_grid_dp) | function | Aggregate nonempty 4-connected cell sets on a narrow rectangular grid. |
 
 ### [`walk.py`](docs/walk.md)
 

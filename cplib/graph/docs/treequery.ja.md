@@ -10,7 +10,7 @@
 
 ## `DSUOnTree`
 
-[メソッド](#dsuontree-メソッド) · [ソース](../treequery.py#L23)
+[メソッド](#dsuontree-メソッド) · [ソース](../treequery.py#L22)
 
 根付き木の部分木クエリを繰り返し処理する実行クラス。
 
@@ -95,7 +95,7 @@ solver.run(add, remove, answer)  # => [3, 2, 1, 1, 1]
 
 ### `DSUOnTree.subtree_range`
 
-[DSUOnTree のメソッド](#dsuontree-メソッド) · [ソース](../treequery.py#L129)
+[DSUOnTree のメソッド](#dsuontree-メソッド) · [ソース](../treequery.py#L128)
 
 ```python
 subtree_range(v: Node) -> tuple[int, int]
@@ -119,7 +119,7 @@ subtree_range(v: Node) -> tuple[int, int]
 
 ### `DSUOnTree.run`
 
-[DSUOnTree のメソッド](#dsuontree-メソッド) · [ソース](../treequery.py#L149)
+[DSUOnTree のメソッド](#dsuontree-メソッド) · [ソース](../treequery.py#L148)
 
 ```python
 run(
@@ -158,7 +158,7 @@ solver.run(active.add, active.remove, lambda v: len(active))  # => [2, 1]
 
 ## `VirtualTreeResult`
 
-[ソース](../treequery.py#L216)
+[ソース](../treequery.py#L215)
 
 仮想木の構築結果。
 
@@ -193,7 +193,7 @@ sorted(result.original)  # The LCA is included.  => [0, 1, 2]
 
 ## `VirtualTreeBuilder`
 
-[メソッド](#virtualtreebuilder-メソッド) · [ソース](../treequery.py#L248)
+[メソッド](#virtualtreebuilder-メソッド) · [ソース](../treequery.py#L247)
 
 1 つの根付き木に対する部分集合クエリから仮想木を繰り返し構築します。
 
@@ -265,7 +265,7 @@ result.original  # => [0, 3, 5, 6, 7, 8, 9]
 
 ### `VirtualTreeBuilder.lca`
 
-[VirtualTreeBuilder のメソッド](#virtualtreebuilder-メソッド) · [ソース](../treequery.py#L315)
+[VirtualTreeBuilder のメソッド](#virtualtreebuilder-メソッド) · [ソース](../treequery.py#L314)
 
 ```python
 lca(u: int, v: int) -> int
@@ -286,7 +286,7 @@ lca(u: int, v: int) -> int
 
 ### `VirtualTreeBuilder.build`
 
-[VirtualTreeBuilder のメソッド](#virtualtreebuilder-メソッド) · [ソース](../treequery.py#L333)
+[VirtualTreeBuilder のメソッド](#virtualtreebuilder-メソッド) · [ソース](../treequery.py#L332)
 
 ```python
 build(vertices: Sequence[int]) -> VirtualTreeResult
@@ -314,7 +314,7 @@ build(vertices: Sequence[int]) -> VirtualTreeResult
 
 ## `TreePathQuery`
 
-[メソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L435) · [Library Checker · vertex_add_path_sum](../../../test/library_checker/vertex_add_path_sum.test.py) · [Library Checker · vertex_set_path_composite](../../../test/library_checker/vertex_set_path_composite.test.py)
+[メソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L434) · [Library Checker · vertex_add_path_sum](../../../test/library_checker/vertex_add_path_sum.test.py) · [Library Checker · vertex_set_path_composite](../../../test/library_checker/vertex_set_path_composite.test.py)
 
 静的な根付き木のパス・部分木集約を扱います。
 
@@ -382,7 +382,7 @@ query.path_prod(0, 2), query.subtree_prod(1)  # => (9, 8)
 
 ### `TreePathQuery.set`
 
-[TreePathQuery のメソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L540)
+[TreePathQuery のメソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L539)
 
 ```python
 set(index: int, value: ValueT) -> None
@@ -401,7 +401,7 @@ set(index: int, value: ValueT) -> None
 
 ### `TreePathQuery.get`
 
-[TreePathQuery のメソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L557)
+[TreePathQuery のメソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L556)
 
 ```python
 get(index: int) -> ValueT
@@ -419,7 +419,7 @@ get(index: int) -> ValueT
 
 ### `TreePathQuery.path_prod`
 
-[TreePathQuery のメソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L573)
+[TreePathQuery のメソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L572)
 
 ```python
 path_prod(u: int, v: int) -> ValueT
@@ -438,7 +438,7 @@ path_prod(u: int, v: int) -> ValueT
 
 ### `TreePathQuery.subtree_prod`
 
-[TreePathQuery のメソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L627)
+[TreePathQuery のメソッド](#treepathquery-メソッド) · [ソース](../treequery.py#L626)
 
 ```python
 subtree_prod(vertex: int) -> ValueT
@@ -460,7 +460,7 @@ ValueT：``vertex`` の部分木における集約値。辺クエリモードで
 
 ## `RangeContourSum`
 
-[メソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L742) · [Library Checker · vertex_add_range_contour_sum_on_tree](../../../test/library_checker/vertex_add_range_contour_sum_on_tree.test.py)
+[メソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L667) · [Library Checker · vertex_add_range_contour_sum_on_tree](../../../test/library_checker/vertex_add_range_contour_sum_on_tree.test.py)
 
 木上の一点加算と、距離の範囲で指定した頂点の集約。
 
@@ -468,7 +468,7 @@ ValueT：``vertex`` の部分木における集約値。辺クエリモードで
 
 距離とは、経路上の辺の数を指します。保存されている辺の重みは無視されます。集約演算は可換群を形成する必要があります。
 
-重心分解を使います。各重心について、現在の成分内の頂点を重心からの距離で分類します。包含排除により、クエリ頂点を含む子成分で数えた分を除きます。
+重心の子成分ごとに、重心からの距離別の集約値を Fenwick 木に格納します。子成分が 2 個以下なら、照会元の頂点を含まない側を直接参照できます。3 個以上なら全体の集約値から照会元を含む成分の寄与を引きます。
 
 ```python
 RangeContourSum(
@@ -494,7 +494,7 @@ RangeContourSum(
 | --- | --- |
 | `ValueError` | ``len(values)`` が ``tree.n`` と等しくない場合。 |
 
-**構築時間** — O(n log^2 n)
+**構築時間** — O(n log n)
 
 **空間計算量**
 
@@ -531,7 +531,7 @@ query.aggregate(1, 1, 2)  # Vertices at distance one from vertex 1.  => 4
 
 ### `RangeContourSum.add`
 
-[RangeContourSum のメソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L841)
+[RangeContourSum のメソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L813)
 
 ```python
 add(v: int, value: ValueT) -> None
@@ -550,7 +550,7 @@ add(v: int, value: ValueT) -> None
 
 ### `RangeContourSum.get`
 
-[RangeContourSum のメソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L861)
+[RangeContourSum のメソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L835)
 
 ```python
 get(v: int) -> ValueT
@@ -568,7 +568,7 @@ get(v: int) -> ValueT
 
 ### `RangeContourSum.set`
 
-[RangeContourSum のメソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L876)
+[RangeContourSum のメソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L850)
 
 ```python
 set(v: int, value: ValueT) -> None
@@ -587,7 +587,7 @@ set(v: int, value: ValueT) -> None
 
 ### `RangeContourSum.aggregate`
 
-[RangeContourSum のメソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L892)
+[RangeContourSum のメソッド](#rangecontoursum-メソッド) · [ソース](../treequery.py#L866)
 
 ```python
 aggregate(v: int, l: int, r: int) -> ValueT
@@ -616,6 +616,8 @@ ValueT: ``v`` からのパスに含まれる辺数が ``l`` 以上 ``r`` 未満�
 ``add(v, l, r, value)`` は、``v`` からの距離が ``[l, r)`` に入る各頂点に ``value`` を加えます。クエリでは、これまでの加算をすべて反映した頂点 1 つの値を返します。
 
 距離とは、経路上に存在する辺の数を指します。格納されている辺の重みは無視されます。累積演算は可換群を形成する必要があります。
+
+各重心からの距離を添字とする差分配列を Fenwick 木で管理します。子成分が 2 個以下なら対象となる子成分を直接更新します。3 個以上なら全体に加算し、加算の中心となる頂点を含む子成分でその加算を打ち消します。
 
 ```python
 RangeContourAdd(
@@ -677,7 +679,7 @@ query.add(1, 1, 2, 10)
 
 ### `RangeContourAdd.add`
 
-[RangeContourAdd のメソッド](#rangecontouradd-メソッド) · [ソース](../treequery.py#L1012)
+[RangeContourAdd のメソッド](#rangecontouradd-メソッド) · [ソース](../treequery.py#L1044)
 
 ```python
 add(v: int, l: int, r: int, value: ValueT) -> None
@@ -698,7 +700,7 @@ add(v: int, l: int, r: int, value: ValueT) -> None
 
 ### `RangeContourAdd.get`
 
-[RangeContourAdd のメソッド](#rangecontouradd-メソッド) · [ソース](../treequery.py#L1040)
+[RangeContourAdd のメソッド](#rangecontouradd-メソッド) · [ソース](../treequery.py#L1095)
 
 ```python
 get(v: int) -> ValueT

@@ -10,7 +10,7 @@
 
 ## `rerooting_dp`
 
-[Source](../treedp.py#L20) · [Library Checker · tree_path_composite_sum](../../../test/library_checker/tree_path_composite_sum.test.py)
+[Source](../treedp.py#L19) · [Library Checker · tree_path_composite_sum](../../../test/library_checker/tree_path_composite_sum.test.py)
 
 Compute all-roots DP values with the rerooting technique.
 
@@ -39,8 +39,8 @@ independent of the root used to build ``tree``.
 
 **Notes**
 
-Callbacks must not mutate their arguments; identity and intermediate
-values may be shared between vertices.
+Each edge contributes once in each direction. Callbacks must not
+mutate their arguments because vertices may share intermediate values.
 
 | Exception | Description |
 | --- | --- |
@@ -70,7 +70,7 @@ rerooting_dp(tree, 0, max, lambda value, _edge: value + 1, lambda value, _vertex
 
 ## `FixedRootTreeDP`
 
-[Methods](#fixedroottreedp-methods) · [Source](../treedp.py#L87) · [Library Checker · point_set_tree_path_composite_sum_fixed_root.generic](../../../test/library_checker/point_set_tree_path_composite_sum_fixed_root.generic.test.py)
+[Methods](#fixedroottreedp-methods) · [Source](../treedp.py#L121) · [Library Checker · point_set_tree_path_composite_sum_fixed_root.generic](../../../test/library_checker/point_set_tree_path_composite_sum_fixed_root.generic.test.py)
 
 Maintain a DP under vertex and edge updates on a fixed rooted tree.
 
@@ -84,11 +84,11 @@ This structure is for tree DP problems where each vertex combines:
 2. the contributions of all light children merged into one value, and
 3. the contribution coming from the heavy child chain, represented as a transform.
 
-The DP state of one subtree is represented by ``ValueT``. Each vertex stores a
-transform ``TransformT`` that says how the heavy-child contribution should be folded
-together with the vertex payload and the already-merged light-child value.
-Heavy-light decomposition is then used to compose those transforms along a
-chain, so point updates on vertices or edges can refresh the whole rooted DP.
+Each heavy path has its own binary tree of transforms. A vertex's weight
+counts itself and all vertices in its light subtrees. Balancing by this
+weight bounds the total number of compositions per update by ``O(log n)``.
+Light-edge contributions are cached. Keep the input tree fixed and use
+callbacks that do not mutate their arguments.
 
 The expected interpretation of the callbacks is:
 
@@ -139,8 +139,8 @@ Preprocess one rooted tree for dynamic fixed-root DP queries.
 | `put_vertex` | `Callable[[VertexValueT, Node], ValueT]` | Converts one vertex payload into the base DP value of that vertex before child contributions are added. |
 | `put_edge` | `Callable[[ValueT, EdgeValueT, EdgeNum], ValueT]` | Converts a child subtree value into the contribution that enters the parent through one edge. |
 | `transform_identity` | `TransformT` | Identity element of ``compose``. |
-| `compose` | `Callable[[TransformT, TransformT], TransformT]` | Composition operation on heavy-path transforms. |
-| `apply` | `Callable[[TransformT, ValueT], ValueT]` | Evaluates a composed heavy-path transform on an ``ValueT`` value. |
+| `compose` | `Callable[[TransformT, TransformT], TransformT]` | Associative composition of heavy-path transforms. ``compose(upper, lower)`` applies ``lower`` first, then ``upper``. |
+| `apply` | `Callable[[TransformT, ValueT], ValueT]` | Evaluates a composed heavy-path transform on a ``ValueT`` value. |
 | `make_transform` | `Callable[[VertexValueT, ValueT, Node, EdgeValueT \| None, EdgeNum \| None], TransformT]` | Builds the transform stored at one vertex. Its arguments are: 1. the payload of the vertex itself, 2. the vertex base from ``put_vertex`` merged with the contributions of all light children, 3. the vertex index, 4. the payload of the heavy edge, or ``None`` if there is no heavy child, 5. the heavy edge index, or ``None`` if there is no heavy child. Applying the transform to a heavy-child DP value must merge its ``put_edge`` contribution with argument 2. With no heavy child, applying it to ``value_identity`` must yield argument 2. |
 
 | Exception | Description |
@@ -148,7 +148,7 @@ Preprocess one rooted tree for dynamic fixed-root DP queries.
 | `ValueError` | If ``tree`` has not been built yet. |
 | `ValueError` | If ``vertex_values`` or ``edge_values`` has a wrong length. |
 
-**Construction time** — O(n log n)
+**Construction time** — O(n)
 
 **Space**
 
@@ -183,16 +183,16 @@ dp.subtree_value(1), dp.tree_value()  # => (13, 18)
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`set_vertex`](#fixedroottreedpset_vertex) | Overwrite one vertex payload and refresh dependent DP values. | O(log^2 n) |
+| [`set_vertex`](#fixedroottreedpset_vertex) | Overwrite one vertex payload and refresh dependent DP values. | O(log n) |
 | [`get_vertex`](#fixedroottreedpget_vertex) | Return the currently stored payload of one vertex. | O(1) |
-| [`set_edge`](#fixedroottreedpset_edge) | Overwrite one edge payload and refresh dependent DP values. | O(log^2 n) |
+| [`set_edge`](#fixedroottreedpset_edge) | Overwrite one edge payload and refresh dependent DP values. | O(log n) |
 | [`get_edge`](#fixedroottreedpget_edge) | Return the currently stored payload of one edge. | O(1) |
 | [`subtree_value`](#fixedroottreedpsubtree_value) | Return the current DP value of the subtree rooted at ``vertex``. | O(log n) |
 | [`tree_value`](#fixedroottreedptree_value) | Return the current DP value of the whole tree. | O(1) |
 
 ### `FixedRootTreeDP.set_vertex`
 
-[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L317)
+[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L377)
 
 ```python
 set_vertex(vertex: int, value: VertexValueT) -> None
@@ -207,11 +207,11 @@ Overwrite one vertex payload and refresh dependent DP values.
 
 **Returns** — ``None``.
 
-**Time** — O(log^2 n)
+**Time** — O(log n)
 
 ### `FixedRootTreeDP.get_vertex`
 
-[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L339)
+[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L398)
 
 ```python
 get_vertex(vertex: int) -> VertexValueT
@@ -229,7 +229,7 @@ Return the currently stored payload of one vertex.
 
 ### `FixedRootTreeDP.set_edge`
 
-[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L354)
+[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L413)
 
 ```python
 set_edge(edge_id: int, value: EdgeValueT) -> None
@@ -244,11 +244,11 @@ Overwrite one edge payload and refresh dependent DP values.
 
 **Returns** — ``None``.
 
-**Time** — O(log^2 n)
+**Time** — O(log n)
 
 ### `FixedRootTreeDP.get_edge`
 
-[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L382)
+[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L434)
 
 ```python
 get_edge(edge_id: int) -> EdgeValueT
@@ -266,7 +266,7 @@ Return the currently stored payload of one edge.
 
 ### `FixedRootTreeDP.subtree_value`
 
-[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L397)
+[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L449)
 
 ```python
 subtree_value(vertex: int) -> ValueT
@@ -274,9 +274,8 @@ subtree_value(vertex: int) -> ValueT
 
 Return the current DP value of the subtree rooted at ``vertex``.
 
-This is the subtree value under the fixed root of ``tree``. It does not
-reroot the tree at ``vertex``; it simply asks for the maintained DP
-value of the existing rooted subtree.
+The root stays fixed. The incoming parent edge is excluded.
+At a heavy-path head the cached result is available in ``O(1)``.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -288,7 +287,7 @@ value of the existing rooted subtree.
 
 ### `FixedRootTreeDP.tree_value`
 
-[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L417)
+[FixedRootTreeDP methods](#fixedroottreedp-methods) · [Source](../treedp.py#L478)
 
 ```python
 tree_value() -> ValueT

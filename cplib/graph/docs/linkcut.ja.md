@@ -398,7 +398,7 @@ lct.path_prod(0, 2)  # => ('abc', 'cba')
 
 ### `BidirectionalLinkCutTree.build`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L598)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L602)
 
 ```python
 build(arr: list[ValueT]) -> None
@@ -418,7 +418,7 @@ build(arr: list[ValueT]) -> None
 
 ### `BidirectionalLinkCutTree.access`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L620)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L624)
 
 ```python
 access(v: int) -> None
@@ -436,7 +436,7 @@ access(v: int) -> None
 
 ### `BidirectionalLinkCutTree.link`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L643)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L649)
 
 ```python
 link(child: int, parent: int) -> None
@@ -462,7 +462,7 @@ link(child: int, parent: int) -> None
 
 ### `BidirectionalLinkCutTree.cut`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L677)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L683)
 
 ```python
 cut(u: int, v: int) -> None
@@ -488,7 +488,7 @@ cut(u: int, v: int) -> None
 
 ### `BidirectionalLinkCutTree.cut_parent`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L724)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L730)
 
 ```python
 cut_parent(child: int) -> None
@@ -513,7 +513,7 @@ cut_parent(child: int) -> None
 
 ### `BidirectionalLinkCutTree.reroot`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L753)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L759)
 
 ```python
 reroot(v: int) -> None
@@ -533,7 +533,7 @@ reroot(v: int) -> None
 
 ### `BidirectionalLinkCutTree.set`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L773)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L779)
 
 ```python
 set(v: int, x: ValueT) -> None
@@ -552,7 +552,7 @@ set(v: int, x: ValueT) -> None
 
 ### `BidirectionalLinkCutTree.get`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L791)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L797)
 
 ```python
 get(v: int) -> ValueT
@@ -570,7 +570,7 @@ get(v: int) -> ValueT
 
 ### `BidirectionalLinkCutTree.path_prod`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L805)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L811)
 
 ```python
 path_prod(u: int, v: int) -> tuple[ValueT, ValueT]
@@ -591,7 +591,7 @@ path_prod(u: int, v: int) -> tuple[ValueT, ValueT]
 
 ### `BidirectionalLinkCutTree.root`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L824)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L830)
 
 ```python
 root(v: int) -> int
@@ -609,7 +609,7 @@ root(v: int) -> int
 
 ### `BidirectionalLinkCutTree.same`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L846)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L852)
 
 ```python
 same(u: int, v: int) -> bool
@@ -630,7 +630,7 @@ same(u: int, v: int) -> bool
 
 ### `BidirectionalLinkCutTree.parent`
 
-[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L867)
+[BidirectionalLinkCutTree のメソッド](#bidirectionallinkcuttree-メソッド) · [ソース](../linkcut.py#L873)
 
 ```python
 parent(v: int) -> int
@@ -648,7 +648,7 @@ parent(v: int) -> int
 
 ## `LazyPathLinkCutTree`
 
-[メソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L892)
+[メソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L898)
 
 遅延パス更新とパスクエリに対応する Link-Cut Tree。
 
@@ -715,7 +715,7 @@ tree.path_prod(0, 1)  # => 11
 
 ### `LazyPathLinkCutTree.build`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1046)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1052)
 
 ```python
 build(arr: list[ValueT]) -> None
@@ -735,7 +735,7 @@ build(arr: list[ValueT]) -> None
 
 ### `LazyPathLinkCutTree.access`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1068)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1074)
 
 ```python
 access(v: int) -> None
@@ -753,7 +753,7 @@ access(v: int) -> None
 
 ### `LazyPathLinkCutTree.link`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1091)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1097)
 
 ```python
 link(child: int, parent: int) -> None
@@ -779,7 +779,7 @@ link(child: int, parent: int) -> None
 
 ### `LazyPathLinkCutTree.cut`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1125)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1131)
 
 ```python
 cut(u: int, v: int) -> None
@@ -805,7 +805,7 @@ cut(u: int, v: int) -> None
 
 ### `LazyPathLinkCutTree.cut_parent`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1172)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1178)
 
 ```python
 cut_parent(child: int) -> None
@@ -830,7 +830,7 @@ cut_parent(child: int) -> None
 
 ### `LazyPathLinkCutTree.reroot`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1201)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1207)
 
 ```python
 reroot(v: int) -> None
@@ -850,7 +850,7 @@ reroot(v: int) -> None
 
 ### `LazyPathLinkCutTree.set`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1221)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1227)
 
 ```python
 set(v: int, x: ValueT) -> None
@@ -869,7 +869,7 @@ set(v: int, x: ValueT) -> None
 
 ### `LazyPathLinkCutTree.get`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1239)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1245)
 
 ```python
 get(v: int) -> ValueT
@@ -887,7 +887,7 @@ get(v: int) -> ValueT
 
 ### `LazyPathLinkCutTree.path_apply`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1255)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1261)
 
 ```python
 path_apply(u: int, v: int, tag: ActionT) -> None
@@ -907,7 +907,7 @@ path_apply(u: int, v: int, tag: ActionT) -> None
 
 ### `LazyPathLinkCutTree.path_prod`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1274)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1280)
 
 ```python
 path_prod(u: int, v: int) -> ValueT
@@ -926,7 +926,7 @@ path_prod(u: int, v: int) -> ValueT
 
 ### `LazyPathLinkCutTree.root`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1292)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1298)
 
 ```python
 root(v: int) -> int
@@ -944,7 +944,7 @@ root(v: int) -> int
 
 ### `LazyPathLinkCutTree.same`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1313)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1319)
 
 ```python
 same(u: int, v: int) -> bool
@@ -965,7 +965,7 @@ same(u: int, v: int) -> bool
 
 ### `LazyPathLinkCutTree.parent`
 
-[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1334)
+[LazyPathLinkCutTree のメソッド](#lazypathlinkcuttree-メソッド) · [ソース](../linkcut.py#L1340)
 
 ```python
 parent(v: int) -> int
@@ -983,7 +983,7 @@ parent(v: int) -> int
 
 ## `LazySubtreeLinkCutTree`
 
-[メソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1359)
+[メソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1365)
 
 部分木への遅延更新と可換集約に対応する Link-Cut Tree。
 
@@ -1027,13 +1027,13 @@ LazySubtreeLinkCutTree(
 | `size_light` | 各頂点の軽い（仮想子）部分木のサイズ。 |
 | `sum_total` | 各頂点を根とするスプレイ部分木全体の集約値。 |
 | `sum_light` | 各頂点の軽い（仮想子）部分木の集約値。 |
-| `lazy_total` | 表現木の根から各頂点までに適用された遅延タグの累積値。 |
-| `lazy_snapshot` | 頂点が最後に優先パス上にあった時点の遅延タグのスナップショット。 |
+| `lazy_total` | 各ノードで累積したタグ。子への更新の伝播に使います。 |
+| `lazy_snapshot` | このノードが親から受け取る更新のうち、どこまで処理を終えたかを示す親の累積タグ。 |
 | `op` | パスの集約に使う結合的な演算。集約値はこの演算について可換群を成し、``inv`` はその逆演算です。 |
 | `inv` | 優先パスと仮想子の間でクラスタを移す際に使う集約値の逆演算。 |
 | `mapping` | 集約値への遅延作用。第 1 引数は遅延タグ、第 2 引数は集約値、第 3 引数はその集約が表す頂点数です。 |
 | `composition` | 遅延作用の合成演算。 |
-| `lazy_difference` | ノードに適用する正しい遅延タグを復元する差分演算。第 1 引数は親から累積したタグ、第 2 引数はノードが最後に優先パス上にあった時点のスナップショットです。返すタグを適用して親からの遅延更新を反映します。 |
+| `lazy_difference` | 親の累積タグと子のスナップショットから未適用のタグを求めます。作用が可換でない場合も、``composition(lazy_difference(f, g), g)`` が ``f`` と等しくなるようにします。 |
 | `lazy_identity` | 遅延タグの単位元。 |
 
 **空間計算量** — O(n)
@@ -1084,7 +1084,7 @@ lct.subtree_aggregate(0)  # => 26
 
 ### `LazySubtreeLinkCutTree.build`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1563)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1570)
 
 ```python
 build(arr: list[ValueT]) -> None
@@ -1104,7 +1104,7 @@ build(arr: list[ValueT]) -> None
 
 ### `LazySubtreeLinkCutTree.access`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1586)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1593)
 
 ```python
 access(vertex: int) -> None
@@ -1122,7 +1122,7 @@ access(vertex: int) -> None
 
 ### `LazySubtreeLinkCutTree.reroot`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1618)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1625)
 
 ```python
 reroot(vertex: int) -> None
@@ -1142,7 +1142,7 @@ reroot(vertex: int) -> None
 
 ### `LazySubtreeLinkCutTree.link`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1638)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1645)
 
 ```python
 link(child: int, parent: int) -> None
@@ -1168,7 +1168,7 @@ link(child: int, parent: int) -> None
 
 ### `LazySubtreeLinkCutTree.cut`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1673)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1680)
 
 ```python
 cut(u: int, v: int) -> None
@@ -1194,7 +1194,7 @@ cut(u: int, v: int) -> None
 
 ### `LazySubtreeLinkCutTree.cut_parent`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1722)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1729)
 
 ```python
 cut_parent(child: int) -> None
@@ -1219,7 +1219,7 @@ cut_parent(child: int) -> None
 
 ### `LazySubtreeLinkCutTree.set`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1751)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1758)
 
 ```python
 set(vertex: int, value: ValueT) -> None
@@ -1238,7 +1238,7 @@ set(vertex: int, value: ValueT) -> None
 
 ### `LazySubtreeLinkCutTree.get`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1769)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1776)
 
 ```python
 get(vertex: int) -> ValueT
@@ -1256,7 +1256,7 @@ get(vertex: int) -> ValueT
 
 ### `LazySubtreeLinkCutTree.root`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1785)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1792)
 
 ```python
 root(vertex: int) -> int
@@ -1274,7 +1274,7 @@ root(vertex: int) -> int
 
 ### `LazySubtreeLinkCutTree.same`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1806)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1813)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1295,7 +1295,7 @@ same(u: int, v: int) -> bool
 
 ### `LazySubtreeLinkCutTree.parent`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1827)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1834)
 
 ```python
 parent(vertex: int) -> int
@@ -1313,7 +1313,7 @@ parent(vertex: int) -> int
 
 ### `LazySubtreeLinkCutTree.tree_apply`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1857)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1864)
 
 ```python
 tree_apply(vertex: int, tag: ActionT) -> None
@@ -1334,7 +1334,7 @@ tree_apply(vertex: int, tag: ActionT) -> None
 
 ### `LazySubtreeLinkCutTree.tree_aggregate`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1877)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1884)
 
 ```python
 tree_aggregate(vertex: int) -> ValueT
@@ -1354,7 +1354,7 @@ tree_aggregate(vertex: int) -> ValueT
 
 ### `LazySubtreeLinkCutTree.subtree_apply`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1896)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1903)
 
 ```python
 subtree_apply(vertex: int, tag: ActionT, root: int | None = None) -> None
@@ -1374,7 +1374,7 @@ subtree_apply(vertex: int, tag: ActionT, root: int | None = None) -> None
 
 ### `LazySubtreeLinkCutTree.subtree_aggregate`
 
-[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1923)
+[LazySubtreeLinkCutTree のメソッド](#lazysubtreelinkcuttree-メソッド) · [ソース](../linkcut.py#L1935)
 
 ```python
 subtree_aggregate(vertex: int, root: int | None = None) -> ValueT
@@ -1393,7 +1393,7 @@ subtree_aggregate(vertex: int, root: int | None = None) -> ValueT
 
 ## `DynamicTreeAddTreeSum`
 
-[メソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L1950) · [Library Checker · dynamic_tree_subtree_add_subtree_sum](../../../test/library_checker/dynamic_tree_subtree_add_subtree_sum.test.py)
+[メソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L1957) · [Library Checker · dynamic_tree_subtree_add_subtree_sum](../../../test/library_checker/dynamic_tree_subtree_add_subtree_sum.test.py)
 
 部分木への加算と、部分木の総和クエリに対応する動的木。
 
@@ -1448,7 +1448,7 @@ tree.subtree_sum(1, root=0), tree.tree_sum(0)  # => (15, 16)
 
 ### `DynamicTreeAddTreeSum.build`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L1994)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2001)
 
 ```python
 build(arr: list[int]) -> None
@@ -1468,7 +1468,7 @@ build(arr: list[int]) -> None
 
 ### `DynamicTreeAddTreeSum.access`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2013)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2020)
 
 ```python
 access(v: int) -> None
@@ -1486,7 +1486,7 @@ access(v: int) -> None
 
 ### `DynamicTreeAddTreeSum.link`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2028)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2035)
 
 ```python
 link(child: int, parent: int) -> None
@@ -1512,7 +1512,7 @@ link(child: int, parent: int) -> None
 
 ### `DynamicTreeAddTreeSum.cut`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2050)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2057)
 
 ```python
 cut(u: int, v: int) -> None
@@ -1538,7 +1538,7 @@ cut(u: int, v: int) -> None
 
 ### `DynamicTreeAddTreeSum.cut_parent`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2072)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2079)
 
 ```python
 cut_parent(child: int) -> None
@@ -1563,7 +1563,7 @@ cut_parent(child: int) -> None
 
 ### `DynamicTreeAddTreeSum.reroot`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2093)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2100)
 
 ```python
 reroot(vertex: int) -> None
@@ -1583,7 +1583,7 @@ reroot(vertex: int) -> None
 
 ### `DynamicTreeAddTreeSum.root`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2111)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2118)
 
 ```python
 root(vertex: int) -> int
@@ -1601,7 +1601,7 @@ root(vertex: int) -> int
 
 ### `DynamicTreeAddTreeSum.same`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2126)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2133)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1622,7 +1622,7 @@ same(u: int, v: int) -> bool
 
 ### `DynamicTreeAddTreeSum.parent`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2143)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2150)
 
 ```python
 parent(vertex: int) -> int
@@ -1640,7 +1640,7 @@ parent(vertex: int) -> int
 
 ### `DynamicTreeAddTreeSum.set`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2158)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2165)
 
 ```python
 set(vertex: int, value: int) -> None
@@ -1659,7 +1659,7 @@ set(vertex: int, value: int) -> None
 
 ### `DynamicTreeAddTreeSum.get`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2174)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2181)
 
 ```python
 get(vertex: int) -> int
@@ -1677,7 +1677,7 @@ get(vertex: int) -> int
 
 ### `DynamicTreeAddTreeSum.subtree_add`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2189)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2196)
 
 ```python
 subtree_add(vertex: int, value: int, root: int | None = None) -> None
@@ -1697,7 +1697,7 @@ subtree_add(vertex: int, value: int, root: int | None = None) -> None
 
 ### `DynamicTreeAddTreeSum.subtree_sum`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2208)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2215)
 
 ```python
 subtree_sum(vertex: int, root: int | None = None) -> int
@@ -1716,7 +1716,7 @@ subtree_sum(vertex: int, root: int | None = None) -> int
 
 ### `DynamicTreeAddTreeSum.tree_add`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2226)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2233)
 
 ```python
 tree_add(vertex: int, value: int) -> None
@@ -1737,7 +1737,7 @@ tree_add(vertex: int, value: int) -> None
 
 ### `DynamicTreeAddTreeSum.tree_sum`
 
-[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2244)
+[DynamicTreeAddTreeSum のメソッド](#dynamictreeaddtreesum-メソッド) · [ソース](../linkcut.py#L2251)
 
 ```python
 tree_sum(vertex: int) -> int
@@ -1757,7 +1757,7 @@ tree_sum(vertex: int) -> int
 
 ## `RerootingLinkCutTree`
 
-[メソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2262)
+[メソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2269)
 
 動的な木に対する全方位木 DP の集約を扱う Link-Cut Tree。
 
@@ -1864,7 +1864,7 @@ lct.tree_value(2)  # => 14
 
 ### `RerootingLinkCutTree.access`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2468)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2475)
 
 ```python
 access(vertex: int) -> int
@@ -1886,7 +1886,7 @@ access(vertex: int) -> int
 
 ### `RerootingLinkCutTree.reroot`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2506)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2513)
 
 ```python
 reroot(vertex: int) -> None
@@ -1906,7 +1906,7 @@ reroot(vertex: int) -> None
 
 ### `RerootingLinkCutTree.link`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2526)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2533)
 
 ```python
 link(child: int, parent: int) -> None
@@ -1932,7 +1932,7 @@ link(child: int, parent: int) -> None
 
 ### `RerootingLinkCutTree.cut`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2560)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2567)
 
 ```python
 cut(u: int, v: int) -> None
@@ -1958,7 +1958,7 @@ cut(u: int, v: int) -> None
 
 ### `RerootingLinkCutTree.cut_parent`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2608)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2615)
 
 ```python
 cut_parent(child: int) -> None
@@ -1983,7 +1983,7 @@ cut_parent(child: int) -> None
 
 ### `RerootingLinkCutTree.same`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2637)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2644)
 
 ```python
 same(u: int, v: int) -> bool
@@ -2004,7 +2004,7 @@ same(u: int, v: int) -> bool
 
 ### `RerootingLinkCutTree.set`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2659)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2666)
 
 ```python
 set(vertex: int, value: ValueT) -> None
@@ -2023,7 +2023,7 @@ set(vertex: int, value: ValueT) -> None
 
 ### `RerootingLinkCutTree.get`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2677)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2684)
 
 ```python
 get(vertex: int) -> ValueT
@@ -2041,7 +2041,7 @@ get(vertex: int) -> ValueT
 
 ### `RerootingLinkCutTree.tree_value`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2692)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2699)
 
 ```python
 tree_value(vertex: int) -> PathT
@@ -2061,7 +2061,7 @@ tree_value(vertex: int) -> PathT
 
 ### `RerootingLinkCutTree.path_cluster_value`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2710)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2717)
 
 ```python
 path_cluster_value(u: int, v: int) -> PathT
@@ -2084,7 +2084,7 @@ path_cluster_value(u: int, v: int) -> PathT
 
 ### `RerootingLinkCutTree.subtree_value`
 
-[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2735)
+[RerootingLinkCutTree のメソッド](#rerootinglinkcuttree-メソッド) · [ソース](../linkcut.py#L2742)
 
 ```python
 subtree_value(vertex: int, root: int | None = None) -> PathT
@@ -2103,7 +2103,7 @@ subtree_value(vertex: int, root: int | None = None) -> PathT
 
 ## `RerootingLinkCutTreeWithEdges`
 
-[メソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2763) · [Library Checker · dynamic_tree_vertex_add_subtree_sum.rerooting_lct](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.rerooting_lct.test.py) · [Library Checker · point_set_tree_path_composite_sum](../../../test/library_checker/point_set_tree_path_composite_sum.test.py)
+[メソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2770) · [Library Checker · dynamic_tree_vertex_add_subtree_sum.rerooting_lct](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.rerooting_lct.test.py) · [Library Checker · point_set_tree_path_composite_sum](../../../test/library_checker/point_set_tree_path_composite_sum.test.py)
 
 頂点と辺の値を使った全方位木 DP に対応する、動的な森の Link-Cut Tree。
 
@@ -2226,7 +2226,7 @@ tree.tree_value(1)  # => 17
 
 ### `RerootingLinkCutTreeWithEdges.set_vertex`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2908)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2915)
 
 ```python
 set_vertex(vertex: int, value: ValueT) -> None
@@ -2250,7 +2250,7 @@ set_vertex(vertex: int, value: ValueT) -> None
 
 ### `RerootingLinkCutTreeWithEdges.get_vertex`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2934)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2941)
 
 ```python
 get_vertex(vertex: int) -> ValueT
@@ -2273,7 +2273,7 @@ get_vertex(vertex: int) -> ValueT
 
 ### `RerootingLinkCutTreeWithEdges.set_edge`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2958)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2965)
 
 ```python
 set_edge(edge_id: int, value: ValueT) -> None
@@ -2296,7 +2296,7 @@ set_edge(edge_id: int, value: ValueT) -> None
 
 ### `RerootingLinkCutTreeWithEdges.get_edge`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2980)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L2987)
 
 ```python
 get_edge(edge_id: int) -> ValueT
@@ -2318,7 +2318,7 @@ get_edge(edge_id: int) -> ValueT
 
 ### `RerootingLinkCutTreeWithEdges.add_edge`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3000)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3007)
 
 ```python
 add_edge(u: int, v: int, value: ValueT, edge_id: int = -1) -> int
@@ -2344,7 +2344,7 @@ add_edge(u: int, v: int, value: ValueT, edge_id: int = -1) -> int
 
 ### `RerootingLinkCutTreeWithEdges.build`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3038)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3045)
 
 ```python
 build(root: int = 0) -> None
@@ -2367,7 +2367,7 @@ build(root: int = 0) -> None
 
 ### `RerootingLinkCutTreeWithEdges.set`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3100)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3107)
 
 ```python
 set(vertex: int, value: ValueT) -> None
@@ -2392,7 +2392,7 @@ set(vertex: int, value: ValueT) -> None
 
 ### `RerootingLinkCutTreeWithEdges.get`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3130)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3137)
 
 ```python
 get(vertex: int) -> ValueT
@@ -2415,7 +2415,7 @@ get(vertex: int) -> ValueT
 
 ### `RerootingLinkCutTreeWithEdges.cut_edge`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3151)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3158)
 
 ```python
 cut_edge(edge_id: int) -> None
@@ -2440,7 +2440,7 @@ cut_edge(edge_id: int) -> None
 
 ### `RerootingLinkCutTreeWithEdges.link_edge`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3180)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3187)
 
 ```python
 link_edge(edge_id: int, child: int, parent: int) -> None
@@ -2467,7 +2467,7 @@ link_edge(edge_id: int, child: int, parent: int) -> None
 
 ### `RerootingLinkCutTreeWithEdges.same`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3216)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3223)
 
 ```python
 same(u: int, v: int) -> bool
@@ -2491,7 +2491,7 @@ same(u: int, v: int) -> bool
 
 ### `RerootingLinkCutTreeWithEdges.reroot`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3238)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3245)
 
 ```python
 reroot(vertex: int) -> None
@@ -2516,7 +2516,7 @@ reroot(vertex: int) -> None
 
 ### `RerootingLinkCutTreeWithEdges.subtree_value`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3261)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3268)
 
 ```python
 subtree_value(vertex: int, root: int | None = None) -> PathT
@@ -2540,7 +2540,7 @@ subtree_value(vertex: int, root: int | None = None) -> PathT
 
 ### `RerootingLinkCutTreeWithEdges.path_cluster_value`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3288)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3295)
 
 ```python
 path_cluster_value(u: int, v: int) -> PathT
@@ -2566,7 +2566,7 @@ path_cluster_value(u: int, v: int) -> PathT
 
 ### `RerootingLinkCutTreeWithEdges.tree_value`
 
-[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3313)
+[RerootingLinkCutTreeWithEdges のメソッド](#rerootinglinkcuttreewithedges-メソッド) · [ソース](../linkcut.py#L3320)
 
 ```python
 tree_value(vertex: int) -> PathT

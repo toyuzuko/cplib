@@ -149,16 +149,6 @@ class EulerTourTree(Generic[ValueT]):
     def _right(self, node: int) -> int:
         return self.ptr[node << 1 | 1]
 
-    def _set_left(self, node: int, child: int) -> None:
-        self.ptr[node << 1] = child
-        if child:
-            self.par[child] = node
-
-    def _set_right(self, node: int, child: int) -> None:
-        self.ptr[node << 1 | 1] = child
-        if child:
-            self.par[child] = node
-
     def _update(self, node: int) -> None:
         left = self._left(node)
         right = self._right(node)
@@ -173,52 +163,69 @@ class EulerTourTree(Generic[ValueT]):
             node = self.par[node]
         return node
 
-    def _index(self, node: int) -> int:
-        index = self.size[self._left(node)]
-        while self.par[node]:
-            parent = self.par[node]
-            if self._right(parent) == node:
-                index += self.size[self._left(parent)] + 1
-            node = parent
-        return index
-
     def _merge(self, left: int, right: int) -> int:
-        if left == 0 or right == 0:
-            root = left or right
-            if root:
-                self.par[root] = 0
-            return root
-        if self.pri[left] < self.pri[right]:
-            new_right = self._merge(self._right(left), right)
-            self._set_right(left, new_right)
-            self._update(left)
-            self.par[left] = 0
-            return left
-        new_left = self._merge(left, self._left(right))
-        self._set_left(right, new_left)
-        self._update(right)
-        self.par[right] = 0
-        return right
-
-    def _split(self, root: int, k: int) -> tuple[int, int]:
-        if root == 0:
-            return (0, 0)
-        left_size = self.size[self._left(root)]
-        if k <= left_size:
-            left, new_left_child = self._split(self._left(root), k)
-            self._set_left(root, new_left_child)
+        # Each slot records both the parent and the child to replace on return.
+        ptr, par, pri = self.ptr, self.par, self.pri
+        slots: list[int] = []
+        while left and right:
+            if pri[left] < pri[right]:
+                slot = left << 1 | 1
+                left = ptr[slot]
+            else:
+                slot = right << 1
+                right = ptr[slot]
+            slots.append(slot)
+        root = left or right
+        while slots:
+            slot = slots.pop()
+            ptr[slot] = root
+            par[root] = slot >> 1
+            root = slot >> 1
             self._update(root)
-            self.par[root] = 0
-            if left:
-                self.par[left] = 0
-            return (left, root)
-        new_right_child, right = self._split(self._right(root), k - left_size - 1)
-        self._set_right(root, new_right_child)
-        self._update(root)
-        self.par[root] = 0
+        if root:
+            par[root] = 0
+        return root
+
+    def _split_at(self, node: int, keep: int) -> tuple[int, int]:
+        """Keep node on the left (-1), on the right (1), or remove it (0)."""
+        ptr, par = self.ptr, self.par
+        left, right = ptr[node << 1], ptr[node << 1 | 1]
+        parent = par[node]
+        if keep == -1:
+            ptr[node << 1 | 1] = 0
+            left = node
+        elif keep == 1:
+            ptr[node << 1] = 0
+            right = node
+        else:
+            ptr[node << 1] = ptr[node << 1 | 1] = par[node] = 0
+        self._update(node)
+
+        # Rebuild only the ancestor chain. Each ancestor joins the side
+        # opposite the child we came from, preserving the order of the tour.
+        while parent:
+            if ptr[parent << 1] == node:
+                ptr[parent << 1] = right
+                if right:
+                    par[right] = parent
+                right = parent
+            else:
+                ptr[parent << 1 | 1] = left
+                if left:
+                    par[left] = parent
+                left = parent
+            self._update(parent)
+            node = parent
+            parent = par[node]
+        if left:
+            par[left] = 0
         if right:
-            self.par[right] = 0
-        return (root, right)
+            par[right] = 0
+        return left, right
+
+    def _rotate_tour(self, v: int) -> int:
+        left, right = self._split_at(self.root_node[v], keep=1)
+        return self._merge(right, left)
 
     def build(self, values: Sequence[ValueT]) -> None:
         """
@@ -276,13 +283,7 @@ class EulerTourTree(Generic[ValueT]):
         Time Complexity:
             O(log n) expected.
         """
-        node = self.root_node[v]
-        root = self._root(node)
-        idx = self._index(node)
-        left, right = self._split(root, idx)
-        root = self._merge(right, left)
-        if root:
-            self.par[root] = 0
+        self._rotate_tour(v)
 
     def link(self, child: int, parent: int) -> None:
         """
@@ -309,17 +310,14 @@ class EulerTourTree(Generic[ValueT]):
             raise IndexError('vertex index out of range')
         if self.same(child, parent):
             raise ValueError('link requires different components')
-        self.reroot(child)
-        child_root = self._root(self.root_node[child])
-        parent_node = self.root_node[parent]
-        parent_root = self._root(parent_node)
-        left, right = self._split(parent_root, self._index(parent_node) + 1)
+        child_root = self._rotate_tour(child)
+        left, right = self._split_at(self.root_node[parent], keep=-1)
         down = self._new_node(self.e, 0)
         up = self._new_node(self.e, 0)
         key = (child, parent) if child < parent else (parent, child)
         self.edge_node[key] = (up, down) if child < parent else (down, up)
-        merged = self._merge(self._merge(self._merge(self._merge(left, down), child_root), up), right)
-        self.par[merged] = 0
+        left = self._merge(self._merge(left, down), child_root)
+        self._merge(self._merge(left, up), right)
 
     def cut(self, u: int, v: int) -> None:
         """
@@ -345,22 +343,11 @@ class EulerTourTree(Generic[ValueT]):
         if key not in self.edge_node:
             raise ValueError('edge does not exist')
         a, b = self.edge_node.pop(key)
-        root = self._root(a)
-        pos_a = self._index(a)
-        pos_b = self._index(b)
-        if pos_a > pos_b:
-            a, b = b, a
-            pos_a, pos_b = pos_b, pos_a
-        left, rest = self._split(root, pos_a)
-        _, rest = self._split(rest, 1)
-        middle, rest = self._split(rest, pos_b - pos_a - 1)
-        _, right = self._split(rest, 1)
-        first = middle
-        second = self._merge(right, left)
-        if first:
-            self.par[first] = 0
-        if second:
-            self.par[second] = 0
+        # Start the cyclic tour just after a. Removing b now separates
+        # the two components, whichever occurrence came first originally.
+        left, right = self._split_at(a, keep=0)
+        self._merge(right, left)
+        self._split_at(b, keep=0)
         self._free.extend((a, b))
 
     def set(self, v: int, value: ValueT) -> None:
@@ -413,9 +400,12 @@ class EulerTourTree(Generic[ValueT]):
             O(log n) expected.
         """
         node = self.root_node[v]
+        delta = mark - self.mark_val[node]
+        if not delta:
+            return
         self.mark_val[node] = mark
         while node:
-            self._update(node)
+            self.mark_acc[node] += delta
             node = self.par[node]
 
     def component_has_marked(self, v: int) -> bool:

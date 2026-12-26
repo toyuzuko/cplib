@@ -234,6 +234,26 @@ class TopTreeTest(unittest.TestCase):
                 self.assertEqual(result[3], expected)
                 reroot(parents, root)
 
+    def test_failed_exposure_restores_both_roots(self) -> None:
+        tree = TopTree([1, 2, 4, 8, 16, 32], 0, add, lambda path: path, add, add)
+        for child, parent in [(1, 0), (2, 1), (4, 3), (5, 4)]:
+            tree.link(child, parent)
+        tree.reroot(2)
+        tree.reroot(5)
+        with self.assertRaises(ValueError):
+            tree.path_cluster_value(0, 3)
+        with self.assertRaises(ValueError):
+            tree.subtree_value(1, root=3)
+        with self.assertRaises(IndexError):
+            tree.path_cluster_value(0, 6)
+        self.assertEqual([tree.parent(v) for v in range(6)], [1, 2, -1, 4, 5, -1])
+        self.assertEqual(tree.subtree_value(1), 3)
+        self.assertEqual(tree.subtree_value(4), 24)
+        self.assertEqual(tree.path_cluster_value(1, 1), 7)
+        self.assertEqual(tree.root(0), 1)
+        self.assertEqual(tree.subtree_value(4, root=4), 56)
+        self.assertEqual(tree.root(3), 4)
+
     def test_boundaries_and_empty_forest(self) -> None:
         for n in (0, 1, 4):
             tree = TopTree(list(range(n)), 0, add, lambda path: path, add, add)

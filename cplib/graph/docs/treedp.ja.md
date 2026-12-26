@@ -10,7 +10,7 @@
 
 ## `rerooting_dp`
 
-[ソース](../treedp.py#L20) · [Library Checker · tree_path_composite_sum](../../../test/library_checker/tree_path_composite_sum.test.py)
+[ソース](../treedp.py#L19) · [Library Checker · tree_path_composite_sum](../../../test/library_checker/tree_path_composite_sum.test.py)
 
 全方位木 DP で全頂点を根とした場合の DP 値を求めます。
 
@@ -38,7 +38,7 @@ list[ValueT]: 各頂点を根としたときの DP の答え。``tree`` を構�
 
 **注意点**
 
-コールバックは引数を変更してはいけません。単位元や中間値は頂点間で共有されることがあります。
+各辺について両方向の寄与を 1 回ずつ求めます。頂点間で中間値を共有するため、コールバックでは引数を変更しないでください。
 
 | 例外 | 説明 |
 | --- | --- |
@@ -68,7 +68,7 @@ rerooting_dp(tree, 0, max, lambda value, _edge: value + 1, lambda value, _vertex
 
 ## `FixedRootTreeDP`
 
-[メソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L87) · [Library Checker · point_set_tree_path_composite_sum_fixed_root.generic](../../../test/library_checker/point_set_tree_path_composite_sum_fixed_root.generic.test.py)
+[メソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L121) · [Library Checker · point_set_tree_path_composite_sum_fixed_root.generic](../../../test/library_checker/point_set_tree_path_composite_sum_fixed_root.generic.test.py)
 
 根と構造が固定された木で、頂点や辺の値の更新に応じて DP 値を管理します。
 
@@ -80,7 +80,7 @@ rerooting_dp(tree, 0, max, lambda value, _edge: value + 1, lambda value, _vertex
 2. すべての軽い子からの寄与を 1 つにまとめた値
 3. 重い子をたどるパスからの寄与を表す変換
 
-部分木の DP の状態は ``ValueT`` で表します。各頂点には、自身の値と軽い子からの寄与の集約結果に、重い子からの寄与を組み合わせる変換 ``TransformT`` を持たせます。Heavy-Light 分解（HLD）で得た各パス上で変換を合成し、頂点や辺の値の変更を根付き木全体の DP に反映します。
+重パスごとに変換を合成する二分木を構築します。各頂点の重みは、その頂点自身と軽い子の部分木に含まれる全頂点の合計です。この重みに応じて二分木を平衡化することで、1 回の更新に必要な合成回数を全重パスの合計で ``O(log n)`` に抑えます。軽い辺からの寄与は保存して再利用します。入力の木は固定し、コールバックでは引数を変更しないでください。
 
 各コールバックの役割は次のとおりです。
 
@@ -123,7 +123,7 @@ FixedRootTreeDP(
 | `put_vertex` | `Callable[[VertexValueT, Node], ValueT]` | 子からの寄与を加える前に、各頂点の値をその頂点の DP の初期値に変換します。 |
 | `put_edge` | `Callable[[ValueT, EdgeValueT, EdgeNum], ValueT]` | 子の部分木の DP 値を、辺を通した親への寄与に変換します。 |
 | `transform_identity` | `TransformT` | ``compose`` の単位元。 |
-| `compose` | `Callable[[TransformT, TransformT], TransformT]` | 重パス変換に対する合成演算。 |
+| `compose` | `Callable[[TransformT, TransformT], TransformT]` | 重パス上の変換を合成する結合的な演算。``compose(upper, lower)`` は ``lower`` を適用した後に ``upper`` を適用する変換を返します。 |
 | `apply` | `Callable[[TransformT, ValueT], ValueT]` | ``ValueT`` の値に合成済みの重パス変換を適用します。 |
 | `make_transform` | `Callable[[VertexValueT, ValueT, Node, EdgeValueT \| None, EdgeNum \| None], TransformT]` | 各頂点に格納する変換を構築します。引数は順に (1) 頂点自身のデータ、(2) ``put_vertex`` が返す頂点の初期値にすべての軽い子からの寄与を併合した値、(3) 頂点番号、(4) 重い辺のデータ、(5) 重い辺の番号です。重い子がない場合、(4) と (5) にはそれぞれ ``None`` が渡されます。重い子の DP 値にこの変換を適用した結果は、その子からの ``put_edge`` の寄与と第 2 引数を併合した値である必要があります。重い子がない場合は ``value_identity`` に適用した結果が第 2 引数と一致する必要があります。 |
 
@@ -132,7 +132,7 @@ FixedRootTreeDP(
 | `ValueError` | ``tree`` がまだ構築されていない場合。 |
 | `ValueError` | ``vertex_values`` または ``edge_values`` のサイズが不正な場合。 |
 
-**構築時間** — O(n log n)
+**構築時間** — O(n)
 
 **空間計算量**
 
@@ -166,16 +166,16 @@ dp.subtree_value(1), dp.tree_value()  # => (13, 18)
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
-| [`set_vertex`](#fixedroottreedpset_vertex) | 頂点の値を上書きし、依存する DP 値を更新します。 | O(log^2 n) |
+| [`set_vertex`](#fixedroottreedpset_vertex) | 頂点の値を上書きし、依存する DP 値を更新します。 | O(log n) |
 | [`get_vertex`](#fixedroottreedpget_vertex) | 頂点に現在格納されている値を返します。 | O(1) |
-| [`set_edge`](#fixedroottreedpset_edge) | 辺の値を上書きし、依存する DP 値を更新します。 | O(log^2 n) |
+| [`set_edge`](#fixedroottreedpset_edge) | 辺の値を上書きし、依存する DP 値を更新します。 | O(log n) |
 | [`get_edge`](#fixedroottreedpget_edge) | 辺に現在格納されている値を返します。 | O(1) |
 | [`subtree_value`](#fixedroottreedpsubtree_value) | ``vertex`` を根とする部分木の現在の DP 値を返します。 | O(log n) |
 | [`tree_value`](#fixedroottreedptree_value) | 木全体の現在の DP 値を返します。 | O(1) |
 
 ### `FixedRootTreeDP.set_vertex`
 
-[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L317)
+[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L377)
 
 ```python
 set_vertex(vertex: int, value: VertexValueT) -> None
@@ -190,11 +190,11 @@ set_vertex(vertex: int, value: VertexValueT) -> None
 
 **戻り値** — ``None``.
 
-**時間計算量** — O(log^2 n)
+**時間計算量** — O(log n)
 
 ### `FixedRootTreeDP.get_vertex`
 
-[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L339)
+[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L398)
 
 ```python
 get_vertex(vertex: int) -> VertexValueT
@@ -212,7 +212,7 @@ get_vertex(vertex: int) -> VertexValueT
 
 ### `FixedRootTreeDP.set_edge`
 
-[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L354)
+[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L413)
 
 ```python
 set_edge(edge_id: int, value: EdgeValueT) -> None
@@ -227,11 +227,11 @@ set_edge(edge_id: int, value: EdgeValueT) -> None
 
 **戻り値** — ``None``.
 
-**時間計算量** — O(log^2 n)
+**時間計算量** — O(log n)
 
 ### `FixedRootTreeDP.get_edge`
 
-[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L382)
+[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L434)
 
 ```python
 get_edge(edge_id: int) -> EdgeValueT
@@ -249,7 +249,7 @@ get_edge(edge_id: int) -> EdgeValueT
 
 ### `FixedRootTreeDP.subtree_value`
 
-[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L397)
+[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L449)
 
 ```python
 subtree_value(vertex: int) -> ValueT
@@ -257,7 +257,7 @@ subtree_value(vertex: int) -> ValueT
 
 ``vertex`` を根とする部分木の現在の DP 値を返します。
 
-``tree`` の根は固定したまま、``vertex`` を根とする部分木の DP 値を返します。
+根は固定したまま、親から入る辺を除いた部分木の値を返します。重パスの先頭では保存済みの値を ``O(1)`` で取得できます。
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
@@ -269,7 +269,7 @@ subtree_value(vertex: int) -> ValueT
 
 ### `FixedRootTreeDP.tree_value`
 
-[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L417)
+[FixedRootTreeDP のメソッド](#fixedroottreedp-メソッド) · [ソース](../treedp.py#L478)
 
 ```python
 tree_value() -> ValueT
