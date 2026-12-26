@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../convolution.py)
 
-[`ConvolutionMod`](#convolutionmod) · [`set_convolution_mod`](#set_convolution_mod) · [`ConvolutionLargeIntegers`](#convolutionlargeintegers) · [`Convolution64bit`](#convolution64bit) · [`BinaryField64`](#binaryfield64) · [`ConvolutionBinaryField64`](#convolutionbinaryfield64) · [`CorrelationScores`](#correlationscores) · [`cross_correlation`](#cross_correlation)
+[`ConvolutionMod`](#convolutionmod) · [`RelaxedConvolutionMod`](#relaxedconvolutionmod) · [`SemiRelaxedConvolutionMod`](#semirelaxedconvolutionmod) · [`set_convolution_mod`](#set_convolution_mod) · [`ConvolutionLargeIntegers`](#convolutionlargeintegers) · [`Convolution64bit`](#convolution64bit) · [`AdditiveFFT`](#additivefft) · [`ConvolutionBinaryField64`](#convolutionbinaryfield64) · [`CorrelationScores`](#correlationscores) · [`cross_correlation`](#cross_correlation)
 
 ## `ConvolutionMod`
 
-[Methods](#convolutionmod-methods) · [Source](../convolution.py#L13) · [Library Checker · convolution_mod.middle_product](../../../test/library_checker/convolution_mod.middle_product.test.py) · [Library Checker · convolution_mod.two_dimensional](../../../test/library_checker/convolution_mod.two_dimensional.test.py) · [Library Checker · convolution_mod](../../../test/library_checker/convolution_mod.test.py) · [Library Checker · convolution_mod_large](../../../test/library_checker/convolution_mod_large.test.py)
+[Methods](#convolutionmod-methods) · [Source](../convolution.py#L16) · [Library Checker · convolution_mod.middle_product](../../../test/library_checker/convolution_mod.middle_product.test.py) · [Library Checker · convolution_mod.two_dimensional](../../../test/library_checker/convolution_mod.two_dimensional.test.py) · [Library Checker · convolution_mod](../../../test/library_checker/convolution_mod.test.py) · [Library Checker · convolution_mod_large](../../../test/library_checker/convolution_mod_large.test.py)
 
 Convolution over a prime modulus using an NTT-style FFT.
 
@@ -58,16 +58,19 @@ ConvolutionMod.convolution([1, 2], [3, 4])  # => [3, 10, 8]
 | --- | --- | --- |
 | [`set_mod`](#convolutionmodset_mod) | Set the modulus used by all subsequent transforms. | O(log mod) modular operations. O(1) for an unchanged pair. |
 | [`get_mod`](#convolutionmodget_mod) | Return the current modulus. | O(1) |
+| [`get_primitive_root`](#convolutionmodget_primitive_root) | Return the primitive root parameter used by the current transforms. | O(1) |
 | [`butterfly`](#convolutionmodbutterfly) | Apply the forward butterfly transform in-place. | O(n log(n + 1)). |
 | [`butterfly_inv`](#convolutionmodbutterfly_inv) | Apply the inverse butterfly transform in-place. | O(n log(n + 1)). |
 | [`convolution`](#convolutionmodconvolution) | Return the convolution of ``a`` and ``b``. | ``O((n + m) log (n + m))`` |
 | [`convolution2d`](#convolutionmodconvolution2d) | Return the two-dimensional convolution under the current modulus. | O(H W log(H W)), where H and W are the output dimensions. |
+| [`convolution_add_xor`](#convolutionmodconvolution_add_xor) | Convolve by adding row indices and XORing column indices. | O(H W log(H W + 1)) for H output rows and W columns. |
+| [`power_add_xor_coefficient`](#convolutionmodpower_add_xor_coefficient) | Return one row of a power under addition and XOR convolution. | O(H W log(W + 1) + W Z log(Z + exponent + 1)) for H rows, W columns and padded transform length Z. |
 | [`middle_product`](#convolutionmodmiddle_product) | Return sliding dot products under the current modulus. | O(n log(n + 1)) for nonempty right, O(n + 1) otherwise. |
 | [`autoconvolution`](#convolutionmodautoconvolution) | Return the self-convolution of ``a``. | O(n log(n + 1)), where n = len(a). |
 
 ### `ConvolutionMod.set_mod`
 
-[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L58)
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L61)
 
 ```python
 ConvolutionMod.set_mod(mod: int, primitive_root: int) -> None
@@ -90,7 +93,7 @@ Set the modulus used by all subsequent transforms.
 
 ### `ConvolutionMod.get_mod`
 
-[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L101)
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L104)
 
 ```python
 ConvolutionMod.get_mod() -> int
@@ -102,9 +105,26 @@ Return the current modulus.
 
 **Time** — O(1)
 
+### `ConvolutionMod.get_primitive_root`
+
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L117)
+
+```python
+ConvolutionMod.get_primitive_root() -> int
+```
+
+Return the primitive root parameter used by the current transforms.
+
+**Returns**
+
+The value to pass to ``set_mod`` with ``get_mod()`` to restore
+the same frequency order.
+
+**Time** — O(1)
+
 ### `ConvolutionMod.butterfly`
 
-[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L129)
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L145)
 
 ```python
 ConvolutionMod.butterfly(a: list[int]) -> None
@@ -134,7 +154,7 @@ forward and inverse transforms multiplies each entry by len(a).
 
 ### `ConvolutionMod.butterfly_inv`
 
-[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L209)
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L225)
 
 ```python
 ConvolutionMod.butterfly_inv(a: list[int]) -> None
@@ -164,7 +184,7 @@ forward and inverse transforms multiplies each entry by len(a).
 
 ### `ConvolutionMod.convolution`
 
-[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L299)
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L315)
 
 ```python
 ConvolutionMod.convolution(a: list[int], b: list[int]) -> list[int]
@@ -190,7 +210,7 @@ either input is empty. Neither input is modified.
 
 ### `ConvolutionMod.convolution2d`
 
-[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L341)
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L357)
 
 ```python
 ConvolutionMod.convolution2d(left: list[list[int]], right: list[list[int]]) -> list[list[int]]
@@ -226,9 +246,72 @@ from cplib.mathematics import ConvolutionMod
 ConvolutionMod.convolution2d([[1, 2], [3, 4]], [[1, 1]])  # => [[1, 3, 2], [3, 7, 4]]
 ```
 
+### `ConvolutionMod.convolution_add_xor`
+
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L419)
+
+```python
+ConvolutionMod.convolution_add_xor(left: list[list[int]], right: list[list[int]]) -> list[list[int]]
+```
+
+Convolve by adding row indices and XORing column indices.
+
+The product of entries at (i, a) and (j, b) contributes to
+``result[i + j][a ^ b]``. Both arrays have the same power-of-two
+width. An empty input gives an empty result.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If a shape is invalid, the width is not invertible or the required NTT length is unsupported. |
+
+**Time** — O(H W log(H W + 1)) for H output rows and W columns.
+
+**Space** — O(H W)
+
+**Examples**
+
+```python
+from cplib.mathematics import ConvolutionMod
+
+ConvolutionMod.convolution_add_xor([[1, 2], [3, 4]], [[0, 1]])  # => [[2, 1], [4, 3]]
+```
+
+### `ConvolutionMod.power_add_xor_coefficient`
+
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L452)
+
+```python
+ConvolutionMod.power_add_xor_coefficient(rows: list[list[int]], exponent: int, degree: int) -> list[int]
+```
+
+Return one row of a power under addition and XOR convolution.
+
+Entry b sums products of exponent entries whose row indices sum to
+degree and whose column indices XOR to b. Supply a nonempty array
+of power-of-two width. The zeroth power has just one unit at (0, 0).
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If exponent or degree is negative, the shape is invalid, the width is not invertible or the required NTT length is unsupported. |
+
+**Time**
+
+O(H W log(W + 1) + W Z log(Z + exponent + 1)) for H rows, W
+columns and padded transform length Z.
+
+**Space** — O(H W + Z)
+
+**Examples**
+
+```python
+from cplib.mathematics import ConvolutionMod
+
+ConvolutionMod.power_add_xor_coefficient([[1, 0], [0, 1]], 2, 1)  # => [0, 2]
+```
+
 ### `ConvolutionMod.middle_product`
 
-[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L391)
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L507)
 
 ```python
 ConvolutionMod.middle_product(left: list[int], right: list[int]) -> list[int]
@@ -266,7 +349,7 @@ ConvolutionMod.middle_product([1, 2], [])  # => [0, 0, 0]
 
 ### `ConvolutionMod.autoconvolution`
 
-[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L431)
+[ConvolutionMod methods](#convolutionmod-methods) · [Source](../convolution.py#L547)
 
 ```python
 ConvolutionMod.autoconvolution(a: list[int]) -> list[int]
@@ -297,9 +380,157 @@ ConvolutionMod.autoconvolution([])  # => []
 
 **Space** — O(n) auxiliary space.
 
+## `RelaxedConvolutionMod`
+
+[Methods](#relaxedconvolutionmod-methods) · [Source](../convolution.py#L591) · [Library Checker · convolution_mod.relaxed](../../../test/library_checker/convolution_mod.relaxed.test.py) · [Library Checker · inv_of_formal_power_series.relaxed](../../../test/library_checker/inv_of_formal_power_series.relaxed.test.py)
+
+Compute a modular convolution online, one coefficient pair at a time.
+
+Start with two empty sequences. Each call to ``append`` returns the next
+product coefficient, which can be used to choose the next input pair.
+The final length need not be known in advance.
+
+```python
+RelaxedConvolutionMod()
+```
+
+**Notes**
+
+Keep the modulus and primitive root of ``ConvolutionMod`` unchanged
+while using the stream. The default modulus supports up to ``2**23`` pairs.
+
+**Time** — O(n log²(n + 1)) in total for n pairs.
+
+**Space** — O(n) for the inputs, pending sums and cached transforms.
+
+**Examples**
+
+```python
+from cplib.mathematics import RelaxedConvolutionMod
+
+rc = RelaxedConvolutionMod()
+[rc.append(a, b) for a, b in [(1, 4), (2, 5), (3, 6)]]  # => [4, 13, 28]
+```
+
+### `RelaxedConvolutionMod` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`append`](#relaxedconvolutionmodappend) | Append two coefficients and return the product coefficient at their index. | O(log²(n + 2)) amortized, O((n + 1) log(n + 2)) worst case. |
+
+### `RelaxedConvolutionMod.append`
+
+[RelaxedConvolutionMod methods](#relaxedconvolutionmod-methods) · [Source](../convolution.py#L624)
+
+```python
+append(a: int, b: int) -> int
+```
+
+Append two coefficients and return the product coefficient at their index.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `a` | `int` | Next coefficient of the first sequence. |
+| `b` | `int` | Next coefficient of the second sequence. |
+
+**Returns** — ``sum(a[i] * b[n-i] for i in range(n+1)) % mod`` at zero-based index n.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the modulus or primitive root changed, or a required transform exceeds the supported length. The pair is not added. |
+
+**Time** — O(log²(n + 2)) amortized, O((n + 1) log(n + 2)) worst case.
+
+## `SemiRelaxedConvolutionMod`
+
+[Methods](#semirelaxedconvolutionmod-methods) · [Source](../convolution.py#L699) · [Library Checker · exp_of_formal_power_series.semi_relaxed](../../../test/library_checker/exp_of_formal_power_series.semi_relaxed.test.py)
+
+Convolve a stream of coefficients with a fixed sequence modulo a prime.
+
+Pass the known sequence as ``kernel``, then call ``append`` once per
+coefficient of the other sequence. The kernel is zero outside its range.
+Use ``new_stream()`` to reuse its transforms with independent inputs.
+
+```python
+SemiRelaxedConvolutionMod(kernel: Sequence[int])
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `kernel` | `Sequence[int]` | Fixed coefficients starting at degree zero. Copied on construction. An empty kernel gives zero for every input. |
+
+**Construction time** — O(m + 1).
+
+**Notes**
+
+Keep the modulus and primitive root of ``ConvolutionMod`` fixed.
+Kernels of length at most 64 use direct sums. Longer kernels need
+transforms of at most twice the next power of two covering m - 1,
+where m is the kernel length.
+
+**Time** — O(m + n log²(min(m, n) + 2)) for a kernel of length m and n inputs.
+
+**Space** — O(m + 1) even if the stream is longer than the kernel.
+
+**Examples**
+
+```python
+from cplib.mathematics import SemiRelaxedConvolutionMod
+
+rc = SemiRelaxedConvolutionMod([2, 3])
+[rc.append(x) for x in (1, 4, 5, 0)]  # => [2, 11, 22, 15]
+rc.new_stream().append(7)  # => 14
+```
+
+### `SemiRelaxedConvolutionMod` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`new_stream`](#semirelaxedconvolutionmodnew_stream) | Start an independent stream sharing the kernel and its cached transforms. | O(m + 1). |
+| [`append`](#semirelaxedconvolutionmodappend) | Append one input coefficient and return the next product coefficient. | O(log²(m + 2)) amortized, O((m + 1) log(m + 2)) worst case. |
+
+### `SemiRelaxedConvolutionMod.new_stream`
+
+[SemiRelaxedConvolutionMod methods](#semirelaxedconvolutionmod-methods) · [Source](../convolution.py#L747)
+
+```python
+new_stream() -> SemiRelaxedConvolutionMod
+```
+
+Start an independent stream sharing the kernel and its cached transforms.
+
+**Returns** — An empty stream with the same kernel and transform settings.
+
+**Time** — O(m + 1).
+
+### `SemiRelaxedConvolutionMod.append`
+
+[SemiRelaxedConvolutionMod methods](#semirelaxedconvolutionmod-methods) · [Source](../convolution.py#L761)
+
+```python
+append(value: int) -> int
+```
+
+Append one input coefficient and return the next product coefficient.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `value` | `int` | Next coefficient of the input sequence x. |
+
+**Returns**
+
+The sum of ``kernel[j] * x[n-j]`` over valid indices j, modulo
+the initial prime, at zero-based input index n.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the modulus or primitive root changed, or a required transform exceeds the supported length. The input is not added. |
+
+**Time** — O(log²(m + 2)) amortized, O((m + 1) log(m + 2)) worst case.
+
 ## `set_convolution_mod`
 
-[Source](../convolution.py#L475)
+[Source](../convolution.py#L834)
 
 Configure ConvolutionMod from a prime modulus, finding its primitive root.
 
@@ -333,7 +564,7 @@ set_convolution_mod(previous)
 
 ## `ConvolutionLargeIntegers`
 
-[Methods](#convolutionlargeintegers-methods) · [Source](../convolution.py#L567) · [Library Checker · convolution_mod_1000000007](../../../test/library_checker/convolution_mod_1000000007.test.py)
+[Methods](#convolutionlargeintegers-methods) · [Source](../convolution.py#L926) · [Library Checker · convolution_mod_1000000007](../../../test/library_checker/convolution_mod_1000000007.test.py)
 
 Convolution for large integers via multi-modulus CRT reconstruction.
 
@@ -364,7 +595,7 @@ ConvolutionLargeIntegers.convolution([1, 2], [3, 4])  # => [3, 10, 8]
 
 ### `ConvolutionLargeIntegers.middle_product`
 
-[ConvolutionLargeIntegers methods](#convolutionlargeintegers-methods) · [Source](../convolution.py#L585)
+[ConvolutionLargeIntegers methods](#convolutionlargeintegers-methods) · [Source](../convolution.py#L944)
 
 ```python
 ConvolutionLargeIntegers.middle_product(left: list[int], right: list[int]) -> list[int]
@@ -388,7 +619,7 @@ ConvolutionLargeIntegers.middle_product([-1, 2, 3], [4, -5])  # => [-14, -7]
 
 ### `ConvolutionLargeIntegers.convolution`
 
-[ConvolutionLargeIntegers methods](#convolutionlargeintegers-methods) · [Source](../convolution.py#L641)
+[ConvolutionLargeIntegers methods](#convolutionlargeintegers-methods) · [Source](../convolution.py#L1000)
 
 ```python
 ConvolutionLargeIntegers.convolution(a: list[int], b: list[int], mod: int = 0) -> list[int]
@@ -416,7 +647,7 @@ exceeds the available CRT range, exact O(nm) multiplication is used.
 
 ### `ConvolutionLargeIntegers.autoconvolution`
 
-[ConvolutionLargeIntegers methods](#convolutionlargeintegers-methods) · [Source](../convolution.py#L704)
+[ConvolutionLargeIntegers methods](#convolutionlargeintegers-methods) · [Source](../convolution.py#L1063)
 
 ```python
 ConvolutionLargeIntegers.autoconvolution(a: list[int], mod: int = 0) -> list[int]
@@ -443,7 +674,7 @@ CRT range, exact O(n**2) multiplication is used.
 
 ## `Convolution64bit`
 
-[Methods](#convolution64bit-methods) · [Source](../convolution.py#L759) · [Library Checker · convolution_mod_2_64](../../../test/library_checker/convolution_mod_2_64.test.py)
+[Methods](#convolution64bit-methods) · [Source](../convolution.py#L1118) · [Library Checker · convolution_mod_2_64](../../../test/library_checker/convolution_mod_2_64.test.py)
 
 Convolution modulo ``2**64`` using Garner-style reconstruction.
 
@@ -479,7 +710,7 @@ Convolution64bit.convolution([1, 2], [3, 4])  # => [3, 10, 8]
 
 ### `Convolution64bit.convolution`
 
-[Convolution64bit methods](#convolution64bit-methods) · [Source](../convolution.py#L797)
+[Convolution64bit methods](#convolution64bit-methods) · [Source](../convolution.py#L1156)
 
 ```python
 Convolution64bit.convolution(a: list[int], b: list[int]) -> list[int]
@@ -505,7 +736,7 @@ empty. Neither input is modified.
 
 ### `Convolution64bit.autoconvolution`
 
-[Convolution64bit methods](#convolution64bit-methods) · [Source](../convolution.py#L860)
+[Convolution64bit methods](#convolution64bit-methods) · [Source](../convolution.py#L1219)
 
 ```python
 Convolution64bit.autoconvolution(a: list[int]) -> list[int]
@@ -527,129 +758,93 @@ Return the self-convolution of ``a`` modulo ``2**64``.
 
 **Space** — ``O(n)``
 
-## `BinaryField64`
+## `AdditiveFFT`
 
-[Methods](#binaryfield64-methods) · [Source](../convolution.py#L991)
+[Methods](#additivefft-methods) · [Source](../convolution.py#L1277)
 
-Arithmetic in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``.
+Reusable additive FFT for a power-of-two number of evaluation points.
 
-Field elements are 64-bit. The convolution routines operate on the signed
-two's-complement reinterpretation so values stay unboxed in PyPy, while the
-public methods reduce integer operands to their low 64 bits and return
-unsigned values in ``[0, 2^64)``.
+The size must be positive and at most the field size. The public API
+uses ordinary low-to-high coefficients. Use points for the exact order.
+BinaryField64 uses a Cantor basis. Other fields use polynomial basis bits.
 
 ```python
-class BinaryField64
+AdditiveFFT(n: int, *, field: BinaryField = BinaryField64)
 ```
 
-**Space** — O(1) per value, plus fixed-size module tables after initialization.
+**Space** — O(n) field elements for n evaluation points.
 
 **Examples**
 
 ```python
-from cplib.mathematics import BinaryField64
+from cplib.mathematics import AdditiveFFT
 
-BinaryField64.add(5, 3)  # => 6
+from cplib.mathematics import BinaryField8
+plan = AdditiveFFT(4, field=BinaryField8)
+plan.forward([7, 11])  # => [7, 12, 17, 26]
+plan.inverse([7, 12, 17, 26])  # => [7, 11, 0, 0]
 ```
 
-### `BinaryField64` methods
+### `AdditiveFFT` methods
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`add`](#binaryfield64add) | Add two field elements. | ``O(1)``. |
-| [`multiply`](#binaryfield64multiply) | Multiply two field elements. | ``O(64)`` after table initialization. |
-| [`pow`](#binaryfield64pow) | Return ``a ** n`` in the field. | ``O(log n)`` field multiplications. |
-| [`inv`](#binaryfield64inv) | Return the multiplicative inverse of ``a``. | ``O(log 2^64)`` field multiplications. |
+| [`points`](#additivefftpoints) | Return the distinct evaluation points in transform order. | O(n) |
+| [`forward`](#additivefftforward) | Evaluate up to n coefficients at all n points, padding with zeros. | O(n log n log log n) for BinaryField64, O(n log² n) otherwise. |
+| [`inverse`](#additivefftinverse) | Interpolate exactly n values and return n coefficients. | Same as forward. |
+| [`convolution`](#additivefftconvolution) | Multiply two coefficient sequences whose product fits in n slots. | Two forward transforms, n multiplications and one inverse transform. |
 
-### `BinaryField64.add`
+### `AdditiveFFT.points`
 
-[BinaryField64 methods](#binaryfield64-methods) · [Source](../convolution.py#L1011)
-
-```python
-BinaryField64.add(a: int, b: int) -> int
-```
-
-Add two field elements.
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `a` | `int` | First field element. |
-| `b` | `int` | Second field element. |
-
-**Returns** — ``a + b`` in the field.
-
-**Time** — ``O(1)``.
-
-### `BinaryField64.multiply`
-
-[BinaryField64 methods](#binaryfield64-methods) · [Source](../convolution.py#L1028)
+[AdditiveFFT methods](#additivefft-methods) · [Source](../convolution.py#L1315)
 
 ```python
-BinaryField64.multiply(a: int, b: int) -> int
+points: list[int]
 ```
 
-Multiply two field elements.
+Return the distinct evaluation points in transform order.
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `a` | `int` | First field element. |
-| `b` | `int` | Second field element. |
+**Time** — O(n)
 
-**Returns**
+### `AdditiveFFT.forward`
 
-``a * b`` in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)`` as an unsigned
-value in ``[0, 2^64)``.
-
-**Time** — ``O(64)`` after table initialization.
-
-### `BinaryField64.pow`
-
-[BinaryField64 methods](#binaryfield64-methods) · [Source](../convolution.py#L1047)
+[AdditiveFFT methods](#additivefft-methods) · [Source](../convolution.py#L1467)
 
 ```python
-BinaryField64.pow(a: int, n: int) -> int
+forward(coefficients: Sequence[int]) -> list[int]
 ```
 
-Return ``a ** n`` in the field.
+Evaluate up to n coefficients at all n points, padding with zeros.
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `a` | `int` | Base field element. |
-| `n` | `int` | Non-negative exponent. |
+**Time** — O(n log n log log n) for BinaryField64, O(n log² n) otherwise.
 
-**Returns** — Power of ``a``. The zeroth power is one, including for zero.
+### `AdditiveFFT.inverse`
 
-| Exception | Description |
-| --- | --- |
-| `ValueError` | If n is negative. |
-
-**Time** — ``O(log n)`` field multiplications.
-
-### `BinaryField64.inv`
-
-[BinaryField64 methods](#binaryfield64-methods) · [Source](../convolution.py#L1075)
+[AdditiveFFT methods](#additivefft-methods) · [Source](../convolution.py#L1475)
 
 ```python
-BinaryField64.inv(a: int) -> int
+inverse(values: Sequence[int]) -> list[int]
 ```
 
-Return the multiplicative inverse of ``a``.
+Interpolate exactly n values and return n coefficients.
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `a` | `int` | Nonzero field element. |
+**Time** — Same as forward.
 
-**Returns** — ``a^-1`` in the field.
+### `AdditiveFFT.convolution`
 
-| Exception | Description |
-| --- | --- |
-| `ZeroDivisionError` | If the low 64 bits of a are zero. |
+[AdditiveFFT methods](#additivefft-methods) · [Source](../convolution.py#L1487)
 
-**Time** — ``O(log 2^64)`` field multiplications.
+```python
+convolution(a: Sequence[int], b: Sequence[int]) -> list[int]
+```
+
+Multiply two coefficient sequences whose product fits in n slots.
+
+**Time** — Two forward transforms, n multiplications and one inverse transform.
 
 ## `ConvolutionBinaryField64`
 
-[Methods](#convolutionbinaryfield64-methods) · [Source](../convolution.py#L1097) · [Library Checker · convolution_F_2_64](../../../test/library_checker/convolution_F_2_64.test.py)
+[Methods](#convolutionbinaryfield64-methods) · [Source](../convolution.py#L1506) · [Library Checker · convolution_F_2_64](../../../test/library_checker/convolution_F_2_64.test.py)
 
 Convolution over ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``.
 
@@ -671,12 +866,12 @@ ConvolutionBinaryField64.convolution([1, 2], [3, 4])  # 4 XOR 6 = 2  => [3, 2, 8
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`convolution`](#convolutionbinaryfield64convolution) | Return the convolution of ``a`` and ``b`` over ``F_{2^64}``. | O(len(a)) field multiplications if a == b, since cross terms cancel; O(len(a) * len(b)) field multiplications for small inputs otherwise; O(N log N log log N) field operations for the recursive transform, where N is the smallest power of three with 2N >= len(a)+len(b)-1. Each field multiplication uses 64 byte-table lookups. |
-| [`autoconvolution`](#convolutionbinaryfield64autoconvolution) | Return the self-convolution of ``a`` over ``F_{2^64}``. | O(len(a)) field multiplications after table initialization. |
+| [`convolution`](#convolutionbinaryfield64convolution) | Return the convolution of ``a`` and ``b`` over ``F_{2^64}``. | O(n) for equal inputs, O(nm) for direct multiplication on small or very short inputs. Otherwise the additive FFT uses O(N log N) field multiplications and O(N log N log log N) XORs including basis conversion. N is the next power of two at least n+m-1. |
+| [`autoconvolution`](#convolutionbinaryfield64autoconvolution) | Return the self-convolution of ``a`` over ``F_{2^64}``. | O(len(a)) with eight square-table lookups per coefficient. |
 
 ### `ConvolutionBinaryField64.convolution`
 
-[ConvolutionBinaryField64 methods](#convolutionbinaryfield64-methods) · [Source](../convolution.py#L1274)
+[ConvolutionBinaryField64 methods](#convolutionbinaryfield64-methods) · [Source](../convolution.py#L1522)
 
 ```python
 ConvolutionBinaryField64.convolution(a: list[int], b: list[int]) -> list[int]
@@ -696,21 +891,20 @@ Neither input is modified.
 
 | Exception | Description |
 | --- | --- |
-| `ValueError` | If the recursive transform is needed and the result length exceeds 2 * 3**13. |
+| `ValueError` | If the inputs differ and the result length exceeds 2 * 3**13. |
 
 **Time**
 
-O(len(a)) field multiplications if a == b, since cross terms cancel;
-O(len(a) * len(b)) field multiplications for small inputs otherwise;
-O(N log N log log N) field operations for the recursive transform,
-where N is the smallest power of three with 2N >= len(a)+len(b)-1.
-Each field multiplication uses 64 byte-table lookups.
+O(n) for equal inputs, O(nm) for direct multiplication on small
+or very short inputs. Otherwise the additive FFT uses O(N log N)
+field multiplications and O(N log N log log N) XORs including
+basis conversion. N is the next power of two at least n+m-1.
 
 **Space** — O(len(a) + len(b)), in addition to the fixed field tables.
 
 ### `ConvolutionBinaryField64.autoconvolution`
 
-[ConvolutionBinaryField64 methods](#convolutionbinaryfield64-methods) · [Source](../convolution.py#L1344)
+[ConvolutionBinaryField64 methods](#convolutionbinaryfield64-methods) · [Source](../convolution.py#L1569)
 
 ```python
 ConvolutionBinaryField64.autoconvolution(a: list[int]) -> list[int]
@@ -727,13 +921,13 @@ Return the self-convolution of ``a`` over ``F_{2^64}``.
 The product coefficients, or [] for empty a. Odd-indexed
 coefficients are zero in characteristic two.
 
-**Time** — O(len(a)) field multiplications after table initialization.
+**Time** — O(len(a)) with eight square-table lookups per coefficient.
 
 **Space** — O(len(a)).
 
 ## `CorrelationScores`
 
-[Methods](#correlationscores-methods) · [Source](../convolution.py#L1374)
+[Methods](#correlationscores-methods) · [Source](../convolution.py#L1599)
 
 Exact scores in alignment order, with the chosen method and product count.
 
@@ -751,7 +945,7 @@ CorrelationScores(values: list[int], method: str, products: int = 0)
 
 ### `CorrelationScores.report`
 
-[CorrelationScores methods](#correlationscores-methods) · [Source](../convolution.py#L1388)
+[CorrelationScores methods](#correlationscores-methods) · [Source](../convolution.py#L1613)
 
 ```python
 report() -> str
@@ -761,7 +955,7 @@ Describe the plan for a deterministic integer score function.
 
 ## `cross_correlation`
 
-[Source](../convolution.py#L1407)
+[Source](../convolution.py#L1632)
 
 Sum score(text[i+j], pattern[j]) at each full alignment of hashable symbols.
 

@@ -10,7 +10,7 @@
 
 ## `TreeAutomaton`
 
-[Methods](#treeautomaton-methods) · [Source](../structured_automaton.py#L26)
+[Methods](#treeautomaton-methods) · [Source](../structured_automaton.py#L28)
 
 Fold ordered binary trees with a bilinear tensor for each operation.
 
@@ -44,10 +44,11 @@ TreeAutomaton(
 | [`combine`](#treeautomatoncombine) | Contract left[i] right[j] with tensor[i][j][k] in O(d + E) time for E nonzeros. |
 | [`output`](#treeautomatonoutput) | Apply the final vector in O(d) time. |
 | [`evaluate`](#treeautomatonevaluate) | Evaluate iteratively in O(n (1 + d + E)) time, optionally overriding tree_format. |
+| [`fold`](#treeautomatonfold) | Return the root state before applying the final vector, with the same options and cost as evaluate. |
 
 ### `TreeAutomaton.combine`
 
-[TreeAutomaton methods](#treeautomaton-methods) · [Source](../structured_automaton.py#L70)
+[TreeAutomaton methods](#treeautomaton-methods) · [Source](../structured_automaton.py#L72)
 
 ```python
 combine(left: Sequence[int], right: Sequence[int], op: Symbol = '*') -> list[int]
@@ -57,7 +58,7 @@ Contract left[i] right[j] with tensor[i][j][k] in O(d + E) time for E nonzeros.
 
 ### `TreeAutomaton.output`
 
-[TreeAutomaton methods](#treeautomaton-methods) · [Source](../structured_automaton.py#L79)
+[TreeAutomaton methods](#treeautomaton-methods) · [Source](../structured_automaton.py#L81)
 
 ```python
 output(state: Sequence[int]) -> int
@@ -67,7 +68,7 @@ Apply the final vector in O(d) time.
 
 ### `TreeAutomaton.evaluate`
 
-[TreeAutomaton methods](#treeautomaton-methods) · [Source](../structured_automaton.py#L85)
+[TreeAutomaton methods](#treeautomaton-methods) · [Source](../structured_automaton.py#L87)
 
 ```python
 evaluate(
@@ -84,9 +85,25 @@ Evaluate iteratively in O(n (1 + d + E)) time, optionally overriding tree_format
 Adjacency and edge lists default to root 0. Parent arrays specify their own root.
 Supply vertex labels with labels= or as (tree, labels) in graph formats.
 
+### `TreeAutomaton.fold`
+
+[TreeAutomaton methods](#treeautomaton-methods) · [Source](../structured_automaton.py#L96)
+
+```python
+fold(
+    tree: Iterable[Symbol] | GraphTree,
+    *,
+    tree_format: TreeFormat | None = None,
+    root: int | None = None,
+    labels: Iterable[Symbol] | None = None,
+) -> Sequence[int]
+```
+
+Return the root state before applying the final vector, with the same options and cost as evaluate.
+
 ## `postfix_tree_layers`
 
-[Source](../structured_automaton.py#L116)
+[Source](../structured_automaton.py#L123)
 
 Group all labelled postfix trees by number of binary operations, starting with leaves.
 
@@ -106,7 +123,7 @@ postfix_tree_layers(
 
 ## `find_tree_automaton`
 
-[Source](../structured_automaton.py#L163)
+[Source](../structured_automaton.py#L170)
 
 Recover a bilinear fold from all postfix trees with at most max_nodes binary operations.
 
@@ -161,7 +178,7 @@ N oracle calls. Per split with R subtrees and C contexts, O((R+m d²) (d+1)
 
 ## `MaxPlusAutomaton`
 
-[Methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L277)
+[Methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L254)
 
 Maximize the sum of integer path weights, with None for unreachable states.
 
@@ -187,7 +204,7 @@ MaxPlusAutomaton(
 
 ### `MaxPlusAutomaton.compose`
 
-[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L302)
+[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L279)
 
 ```python
 compose(
@@ -200,7 +217,7 @@ Compose max-plus transitions in reading order in O(d³) time.
 
 ### `MaxPlusAutomaton.evaluate_product`
 
-[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L320)
+[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L287)
 
 ```python
 evaluate_product(matrix: Sequence[Sequence[_Score]]) -> _Score
@@ -210,7 +227,7 @@ Apply boundary scores to a transition product in O(d²) time.
 
 ### `MaxPlusAutomaton.step`
 
-[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L327)
+[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L294)
 
 ```python
 step(state: Sequence[int | None], c: Symbol) -> list[int | None]
@@ -220,7 +237,7 @@ Advance a state in O(d + E) time for E finite transitions.
 
 ### `MaxPlusAutomaton.evaluate`
 
-[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L338)
+[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L305)
 
 ```python
 evaluate(word: Iterable[Symbol]) -> int | None
@@ -230,7 +247,7 @@ Return the best accepting score in O(d + len(word) (d + E)) time.
 
 ### `MaxPlusAutomaton.output`
 
-[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L345)
+[MaxPlusAutomaton methods](#maxplusautomaton-methods) · [Source](../structured_automaton.py#L312)
 
 ```python
 output(state: Sequence[int | None]) -> int | None
@@ -240,7 +257,7 @@ Apply final scores in O(d) time, returning None if unreachable.
 
 ## `find_max_plus_automaton`
 
-[Source](../structured_automaton.py#L430)
+[Source](../structured_automaton.py#L397)
 
 Fit a max-plus automaton to short words, using None for minus infinity.
 
@@ -281,7 +298,7 @@ b letters and at most d generators.
 
 ## `FPSAutomaton`
 
-[Methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L514)
+[Methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L481)
 
 Multiply polynomial letter matrices in order, starting from the first unit vector.
 
@@ -309,7 +326,7 @@ FPSAutomaton(
 
 ### `FPSAutomaton.factors`
 
-[FPSAutomaton methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L540)
+[FPSAutomaton methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L507)
 
 ```python
 factors(symbols: Iterable[Symbol]) -> list[list[int]]
@@ -324,7 +341,7 @@ empty-word output. Weighted symbols may use new interpolation points.
 
 ### `FPSAutomaton.sum_products`
 
-[FPSAutomaton methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L553)
+[FPSAutomaton methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L520)
 
 ```python
 sum_products(
@@ -352,7 +369,7 @@ model.sum_products('ab', [(1, [2, 0]), (3, [0, 1])])  # => [2, 10, 2]
 
 ### `FPSAutomaton.evaluate`
 
-[FPSAutomaton methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L580)
+[FPSAutomaton methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L547)
 
 ```python
 evaluate(word: Iterable[Symbol], *, precision: int | None = None) -> list[int]
@@ -364,7 +381,7 @@ Return trimmed coefficients, optionally modulo x**precision, by divide and conqu
 
 ### `FPSAutomaton.evaluate_repeated`
 
-[FPSAutomaton methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L588)
+[FPSAutomaton methods](#fpsautomaton-methods) · [Source](../structured_automaton.py#L555)
 
 ```python
 evaluate_repeated(
@@ -384,7 +401,7 @@ up to the requested precision or the full product length.
 
 ## `find_fps_automaton`
 
-[Source](../structured_automaton.py#L659)
+[Source](../structured_automaton.py#L626)
 
 Fit polynomial transitions from complete coefficient lists for short words.
 
@@ -429,7 +446,7 @@ for d states and K = maximum sample length in coefficients plus max_degree.
 
 ## `WeightedFPSAutomaton`
 
-[Methods](#weightedfpsautomaton-methods) · [Source](../structured_automaton.py#L740)
+[Methods](#weightedfpsautomaton-methods) · [Source](../structured_automaton.py#L707)
 
 Evaluate polynomial matrices whose entries also depend on an integer weight.
 
@@ -453,7 +470,7 @@ Inherits methods from [`FPSAutomaton`](#fpsautomaton).
 
 ## `find_weighted_fps_automaton`
 
-[Source](../structured_automaton.py#L796)
+[Source](../structured_automaton.py#L763)
 
 Fit FPS transitions polynomial in the weight attached to each symbol.
 

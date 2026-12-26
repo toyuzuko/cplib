@@ -59,6 +59,7 @@ assert A.scaling(2).inverse()(g.Point(1, 0)).x.as_integer_ratio() == (1, 2)
 
 ## 整数点集合と浮動小数点の円盤
 
+- [point_pairs_within_distance](docs/integer.ja.md#point_pairs_within_distance) はユークリッド距離が指定値以下の点の添字ペアをすべて列挙します。[ABC234 Ex](../../test/atcoder/abc234ex/point_pairs_within_distance.py) では列挙結果を辞書順にソートして出力します。
 - `integer.delaunay_triangles(points)` は頂点の添字を反時計回りに並べた三つ組を返します。`integer.voronoi_diagram(points)` は頂点と辺を厳密に計算し、各母点の領域に接する辺の添字を順不同で返します。各辺は `origin` を基準に `direction` の向きに伸びます。有限の辺には終点 `end` があります。それ以外の辺は半直線か、垂直二等分線全体（`is_line`）です。同じ位置の母点は領域を共有します。
 - `floating.circle_union_area(circles)` は、円盤の露出した弧を積分して、O(n² log n) 時間、O(n) 追加領域で面積を求めます。包含される円盤や重複する円盤は 1 つとして数えます。
 - `integer.DynamicConvexHull(points)` は `add(p)` と `discard(p)` を O(log² n) 時間で、`max_dot(d)`、`max_dot_point(d)`、`locate(p)` を O(log n) 時間で処理します。削除は同じ点のコピーを 1 つずつ取り除きます。`hull()` は共線点を除いた反時計回りの頂点を返します。初期点集合が分かっている場合は、O(n log n) の一括構築を使ってください。登録した座標は変更しないでください。
@@ -150,6 +151,7 @@ assert dynamic.hull() == vertices
 | --- | --- | --- |
 | [`Point`](docs/integer.ja.md#point) | class | 整数座標を持つ 2 次元点。 |
 | [`argsort`](docs/integer.ja.md#argsort) | function | 原点を中心とした角度で点をソートします。 |
+| [`point_pairs_within_distance`](docs/integer.ja.md#point_pairs_within_distance) | function | ユークリッド距離が radius 以下の点の添字ペアを列挙します。 |
 | [`closest_points`](docs/integer.ja.md#closest_points) | function | 最小のユークリッド距離を持つ点のペアを求めます。 |
 | [`convex_hull`](docs/integer.ja.md#convex_hull) | function | 辞書順最小の点から反時計回りに、凸包の頂点の添字を返します。 |
 | [`convex_layers`](docs/integer.ja.md#convex_layers) | function | 異なる整数点からなるオニオン分解層を計算します。 |

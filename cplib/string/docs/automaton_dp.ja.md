@@ -10,7 +10,7 @@
 
 ## `AutomatonDP`
 
-[メソッド](#automatondp-メソッド) · [ソース](../automaton_dp.py#L16)
+[メソッド](#automatondp-メソッド) · [ソース](../automaton_dp.py#L14)
 
 受理される文字列を数えるため、遷移先が同じ文字をまとめます。
 
@@ -39,11 +39,12 @@ dp.counts(4)  # => [5, 3]
 | --- | --- | --- |
 | [`transition_matrix`](#automatondptransition_matrix) | 列ベクトルを使った DP 向けに、遷移元 source から遷移先 dest に移る方法の数を M[dest][source] に格納した整数行列を返します。 | O(V²) |
 | [`counts`](#automatondpcounts) | 開始状態から length ステップで各状態に到達する経路の個数を数え、mod で割った余りを返します。頂点や辺を繰り返し通る経路も含めます。 | O(V + length * (V + E))、power を使う場合は O(V³ log(length + 1) + V²) |
+| [`count_total`](#automatondpcount_total) | 全状態への歩道数の合計を求めます。 | 漸化式を使うときは O(V(V + E) + M(V) log(length+2))、それ以外は `counts` と同じです。 |
 | [`count_covering`](#automatondpcount_covering) | 開始状態も含め、通過した状態のマスクの論理和ですべてのビットが立つ経路を数えます。同じ状態や辺を繰り返し通っても構いません。 | O((V + length * (V + E)) * 2^bits) |
 
 ### `AutomatonDP.transition_matrix`
 
-[AutomatonDP のメソッド](#automatondp-メソッド) · [ソース](../automaton_dp.py#L45)
+[AutomatonDP のメソッド](#automatondp-メソッド) · [ソース](../automaton_dp.py#L46)
 
 ```python
 transition_matrix() -> list[list[int]]
@@ -63,7 +64,7 @@ AutomatonDP([[0, 1, 1], [0, -1, -1]]).transition_matrix()  # => [[1, 1], [2, 0]]
 
 ### `AutomatonDP.counts`
 
-[AutomatonDP のメソッド](#automatondp-メソッド) · [ソース](../automaton_dp.py#L67)
+[AutomatonDP のメソッド](#automatondp-メソッド) · [ソース](../automaton_dp.py#L68)
 
 ```python
 counts(length: int, mod: int = 998244353, *, start: int = 0, power: bool = False) -> list[int]
@@ -85,9 +86,31 @@ from cplib.string import AutomatonDP
 AutomatonDP([[0, 0]]).counts(100, 1000, power=True)  # => [376]
 ```
 
+### `AutomatonDP.count_total`
+
+[AutomatonDP のメソッド](#automatondp-メソッド) · [ソース](../automaton_dp.py#L102)
+
+```python
+count_total(length: int, mod: int = 998244353, *, start: int = 0, power: bool = False) -> int
+```
+
+全状態への歩道数の合計を求めます。
+
+`power=True` で歩数が大きく、mod が現在の FPS の素数法と一致する場合は、次数の上限が分かっている線形漸化式を使えます。その他の法では `counts` を使います。FPS と公開の行列クラスの法は変更しません。
+
+**時間計算量** — 漸化式を使うときは O(V(V + E) + M(V) log(length+2))、それ以外は `counts` と同じです。
+
+**使用例**
+
+```python
+from cplib.string import AutomatonDP
+
+AutomatonDP([[0, 1], [0, -1]]).count_total(4, power=True)  # => 8
+```
+
 ### `AutomatonDP.count_covering`
 
-[AutomatonDP のメソッド](#automatondp-メソッド) · [ソース](../automaton_dp.py#L98)
+[AutomatonDP のメソッド](#automatondp-メソッド) · [ソース](../automaton_dp.py#L133)
 
 ```python
 count_covering(
@@ -119,7 +142,7 @@ dp.count_covering(3, [0, 1], 1)  # => 7
 
 ## `count_avoiding`
 
-[ソース](../automaton_dp.py#L134)
+[ソース](../automaton_dp.py#L169)
 
 指定した英小文字のパターンをどれも含まない文字列の個数を mod を法として求めます。
 

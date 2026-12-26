@@ -347,7 +347,7 @@ vertex を根とする木全体のパスクラスタの値。根での答えは 
 
 ### `TopTree.subtree_value`
 
-[TopTree のメソッド](#toptree-メソッド) · [ソース](../toptree.py#L624)
+[TopTree のメソッド](#toptree-メソッド) · [ソース](../toptree.py#L635)
 
 ```python
 subtree_value(vertex: int, root: int | None = None) -> PathT
@@ -371,7 +371,7 @@ subtree_value(vertex: int, root: int | None = None) -> PathT
 
 ### `TopTree.path_cluster_value`
 
-[TopTree のメソッド](#toptree-メソッド) · [ソース](../toptree.py#L652)
+[TopTree のメソッド](#toptree-メソッド) · [ソース](../toptree.py#L662)
 
 ```python
 path_cluster_value(u: int, v: int) -> PathT
@@ -395,7 +395,7 @@ path_cluster_value(u: int, v: int) -> PathT
 
 ## `StaticTopTree`
 
-[メソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L843)
+[メソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L842)
 
 根と構造が固定された木で、頂点を更新しながら木 DP を管理します。
 
@@ -464,7 +464,7 @@ tree.get(1), tree.tree_value()  # => (7, 9)
 
 ### `StaticTopTree.set`
 
-[StaticTopTree のメソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L903)
+[StaticTopTree のメソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L902)
 
 ```python
 set(vertex: int, value: ValueT) -> None
@@ -487,7 +487,7 @@ set(vertex: int, value: ValueT) -> None
 
 ### `StaticTopTree.get`
 
-[StaticTopTree のメソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L921)
+[StaticTopTree のメソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L920)
 
 ```python
 get(vertex: int) -> ValueT
@@ -509,7 +509,7 @@ get(vertex: int) -> ValueT
 
 ### `StaticTopTree.tree_value`
 
-[StaticTopTree のメソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L940)
+[StaticTopTree のメソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L939)
 
 ```python
 tree_value() -> PathT
@@ -523,7 +523,7 @@ tree_value() -> PathT
 
 ### `StaticTopTree.subtree_value`
 
-[StaticTopTree のメソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L951)
+[StaticTopTree のメソッド](#statictoptree-メソッド) · [ソース](../toptree.py#L950)
 
 ```python
 subtree_value(vertex: int) -> PathT
@@ -545,7 +545,7 @@ subtree_value(vertex: int) -> PathT
 
 ## `StaticTopTreeWithEdges`
 
-[メソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L971) · [Library Checker · point_set_tree_path_composite_sum_fixed_root.static_top_tree](../../../test/library_checker/point_set_tree_path_composite_sum_fixed_root.static_top_tree.test.py)
+[メソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L970) · [Library Checker · point_set_tree_path_composite_sum_fixed_root.static_top_tree](../../../test/library_checker/point_set_tree_path_composite_sum_fixed_root.static_top_tree.test.py)
 
 根と木の構造を固定し、頂点と辺にそれぞれ値を持たせて木 DP の結果を管理します。
 
@@ -619,7 +619,7 @@ top.tree_value()  # => 18
 
 ### `StaticTopTreeWithEdges.set_vertex`
 
-[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1047)
+[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1046)
 
 ```python
 set_vertex(vertex: int, value: VertexValueT) -> None
@@ -642,7 +642,7 @@ set_vertex(vertex: int, value: VertexValueT) -> None
 
 ### `StaticTopTreeWithEdges.get_vertex`
 
-[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1068)
+[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1067)
 
 ```python
 get_vertex(vertex: int) -> VertexValueT
@@ -664,7 +664,7 @@ get_vertex(vertex: int) -> VertexValueT
 
 ### `StaticTopTreeWithEdges.set_edge`
 
-[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1087)
+[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1086)
 
 ```python
 set_edge(edge_id: int, value: EdgeValueT) -> None
@@ -687,7 +687,7 @@ set_edge(edge_id: int, value: EdgeValueT) -> None
 
 ### `StaticTopTreeWithEdges.get_edge`
 
-[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1109)
+[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1108)
 
 ```python
 get_edge(edge_id: int) -> EdgeValueT
@@ -709,7 +709,7 @@ get_edge(edge_id: int) -> EdgeValueT
 
 ### `StaticTopTreeWithEdges.tree_value`
 
-[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1128)
+[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1127)
 
 ```python
 tree_value() -> PathT
@@ -723,7 +723,7 @@ tree_value() -> PathT
 
 ### `StaticTopTreeWithEdges.subtree_value`
 
-[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1139)
+[StaticTopTreeWithEdges のメソッド](#statictoptreewithedges-メソッド) · [ソース](../toptree.py#L1138)
 
 ```python
 subtree_value(vertex: int) -> PathT
@@ -745,7 +745,7 @@ subtree_value(vertex: int) -> PathT
 
 ## `TopTreeWithEdges`
 
-[メソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1162) · [Library Checker · dynamic_tree_vertex_add_subtree_sum.edge_toptree](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.edge_toptree.test.py) · [Library Checker · point_set_tree_path_composite_sum.toptree](../../../test/library_checker/point_set_tree_path_composite_sum.toptree.test.py)
+[メソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1161) · [Library Checker · dynamic_tree_vertex_add_subtree_sum.edge_toptree](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.edge_toptree.test.py) · [Library Checker · point_set_tree_path_composite_sum.toptree](../../../test/library_checker/point_set_tree_path_composite_sum.toptree.test.py)
 
 頂点と辺の値を分けて扱う動的木 DP を管理します。
 
@@ -826,7 +826,7 @@ tree.tree_value(0)  # => 25
 
 ### `TopTreeWithEdges.set_vertex`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1241)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1240)
 
 ```python
 set_vertex(vertex: int, value: VertexValueT) -> None
@@ -849,7 +849,7 @@ set_vertex(vertex: int, value: VertexValueT) -> None
 
 ### `TopTreeWithEdges.get_vertex`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1262)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1261)
 
 ```python
 get_vertex(vertex: int) -> VertexValueT
@@ -871,7 +871,7 @@ get_vertex(vertex: int) -> VertexValueT
 
 ### `TopTreeWithEdges.set_edge`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1281)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1280)
 
 ```python
 set_edge(edge_id: int, value: EdgeValueT) -> None
@@ -896,7 +896,7 @@ set_edge(edge_id: int, value: EdgeValueT) -> None
 
 ### `TopTreeWithEdges.get_edge`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1305)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1304)
 
 ```python
 get_edge(edge_id: int) -> EdgeValueT
@@ -918,7 +918,7 @@ get_edge(edge_id: int) -> EdgeValueT
 
 ### `TopTreeWithEdges.cut_edge`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1324)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1323)
 
 ```python
 cut_edge(edge_id: int) -> None
@@ -943,7 +943,7 @@ cut_edge(edge_id: int) -> None
 
 ### `TopTreeWithEdges.link_edge`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1354)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1353)
 
 ```python
 link_edge(edge_id: int, child: int, parent: int) -> None
@@ -970,7 +970,7 @@ child 側の連結成分の根を child に変更し、parent の下につなぎ
 
 ### `TopTreeWithEdges.same`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1389)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1388)
 
 ```python
 same(u: int, v: int) -> bool
@@ -993,7 +993,7 @@ same(u: int, v: int) -> bool
 
 ### `TopTreeWithEdges.root`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1409)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1408)
 
 ```python
 root(vertex: int) -> int
@@ -1015,7 +1015,7 @@ root(vertex: int) -> int
 
 ### `TopTreeWithEdges.parent`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1428)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1427)
 
 ```python
 parent(vertex: int) -> int
@@ -1037,7 +1037,7 @@ parent(vertex: int) -> int
 
 ### `TopTreeWithEdges.reroot`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1448)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1447)
 
 ```python
 reroot(vertex: int) -> None
@@ -1059,7 +1059,7 @@ reroot(vertex: int) -> None
 
 ### `TopTreeWithEdges.tree_value`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1467)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1466)
 
 ```python
 tree_value(vertex: int) -> PathT
@@ -1083,7 +1083,7 @@ tree_value(vertex: int) -> PathT
 
 ### `TopTreeWithEdges.subtree_value`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1487)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1486)
 
 ```python
 subtree_value(vertex: int, root: int | None = None) -> PathT
@@ -1107,7 +1107,7 @@ subtree_value(vertex: int, root: int | None = None) -> PathT
 
 ### `TopTreeWithEdges.path_cluster_value`
 
-[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1508)
+[TopTreeWithEdges のメソッド](#toptreewithedges-メソッド) · [ソース](../toptree.py#L1507)
 
 ```python
 path_cluster_value(u: int, v: int) -> PathT

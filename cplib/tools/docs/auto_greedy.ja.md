@@ -131,7 +131,7 @@ evaluate(items: Sequence[_T]) -> int
 
 ## `auto_greedy`
 
-[ソース](../auto_greedy.py#L119)
+[ソース](../auto_greedy.py#L107)
 
 安定ソートの順序、繰り返し選択する際の優先規則、名前付きの候補解法を探索します。
 

@@ -26,29 +26,6 @@ class EliminationResult:
     states: int
 
 
-def _add_table(
-    scores: list[int], bag: tuple[int, ...], sizes: list[int],
-    scope: tuple[int, ...], table: Sequence[int],
-) -> None:
-    # Map every assignment of the bag to a table index. A missing axis has
-    # stride zero, so its values all use the same slice of the factor.
-    strides: dict[int, int] = {}
-    stride = 1
-    for v in reversed(scope):
-        strides[v] = stride
-        stride *= sizes[v]
-    offsets = [0]
-    for v in reversed(bag):
-        step = strides.get(v, 0)
-        block = len(offsets)
-        for x in range(1, sizes[v]):
-            start = x * step
-            for j in range(block):
-                offsets.append(start + offsets[j])
-    for i, offset in enumerate(offsets):
-        scores[i] += table[offset]
-
-
 def variable_elimination(
     domain_sizes: Sequence[int], factors: Iterable[tuple[Sequence[int], Sequence[int]]], *,
     objective: Literal['min', 'max'] = 'min', decomposition: TreeDecomposition | None = None,
@@ -78,6 +55,29 @@ def variable_elimination(
         >>> r.value, r.assignment
         (-2, [1, 2])
     """
+
+    def add_table(
+        scores: list[int], bag: tuple[int, ...], sizes: list[int],
+        scope: tuple[int, ...], table: Sequence[int],
+    ) -> None:
+        # Map every assignment of the bag to a table index. A missing axis has
+        # stride zero, so its values all use the same slice of the factor.
+        strides: dict[int, int] = {}
+        stride = 1
+        for v in reversed(scope):
+            strides[v] = stride
+            stride *= sizes[v]
+        offsets = [0]
+        for v in reversed(bag):
+            step = strides.get(v, 0)
+            block = len(offsets)
+            for x in range(1, sizes[v]):
+                start = x * step
+                for j in range(block):
+                    offsets.append(start + offsets[j])
+        for i, offset in enumerate(offsets):
+            scores[i] += table[offset]
+
     if objective not in ('min', 'max') or min(max_width, max_states) < 0:
         raise ValueError('invalid objective or elimination limits')
     sizes = list(map(index, domain_sizes))
@@ -135,7 +135,7 @@ def variable_elimination(
         count = prod(sizes[u] for u in separator)
         scores = [0] * (sizes[v] * count)
         for scope, table in buckets[i]:
-            _add_table(scores, bag, sizes, scope, table)
+            add_table(scores, bag, sizes, scope, table)
         buckets[i].clear()
         best = scores[:count]
         choice = [0] * count

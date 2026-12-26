@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../floating.py)
 
-[`FloatDouble`](#floatdouble)
+[`FloatDouble`](#floatdouble) · [`JacobiElliptic`](#jacobielliptic)
 
 ## `FloatDouble`
 
-[Methods](#floatdouble-methods) · [Source](../floating.py#L49)
+[Methods](#floatdouble-methods) · [Source](../floating.py#L17)
 
 Double-double floating-point number.
 
@@ -98,7 +98,7 @@ float(FloatDouble(1) + 0.5)  # => 1.5
 
 ### `FloatDouble.from_parts`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L115)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L118)
 
 ```python
 FloatDouble.from_parts(hi: float, lo: float) -> 'FloatDouble'
@@ -119,7 +119,7 @@ Construct a value from high and low parts.
 
 ### `FloatDouble.from_string`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L134)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L137)
 
 ```python
 FloatDouble.from_string(text: str) -> FloatDouble
@@ -129,7 +129,7 @@ Parse a finite decimal and round its exact residual into the low part.
 
 ### `FloatDouble.as_integer_ratio`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L146)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L149)
 
 ```python
 as_integer_ratio() -> tuple[int, int]
@@ -139,7 +139,7 @@ Return the exact reduced fraction for the sum of the two components.
 
 ### `FloatDouble.sqrt`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L394)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L397)
 
 ```python
 sqrt() -> 'FloatDouble'
@@ -160,7 +160,7 @@ signed zero is preserved.
 
 ### `FloatDouble.__format__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L156)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L159)
 
 ```python
 __format__(spec: str) -> str
@@ -170,7 +170,7 @@ Format both parts for decimal specifications such as .18f or .30g.
 
 ### `FloatDouble.__float__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L168)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L171)
 
 ```python
 __float__() -> float
@@ -182,7 +182,7 @@ Return the nearest Python float value.
 
 ### `FloatDouble.__repr__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L179)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L182)
 
 ```python
 __repr__() -> str
@@ -194,7 +194,7 @@ Represent both floating-point components.
 
 ### `FloatDouble.__str__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L190)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L193)
 
 ```python
 __str__() -> str
@@ -206,7 +206,7 @@ Format the value at ordinary float precision.
 
 ### `FloatDouble.__bool__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L201)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L204)
 
 ```python
 __bool__() -> bool
@@ -218,7 +218,7 @@ Test whether the value is nonzero.
 
 ### `FloatDouble.__pos__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L227)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L230)
 
 ```python
 __pos__() -> 'FloatDouble'
@@ -226,7 +226,7 @@ __pos__() -> 'FloatDouble'
 
 ### `FloatDouble.__neg__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L230)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L233)
 
 ```python
 __neg__() -> 'FloatDouble'
@@ -234,7 +234,7 @@ __neg__() -> 'FloatDouble'
 
 ### `FloatDouble.__abs__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L233)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L236)
 
 ```python
 __abs__() -> 'FloatDouble'
@@ -242,7 +242,7 @@ __abs__() -> 'FloatDouble'
 
 ### `FloatDouble.__add__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L236)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L239)
 
 ```python
 __add__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -260,7 +260,7 @@ Return the sum.
 
 ### `FloatDouble.__radd__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L258)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L261)
 
 ```python
 __radd__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -268,7 +268,7 @@ __radd__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__sub__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L261)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L264)
 
 ```python
 __sub__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -286,7 +286,7 @@ Return the difference.
 
 ### `FloatDouble.__rsub__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L283)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L286)
 
 ```python
 __rsub__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -294,7 +294,7 @@ __rsub__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__mul__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L289)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L292)
 
 ```python
 __mul__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -312,7 +312,7 @@ Return the product.
 
 ### `FloatDouble.__rmul__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L316)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L319)
 
 ```python
 __rmul__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -320,7 +320,7 @@ __rmul__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__truediv__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L319)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L322)
 
 ```python
 __truediv__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -342,7 +342,7 @@ Return the quotient.
 
 ### `FloatDouble.__rtruediv__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L358)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L361)
 
 ```python
 __rtruediv__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -350,7 +350,7 @@ __rtruediv__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__pow__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L364)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L367)
 
 ```python
 __pow__(exponent: int) -> 'FloatDouble'
@@ -373,7 +373,7 @@ Return an integer power.
 
 ### `FloatDouble.__eq__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L452)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L455)
 
 ```python
 __eq__(other: object) -> bool
@@ -381,7 +381,7 @@ __eq__(other: object) -> bool
 
 ### `FloatDouble.__lt__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L458)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L461)
 
 ```python
 __lt__(other: float | int | FloatDouble) -> bool
@@ -389,7 +389,7 @@ __lt__(other: float | int | FloatDouble) -> bool
 
 ### `FloatDouble.__le__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L464)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L467)
 
 ```python
 __le__(other: float | int | FloatDouble) -> bool
@@ -397,7 +397,7 @@ __le__(other: float | int | FloatDouble) -> bool
 
 ### `FloatDouble.__gt__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L470)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L473)
 
 ```python
 __gt__(other: float | int | FloatDouble) -> bool
@@ -405,8 +405,90 @@ __gt__(other: float | int | FloatDouble) -> bool
 
 ### `FloatDouble.__ge__`
 
-[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L476)
+[FloatDouble methods](#floatdouble-methods) · [Source](../floating.py#L479)
 
 ```python
 __ge__(other: float | int | FloatDouble) -> bool
 ```
+
+## `JacobiElliptic`
+
+[Methods](#jacobielliptic-methods) · [Source](../floating.py#L486)
+
+Real Legendre integrals and Jacobi functions with parameter m = k².
+
+Accepts finite m <= 1. Amplitudes are in radians. Omitting the amplitude
+selects a complete integral. Values are evaluated in double precision.
+
+```python
+JacobiElliptic(m: float)
+```
+
+**Space** — O(1) at fixed precision.
+
+**Examples**
+
+```python
+from cplib.mathematics import JacobiElliptic
+
+j = JacobiElliptic(0.5)
+round(j.first(), 12), round(j.second(), 12)  # => (1.854074677301, 1.350643881048)
+tuple(round(x, 8) for x in j.sn_cn_dn(1))  # => (0.80300182, 0.59597657, 0.823161)
+```
+
+### `JacobiElliptic` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`first`](#jacobiellipticfirst) | Return F(phi \| m), or K(m) by default. | O(1) at fixed precision by Carlson duplication. |
+| [`second`](#jacobiellipticsecond) | Return E(phi \| m), or the complete second integral by default. | O(1) at fixed precision by Carlson duplication. |
+| [`third`](#jacobiellipticthird) | Return Pi(n, phi \| m) for finite characteristic n < 1. | O(1) at fixed precision by Carlson duplication. |
+| [`sn_cn_dn`](#jacobiellipticsn_cn_dn) | Return sn, cn and dn at a finite real argument by the arithmetic-geometric mean. | O(1) at fixed precision. |
+
+### `JacobiElliptic.first`
+
+[JacobiElliptic methods](#jacobielliptic-methods) · [Source](../floating.py#L575)
+
+```python
+first(phi: float = pi / 2) -> float
+```
+
+Return F(phi | m), or K(m) by default. Divergent values are signed infinities.
+
+**Time** — O(1) at fixed precision by Carlson duplication.
+
+### `JacobiElliptic.second`
+
+[JacobiElliptic methods](#jacobielliptic-methods) · [Source](../floating.py#L583)
+
+```python
+second(phi: float = pi / 2) -> float
+```
+
+Return E(phi | m), or the complete second integral by default.
+
+**Time** — O(1) at fixed precision by Carlson duplication.
+
+### `JacobiElliptic.third`
+
+[JacobiElliptic methods](#jacobielliptic-methods) · [Source](../floating.py#L591)
+
+```python
+third(n: float, phi: float = pi / 2) -> float
+```
+
+Return Pi(n, phi | m) for finite characteristic n < 1.
+
+**Time** — O(1) at fixed precision by Carlson duplication.
+
+### `JacobiElliptic.sn_cn_dn`
+
+[JacobiElliptic methods](#jacobielliptic-methods) · [Source](../floating.py#L601)
+
+```python
+sn_cn_dn(u: float) -> tuple[float, float, float]
+```
+
+Return sn, cn and dn at a finite real argument by the arithmetic-geometric mean.
+
+**Time** — O(1) at fixed precision.

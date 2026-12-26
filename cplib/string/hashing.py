@@ -3,9 +3,95 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
+from random import SystemRandom
 
-from cplib.datastructure.segtree import SegmentTree
+from cplib.datastructure.segtree import LazySegmentTree, SegmentTree
 from cplib.datastructure.treap import ImplicitTreap
+from cplib.mathematics.finite_field import BinaryField64
+
+
+class _SubstringHash:
+    """Comparisons shared by static and dynamic hashes of the same domain."""
+
+    n: int
+    base: int
+    _domain: str
+
+    def get_hash(self, l: int, r: int) -> int:
+        raise NotImplementedError
+
+    def get_reverse_hash(self, l: int, r: int) -> int:
+        raise NotImplementedError
+
+    def is_palindrome(self, l: int, r: int) -> bool:
+        """Compare forward and reverse hashes of [l, r). Collisions are possible.
+
+        Time Complexity:
+            O(1) static, O(log(n + 1)) dynamic
+
+        Examples:
+            >>> rh = DynamicRollingHashMersenneMod('abc')
+            >>> rh.set_char(2, 'a')
+            >>> rh.is_palindrome(0, 3)
+            True
+        """
+        return self.get_hash(l, r) == self.get_reverse_hash(l, r)
+
+    def _common_length(self, i: int, j: int, other: _SubstringHash | None,
+                       limit: int | None, backwards: bool) -> int:
+        if other is None:
+            other = self
+        if self._domain != other._domain or self.base != other.base:
+            raise ValueError('hash domains and bases must agree')
+        if not (0 <= i <= self.n and 0 <= j <= other.n):
+            raise IndexError('position out of range')
+        hi = min(i, j) if backwards else min(self.n - i, other.n - j)
+        if limit is not None:
+            if limit < 0:
+                raise ValueError('limit must be nonnegative')
+            hi = min(hi, limit)
+        lo = 0
+        while lo < hi:
+            mid = (lo + hi + 1) // 2
+            a, b = (i - mid, j - mid) if backwards else (i, j)
+            if self.get_hash(a, a + mid) == other.get_hash(b, b + mid):
+                lo = mid
+            else:
+                hi = mid - 1
+        return lo
+
+    def lcp(self, i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int:
+        """Hash-based common prefix length starting at i and j, capped by limit.
+
+        Position j refers to other (default self). Bases must agree. Collisions
+        can overestimate the result. Use SuffixArray for exact static queries.
+
+        Time Complexity:
+            O(log n) static, O(log^2 n) with updates for maximum size n
+
+        Examples:
+            >>> rh = RollingHashMersenneMod('banana')
+            >>> rh.lcp(1, 3)
+            3
+            >>> rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)
+            4
+        """
+        return self._common_length(i, j, other, limit, False)
+
+    def lcs(self, i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int:
+        """Hash-based common suffix length of self[:i] and other[:j], capped by limit.
+
+        Both ends are exclusive. The default other is self. Bases must agree.
+        Hash collisions can overestimate the result.
+
+        Time Complexity:
+            O(log n) static, O(log^2 n) with updates for maximum size n
+
+        Examples:
+            >>> RollingHashMersenneMod('banana').lcs(4, 6)
+            3
+        """
+        return self._common_length(i, j, other, limit, True)
 
 
 class _RollingHashBase:
@@ -13,6 +99,7 @@ class _RollingHashBase:
 
     n: int
     base: int
+    _domain = 'mersenne61'
     pow: list[int]
     mod = 2 ** 61 - 1
     mask30 = (1 << 30) - 1
@@ -58,12 +145,6 @@ class _RollingHashBase:
         """
         return cls._mul(x % cls.mod, y % cls.mod)
 
-    def get_hash(self, l: int, r: int) -> int:
-        raise NotImplementedError
-
-    def get_reverse_hash(self, l: int, r: int) -> int:
-        raise NotImplementedError
-
     def concat(self, left: int, right: int, left_length: int) -> int:
         """Hash the concatenation of two same-base hashes in left-to-right order.
 
@@ -81,78 +162,8 @@ class _RollingHashBase:
             raise ValueError('left length exceeds the power table')
         return self._mod(left + self._mul(right, self.pow[left_length]))
 
-    def is_palindrome(self, l: int, r: int) -> bool:
-        """Compare forward and reverse hashes of [l, r). Collisions are possible.
 
-        Time Complexity:
-            O(1) static, O(log(n + 1)) dynamic
-
-        Examples:
-            >>> rh = DynamicRollingHashMersenneMod('abc')
-            >>> rh.set_char(2, 'a')
-            >>> rh.is_palindrome(0, 3)
-            True
-        """
-        return self.get_hash(l, r) == self.get_reverse_hash(l, r)
-
-    def _common_length(self, i: int, j: int, other: _RollingHashBase | None,
-                       limit: int | None, backwards: bool) -> int:
-        if other is None:
-            other = self
-        if self.base != other.base:
-            raise ValueError('hash bases must agree')
-        if not (0 <= i <= self.n and 0 <= j <= other.n):
-            raise IndexError('position out of range')
-        hi = min(i, j) if backwards else min(self.n - i, other.n - j)
-        if limit is not None:
-            if limit < 0:
-                raise ValueError('limit must be nonnegative')
-            hi = min(hi, limit)
-        lo = 0
-        while lo < hi:
-            mid = (lo + hi + 1) // 2
-            a, b = (i - mid, j - mid) if backwards else (i, j)
-            if self.get_hash(a, a + mid) == other.get_hash(b, b + mid):
-                lo = mid
-            else:
-                hi = mid - 1
-        return lo
-
-    def lcp(self, i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int:
-        """Hash-based common prefix length starting at i and j, capped by limit.
-
-        Position j refers to other (default self). Bases must agree. Collisions
-        can overestimate the result. Use SuffixArray for exact static queries.
-
-        Time Complexity:
-            O(log n) static, O(log^2 n) with updates for maximum size n
-
-        Examples:
-            >>> rh = RollingHashMersenneMod('banana')
-            >>> rh.lcp(1, 3)
-            3
-            >>> rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)
-            4
-        """
-        return self._common_length(i, j, other, limit, False)
-
-    def lcs(self, i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int:
-        """Hash-based common suffix length of self[:i] and other[:j], capped by limit.
-
-        Both ends are exclusive. The default other is self. Bases must agree.
-        Hash collisions can overestimate the result.
-
-        Time Complexity:
-            O(log n) static, O(log^2 n) with updates for maximum size n
-
-        Examples:
-            >>> RollingHashMersenneMod('banana').lcs(4, 6)
-            3
-        """
-        return self._common_length(i, j, other, limit, True)
-
-
-class RollingHashMersenneMod(_RollingHashBase):
+class RollingHashMersenneMod(_RollingHashBase, _SubstringHash):
     """
     A class implementing rolling hash with Mersenne prime modulo (2^61 - 1).
     Hash equality can have collisions. ``search_substring`` checks the actual
@@ -364,7 +375,7 @@ class RollingHashMersenneMod(_RollingHashBase):
         return -1
 
 
-class DynamicRollingHashMersenneMod(_RollingHashBase):
+class DynamicRollingHashMersenneMod(_RollingHashBase, _SubstringHash):
     """
     A class implementing dynamic rolling hash with Mersenne prime modulo (2^61 - 1).
     This implementation allows for character modifications and uses a segment tree
@@ -688,7 +699,7 @@ def find_2d_pattern(grid: Sequence[str], pattern: Sequence[str], row_base: int =
     return [(i, j) for i, row in enumerate(matches) for j in row]
 
 
-class EditableRollingHash(_RollingHashBase):
+class EditableRollingHash(_RollingHashBase, _SubstringHash):
     """Bidirectional hash of an editable string using an implicit treap.
 
     Supports the same hashes, concat, lcp, lcs and is_palindrome as the
@@ -847,3 +858,205 @@ class EditableRollingHash(_RollingHashBase):
             True
         """
         return self._tree.prod(l, r, reverse=True)[0]
+
+
+class RollingHashBinaryField64(_SubstringHash):
+    """Bidirectional polynomial hashes of strings or integer sequences over GF(2^64).
+
+    Strings use Unicode code points. Integers use their low 64 bits. The
+    first element has exponent zero. Equal-length sequences with a common
+    base satisfy H(a XOR b) = H(a) XOR H(b) for elementwise XOR. Compare
+    lengths too, since zeros can have no effect. Hash collisions are possible.
+    The default base is sampled once per process and shared with the dynamic
+    version. Supply an explicit base for reproducible hashes.
+
+    Time Complexity:
+        O(n) construction.
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> a = RollingHashBinaryField64([3, 5])
+        >>> b = RollingHashBinaryField64([2, 6])
+        >>> (a.get_hash(0, 2) ^ b.get_hash(0, 2)) == RollingHashBinaryField64([1, 3]).get_hash(0, 2)
+        True
+        >>> RollingHashBinaryField64('banana').lcp(1, 3)
+        3
+    """
+
+    _domain = 'binary64'
+    _default_base: int | None = None
+
+    def _initialize(self, n: int, base: int | None) -> None:
+        if base is None:
+            if RollingHashBinaryField64._default_base is None:
+                RollingHashBinaryField64._default_base = SystemRandom().randrange(2, 1 << 64)
+            base = RollingHashBinaryField64._default_base
+        if not 2 <= base <= BinaryField64.mask:
+            raise ValueError('expected a base in [2, 2^64)')
+        self.base = base
+        self.n = n
+        self.pow = [1]
+        for _ in range(n):
+            self.pow.append(BinaryField64.multiply(self.pow[-1], base))
+
+    @staticmethod
+    def _value(x: int | str) -> int:
+        return ord(x) if isinstance(x, str) else x & BinaryField64.mask
+
+    def _bounds(self, l: int, r: int) -> None:
+        if not 0 <= l <= r <= self.n:
+            raise IndexError('invalid hash interval')
+
+    def __init__(self, values: str | Sequence[int], base: int | None = None) -> None:
+        self._initialize(len(values), base)
+        self._suffix = [0]*(self.n+1)
+        self._reverse = [0]*(self.n+1)
+        mul = BinaryField64.multiply
+        for i in range(self.n-1, -1, -1):
+            self._suffix[i] = self._value(values[i]) ^ mul(self.base, self._suffix[i+1])
+        for i, x in enumerate(values):
+            self._reverse[i+1] = self._value(x) ^ mul(self.base, self._reverse[i])
+
+    def get_hash(self, l: int, r: int) -> int:
+        """Return the forward hash of [l, r).
+
+        Time Complexity:
+            O(1)
+
+        Examples:
+            >>> RollingHashBinaryField64([4, 5, 6], base=2).get_hash(0, 2)
+            14
+        """
+        self._bounds(l, r)
+        return self._suffix[l] ^ BinaryField64.multiply(self.pow[r-l], self._suffix[r])
+
+    def get_reverse_hash(self, l: int, r: int) -> int:
+        """Return the hash of [l, r) read from right to left.
+
+        Time Complexity:
+            O(1)
+
+        Examples:
+            >>> RollingHashBinaryField64('abc').get_reverse_hash(0, 2) == RollingHashBinaryField64('ba').get_hash(0, 2)
+            True
+        """
+        self._bounds(l, r)
+        return self._reverse[r] ^ BinaryField64.multiply(self.pow[r-l], self._reverse[l])
+
+    def concat(self, left: int, right: int, left_length: int) -> int:
+        """Combine two hashes with this base, given the left length in [0, n].
+
+        Time Complexity:
+            O(1)
+
+        Examples:
+            >>> h = RollingHashBinaryField64('abc')
+            >>> h.concat(h.get_hash(0, 1), h.get_hash(1, 3), 1) == h.get_hash(0, 3)
+            True
+        """
+        if not 0 <= left_length <= self.n:
+            raise ValueError('left length exceeds the power table')
+        return (left & BinaryField64.mask) ^ BinaryField64.multiply(self.pow[left_length], right)
+
+
+class DynamicRollingHashBinaryField64(RollingHashBinaryField64):
+    """Bidirectional GF(2^64) hashes with point assignment and range XOR.
+
+    Use the same base as RollingHashBinaryField64 for cross-comparisons.
+    Hash collisions are possible.
+
+    Time Complexity:
+        O(n) construction and O(log(n+1)) per query or update.
+        Common prefix and suffix queries take O(log²(n+1)).
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> h = DynamicRollingHashBinaryField64([1, 2, 3])
+        >>> h.range_xor(1, 3, 2)
+        >>> h.is_palindrome(0, 3)
+        True
+    """
+
+    def __init__(self, values: str | Sequence[int], base: int | None = None) -> None:
+        self._initialize(len(values), base)
+        geometric = [0]
+        for i in range(self.n):
+            geometric.append(geometric[-1] ^ self.pow[i])
+
+        def merge(a: tuple[int, int, int], b: tuple[int, int, int]) -> tuple[int, int, int]:
+            if not a[2]:
+                return b
+            if not b[2]:
+                return a
+            return self.concat(a[0], b[0], a[2]), self.concat(b[1], a[1], b[2]), a[2]+b[2]
+
+        def apply(mask: int, node: tuple[int, int, int]) -> tuple[int, int, int]:
+            if not mask:
+                return node
+            delta = BinaryField64.multiply(geometric[node[2]], mask)
+            return node[0] ^ delta, node[1] ^ delta, node[2]
+
+        self._tree = LazySegmentTree[tuple[int, int, int], int](
+            self.n, merge, (0, 0, 0), apply, lambda x, y: x ^ y, 0)
+        self._tree.build([(x, x, 1) for x in map(self._value, values)])
+
+    def set(self, i: int, value: int | str) -> None:
+        """Assign one integer or character at position i.
+
+        Time Complexity:
+            O(log(n+1))
+
+        Examples:
+            >>> h = DynamicRollingHashBinaryField64('abc')
+            >>> h.set(2, 'a')
+            >>> h.is_palindrome(0, 3)
+            True
+        """
+        self._bounds(i, i+1)
+        x = self._value(value)
+        self._tree.set(i, (x, x, 1))
+
+    def range_xor(self, l: int, r: int, mask: int) -> None:
+        """XOR every element in [l, r) with the low 64 bits of mask.
+
+        Time Complexity:
+            O(log(n+1))
+
+        Examples:
+            >>> h = DynamicRollingHashBinaryField64([3, 7])
+            >>> h.range_xor(0, 1, 4)
+            >>> h.get_hash(0, 1)
+            7
+        """
+        self._bounds(l, r)
+        self._tree.range_apply(l, r, mask & BinaryField64.mask)
+
+    def get_hash(self, l: int, r: int) -> int:
+        """Return the forward hash of [l, r).
+
+        Time Complexity:
+            O(log(n+1))
+
+        Examples:
+            >>> DynamicRollingHashBinaryField64('abc').get_hash(1, 2)
+            98
+        """
+        self._bounds(l, r)
+        return self._tree.prod(l, r)[0]
+
+    def get_reverse_hash(self, l: int, r: int) -> int:
+        """Return the hash of [l, r) read from right to left.
+
+        Time Complexity:
+            O(log(n+1))
+
+        Examples:
+            >>> DynamicRollingHashBinaryField64([4, 5], base=2).get_reverse_hash(0, 2)
+            13
+        """
+        self._bounds(l, r)
+        return self._tree.prod(l, r)[1]

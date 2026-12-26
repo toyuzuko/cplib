@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../range2d.py)
 
-[`CompressedFenwickTree2D`](#compressedfenwicktree2d) · [`KDTree2D`](#kdtree2d) · [`LazyKDTree2D`](#lazykdtree2d) · [`PointAddRectangleSum`](#pointaddrectanglesum) · [`RectangleAddPointGet`](#rectangleaddpointget) · [`static_rectangle_union_area`](#static_rectangle_union_area) · [`static_rectangle_add_rectangle_sum`](#static_rectangle_add_rectangle_sum)
+[`CompressedFenwickTree2D`](#compressedfenwicktree2d) · [`CompressedFenwickMax2D`](#compressedfenwickmax2d) · [`KDTree2D`](#kdtree2d) · [`LazyKDTree2D`](#lazykdtree2d) · [`PointAddRectangleSum`](#pointaddrectanglesum) · [`RectangleAddPointGet`](#rectangleaddpointget) · [`static_rectangle_union_area`](#static_rectangle_union_area) · [`static_rectangle_add_rectangle_sum`](#static_rectangle_add_rectangle_sum)
 
 ## `CompressedFenwickTree2D`
 
-[Methods](#compressedfenwicktree2d-methods) · [Source](../range2d.py#L36)
+[Methods](#compressedfenwicktree2d-methods) · [Source](../range2d.py#L57)
 
 Offline 2D Fenwick tree on sparse integer coordinates.
 
@@ -58,7 +58,7 @@ bit.prefix_sum_lt(4, 5)  # => 12
 
 ### `CompressedFenwickTree2D.add`
 
-[CompressedFenwickTree2D methods](#compressedfenwicktree2d-methods) · [Source](../range2d.py#L89)
+[CompressedFenwickTree2D methods](#compressedfenwicktree2d-methods) · [Source](../range2d.py#L99)
 
 ```python
 add(x: int, y: int, delta: int) -> None
@@ -82,7 +82,7 @@ Add ``delta`` to the registered point ``(x, y)``.
 
 ### `CompressedFenwickTree2D.prefix_sum_lt`
 
-[CompressedFenwickTree2D methods](#compressedfenwicktree2d-methods) · [Source](../range2d.py#L116)
+[CompressedFenwickTree2D methods](#compressedfenwicktree2d-methods) · [Source](../range2d.py#L126)
 
 ```python
 prefix_sum_lt(x_upper: int, y_upper: int) -> int
@@ -101,7 +101,7 @@ Return the sum over points with ``x < x_upper`` and ``y < y_upper``.
 
 ### `CompressedFenwickTree2D.prefix_sum_leq`
 
-[CompressedFenwickTree2D methods](#compressedfenwicktree2d-methods) · [Source](../range2d.py#L139)
+[CompressedFenwickTree2D methods](#compressedfenwicktree2d-methods) · [Source](../range2d.py#L149)
 
 ```python
 prefix_sum_leq(x_max: int, y_max: int) -> int
@@ -118,9 +118,119 @@ Return the sum over points with ``x <= x_max`` and ``y <= y_max``.
 
 **Time** — O(log^2 k)
 
+## `CompressedFenwickMax2D`
+
+[Methods](#compressedfenwickmax2d-methods) · [Source](../range2d.py#L188) · [Library Checker · longest_increasing_subsequence.fenwick_max_2d](../../../test/library_checker/longest_increasing_subsequence.fenwick_max_2d.test.py)
+
+Maintain prefix maxima under point chmax on sparse integer coordinates.
+
+Register the k possible update points once. Queries accept arbitrary
+integer bounds. Untouched points are absent, so negative values work
+without a numeric sentinel. Updates can only increase a point's value.
+
+```python
+CompressedFenwickMax2D(points: Iterable[tuple[int, int]])
+```
+
+Register the update coordinates, combining duplicates.
+
+**Construction time** — O(k log(k + 1))
+
+**Space** — O(k log(k + 1))
+
+**Examples**
+
+```python
+from cplib.datastructure import CompressedFenwickMax2D
+
+tree = CompressedFenwickMax2D([(1, 3), (5, 2)])
+tree.chmax(1, 3, -7)
+tree.chmax(5, 2, 4)
+tree.prefix_max_lt(5, 4), tree.prefix_max_leq(5, 4)  # => (-7, 4)
+```
+
+### `CompressedFenwickMax2D` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`chmax`](#compressedfenwickmax2dchmax) | Store the maximum of all values supplied at (x, y). | O(log²(k + 1)) |
+| [`prefix_max_lt`](#compressedfenwickmax2dprefix_max_lt) | Return the maximum for x < x_upper and y < y_upper, or None if empty. | O(log²(k + 1)) |
+| [`prefix_max_leq`](#compressedfenwickmax2dprefix_max_leq) | Return the maximum for x <= x_max and y <= y_max, or None if empty. | O(log²(k + 1)) |
+
+### `CompressedFenwickMax2D.chmax`
+
+[CompressedFenwickMax2D methods](#compressedfenwickmax2d-methods) · [Source](../range2d.py#L217)
+
+```python
+chmax(x: int, y: int, value: int) -> None
+```
+
+Store the maximum of all values supplied at (x, y).
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the point was not registered. |
+
+**Time** — O(log²(k + 1))
+
+**Examples**
+
+```python
+from cplib.datastructure import CompressedFenwickMax2D
+
+tree = CompressedFenwickMax2D([(1, 2)])
+tree.chmax(1, 2, 8)
+tree.chmax(1, 2, 3)
+tree.prefix_max_leq(1, 2)  # => 8
+```
+
+### `CompressedFenwickMax2D.prefix_max_lt`
+
+[CompressedFenwickMax2D methods](#compressedfenwickmax2d-methods) · [Source](../range2d.py#L248)
+
+```python
+prefix_max_lt(x_upper: int, y_upper: int) -> int | None
+```
+
+Return the maximum for x < x_upper and y < y_upper, or None if empty.
+
+**Time** — O(log²(k + 1))
+
+**Examples**
+
+```python
+from cplib.datastructure import CompressedFenwickMax2D
+
+tree = CompressedFenwickMax2D([(1, 3)])
+tree.chmax(1, 3, 8)
+tree.prefix_max_lt(1, 4) is None  # => True
+```
+
+### `CompressedFenwickMax2D.prefix_max_leq`
+
+[CompressedFenwickMax2D methods](#compressedfenwickmax2d-methods) · [Source](../range2d.py#L262)
+
+```python
+prefix_max_leq(x_max: int, y_max: int) -> int | None
+```
+
+Return the maximum for x <= x_max and y <= y_max, or None if empty.
+
+**Time** — O(log²(k + 1))
+
+**Examples**
+
+```python
+from cplib.datastructure import CompressedFenwickMax2D
+
+tree = CompressedFenwickMax2D([(1, 3)])
+tree.chmax(1, 3, -8)
+tree.prefix_max_leq(1, 3)  # => -8
+```
+
 ## `KDTree2D`
 
-[Methods](#kdtree2d-methods) · [Source](../range2d.py#L178) · [AOJ · DSL_2_C](../../../test/aoj/DSL_2_C.test.py)
+[Methods](#kdtree2d-methods) · [Source](../range2d.py#L288) · [AOJ · DSL_2_C](../../../test/aoj/DSL_2_C.test.py)
 
 Static 2D k-d tree with point updates, rectangle-sum queries, and
 rectangle point enumeration.
@@ -176,7 +286,7 @@ tree.get(0)  # => 13
 
 ### `KDTree2D.get`
 
-[KDTree2D methods](#kdtree2d-methods) · [Source](../range2d.py#L317)
+[KDTree2D methods](#kdtree2d-methods) · [Source](../range2d.py#L427)
 
 ```python
 get(point_id: int) -> int
@@ -198,7 +308,7 @@ Return the current weight of one point.
 
 ### `KDTree2D.set`
 
-[KDTree2D methods](#kdtree2d-methods) · [Source](../range2d.py#L337)
+[KDTree2D methods](#kdtree2d-methods) · [Source](../range2d.py#L447)
 
 ```python
 set(point_id: int, value: int) -> None
@@ -221,7 +331,7 @@ Set the weight of one point.
 
 ### `KDTree2D.rectangle_sum`
 
-[KDTree2D methods](#kdtree2d-methods) · [Source](../range2d.py#L362)
+[KDTree2D methods](#kdtree2d-methods) · [Source](../range2d.py#L472)
 
 ```python
 rectangle_sum(left: int, down: int, right: int, up: int) -> int
@@ -244,7 +354,7 @@ If left >= right or down >= up, the rectangle is empty.
 
 ### `KDTree2D.rectangle_indices`
 
-[KDTree2D methods](#kdtree2d-methods) · [Source](../range2d.py#L404)
+[KDTree2D methods](#kdtree2d-methods) · [Source](../range2d.py#L514)
 
 ```python
 rectangle_indices(left: int, down: int, right: int, up: int) -> list[int]
@@ -270,7 +380,7 @@ Original point indices whose coordinates are in
 
 ## `LazyKDTree2D`
 
-[Methods](#lazykdtree2d-methods) · [Source](../range2d.py#L445) · [Library Checker · dynamic_point_set_rectangle_affine_rectangle_sum](../../../test/library_checker/dynamic_point_set_rectangle_affine_rectangle_sum.test.py)
+[Methods](#lazykdtree2d-methods) · [Source](../range2d.py#L555) · [Library Checker · dynamic_point_set_rectangle_affine_rectangle_sum](../../../test/library_checker/dynamic_point_set_rectangle_affine_rectangle_sum.test.py)
 
 Static 2D k-d tree with lazy rectangle updates and rectangle queries.
 
@@ -346,7 +456,7 @@ tree.get(1), tree.rectangle_prod(0, 0, 4, 3)  # => (12, 26)
 
 ### `LazyKDTree2D.get`
 
-[LazyKDTree2D methods](#lazykdtree2d-methods) · [Source](../range2d.py#L649)
+[LazyKDTree2D methods](#lazykdtree2d-methods) · [Source](../range2d.py#L759)
 
 ```python
 get(point_id: int) -> ValueT
@@ -368,7 +478,7 @@ Return the current value of one point.
 
 ### `LazyKDTree2D.set`
 
-[LazyKDTree2D methods](#lazykdtree2d-methods) · [Source](../range2d.py#L676)
+[LazyKDTree2D methods](#lazykdtree2d-methods) · [Source](../range2d.py#L786)
 
 ```python
 set(point_id: int, value: ValueT) -> None
@@ -391,7 +501,7 @@ Set the value of one point.
 
 ### `LazyKDTree2D.rectangle_apply`
 
-[LazyKDTree2D methods](#lazykdtree2d-methods) · [Source](../range2d.py#L707)
+[LazyKDTree2D methods](#lazykdtree2d-methods) · [Source](../range2d.py#L817)
 
 ```python
 rectangle_apply(left: int, down: int, right: int, up: int, lazy_value: ActionT) -> None
@@ -415,7 +525,7 @@ If left >= right or down >= up, the rectangle is empty.
 
 ### `LazyKDTree2D.rectangle_prod`
 
-[LazyKDTree2D methods](#lazykdtree2d-methods) · [Source](../range2d.py#L753)
+[LazyKDTree2D methods](#lazykdtree2d-methods) · [Source](../range2d.py#L863)
 
 ```python
 rectangle_prod(left: int, down: int, right: int, up: int) -> ValueT
@@ -442,7 +552,7 @@ Returns e for an empty rectangle.
 
 ## `PointAddRectangleSum`
 
-[Methods](#pointaddrectanglesum-methods) · [Source](../range2d.py#L798) · [Library Checker · point_add_rectangle_sum](../../../test/library_checker/point_add_rectangle_sum.test.py)
+[Methods](#pointaddrectanglesum-methods) · [Source](../range2d.py#L908) · [Library Checker · point_add_rectangle_sum](../../../test/library_checker/point_add_rectangle_sum.test.py)
 
 Sparse point-add rectangle-sum data structure.
 
@@ -486,7 +596,7 @@ ds.rectangle_sum(0, 0, 4, 5)  # => 17
 
 ### `PointAddRectangleSum.add_point`
 
-[PointAddRectangleSum methods](#pointaddrectanglesum-methods) · [Source](../range2d.py#L834)
+[PointAddRectangleSum methods](#pointaddrectanglesum-methods) · [Source](../range2d.py#L944)
 
 ```python
 add_point(x: int, y: int, delta: int) -> None
@@ -510,7 +620,7 @@ Add ``delta`` to the point ``(x, y)``.
 
 ### `PointAddRectangleSum.rectangle_sum`
 
-[PointAddRectangleSum methods](#pointaddrectanglesum-methods) · [Source](../range2d.py#L855)
+[PointAddRectangleSum methods](#pointaddrectanglesum-methods) · [Source](../range2d.py#L965)
 
 ```python
 rectangle_sum(left: int, down: int, right: int, up: int) -> int
@@ -533,7 +643,7 @@ If left >= right or down >= up, the rectangle is empty.
 
 ## `RectangleAddPointGet`
 
-[Methods](#rectangleaddpointget-methods) · [Source](../range2d.py#L879) · [Library Checker · rectangle_add_point_get](../../../test/library_checker/rectangle_add_point_get.test.py)
+[Methods](#rectangleaddpointget-methods) · [Source](../range2d.py#L989) · [Library Checker · rectangle_add_point_get](../../../test/library_checker/rectangle_add_point_get.test.py)
 
 Sparse rectangle-add point-get data structure.
 
@@ -580,7 +690,7 @@ ds.point_get(1, 1)  # => 7
 
 ### `RectangleAddPointGet.add_rectangle`
 
-[RectangleAddPointGet methods](#rectangleaddpointget-methods) · [Source](../range2d.py#L921)
+[RectangleAddPointGet methods](#rectangleaddpointget-methods) · [Source](../range2d.py#L1031)
 
 ```python
 add_rectangle(left: int, down: int, right: int, up: int, delta: int) -> None
@@ -608,7 +718,7 @@ If left >= right or down >= up, the rectangle is empty.
 
 ### `RectangleAddPointGet.point_get`
 
-[RectangleAddPointGet methods](#rectangleaddpointget-methods) · [Source](../range2d.py#L955)
+[RectangleAddPointGet methods](#rectangleaddpointget-methods) · [Source](../range2d.py#L1065)
 
 ```python
 point_get(x: int, y: int) -> int
@@ -627,7 +737,7 @@ Return the accumulated value at the point ``(x, y)``.
 
 ## `static_rectangle_union_area`
 
-[Source](../range2d.py#L972) · [AOJ · DSL_4_A](../../../test/aoj/DSL_4_A.test.py)
+[Source](../range2d.py#L1082) · [AOJ · DSL_4_A](../../../test/aoj/DSL_4_A.test.py)
 
 Return the area covered by at least one half-open rectangle.
 
@@ -661,7 +771,7 @@ static_rectangle_union_area([(0, 0, 2, 2), (1, 1, 3, 3)])  # => 7
 
 ## `static_rectangle_add_rectangle_sum`
 
-[Source](../range2d.py#L1047) · [Library Checker · static_rectangle_add_rectangle_sum](../../../test/library_checker/static_rectangle_add_rectangle_sum.test.py)
+[Source](../range2d.py#L1157) · [Library Checker · static_rectangle_add_rectangle_sum](../../../test/library_checker/static_rectangle_add_rectangle_sum.test.py)
 
 Solve static rectangle-add rectangle-sum queries offline.
 

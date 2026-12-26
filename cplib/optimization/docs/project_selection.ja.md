@@ -116,7 +116,7 @@ Dinic 法を用いる場合、O(V^2 E + V) の計算量となります。ここ�
 
 ## `BinarySubmodularResult`
 
-[ソース](../project_selection.py#L135)
+[ソース](../project_selection.py#L116)
 
 最小費用と、それを達成するビットの割り当ての一例。
 
@@ -133,7 +133,7 @@ BinarySubmodularResult(cost: int, assignment: list[int])
 
 ## `BinarySubmodularMinimizer`
 
-[メソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L149)
+[メソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L130)
 
 二値変数に対する有限の整数費用の総和を最小化します。負の費用も扱えます。
 
@@ -179,7 +179,7 @@ solver.solve()  # => BinarySubmodularResult(cost=-2, assignment=[1, 1])
 
 ### `BinarySubmodularMinimizer.add_unary`
 
-[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L195)
+[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L176)
 
 ```python
 add_unary(v: Node, c0: int, c1: int) -> None
@@ -201,7 +201,7 @@ add_unary(v: Node, c0: int, c1: int) -> None
 
 ### `BinarySubmodularMinimizer.add_pairwise`
 
-[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L213)
+[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L194)
 
 ```python
 add_pairwise(u: Node, v: Node, c00: int, c01: int, c10: int, c11: int) -> None
@@ -231,7 +231,7 @@ u と v が同じなら c00 と c11 だけが可能なので、単項費用と�
 
 ### `BinarySubmodularMinimizer.solve`
 
-[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L252)
+[BinarySubmodularMinimizer のメソッド](#binarysubmodularminimizer-メソッド) · [ソース](../project_selection.py#L233)
 
 ```python
 solve() -> BinarySubmodularResult
@@ -249,7 +249,7 @@ solve() -> BinarySubmodularResult
 
 ## `minimize_binary_quadratic`
 
-[ソース](../project_selection.py#L286)
+[ソース](../project_selection.py#L267)
 
 各組 (i,j,w) の w*x[i]*x[j] と線形項の和を、ビット反転と最小カットで最小化します。
 

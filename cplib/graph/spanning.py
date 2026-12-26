@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Sequence
 from typing import NamedTuple
 
 from cplib.datastructure.dsu import DisjointSetUnion, UndoableDSU
@@ -87,6 +88,66 @@ def minimum_spanning_tree(graph: Graph) -> MinimumSpanningTreeResult:
     if len(mst_edges) != graph.n - 1:
         raise ValueError('The graph is not connected')
     return MinimumSpanningTreeResult(edges=mst_edges, weight=Weight(mst_weight))
+
+
+def boruvka(
+    n: int, candidates: Callable[[Sequence[int]], Iterable[tuple[int, int, int]]],
+) -> list[tuple[int, int, int]]:
+    """Build a minimum spanning forest of an implicit undirected graph.
+
+    Args:
+        n: Number of vertices.
+        candidates: Called once per round with the component ID of every
+            vertex. Yield edges (u, v, weight) including a cheapest outgoing
+            edge of each component that has one. Additional edges are allowed.
+
+    Returns:
+        Selected edge triples. Component IDs are representatives in [0, n).
+        Loops, repeated edges and ties are allowed. The caller must ensure
+        that the candidates cover all components as specified.
+
+    Raises:
+        ValueError: If n is negative.
+        IndexError: If a candidate endpoint is out of range.
+
+    Time Complexity:
+        O(log(n + 1)) rounds, each taking O(n α(n) + c) time for c candidates,
+        excluding the callback.
+
+    Space Complexity:
+        O(n) excluding the callback.
+
+    Examples:
+        >>> edges = [(0, 1, 5), (0, 2, 1), (1, 2, 3)]
+        >>> sorted(boruvka(4, lambda component: edges))
+        [(0, 2, 1), (1, 2, 3)]
+    """
+    if n < 0:
+        raise ValueError('n must be non-negative')
+    dsu = DisjointSetUnion(n)
+    forest: list[tuple[int, int, int]] = []
+    while len(forest) < n - 1:
+        component = [dsu.leader(v) for v in range(n)]
+        best: list[tuple[int, int, int] | None] = [None] * n
+        for edge in candidates(component):
+            u, v, weight = edge
+            if not (0 <= u < n and 0 <= v < n):
+                raise IndexError('vertex out of range')
+            a, b = component[u], component[v]
+            if a == b:
+                continue
+            for root in (a, b):
+                previous = best[root]
+                if previous is None or weight < previous[2]:
+                    best[root] = edge
+        # Select against the same snapshot, then discard any cycles from ties.
+        before = len(forest)
+        for edge in best:
+            if edge is not None and dsu.merge(edge[0], edge[1]):
+                forest.append(edge)
+        if len(forest) == before:
+            break
+    return forest
 
 
 def directed_minimum_spanning_tree(graph: Graph, root: Node) -> MinimumSpanningTreeResult:
@@ -334,3 +395,169 @@ def minimum_diameter_spanning_tree(graph: Graph) -> MinimumDiameterSpanningTreeR
 
     assert len(edges) == n - 1
     return MinimumDiameterSpanningTreeResult(edges=edges, diameter=Weight(min(best_vertex_diam, best_edge_diam)))
+
+
+class KruskalReconstructionTree:
+    """Record how components merge as the edge weight limit increases.
+
+    Original vertices are leaves 0 through n-1. Each internal node joins
+    two or more components at one weight. Parents have larger IDs than
+    their children, so increasing ID order works for bottom-up DP.
+    Disconnected graphs produce a forest.
+
+    Attributes:
+        n: Number of original vertices.
+        roots: One root per final connected component.
+        parent: Parent node IDs, with -1 at roots.
+        children: Child node IDs for each node, empty for leaves.
+        weight: Merge weights, with None at leaves.
+        size: Number of original vertices in each component.
+        edges: Original edge indices of one minimum spanning forest.
+
+    Space Complexity:
+        O(n) retained, O(n + m) during construction.
+
+    Examples:
+        >>> g = Graph(4)
+        >>> g.add_edge(0, 1, 5)
+        >>> g.add_edge(1, 2, 5)
+        >>> tree = KruskalReconstructionTree(g)
+        >>> node = tree.component(0, 5)
+        >>> tree.size[node], sorted(tree.children[node])
+        (3, [0, 1, 2])
+    """
+
+    def __init__(self, graph: Graph) -> None:
+        """Build the merge forest and its heavy path index.
+
+        Raises:
+            ValueError: If the graph is directed.
+
+        Time Complexity:
+            O(n + m log(m + 1))
+        """
+        if graph.is_directed:
+            raise ValueError('the graph must be undirected')
+        n = self.n = graph.n
+        self.parent = [-1] * n
+        self.children: list[list[int]] = [[] for _ in range(n)]
+        self.weight: list[Weight | None] = [None] * n
+        self.size = [1] * n
+        self.edges: list[EdgeNum] = []
+        dsu = DisjointSetUnion(n)
+        top = list(range(n))
+        order = sorted(range(graph.m), key=graph.wt.__getitem__)
+        i = 0
+        while i < graph.m:
+            w = graph.wt[order[i]]
+            # Keep top unchanged until all unions of this weight are done.
+            # Every DSU leader encountered was also a leader before the batch.
+            touched: set[int] = set()
+            while i < graph.m and graph.wt[order[i]] == w:
+                edge = order[i]
+                i += 1
+                u, v = graph.edges[edge]
+                a, b = dsu.leader(u), dsu.leader(v)
+                if a != b:
+                    touched.add(a)
+                    touched.add(b)
+                    dsu.merge(a, b)
+                    self.edges.append(EdgeNum(edge))
+            groups: dict[int, list[int]] = {}
+            for old in touched:
+                groups.setdefault(dsu.leader(old), []).append(top[old])
+            for leader, group in groups.items():
+                node = top[leader] = len(self.parent)
+                self.parent.append(-1)
+                self.children.append(group)
+                self.weight.append(w)
+                self.size.append(dsu.size(leader))
+                for child in group:
+                    self.parent[child] = node
+        self.roots = [top[r] for r in dsu.roots()]
+
+        # Lay out heavy paths contiguously from head to leaf. Each light
+        # step toward a root at least doubles the number of leaves.
+        count = len(self.parent)
+        self._head = [-1] * count
+        self._pos = [0] * count
+        self._order: list[int] = []
+        for head in reversed(range(count)):
+            if self._head[head] != -1:
+                continue
+            x = head
+            while True:
+                self._head[x] = head
+                self._pos[x] = len(self._order)
+                self._order.append(x)
+                if not self.children[x]:
+                    break
+                x = max(self.children[x], key=self.size.__getitem__)
+
+    def component(self, vertex: int, limit: int) -> int:
+        """Return the component node for vertex using edges of weight at most limit.
+
+        Raises:
+            IndexError: If vertex is not an original vertex.
+
+        Time Complexity:
+            O(log(n + 1))
+
+        Examples:
+            >>> g = Graph(2)
+            >>> g.add_edge(0, 1, -4)
+            >>> tree = KruskalReconstructionTree(g)
+            >>> tree.component(1, -5), tree.component(1, -4)
+            (1, 2)
+        """
+        if not 0 <= vertex < self.n:
+            raise IndexError('vertex out of range')
+        x = vertex
+        while (p := self.parent[self._head[x]]) != -1:
+            w = self.weight[p]
+            assert w is not None
+            if w > limit:
+                break
+            x = p
+        # Weights decrease down a heavy path. The current node qualifies
+        # even when it is a leaf, so only internal nodes are probed.
+        lo, hi = self._pos[self._head[x]], self._pos[x]
+        while lo < hi:
+            mid = (lo + hi) // 2
+            w = self.weight[self._order[mid]]
+            assert w is not None
+            if w > limit:
+                lo = mid + 1
+            else:
+                hi = mid
+        return self._order[lo]
+
+    def merge_node(self, u: int, v: int) -> int | None:
+        """Return the first common component, the leaf for u == v, or None if disconnected.
+
+        For distinct connected vertices its weight is the minimum possible
+        maximum edge weight on a path between them.
+
+        Raises:
+            IndexError: If either endpoint is not an original vertex.
+
+        Time Complexity:
+            O(log(n + 1))
+
+        Examples:
+            >>> g = Graph(3)
+            >>> g.add_edge(0, 1, 7)
+            >>> tree = KruskalReconstructionTree(g)
+            >>> tree.merge_node(0, 1), tree.merge_node(1, 1), tree.merge_node(0, 2)
+            (3, 1, None)
+        """
+        if not (0 <= u < self.n and 0 <= v < self.n):
+            raise IndexError('vertex out of range')
+        while self._head[u] != self._head[v]:
+            # The smaller head ID cannot be an ancestor of the larger.
+            if self._head[u] > self._head[v]:
+                u, v = v, u
+            u = self.parent[self._head[u]]
+            if u == -1:
+                return None
+        return max(u, v)

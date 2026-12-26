@@ -10,7 +10,7 @@
 
 ## `SuffixArray`
 
-[Methods](#suffixarray-methods) · [Source](../suffix.py#L182) · [Library Checker · number_of_substrings.interval_tree](../../../test/library_checker/number_of_substrings.interval_tree.test.py) · [Library Checker · suffixarray](../../../test/library_checker/suffixarray.test.py)
+[Methods](#suffixarray-methods) · [Source](../suffix.py#L153) · [Library Checker · number_of_substrings.interval_tree](../../../test/library_checker/number_of_substrings.interval_tree.test.py) · [Library Checker · suffixarray](../../../test/library_checker/suffixarray.test.py)
 
 A class implementing suffix array with SA-IS algorithm.
 Provides efficient string processing capabilities including longest common prefix computation.
@@ -72,26 +72,20 @@ sparse table.
 
 ### `SuffixArray.build_sa`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L231)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L202)
 
 ```python
 build_sa() -> list[int]
 ```
 
 Build suffix array using SA-IS algorithm.
-Implementation includes three methods:
-- sa_naive: Simple O(n^2 log n) implementation for small strings
-- sa_doubling: O(n (log n)^2) implementation for medium strings
-- sa_is: O(n) implementation for large strings
 
 **Returns** — list[int]: Suffix array of the string
 
 **Notes**
 
-This method automatically chooses the best algorithm based on string length:
-- n < 10: sa_naive
-- n < 100: sa_doubling
-- n >= 100: sa_is
+Inputs shorter than 32 symbols are sorted directly. SA-IS skips
+recursion when all LMS substrings are distinct.
 
 **Time** — O(n) for byte-range characters; O(n + sigma log sigma) otherwise.
 
@@ -105,7 +99,7 @@ SuffixArray('aba').build_sa()  # => [2, 0, 1]
 
 ### `SuffixArray.build_lcp`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L257)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L222)
 
 ```python
 build_lcp() -> tuple[list[int], list[int]]
@@ -135,7 +129,7 @@ sa.rnk  # Rank array  => [3, 2, 5, 1, 4, 0]
 
 ### `SuffixArray.get_lcp`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L280)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L245)
 
 ```python
 get_lcp(l: int, r: int) -> int
@@ -168,7 +162,7 @@ sa.get_lcp(1, 3)  # Length of LCP of "anana" and "ana"  => 3
 
 ### `SuffixArray.equal_range`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L313)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L278)
 
 ```python
 equal_range(pattern: str) -> tuple[int, int]
@@ -196,7 +190,7 @@ sa.arr[l:r]  # => [3, 1]
 
 ### `SuffixArray.compare_substrings`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L340)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L305)
 
 ```python
 compare_substrings(l1: int, r1: int, l2: int, r2: int) -> int
@@ -220,7 +214,7 @@ sa.compare_substrings(1, 3, 3, 6)  # => -1
 
 ### `SuffixArray.lcp_sums`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L362)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L327)
 
 ```python
 lcp_sums(weights: Sequence[int] | None = None) -> list[int]
@@ -246,7 +240,7 @@ SuffixArray('aaa').lcp_sums([1, 0, 0])  # => [3, 2, 1]
 
 ### `SuffixArray.count_distinct_substrings`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L405)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L370)
 
 ```python
 count_distinct_substrings() -> int
@@ -266,7 +260,7 @@ SuffixArray('aba').count_distinct_substrings()  # => 5
 
 ### `SuffixArray.kth_substring_range`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L417)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L382)
 
 ```python
 kth_substring_range(k: int) -> tuple[int, int]
@@ -289,7 +283,7 @@ SuffixArray('banana').kth_substring_range(2)  # => (3, 6)
 
 ### `SuffixArray.kth_substring`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L437)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L402)
 
 ```python
 kth_substring(k: int) -> str
@@ -310,7 +304,7 @@ sa = SuffixArray('aba')
 
 ### `SuffixArray.substring_rank`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L451)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L416)
 
 ```python
 substring_rank(pattern: str) -> int
@@ -330,7 +324,7 @@ SuffixArray('banana').substring_rank('ana')  # => 2
 
 ### `SuffixArray.longest_repeated_substring`
 
-[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L467)
+[SuffixArray methods](#suffixarray-methods) · [Source](../suffix.py#L432)
 
 ```python
 longest_repeated_substring(k: int = 2) -> str
@@ -356,7 +350,7 @@ SuffixArray('aaaa').longest_repeated_substring(3)  # => 'aa'
 
 ## `LCPIntervalTree`
 
-[Methods](#lcpintervaltree-methods) · [Source](../suffix.py#L498) · [Library Checker · number_of_substrings.interval_tree](../../../test/library_checker/number_of_substrings.interval_tree.test.py)
+[Methods](#lcpintervaltree-methods) · [Source](../suffix.py#L463) · [Library Checker · number_of_substrings.interval_tree](../../../test/library_checker/number_of_substrings.interval_tree.test.py)
 
 Build a compact suffix tree from an existing suffix array.
 
@@ -395,7 +389,7 @@ sum(tree.depth[v] - tree.depth[tree.parent[v]] for v in tree.postorder if v)  # 
 
 ### `LCPIntervalTree.children`
 
-[LCPIntervalTree methods](#lcpintervaltree-methods) · [Source](../suffix.py#L564)
+[LCPIntervalTree methods](#lcpintervaltree-methods) · [Source](../suffix.py#L529)
 
 ```python
 children: list[list[int]]
@@ -416,7 +410,7 @@ tree.children[0] == [tree.leaf[1], tree.leaf[0]]  # => True
 
 ### `LCPIntervalTree.__len__`
 
-[LCPIntervalTree methods](#lcpintervaltree-methods) · [Source](../suffix.py#L560)
+[LCPIntervalTree methods](#lcpintervaltree-methods) · [Source](../suffix.py#L525)
 
 ```python
 __len__() -> int
@@ -424,7 +418,7 @@ __len__() -> int
 
 ## `count_distinct_substrings_by_sa`
 
-[Source](../suffix.py#L584) · [Library Checker · number_of_substrings](../../../test/library_checker/number_of_substrings.test.py)
+[Source](../suffix.py#L549) · [Library Checker · number_of_substrings](../../../test/library_checker/number_of_substrings.test.py)
 
 Calculate the number of distinct substrings in a given string using suffix array.
 
@@ -455,7 +449,7 @@ where sigma is the number of distinct characters.
 
 ## `longest_common_substring`
 
-[Source](../suffix.py#L612) · [Library Checker · longest_common_substring](../../../test/library_checker/longest_common_substring.test.py)
+[Source](../suffix.py#L577) · [Library Checker · longest_common_substring](../../../test/library_checker/longest_common_substring.test.py)
 
 Find the longest common substring between two strings.
 
@@ -513,7 +507,7 @@ sigma is the number of distinct characters. Byte-range input takes O(n + m).
 
 ## `GeneralizedSuffixArray`
 
-[Methods](#generalizedsuffixarray-methods) · [Source](../suffix.py#L693) · [Library Checker · longest_common_substring.generalized](../../../test/library_checker/longest_common_substring.generalized.test.py)
+[Methods](#generalizedsuffixarray-methods) · [Source](../suffix.py#L658) · [Library Checker · longest_common_substring.generalized](../../../test/library_checker/longest_common_substring.generalized.test.py)
 
 Index the nonempty suffixes of several Unicode strings.
 
@@ -550,7 +544,7 @@ index.arr, index.lcp  # => ([(0, 0), (0, 1), (1, 0)], [0, 1])
 
 ### `GeneralizedSuffixArray.equal_range`
 
-[GeneralizedSuffixArray methods](#generalizedsuffixarray-methods) · [Source](../suffix.py#L732)
+[GeneralizedSuffixArray methods](#generalizedsuffixarray-methods) · [Source](../suffix.py#L697)
 
 ```python
 equal_range(pattern: str) -> tuple[int, int]
@@ -572,7 +566,7 @@ index.arr[l:r]  # => [(0, 1), (1, 0)]
 
 ### `GeneralizedSuffixArray.longest_common_substring`
 
-[GeneralizedSuffixArray methods](#generalizedsuffixarray-methods) · [Source](../suffix.py#L753)
+[GeneralizedSuffixArray methods](#generalizedsuffixarray-methods) · [Source](../suffix.py#L718)
 
 ```python
 longest_common_substring(k: int | None = None) -> str

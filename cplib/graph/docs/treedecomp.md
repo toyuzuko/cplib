@@ -99,12 +99,14 @@ list(hld.path_ranges(Node(0), Node(0), edge_query=True))  # => [(3, 3)]
 | [`subtree_range`](#heavylightdecompositionsubtree_range) | Return the half-open interval corresponding to one rooted subtree. | O(1) |
 | [`dist`](#heavylightdecompositiondist) | Return the weighted distance between two vertices. | O(log n) |
 | [`hops`](#heavylightdecompositionhops) | Return the number of edges on the path between two vertices. | O(log n) |
+| [`kth_ancestor`](#heavylightdecompositionkth_ancestor) | Move k edges from v toward the root, returning -1 past the root. | O(log n) |
+| [`jump`](#heavylightdecompositionjump) | Move k edges from u toward v, returning -1 past v. | O(log n) |
 | [`convert_array`](#heavylightdecompositionconvert_array) | Permute a vertex-indexed array into heavy-light order. | O(n) |
 | [`get_vertex`](#heavylightdecompositionget_vertex) | Return the original vertex stored at one heavy-light position. | O(1) |
 
 ### `HeavyLightDecomposition.lca`
 
-[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L125)
+[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L130)
 
 ```python
 lca(u: Node, v: Node) -> Node
@@ -123,7 +125,7 @@ Return the lowest common ancestor of two vertices.
 
 ### `HeavyLightDecomposition.path_ranges`
 
-[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L146)
+[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L151)
 
 ```python
 path_ranges(u: Node, v: Node, edge_query: bool = False) -> Iterator[tuple[int, int]]
@@ -156,7 +158,7 @@ interval in edge-query mode.
 
 ### `HeavyLightDecomposition.subtree_range`
 
-[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L185)
+[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L190)
 
 ```python
 subtree_range(v: Node) -> tuple[int, int]
@@ -180,7 +182,7 @@ edge stored at its child vertex's position.
 
 ### `HeavyLightDecomposition.dist`
 
-[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L204)
+[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L209)
 
 ```python
 dist(u: Node, v: Node) -> int
@@ -199,7 +201,7 @@ Return the weighted distance between two vertices.
 
 ### `HeavyLightDecomposition.hops`
 
-[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L220)
+[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L225)
 
 ```python
 hops(u: Node, v: Node) -> int
@@ -216,9 +218,73 @@ Return the number of edges on the path between two vertices.
 
 **Time** — O(log n)
 
+### `HeavyLightDecomposition.kth_ancestor`
+
+[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L241)
+
+```python
+kth_ancestor(v: Node, k: int) -> Node
+```
+
+Move k edges from v toward the root, returning -1 past the root.
+
+Edge weights are ignored. At k = 0 the answer is v.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If a vertex is out of range. |
+| `ValueError` | If k is negative. |
+
+**Time** — O(log n)
+
+**Examples**
+
+```python
+from cplib.graph import HeavyLightDecomposition, Tree
+
+tree = Tree(3)
+tree.add_edge(0, 1, 8)
+tree.add_edge(1, 2, 5)
+tree.build()
+hld = HeavyLightDecomposition(tree)
+[hld.kth_ancestor(2, k) for k in range(4)]  # => [2, 1, 0, -1]
+```
+
+### `HeavyLightDecomposition.jump`
+
+[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L273)
+
+```python
+jump(u: Node, v: Node, k: int) -> Node
+```
+
+Move k edges from u toward v, returning -1 past v.
+
+Edge weights are ignored. At k = 0 the answer is u.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If a vertex is out of range. |
+| `ValueError` | If k is negative. |
+
+**Time** — O(log n)
+
+**Examples**
+
+```python
+from cplib.graph import HeavyLightDecomposition, Tree
+
+tree = Tree(3)
+tree.add_edge(0, 1)
+tree.add_edge(0, 2)
+tree.build()
+hld = HeavyLightDecomposition(tree)
+[hld.jump(1, 2, k) for k in range(4)]  # => [1, 0, 2, -1]
+```
+
 ### `HeavyLightDecomposition.convert_array`
 
-[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L236)
+[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L304)
 
 ```python
 convert_array(arr: list[T]) -> list[T]
@@ -236,7 +302,7 @@ Permute a vertex-indexed array into heavy-light order.
 
 ### `HeavyLightDecomposition.get_vertex`
 
-[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L251)
+[HeavyLightDecomposition methods](#heavylightdecomposition-methods) · [Source](../treedecomp.py#L319)
 
 ```python
 get_vertex(i: int) -> Node
@@ -254,7 +320,7 @@ Return the original vertex stored at one heavy-light position.
 
 ## `CentroidDecomposition`
 
-[Methods](#centroiddecomposition-methods) · [Source](../treedecomp.py#L267)
+[Methods](#centroiddecomposition-methods) · [Source](../treedecomp.py#L335)
 
 Centroid decomposition of a static tree.
 
@@ -280,6 +346,7 @@ Build the centroid decomposition of one rooted tree.
 | --- | --- |
 | `tree` | Original tree. |
 | `n` | Number of vertices. |
+| `root` | First centroid selected, the root of the centroid tree. |
 | `cdpar` | Parent of each vertex in the centroid tree, or ``-1`` for the centroid-tree root. |
 | `used` | Whether a vertex has already been selected as a centroid. |
 | `size` | Temporary subtree sizes inside the current undecomposed component. |
@@ -295,13 +362,16 @@ Build the centroid decomposition of one rooted tree.
 **Examples**
 
 ```python
-from cplib.graph import CentroidDecomposition, Tree
+from cplib.graph import CentroidDecomposition, Node, Tree
 
 tree = Tree(3)
 tree.add_edge(0, 1)
 tree.add_edge(1, 2)
 tree.build()
-CentroidDecomposition(tree).cdpar  # => [1, -1, 1]
+cd = CentroidDecomposition(tree)
+cd.cdpar  # => [1, -1, 1]
+cd.root, list(cd.ancestors(Node(2)))  # => (1, [2, 1])
+cd.centroid_lca(Node(0), Node(2))  # => 1
 ```
 
 ### `CentroidDecomposition` methods
@@ -309,43 +379,106 @@ CentroidDecomposition(tree).cdpar  # => [1, -1, 1]
 | Member | Purpose | Time |
 | --- | --- | --- |
 | [`build_with_callbacks`](#centroiddecompositionbuild_with_callbacks) | Build a centroid decomposition while invoking callbacks. | ``O(n log n)`` plus the total cost of all callback invocations. |
+| [`ancestors`](#centroiddecompositionancestors) | Yield the centroid-tree path from ``v`` to ``root``, including both endpoints. | O(log n) |
+| [`centroid_lca`](#centroiddecompositioncentroid_lca) | Return the lowest common ancestor of two vertices in the centroid tree. | O(log n) |
 
 ### `CentroidDecomposition.build_with_callbacks`
 
-[CentroidDecomposition methods](#centroiddecomposition-methods) · [Source](../treedecomp.py#L379)
+[CentroidDecomposition methods](#centroiddecomposition-methods) · [Source](../treedecomp.py#L478)
 
 ```python
 CentroidDecomposition.build_with_callbacks(
     tree: Tree,
-    process_centroid: Callable[['CentroidDecomposition', Node], None],
-    process_child: Callable[['CentroidDecomposition', Node, Node, int, int], None],
+    process_centroid: Callable[['CentroidDecomposition', Node], None] | None = None,
+    process_child: Callable[['CentroidDecomposition', Node, Node, int, int], None] | None = None,
 ) -> 'CentroidDecomposition'
 ```
 
 Build a centroid decomposition while invoking callbacks.
 
-This alternate constructor is intended for centroid-based data
-structures that need to preprocess each centroid component.
+Both callbacks are optional. For each centroid, ``process_centroid``
+runs first. Each consecutive pair of boundaries in ``cd.subtree_idx``
+gives a child interval ``[l, r)`` in ``cd.dfs_order``, with child root
+``cd.dfs_order[l]``.
+
+The decomposition calls ``process_child`` in interval order, then
+records the centroid parent for that child component before moving
+to the next interval. The traversal arrays describe only the current
+component and are overwritten as the decomposition proceeds.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `tree` | `Tree` | Built rooted tree to decompose. |
-| `process_centroid` | `Callable[['CentroidDecomposition', Node], None]` | Callback invoked once for every chosen centroid after the current component has been traversed. The arguments are the partially built decomposition object and the centroid vertex. |
-| `process_child` | `Callable[['CentroidDecomposition', Node, Node, int, int], None]` | Callback invoked once for every child component hanging from the current centroid. Its arguments are: 1. the decomposition object, 2. the current centroid vertex, 3. the root vertex of that child component in the current DFS, 4. the start index of that component in ``cd.dfs_order``, 5. the exclusive end index in ``cd.dfs_order``. Temporary arrays such as ``cd.dfs_order``, ``cd.subtree_idx``, ``cd.dep``, ``cd.par``, and ``cd.size`` describe only the current component and are overwritten by later decompositions. |
+| `process_centroid` | `Callable[['CentroidDecomposition', Node], None] \| None` | Callback invoked once for every chosen centroid after the current component has been traversed. The arguments are the partially built decomposition object and the centroid vertex. |
+| `process_child` | `Callable[['CentroidDecomposition', Node, Node, int, int], None] \| None` | Callback called as ``process_child(cd, centroid, child_root, l, r)`` for each child interval. |
 
 **Returns** — CentroidDecomposition: Constructed decomposition object.
 
 **Time** — ``O(n log n)`` plus the total cost of all callback invocations.
 
+### `CentroidDecomposition.ancestors`
+
+[CentroidDecomposition methods](#centroiddecomposition-methods) · [Source](../treedecomp.py#L516)
+
+```python
+ancestors(v: Node) -> Iterator[Node]
+```
+
+Yield the centroid-tree path from ``v`` to ``root``, including both endpoints.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `v` | `Node` | Starting vertex. |
+
+**Yields** — Each vertex on the path in upward order.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If ``v`` is outside ``[0, n)``. |
+
+**Time** — O(log n)
+
+**Space** — O(1) auxiliary space.
+
+### `CentroidDecomposition.centroid_lca`
+
+[CentroidDecomposition methods](#centroiddecomposition-methods) · [Source](../treedecomp.py#L540)
+
+```python
+centroid_lca(u: Node, v: Node) -> Node
+```
+
+Return the lowest common ancestor of two vertices in the centroid tree.
+
+This centroid lies on the original path between the two vertices.
+It may differ from their LCA in the original rooted tree.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `u` | `Node` | First vertex. |
+| `v` | `Node` | Second vertex. |
+
+**Returns** — The first common vertex of the two centroid ancestor paths.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If either vertex is outside ``[0, n)``. |
+
+**Time** — O(log n)
+
+**Space** — O(1) auxiliary space.
+
 ## `SparseTableLCA`
 
-[Methods](#sparsetablelca-methods) · [Source](../treedecomp.py#L440) · [Library Checker · lca.sparse](../../../test/library_checker/lca.sparse.test.py)
+[Methods](#sparsetablelca-methods) · [Source](../treedecomp.py#L573) · [Library Checker · lca.sparse](../../../test/library_checker/lca.sparse.test.py)
 
-Lowest common ancestor by Euler tour and sparse table.
+Lowest common ancestor by DFS preorder and sparse table.
 
-This structure performs one Euler tour of a built rooted tree and answers
-lowest common ancestor queries in ``O(1)`` time via a range-minimum query
-over depths.
+For each non-root vertex in DFS preorder, the sparse table stores its
+parent's preorder number. For two distinct vertices, the minimum parent
+number after the earlier vertex through the later one identifies their
+lowest common ancestor. ``first[v]`` gives the first occurrence of ``v``
+in the full Euler tour.
 
 Compared with `HeavyLightDecomposition`, preprocessing is
 ``O(n log n)`` instead of ``O(n)``, but each LCA query is ``O(1)``. In
@@ -356,7 +489,7 @@ of LCA queries is large.
 SparseTableLCA(tree: Tree)
 ```
 
-Build an Euler-tour LCA structure for one rooted tree.
+Build a sparse table of parent preorder numbers for one rooted tree.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -401,7 +534,7 @@ query.lca(1, 2), query.dist(1, 2)  # => (0, 5)
 
 ### `SparseTableLCA.lca`
 
-[SparseTableLCA methods](#sparsetablelca-methods) · [Source](../treedecomp.py#L513)
+[SparseTableLCA methods](#sparsetablelca-methods) · [Source](../treedecomp.py#L650)
 
 ```python
 lca(u: Node, v: Node) -> int
@@ -420,7 +553,7 @@ Return the lowest common ancestor of two vertices.
 
 ### `SparseTableLCA.dist`
 
-[SparseTableLCA methods](#sparsetablelca-methods) · [Source](../treedecomp.py#L533)
+[SparseTableLCA methods](#sparsetablelca-methods) · [Source](../treedecomp.py#L674)
 
 ```python
 dist(u: Node, v: Node) -> int
@@ -439,7 +572,7 @@ Return the weighted distance between two vertices.
 
 ### `SparseTableLCA.hops`
 
-[SparseTableLCA methods](#sparsetablelca-methods) · [Source](../treedecomp.py#L549)
+[SparseTableLCA methods](#sparsetablelca-methods) · [Source](../treedecomp.py#L690)
 
 ```python
 hops(u: Node, v: Node) -> int
@@ -458,7 +591,7 @@ Return the number of edges on the path between two vertices.
 
 ## `LinearTimeLCA`
 
-[Methods](#lineartimelca-methods) · [Source](../treedecomp.py#L566) · [Library Checker · lca.linear](../../../test/library_checker/lca.linear.test.py)
+[Methods](#lineartimelca-methods) · [Source](../treedecomp.py#L707) · [Library Checker · lca.linear](../../../test/library_checker/lca.linear.test.py)
 
 Lowest common ancestor by ``±1`` RMQ in linear preprocessing time.
 
@@ -519,7 +652,7 @@ query.lca(1, 2), query.hops(0, 2)  # => (1, 2)
 
 ### `LinearTimeLCA.lca`
 
-[LinearTimeLCA methods](#lineartimelca-methods) · [Source](../treedecomp.py#L717)
+[LinearTimeLCA methods](#lineartimelca-methods) · [Source](../treedecomp.py#L851)
 
 ```python
 lca(u: Node, v: Node) -> int
@@ -538,7 +671,7 @@ Return the lowest common ancestor of two vertices.
 
 ### `LinearTimeLCA.dist`
 
-[LinearTimeLCA methods](#lineartimelca-methods) · [Source](../treedecomp.py#L737)
+[LinearTimeLCA methods](#lineartimelca-methods) · [Source](../treedecomp.py#L871)
 
 ```python
 dist(u: Node, v: Node) -> int
@@ -557,7 +690,7 @@ Return the weighted distance between two vertices.
 
 ### `LinearTimeLCA.hops`
 
-[LinearTimeLCA methods](#lineartimelca-methods) · [Source](../treedecomp.py#L753)
+[LinearTimeLCA methods](#lineartimelca-methods) · [Source](../treedecomp.py#L887)
 
 ```python
 hops(u: Node, v: Node) -> int

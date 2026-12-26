@@ -10,7 +10,7 @@
 
 ## `AutomatonDP`
 
-[Methods](#automatondp-methods) · [Source](../automaton_dp.py#L16)
+[Methods](#automatondp-methods) · [Source](../automaton_dp.py#L14)
 
 Group letters with the same destination for counting accepted strings.
 
@@ -41,11 +41,12 @@ dp.counts(4)  # => [5, 3]
 | --- | --- | --- |
 | [`transition_matrix`](#automatondptransition_matrix) | Return integer multiplicities M[dest][source] for column-vector DP. | O(V²) |
 | [`counts`](#automatondpcounts) | Count length-step walks from start ending at each state modulo mod. | O(V + length * (V + E)), or O(V³ log(length + 1) + V²) with power |
+| [`count_total`](#automatondpcount_total) | Count walks to all states combined. | O(V(V + E) + M(V) log(length+2)) with a recurrence, otherwise as for counts. |
 | [`count_covering`](#automatondpcount_covering) | Count walks whose visited state masks cover all bits, including start. | O((V + length * (V + E)) * 2^bits) |
 
 ### `AutomatonDP.transition_matrix`
 
-[AutomatonDP methods](#automatondp-methods) · [Source](../automaton_dp.py#L45)
+[AutomatonDP methods](#automatondp-methods) · [Source](../automaton_dp.py#L46)
 
 ```python
 transition_matrix() -> list[list[int]]
@@ -65,7 +66,7 @@ AutomatonDP([[0, 1, 1], [0, -1, -1]]).transition_matrix()  # => [[1, 1], [2, 0]]
 
 ### `AutomatonDP.counts`
 
-[AutomatonDP methods](#automatondp-methods) · [Source](../automaton_dp.py#L67)
+[AutomatonDP methods](#automatondp-methods) · [Source](../automaton_dp.py#L68)
 
 ```python
 counts(length: int, mod: int = 998244353, *, start: int = 0, power: bool = False) -> list[int]
@@ -87,9 +88,33 @@ from cplib.string import AutomatonDP
 AutomatonDP([[0, 0]]).counts(100, 1000, power=True)  # => [376]
 ```
 
+### `AutomatonDP.count_total`
+
+[AutomatonDP methods](#automatondp-methods) · [Source](../automaton_dp.py#L102)
+
+```python
+count_total(length: int, mod: int = 998244353, *, start: int = 0, power: bool = False) -> int
+```
+
+Count walks to all states combined.
+
+With power=True, long walks can use a bounded recurrence when
+mod matches the current prime FPS modulus. Other moduli use counts.
+Neither the FPS nor the public matrix modulus is changed.
+
+**Time** — O(V(V + E) + M(V) log(length+2)) with a recurrence, otherwise as for counts.
+
+**Examples**
+
+```python
+from cplib.string import AutomatonDP
+
+AutomatonDP([[0, 1], [0, -1]]).count_total(4, power=True)  # => 8
+```
+
 ### `AutomatonDP.count_covering`
 
-[AutomatonDP methods](#automatondp-methods) · [Source](../automaton_dp.py#L98)
+[AutomatonDP methods](#automatondp-methods) · [Source](../automaton_dp.py#L133)
 
 ```python
 count_covering(
@@ -122,7 +147,7 @@ dp.count_covering(3, [0, 1], 1)  # => 7
 
 ## `count_avoiding`
 
-[Source](../automaton_dp.py#L134)
+[Source](../automaton_dp.py#L169)
 
 Count strings avoiding all given lowercase ASCII patterns modulo mod.
 

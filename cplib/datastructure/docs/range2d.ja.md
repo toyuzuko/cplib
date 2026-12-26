@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../range2d.py)
 
-[`CompressedFenwickTree2D`](#compressedfenwicktree2d) · [`KDTree2D`](#kdtree2d) · [`LazyKDTree2D`](#lazykdtree2d) · [`PointAddRectangleSum`](#pointaddrectanglesum) · [`RectangleAddPointGet`](#rectangleaddpointget) · [`static_rectangle_union_area`](#static_rectangle_union_area) · [`static_rectangle_add_rectangle_sum`](#static_rectangle_add_rectangle_sum)
+[`CompressedFenwickTree2D`](#compressedfenwicktree2d) · [`CompressedFenwickMax2D`](#compressedfenwickmax2d) · [`KDTree2D`](#kdtree2d) · [`LazyKDTree2D`](#lazykdtree2d) · [`PointAddRectangleSum`](#pointaddrectanglesum) · [`RectangleAddPointGet`](#rectangleaddpointget) · [`static_rectangle_union_area`](#static_rectangle_union_area) · [`static_rectangle_add_rectangle_sum`](#static_rectangle_add_rectangle_sum)
 
 ## `CompressedFenwickTree2D`
 
-[メソッド](#compressedfenwicktree2d-メソッド) · [ソース](../range2d.py#L36)
+[メソッド](#compressedfenwicktree2d-メソッド) · [ソース](../range2d.py#L57)
 
 疎な整数座標系におけるオフライン 2 次元 Fenwick 木。
 
@@ -51,7 +51,7 @@ bit.prefix_sum_lt(4, 5)  # => 12
 
 ### `CompressedFenwickTree2D.add`
 
-[CompressedFenwickTree2D のメソッド](#compressedfenwicktree2d-メソッド) · [ソース](../range2d.py#L89)
+[CompressedFenwickTree2D のメソッド](#compressedfenwicktree2d-メソッド) · [ソース](../range2d.py#L99)
 
 ```python
 add(x: int, y: int, delta: int) -> None
@@ -75,7 +75,7 @@ add(x: int, y: int, delta: int) -> None
 
 ### `CompressedFenwickTree2D.prefix_sum_lt`
 
-[CompressedFenwickTree2D のメソッド](#compressedfenwicktree2d-メソッド) · [ソース](../range2d.py#L116)
+[CompressedFenwickTree2D のメソッド](#compressedfenwicktree2d-メソッド) · [ソース](../range2d.py#L126)
 
 ```python
 prefix_sum_lt(x_upper: int, y_upper: int) -> int
@@ -94,7 +94,7 @@ prefix_sum_lt(x_upper: int, y_upper: int) -> int
 
 ### `CompressedFenwickTree2D.prefix_sum_leq`
 
-[CompressedFenwickTree2D のメソッド](#compressedfenwicktree2d-メソッド) · [ソース](../range2d.py#L139)
+[CompressedFenwickTree2D のメソッド](#compressedfenwicktree2d-メソッド) · [ソース](../range2d.py#L149)
 
 ```python
 prefix_sum_leq(x_max: int, y_max: int) -> int
@@ -111,9 +111,117 @@ prefix_sum_leq(x_max: int, y_max: int) -> int
 
 **時間計算量** — O(log^2 k)
 
+## `CompressedFenwickMax2D`
+
+[メソッド](#compressedfenwickmax2d-メソッド) · [ソース](../range2d.py#L188) · [Library Checker · longest_increasing_subsequence.fenwick_max_2d](../../../test/library_checker/longest_increasing_subsequence.fenwick_max_2d.test.py)
+
+疎な整数座標で点の chmax と累積最大値を扱います。
+
+更新する可能性がある k 個の点を最初に登録します。問い合わせの上端には任意の整数を使えます。未更新の点は集計対象に含めないため、負の値にも特別な番兵値を用意せず対応できます。点の値を小さくする更新はできません。
+
+```python
+CompressedFenwickMax2D(points: Iterable[tuple[int, int]])
+```
+
+更新する座標を登録し、重複をまとめます。
+
+**構築時間** — O(k log(k + 1))
+
+**空間計算量** — O(k log(k + 1))
+
+**使用例**
+
+```python
+from cplib.datastructure import CompressedFenwickMax2D
+
+tree = CompressedFenwickMax2D([(1, 3), (5, 2)])
+tree.chmax(1, 3, -7)
+tree.chmax(5, 2, 4)
+tree.prefix_max_lt(5, 4), tree.prefix_max_leq(5, 4)  # => (-7, 4)
+```
+
+### `CompressedFenwickMax2D` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`chmax`](#compressedfenwickmax2dchmax) | 点 (x, y) にこれまで指定した値のうち、最大のものを保存します。 | O(log²(k + 1)) |
+| [`prefix_max_lt`](#compressedfenwickmax2dprefix_max_lt) | x < x_upper かつ y < y_upper の範囲の最大値を返します。対象が空なら None を返します。 | O(log²(k + 1)) |
+| [`prefix_max_leq`](#compressedfenwickmax2dprefix_max_leq) | x <= x_max かつ y <= y_max の範囲の最大値を返します。対象が空なら None を返します。 | O(log²(k + 1)) |
+
+### `CompressedFenwickMax2D.chmax`
+
+[CompressedFenwickMax2D のメソッド](#compressedfenwickmax2d-メソッド) · [ソース](../range2d.py#L217)
+
+```python
+chmax(x: int, y: int, value: int) -> None
+```
+
+点 (x, y) にこれまで指定した値のうち、最大のものを保存します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 点が未登録の場合。 |
+
+**時間計算量** — O(log²(k + 1))
+
+**使用例**
+
+```python
+from cplib.datastructure import CompressedFenwickMax2D
+
+tree = CompressedFenwickMax2D([(1, 2)])
+tree.chmax(1, 2, 8)
+tree.chmax(1, 2, 3)
+tree.prefix_max_leq(1, 2)  # => 8
+```
+
+### `CompressedFenwickMax2D.prefix_max_lt`
+
+[CompressedFenwickMax2D のメソッド](#compressedfenwickmax2d-メソッド) · [ソース](../range2d.py#L248)
+
+```python
+prefix_max_lt(x_upper: int, y_upper: int) -> int | None
+```
+
+x < x_upper かつ y < y_upper の範囲の最大値を返します。対象が空なら None を返します。
+
+**時間計算量** — O(log²(k + 1))
+
+**使用例**
+
+```python
+from cplib.datastructure import CompressedFenwickMax2D
+
+tree = CompressedFenwickMax2D([(1, 3)])
+tree.chmax(1, 3, 8)
+tree.prefix_max_lt(1, 4) is None  # => True
+```
+
+### `CompressedFenwickMax2D.prefix_max_leq`
+
+[CompressedFenwickMax2D のメソッド](#compressedfenwickmax2d-メソッド) · [ソース](../range2d.py#L262)
+
+```python
+prefix_max_leq(x_max: int, y_max: int) -> int | None
+```
+
+x <= x_max かつ y <= y_max の範囲の最大値を返します。対象が空なら None を返します。
+
+**時間計算量** — O(log²(k + 1))
+
+**使用例**
+
+```python
+from cplib.datastructure import CompressedFenwickMax2D
+
+tree = CompressedFenwickMax2D([(1, 3)])
+tree.chmax(1, 3, -8)
+tree.prefix_max_leq(1, 3)  # => -8
+```
+
 ## `KDTree2D`
 
-[メソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L178) · [AOJ · DSL_2_C](../../../test/aoj/DSL_2_C.test.py)
+[メソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L288) · [AOJ · DSL_2_C](../../../test/aoj/DSL_2_C.test.py)
 
 点更新、矩形和クエリ、矩形内の点列挙に対応する静的 2 次元 k-d 木。
 
@@ -166,7 +274,7 @@ tree.get(0)  # => 13
 
 ### `KDTree2D.get`
 
-[KDTree2D のメソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L317)
+[KDTree2D のメソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L427)
 
 ```python
 get(point_id: int) -> int
@@ -188,7 +296,7 @@ get(point_id: int) -> int
 
 ### `KDTree2D.set`
 
-[KDTree2D のメソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L337)
+[KDTree2D のメソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L447)
 
 ```python
 set(point_id: int, value: int) -> None
@@ -211,7 +319,7 @@ set(point_id: int, value: int) -> None
 
 ### `KDTree2D.rectangle_sum`
 
-[KDTree2D のメソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L362)
+[KDTree2D のメソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L472)
 
 ```python
 rectangle_sum(left: int, down: int, right: int, up: int) -> int
@@ -234,7 +342,7 @@ left >= right または down >= up の場合、長方形は空です。
 
 ### `KDTree2D.rectangle_indices`
 
-[KDTree2D のメソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L404)
+[KDTree2D のメソッド](#kdtree2d-メソッド) · [ソース](../range2d.py#L514)
 
 ```python
 rectangle_indices(left: int, down: int, right: int, up: int) -> list[int]
@@ -259,7 +367,7 @@ left >= right または down >= up の場合、長方形は空です。
 
 ## `LazyKDTree2D`
 
-[メソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L445) · [Library Checker · dynamic_point_set_rectangle_affine_rectangle_sum](../../../test/library_checker/dynamic_point_set_rectangle_affine_rectangle_sum.test.py)
+[メソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L555) · [Library Checker · dynamic_point_set_rectangle_affine_rectangle_sum](../../../test/library_checker/dynamic_point_set_rectangle_affine_rectangle_sum.test.py)
 
 矩形遅延更新と矩形クエリに対応する静的 2 次元 k-d 木。
 
@@ -327,7 +435,7 @@ tree.get(1), tree.rectangle_prod(0, 0, 4, 3)  # => (12, 26)
 
 ### `LazyKDTree2D.get`
 
-[LazyKDTree2D のメソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L649)
+[LazyKDTree2D のメソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L759)
 
 ```python
 get(point_id: int) -> ValueT
@@ -349,7 +457,7 @@ get(point_id: int) -> ValueT
 
 ### `LazyKDTree2D.set`
 
-[LazyKDTree2D のメソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L676)
+[LazyKDTree2D のメソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L786)
 
 ```python
 set(point_id: int, value: ValueT) -> None
@@ -372,7 +480,7 @@ set(point_id: int, value: ValueT) -> None
 
 ### `LazyKDTree2D.rectangle_apply`
 
-[LazyKDTree2D のメソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L707)
+[LazyKDTree2D のメソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L817)
 
 ```python
 rectangle_apply(left: int, down: int, right: int, up: int, lazy_value: ActionT) -> None
@@ -396,7 +504,7 @@ left >= right または down >= up の場合、長方形は空です。
 
 ### `LazyKDTree2D.rectangle_prod`
 
-[LazyKDTree2D のメソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L753)
+[LazyKDTree2D のメソッド](#lazykdtree2d-メソッド) · [ソース](../range2d.py#L863)
 
 ```python
 rectangle_prod(left: int, down: int, right: int, up: int) -> ValueT
@@ -421,7 +529,7 @@ k-d 木の前順（ノード、左部分木、右部分木）で集約した、�
 
 ## `PointAddRectangleSum`
 
-[メソッド](#pointaddrectanglesum-メソッド) · [ソース](../range2d.py#L798) · [Library Checker · point_add_rectangle_sum](../../../test/library_checker/point_add_rectangle_sum.test.py)
+[メソッド](#pointaddrectanglesum-メソッド) · [ソース](../range2d.py#L908) · [Library Checker · point_add_rectangle_sum](../../../test/library_checker/point_add_rectangle_sum.test.py)
 
 疎な点集合での一点加算・長方形領域和クエリ用のデータ構造。
 
@@ -464,7 +572,7 @@ ds.rectangle_sum(0, 0, 4, 5)  # => 17
 
 ### `PointAddRectangleSum.add_point`
 
-[PointAddRectangleSum のメソッド](#pointaddrectanglesum-メソッド) · [ソース](../range2d.py#L834)
+[PointAddRectangleSum のメソッド](#pointaddrectanglesum-メソッド) · [ソース](../range2d.py#L944)
 
 ```python
 add_point(x: int, y: int, delta: int) -> None
@@ -488,7 +596,7 @@ add_point(x: int, y: int, delta: int) -> None
 
 ### `PointAddRectangleSum.rectangle_sum`
 
-[PointAddRectangleSum のメソッド](#pointaddrectanglesum-メソッド) · [ソース](../range2d.py#L855)
+[PointAddRectangleSum のメソッド](#pointaddrectanglesum-メソッド) · [ソース](../range2d.py#L965)
 
 ```python
 rectangle_sum(left: int, down: int, right: int, up: int) -> int
@@ -511,7 +619,7 @@ left >= right または down >= up の場合、長方形は空です。
 
 ## `RectangleAddPointGet`
 
-[メソッド](#rectangleaddpointget-メソッド) · [ソース](../range2d.py#L879) · [Library Checker · rectangle_add_point_get](../../../test/library_checker/rectangle_add_point_get.test.py)
+[メソッド](#rectangleaddpointget-メソッド) · [ソース](../range2d.py#L989) · [Library Checker · rectangle_add_point_get](../../../test/library_checker/rectangle_add_point_get.test.py)
 
 疎な座標での長方形領域への加算・一点取得用のデータ構造。
 
@@ -556,7 +664,7 @@ ds.point_get(1, 1)  # => 7
 
 ### `RectangleAddPointGet.add_rectangle`
 
-[RectangleAddPointGet のメソッド](#rectangleaddpointget-メソッド) · [ソース](../range2d.py#L921)
+[RectangleAddPointGet のメソッド](#rectangleaddpointget-メソッド) · [ソース](../range2d.py#L1031)
 
 ```python
 add_rectangle(left: int, down: int, right: int, up: int, delta: int) -> None
@@ -584,7 +692,7 @@ left >= right または down >= up の場合、長方形は空です。
 
 ### `RectangleAddPointGet.point_get`
 
-[RectangleAddPointGet のメソッド](#rectangleaddpointget-メソッド) · [ソース](../range2d.py#L955)
+[RectangleAddPointGet のメソッド](#rectangleaddpointget-メソッド) · [ソース](../range2d.py#L1065)
 
 ```python
 point_get(x: int, y: int) -> int
@@ -603,7 +711,7 @@ point_get(x: int, y: int) -> int
 
 ## `static_rectangle_union_area`
 
-[ソース](../range2d.py#L972) · [AOJ · DSL_4_A](../../../test/aoj/DSL_4_A.test.py)
+[ソース](../range2d.py#L1082) · [AOJ · DSL_4_A](../../../test/aoj/DSL_4_A.test.py)
 
 1 つ以上の半開長方形が覆う面積を返します。
 
@@ -635,7 +743,7 @@ static_rectangle_union_area([(0, 0, 2, 2), (1, 1, 3, 3)])  # => 7
 
 ## `static_rectangle_add_rectangle_sum`
 
-[ソース](../range2d.py#L1047) · [Library Checker · static_rectangle_add_rectangle_sum](../../../test/library_checker/static_rectangle_add_rectangle_sum.test.py)
+[ソース](../range2d.py#L1157) · [Library Checker · static_rectangle_add_rectangle_sum](../../../test/library_checker/static_rectangle_add_rectangle_sum.test.py)
 
 静的な長方形加算・長方形和クエリをオフラインで処理します。
 

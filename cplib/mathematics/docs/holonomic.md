@@ -10,7 +10,7 @@
 
 ## `polynomial_matrix_product`
 
-[Source](../holonomic.py#L20)
+[Source](../holonomic.py#L13)
 
 Return A(start+n-1) ... A(start) over the prime FPS field.
 

@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../matrix.py)
 
-[`LinearEquationResult`](#linearequationresult) · [`DiagonalizationResult`](#diagonalizationresult) · [`FrobeniusCyclicForm`](#frobeniuscyclicform) · [`FrobeniusForm`](#frobeniusform) · [`KrylovBlockForm`](#krylovblockform) · [`MatrixMod`](#matrixmod) · [`LinearAlgebraFp`](#linearalgebrafp) · [`SparseMatrixMod`](#sparsematrixmod) · [`BitSet`](#bitset) · [`MatrixBit`](#matrixbit) · [`integer_outer_products`](#integer_outer_products)
+[`LinearEquationResult`](#linearequationresult) · [`DiagonalizationResult`](#diagonalizationresult) · [`FrobeniusCyclicForm`](#frobeniuscyclicform) · [`FrobeniusForm`](#frobeniusform) · [`KrylovBlockForm`](#krylovblockform) · [`MatrixMod`](#matrixmod) · [`LinearAlgebraFp`](#linearalgebrafp) · [`LUFactorization`](#lufactorization) · [`SparseMatrixMod`](#sparsematrixmod) · [`BitSet`](#bitset) · [`MatrixBinaryField`](#matrixbinaryfield) · [`MatrixBit`](#matrixbit) · [`score_product`](#score_product) · [`score_power`](#score_power) · [`integer_outer_products`](#integer_outer_products)
 
 ## `LinearEquationResult`
 
-[ソース](../matrix.py#L19)
+[ソース](../matrix.py#L22)
 
 連立一次方程式の解を表す型。
 
@@ -30,7 +30,7 @@ LinearEquationResult(
 
 解は ``particular_solution`` に ``basis_vectors`` の線形結合を加えた形で表せます。解がない場合は、呼び出し元が利用する API の仕様に従ってください。
 
-**空間計算量** — 保存する解ベクトルに必要な空間は ``O(nm)`` です。
+**空間計算量** — 変数が m 個、解空間の次元が d のとき O(1 + m(d + 1))。
 
 **使用例**
 
@@ -44,7 +44,7 @@ result.dimension, result.particular_solution, result.basis_vectors  # => (1, [2,
 
 ## `DiagonalizationResult`
 
-[ソース](../matrix.py#L47)
+[ソース](../matrix.py#L50)
 
 現在の有限体上での対角化。
 
@@ -75,7 +75,7 @@ sorted(matrix.diagonalize().eigenvalues)  # => [2, 3]
 
 ## `FrobeniusCyclicForm`
 
-[ソース](../matrix.py#L70)
+[ソース](../matrix.py#L73)
 
 巡回行列の 1 ブロックのフロベニウス標準形。
 
@@ -106,7 +106,7 @@ matrix.cyclic_frobenius_form().characteristic_polynomial  # => [0, 0, 1]
 
 ## `FrobeniusForm`
 
-[ソース](../matrix.py#L93)
+[ソース](../matrix.py#L96)
 
 コンパニオン行列のブロックで表すフロベニウス標準形。
 
@@ -137,7 +137,7 @@ matrix.frobenius_form().polynomials  # => [[0, 1], [0, 1]]
 
 ## `KrylovBlockForm`
 
-[ソース](../matrix.py#L117)
+[ソース](../matrix.py#L120)
 
 行列のクリロフブロック分解。
 
@@ -168,7 +168,7 @@ matrix.krylov_block_decomposition(max_retry=0).block_ranges  # => [(0, 2)]
 
 ## `MatrixMod`
 
-[メソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L139) · [Library Checker · matrix_det](../../../test/library_checker/matrix_det.test.py) · [Library Checker · matrix_det_arbitrary_mod](../../../test/library_checker/matrix_det_arbitrary_mod.test.py) · [Library Checker · matrix_product](../../../test/library_checker/matrix_product.test.py) · [Library Checker · pow_of_matrix](../../../test/library_checker/pow_of_matrix.test.py)
+[メソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L142) · [Library Checker · matrix_det](../../../test/library_checker/matrix_det.test.py) · [Library Checker · matrix_det_arbitrary_mod](../../../test/library_checker/matrix_det_arbitrary_mod.test.py) · [Library Checker · matrix_product](../../../test/library_checker/matrix_product.test.py) · [Library Checker · pow_of_matrix](../../../test/library_checker/pow_of_matrix.test.py)
 
 法演算を行う行列クラス。
 
@@ -238,10 +238,19 @@ n×m 行列を初期化します。
 | [`set_mod`](#matrixmodset_mod) | このクラスのインスタンスで共有する法を設定します。 | 素数を判定する場合は PrimeFactor.is_prime の計算コストがかかります。それ以外は O(1)。素数判定ヘルパーは初回に篩を初期化する場合があります。 |
 | [`get_mod`](#matrixmodget_mod) | 現在の法を返します。 | O(1) |
 | [`identity`](#matrixmodidentity) | n×n の単位行列を作成します。 | ``O(n^2)`` |
+| [`shape`](#matrixmodshape) | 行数と列数を返します。 | O(1) |
 | [`is_square`](#matrixmodis_square) | 行列が正方行列かどうかを判定します。 | O(1) |
 | [`matvec`](#matrixmodmatvec) | この行列と列ベクトルの積を計算します。 | ``O(nm)`` |
+| [`then`](#matrixmodthen) | セグメント木で使えるように、列ベクトルに対する遷移を時系列順に合成します。 | 行列積と同じです。 |
+| [`transpose_matvec`](#matrixmodtranspose_matvec) | 転置行列と長さ n の列ベクトルの積を求めます。 | O(nm + n + m) |
+| [`trace`](#matrixmodtrace) | 正方行列の対角成分の和を現在の法で求めます。 | O(n) |
 | [`times`](#matrixmodtimes) | 行列をスカラー値で乗算します。 | ``O(nm)`` |
-| [`determinant`](#matrixmoddeterminant) | 正方行列の行列式を計算します。 | 素数法では ``O(n^3)``、除算を使わない非素数法の方法では ``O(n^3 log mod)``。 |
+| [`pow_vec`](#matrixmodpow_vec) | 列ベクトルに行列の非負整数乗 Aᵏ を作用させます。 | k ≤ n なら O(n + k n²)、それ以外は O((n³+1) log(k+1))。 |
+| [`pow_vec_many`](#matrixmodpow_vec_many) | 同じベクトルに対して、指定された順に複数の非負整数乗を作用させます。 | 指数の個数を Q、最大値を K として O((n³ + Q(n²+1)) log(K+2))。 |
+| [`sum_vec_many`](#matrixmodsum_vec_many) | 指定された各長さ k について、同じベクトルに `A**t` を作用させた結果を 0 ≤ t < k の範囲で合計します。 | 長さの個数を Q、最大値を K として O((n³ + Q(n²+1)) log(K+2))。 |
+| [`power_sum`](#matrixmodpower_sum) | Aᵏ と、指数が [0, k) に含まれる行列の冪の和を返します。 | O(n³ log(k+1) + n²) |
+| [`permanent`](#matrixmodpermanent) | 正方行列で各置換に対応する積の総和（パーマネント）を求めます。 | O(n 2ⁿ) |
+| [`determinant`](#matrixmoddeterminant) | 正方行列の行列式を計算します。 | 素数法では O(n³)、合成数法などで逆元を使わない場合は O(n³ + n² log(mod + 1))。 |
 | [`transpose`](#matrixmodtranspose) | 行列の転置を計算します。 | ``O(nm)`` |
 | [`__str__`](#matrixmod__str__) | 行列を改行で区切られた行として返します。 | — |
 | [`__getitem__`](#matrixmod__getitem__) | 指定された添字位置の行列要素を取得します。 | — |
@@ -250,12 +259,13 @@ n×m 行列を初期化します。
 | [`__pos__`](#matrixmod__pos__) | 単項 + 演算子で行列のコピーを返します。 | O(nm). |
 | [`__neg__`](#matrixmod__neg__) | — | — |
 | [`__sub__`](#matrixmod__sub__) | — | — |
-| [`__mul__`](#matrixmod__mul__) | — | — |
+| [`__mul__`](#matrixmod__mul__) | 現在の法で行列積を求めます。 | O(n p m + n(p + m + 1)) |
 | [`__pow__`](#matrixmod__pow__) | 二分累乗法で行列の冪乗を計算します。 | O(n**3 log(k + 1) + n**2) |
+| [`__invert__`](#matrixmod__invert__) | 正方行列 A の逆行列を ~A で求めます。 | O(n³ + n² log(mod + 1)) |
 
 ### `MatrixMod.set_mod`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L215)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L218)
 
 ```python
 MatrixMod.set_mod(mod: int, primality_check: bool = True) -> None
@@ -284,7 +294,7 @@ MatrixMod.set_mod(mod: int, primality_check: bool = True) -> None
 
 ### `MatrixMod.get_mod`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L243)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L246)
 
 ```python
 get_mod() -> int
@@ -298,7 +308,7 @@ get_mod() -> int
 
 ### `MatrixMod.identity`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L256)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L259)
 
 ```python
 MatrixMod.identity(n: int) -> _MatrixModT
@@ -314,9 +324,21 @@ n×n の単位行列を作成します。
 
 **時間計算量** — ``O(n^2)``
 
+### `MatrixMod.shape`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L278)
+
+```python
+shape: tuple[int, int]
+```
+
+行数と列数を返します。
+
+**時間計算量** — O(1)
+
 ### `MatrixMod.is_square`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L274)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L286)
 
 ```python
 is_square() -> bool
@@ -330,7 +352,7 @@ is_square() -> bool
 
 ### `MatrixMod.matvec`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L372)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L412)
 
 ```python
 matvec(vector: Sequence[int]) -> list[int]
@@ -350,9 +372,47 @@ matvec(vector: Sequence[int]) -> list[int]
 
 **時間計算量** — ``O(nm)``
 
+### `MatrixMod.then`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L443)
+
+```python
+then(following: _MatrixModT) -> _MatrixModT
+```
+
+セグメント木で使えるように、列ベクトルに対する遷移を時系列順に合成します。
+
+`following * self` を返します。同じ法の行列を使い、セグメント木の使用中は法を固定してください。
+
+**時間計算量** — 行列積と同じです。
+
+### `MatrixMod.transpose_matvec`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L456)
+
+```python
+transpose_matvec(vector: Sequence[int]) -> list[int]
+```
+
+転置行列と長さ n の列ベクトルの積を求めます。
+
+**時間計算量** — O(nm + n + m)
+
+### `MatrixMod.trace`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L472)
+
+```python
+trace() -> int
+```
+
+正方行列の対角成分の和を現在の法で求めます。
+
+**時間計算量** — O(n)
+
 ### `MatrixMod.times`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L399)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L482)
 
 ```python
 times(k: int) -> _MatrixModT
@@ -368,9 +428,126 @@ times(k: int) -> _MatrixModT
 
 **時間計算量** — ``O(nm)``
 
+### `MatrixMod.pow_vec`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L532)
+
+```python
+pow_vec(k: int, vector: Sequence[int]) -> list[int]
+```
+
+列ベクトルに行列の非負整数乗 Aᵏ を作用させます。
+
+A は正方行列に限ります。指数が 0 のときは、入力ベクトルの各成分を指定した法で割った余りを返します。任意の正の整数を法にできます。
+
+**時間計算量** — k ≤ n なら O(n + k n²)、それ以外は O((n³+1) log(k+1))。
+
+**使用例**
+
+```python
+from cplib.mathematics import MatrixMod
+
+MatrixMod(2, 2, [[1, 1], [1, 0]]).pow_vec(5, [1, 0])  # => [8, 5]
+```
+
+### `MatrixMod.pow_vec_many`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L561)
+
+```python
+pow_vec_many(exponents: Iterable[int], vector: Sequence[int]) -> list[list[int]]
+```
+
+同じベクトルに対して、指定された順に複数の非負整数乗を作用させます。
+
+全ての問い合わせで行列の二乗計算を共有します。呼び出し後に行列のべきは保持しません。任意の正の法を使えます。
+
+**時間計算量** — 指数の個数を Q、最大値を K として O((n³ + Q(n²+1)) log(K+2))。
+
+**空間計算量** — 結果を含めて O(n² + Q(n+1))。
+
+**使用例**
+
+```python
+from cplib.mathematics import MatrixMod
+
+MatrixMod(1, 1, [[2]]).pow_vec_many([4, 0, 1], [3])  # => [[48], [3], [6]]
+```
+
+### `MatrixMod.sum_vec_many`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L579)
+
+```python
+sum_vec_many(lengths: Iterable[int], vector: Sequence[int]) -> list[list[int]]
+```
+
+指定された各長さ k について、同じベクトルに `A**t` を作用させた結果を 0 ≤ t < k の範囲で合計します。
+
+長さは非負とします。入力の順序と重複を保って結果を返します。長さを 2 倍にするたびに、行列の二乗と行列ベクトル積を 1 回ずつ計算します。
+
+**時間計算量** — 長さの個数を Q、最大値を K として O((n³ + Q(n²+1)) log(K+2))。
+
+**空間計算量** — 結果を含めて O(n² + Q(n+1))。
+
+**使用例**
+
+```python
+from cplib.mathematics import MatrixMod
+
+MatrixMod(1, 1, [[2]]).sum_vec_many([4, 0, 1], [3])  # => [[45], [0], [3]]
+```
+
+### `MatrixMod.power_sum`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L626)
+
+```python
+power_sum(k: int) -> tuple[_MatrixModT, _MatrixModT]
+```
+
+Aᵏ と、指数が [0, k) に含まれる行列の冪の和を返します。
+
+A は正方行列、k は非負整数です。空の和は零行列です。合成数法でも除算は不要です。
+
+**時間計算量** — O(n³ log(k+1) + n²)
+
+**使用例**
+
+```python
+from cplib.mathematics import MatrixMod
+
+p, s = MatrixMod(1, 1, [[2]]).power_sum(4)
+p[0, 0], s[0, 0]  # => (16, 15)
+```
+
+### `MatrixMod.permanent`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L654)
+
+```python
+permanent() -> int
+```
+
+正方行列で各置換に対応する積の総和（パーマネント）を求めます。
+
+二部グラフの完全マッチングの重みの総和を求めます。空行列では 1 を現在の法で割った余りを返します。
+
+**時間計算量** — O(n 2ⁿ)
+
+**空間計算量** — O(n)
+
+**使用例**
+
+```python
+from cplib.mathematics import MatrixMod
+
+MatrixMod(2, 2, [[1, 2], [3, 4]]).permanent()  # => 10
+```
+
 ### `MatrixMod.determinant`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L450)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L739)
 
 ```python
 determinant() -> int
@@ -392,14 +569,14 @@ determinant() -> int
 
 **時間計算量**
 
-素数法では ``O(n^3)``、除算を使わない非素数法の方法では ``O(n^3 log mod)``。
+素数法では O(n³)、合成数法などで逆元を使わない場合は O(n³ + n² log(mod + 1))。
 
 ### `MatrixMod.transpose`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L516)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L914)
 
 ```python
-transpose() -> MatrixMod
+transpose() -> _MatrixModT
 ```
 
 行列の転置を計算します。
@@ -410,7 +587,7 @@ transpose() -> MatrixMod
 
 ### `MatrixMod.__str__`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L286)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L298)
 
 ```python
 __str__() -> str
@@ -420,7 +597,7 @@ __str__() -> str
 
 ### `MatrixMod.__getitem__`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L290)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L302)
 
 ```python
 __getitem__(idxs: tuple[int, int]) -> int
@@ -436,7 +613,7 @@ __getitem__(idxs: tuple[int, int]) -> int
 
 ### `MatrixMod.__setitem__`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L302)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L314)
 
 ```python
 __setitem__(idxs: tuple[int, int], value: int) -> None
@@ -451,7 +628,7 @@ __setitem__(idxs: tuple[int, int], value: int) -> None
 
 ### `MatrixMod.__add__`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L312)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L324)
 
 ```python
 __add__(other: 'MatrixMod') -> _MatrixModT
@@ -459,7 +636,7 @@ __add__(other: 'MatrixMod') -> _MatrixModT
 
 ### `MatrixMod.__pos__`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L324)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L336)
 
 ```python
 __pos__() -> _MatrixModT
@@ -473,7 +650,7 @@ __pos__() -> _MatrixModT
 
 ### `MatrixMod.__neg__`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L336)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L348)
 
 ```python
 __neg__() -> _MatrixModT
@@ -481,7 +658,7 @@ __neg__() -> _MatrixModT
 
 ### `MatrixMod.__sub__`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L345)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L357)
 
 ```python
 __sub__(other: 'MatrixMod') -> _MatrixModT
@@ -489,15 +666,19 @@ __sub__(other: 'MatrixMod') -> _MatrixModT
 
 ### `MatrixMod.__mul__`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L357)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L369)
 
 ```python
 __mul__(other: 'MatrixMod') -> _MatrixModT
 ```
 
+現在の法で行列積を求めます。
+
+**時間計算量** — O(n p m + n(p + m + 1))
+
 ### `MatrixMod.__pow__`
 
-[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L420)
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L503)
 
 ```python
 __pow__(k: int) -> _MatrixModT
@@ -519,24 +700,43 @@ __pow__(k: int) -> _MatrixModT
 
 **時間計算量** — O(n**3 log(k + 1) + n**2)
 
+### `MatrixMod.__invert__`
+
+[MatrixMod のメソッド](#matrixmod-メソッド) · [ソース](../matrix.py#L809)
+
+```python
+__invert__() -> _MatrixModT
+```
+
+正方行列 A の逆行列を ~A で求めます。
+
+任意の正の整数を法にできます。逆行列が存在する条件は行列式と法が互いに素であることです。法が 1 のときは零行列を返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 行列が正方でない、または可逆でない場合。 |
+
+**時間計算量** — O(n³ + n² log(mod + 1))
+
 ## `LinearAlgebraFp`
 
-[メソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L533)
+[メソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L931)
 
 素数位数の有限体上の密行列。
 
-本クラスは `MatrixMod` を継承しており、ランク、逆行列、線形方程式、特性多項式、対角化など、係数環における除算を必要とする各種アルゴリズムを実装しています。
+`MatrixMod` を継承し、階数、連立一次方程式、特性多項式、対角化など、係数の除算が必要な演算を提供します。
 
 ```python
 LinearAlgebraFp(n: int, m: int, from_array: list[list[int]] | None = None)
 ```
 
-<details><summary>問題の解答例 (8)</summary>
+<details><summary>問題の解答例 (9)</summary>
 
 - [Library Checker · adjugate_matrix](../../../test/library_checker/adjugate_matrix.test.py)
 - [Library Checker · characteristic_polynomial](../../../test/library_checker/characteristic_polynomial.test.py)
 - [Library Checker · hafnian_of_matrix](../../../test/library_checker/hafnian_of_matrix.test.py)
 - [Library Checker · inverse_matrix](../../../test/library_checker/inverse_matrix.test.py)
+- [Library Checker · matrix_rank](../../../test/library_checker/matrix_rank.test.py)
 - [Library Checker · pfaffian_of_matrix](../../../test/library_checker/pfaffian_of_matrix.test.py)
 - [Library Checker · pow_of_matrix.diagonalize](../../../test/library_checker/pow_of_matrix.diagonalize.test.py)
 - [Library Checker · pow_of_matrix.frobenius](../../../test/library_checker/pow_of_matrix.frobenius.test.py)
@@ -561,11 +761,15 @@ matrix.linear_equations([5, 7]).particular_solution  # => [1, 2]
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
-| [`transpose`](#linearalgebrafptranspose) | 行列の転置を計算します。 | ``O(nm)`` |
 | [`rank`](#linearalgebrafprank) | 行列のランクを計算します。 | ``O(nm * min(n, m))`` |
+| [`factorize`](#linearalgebrafpfactorize) | 右辺を変えて繰り返し解くために正則行列を分解します。 | O(n³) |
+| [`rref`](#linearalgebrafprref) | 既約行階段形と、ピボット列の添字を昇順に並べたリストを返します。 | O(nm min(n,m) + n + m) |
+| [`null_space`](#linearalgebrafpnull_space) | 右零空間の基底を自由列の昇順で返します。 | O(nm min(n,m) + n + m²) |
+| [`solve_one`](#linearalgebrafpsolve_one) | 基底を構築せず、自由変数を 0 として A x = b を解きます。 | O(nm min(n,m) + n + m) |
 | [`is_skew_symmetric`](#linearalgebrafpis_skew_symmetric) | 行列が歪対称（A^T = -A）かを判定します。 | ``O(n^2)`` |
+| [`lgv`](#linearalgebrafplgv) | n 列を昇順に選ぶすべての方法について、できる正方行列の行列式を合計します。 | n 行 m 列に対して O(n² m + n³) 回の剰余演算。 |
 | [`pfaffian`](#linearalgebrafppfaffian) | 交代行列のパフィアンを計算します。 | ``O(n^3)`` |
-| [`linear_equations`](#linearalgebrafplinear_equations) | 連立一次方程式 Ax = b を解きます。 | ``O(nm * min(n, m))`` |
+| [`linear_equations`](#linearalgebrafplinear_equations) | 連立一次方程式 Ax = b を解きます。 | O(nm min(n,m) + n + m²) |
 | [`hessenberg_decomposition`](#linearalgebrafphessenberg_decomposition) | この行列と相似な上ヘッセンベルグ行列を返します。 | ``O(n^3)`` |
 | [`characteristic_polynomial`](#linearalgebrafpcharacteristic_polynomial) | 行列の特性多項式を計算します。 | ``O(n^3)`` |
 | [`diagonalize`](#linearalgebrafpdiagonalize) | 可能であれば、現在の有限体上で行列を対角化します。 | 期待計算量は ``O(n^3 + R(n))``。``R(n)`` は特性多項式の根探索コストです。 |
@@ -578,31 +782,20 @@ matrix.linear_equations([5, 7]).particular_solution  # => [1, 2]
 | [`pow_by_frobenius`](#linearalgebrafppow_by_frobenius) | フロベニウス形式を用いて行列のべき乗を計算します。 | frobenius_form の計算量に加えて、ブロックのべき乗と復元に O(n**3 + sum(M(deg(f_i)) log(k + 1)))。 |
 | [`frobenius_form`](#linearalgebrafpfrobenius_form) | 不変因子を用いたフロベニウス分解を計算します。 | まず巡回ベクトルを 2 回試し、各試行に O(n**3) かかります。見つからなければ、先頭ベクトルと基底の順序の組を、n <= 64 の場合は最大 6 + R + n 通り、それ以外は最大 6 + R 通り試します。各試行ではクリロフ基底の構成に O(n**3) を要します。さらに多項式のスミス標準形を求める消去と生成元の復元を行い、その計算量は途中の多項式の次数に依存します。 |
 | [`krylov_block_decomposition`](#linearalgebrafpkrylov_block_decomposition) | 空間をクリロフ生成ブロックに分解します。 | 最悪時 ``O(n**3 + R n**2)``。完全な基底が見つかれば、残りのシードを生成・簡約せずに終了します。 |
+| [`vector_minimum_polynomial`](#linearalgebrafpvector_minimum_polynomial) | 指定したベクトルを零に写す最小次数のモニック多項式を返します。 | 次数 d に対して O(n + d n²)。 |
+| [`minimum_polynomial`](#linearalgebrafpminimum_polynomial) | 最大の不変因子の係数を昇べき順で返します。 | `frobenius_form` と同じです。 |
+| [`pow_vec`](#linearalgebrafppow_vec) | ベクトルに Aᵏ を作用させます。素数法で大きな冪を計算するときはクリロフ基底を利用します。 | 次数 d のクリロフ基底を使う場合は O(n + d n² + M(d) log(k+1))。それ以外は `MatrixMod.pow_vec` と同じです。 |
+| [`bilinear_power`](#linearalgebrafpbilinear_power) | 階数の上限が分かっている線形漸化式を使い、leftᵀ Aᵏ right を求めます。 | 多項式積の計算量を M として O(n³ + M(n) log(k+2))。 |
 | [`pow_by_frobenius_form`](#linearalgebrafppow_by_frobenius_form) | 与えられたフロベニウス形式から行列の冪乗を計算します。 | O(n**3 + sum(M(deg(f_i)) log(k + 1)))。 |
 | [`submatrix`](#linearalgebrafpsubmatrix) | 行 i と列 j を削除して部分行列を抽出します。 | ``O(nm)`` |
 | [`minor`](#linearalgebrafpminor) | 行 i と列 j を削除して小行列式を計算します。 | ``O(n^3)`` |
 | [`cofactor`](#linearalgebrafpcofactor) | 余因子 C_ij = (-1)^(i+j) * M_ij を計算します。 | ``O(n^3)`` |
 | [`adjugate`](#linearalgebrafpadjugate) | 余因子行列の転置（随伴行列）を計算します。 | ``O(n^3)`` |
 | [`hafnian`](#linearalgebrafphafnian) | 対称行列の完全マッチングに対する重み付き和を計算します。 | 最悪時は計算量は ``O((n / 2)^4 2^{n/2})`` となります。 |
-| [`__invert__`](#linearalgebrafp__invert__) | 行列の逆行列を計算します。 | O(n^3) |
-
-### `LinearAlgebraFp.transpose`
-
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L550)
-
-```python
-transpose() -> 'LinearAlgebraFp'
-```
-
-行列の転置を計算します。
-
-**戻り値** — 同じ素数体上の転置行列。
-
-**時間計算量** — ``O(nm)``
 
 ### `LinearAlgebraFp.rank`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L566)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L948)
 
 ```python
 rank() -> int
@@ -618,9 +811,66 @@ rank() -> int
 
 **時間計算量** — ``O(nm * min(n, m))``
 
+### `LinearAlgebraFp.factorize`
+
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L963)
+
+```python
+factorize() -> LUFactorization
+```
+
+右辺を変えて繰り返し解くために正則行列を分解します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 行列が特異または正方行列でない場合。 |
+| `NotImplementedError` | 法が素数でない場合。 |
+
+**時間計算量** — O(n³)
+
+### `LinearAlgebraFp.rref`
+
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1012)
+
+```python
+rref() -> tuple[LinearAlgebraFp, list[int]]
+```
+
+既約行階段形と、ピボット列の添字を昇順に並べたリストを返します。
+
+**時間計算量** — O(nm min(n,m) + n + m)
+
+### `LinearAlgebraFp.null_space`
+
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1021)
+
+```python
+null_space() -> list[list[int]]
+```
+
+右零空間の基底を自由列の昇順で返します。
+
+**時間計算量** — O(nm min(n,m) + n + m²)
+
+### `LinearAlgebraFp.solve_one`
+
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1029)
+
+```python
+solve_one(b: Sequence[int]) -> list[int]
+```
+
+基底を構築せず、自由変数を 0 として A x = b を解きます。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 解が存在しないか、次元が一致しない場合。 |
+
+**時間計算量** — O(nm min(n,m) + n + m)
+
 ### `LinearAlgebraFp.is_skew_symmetric`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L606)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1044)
 
 ```python
 is_skew_symmetric() -> bool
@@ -636,9 +886,38 @@ is_skew_symmetric() -> bool
 
 **時間計算量** — ``O(n^2)``
 
+### `LinearAlgebraFp.lgv`
+
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1066)
+
+```python
+lgv() -> int
+```
+
+n 列を昇順に選ぶすべての方法について、できる正方行列の行列式を合計します。
+
+LGV 公式では、有向閉路のないグラフで始点 i から終点候補 j への経路数を (i, j) 成分に入れます。頂点を共有しない経路の組を、終点の並べ替えに応じて符号を付けて数えます。経路が交わらないときに始点と終点の順序が必ず一致するなら、通常の個数になります。この条件は利用側で確認します。正方行列では終点は固定です。
+
+| 例外 | 説明 |
+| --- | --- |
+| `NotImplementedError` | 列数が行数より多く、法が素数でない場合。 |
+
+**時間計算量** — n 行 m 列に対して O(n² m + n³) 回の剰余演算。
+
+**空間計算量** — O(n² + m)
+
+**使用例**
+
+```python
+from cplib.mathematics import LinearAlgebraFp
+
+LinearAlgebraFp(2, 2, [[1, 1], [0, 1]]).lgv()  # => 1
+LinearAlgebraFp(2, 3, [[1, 1, 0], [0, 1, 1]]).lgv()  # => 3
+```
+
 ### `LinearAlgebraFp.pfaffian`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L628)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1118)
 
 ```python
 pfaffian() -> int
@@ -661,7 +940,7 @@ A^T = -A かつ対角成分が 0 である必要があります。標数 2 の�
 
 ### `LinearAlgebraFp.linear_equations`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L729)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1173)
 
 ```python
 linear_equations(b: list[int]) -> LinearEquationResult
@@ -684,11 +963,11 @@ LinearEquationResult: 解空間の次元、特解ベクトル、基底ベクト�
 
 **注意点** — 一般解は x = particular + sum(c_i * basis[i]) です。
 
-**時間計算量** — ``O(nm * min(n, m))``
+**時間計算量** — O(nm min(n,m) + n + m²)
 
 ### `LinearAlgebraFp.hessenberg_decomposition`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L821)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1237)
 
 ```python
 hessenberg_decomposition() -> tuple['LinearAlgebraFp', 'LinearAlgebraFp']
@@ -709,7 +988,7 @@ hessenberg_decomposition() -> tuple['LinearAlgebraFp', 'LinearAlgebraFp']
 
 ### `LinearAlgebraFp.characteristic_polynomial`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L869)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1295)
 
 ```python
 characteristic_polynomial() -> list[int]
@@ -732,7 +1011,7 @@ characteristic_polynomial() -> list[int]
 
 ### `LinearAlgebraFp.diagonalize`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L972)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1397)
 
 ```python
 diagonalize() -> DiagonalizationResult | None
@@ -759,7 +1038,7 @@ diagonalize() -> DiagonalizationResult | None
 
 ### `LinearAlgebraFp.pow_by_diagonalization`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1032)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1457)
 
 ```python
 pow_by_diagonalization(k: int) -> 'LinearAlgebraFp | None'
@@ -786,7 +1065,7 @@ pow_by_diagonalization(k: int) -> 'LinearAlgebraFp | None'
 
 ### `LinearAlgebraFp.companion_matrix`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1065)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1490)
 
 ```python
 LinearAlgebraFp.companion_matrix(polynomial: Sequence[int]) -> 'LinearAlgebraFp'
@@ -812,7 +1091,7 @@ LinearAlgebraFp.companion_matrix(polynomial: Sequence[int]) -> 'LinearAlgebraFp'
 
 ### `LinearAlgebraFp.companion_power`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1098)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1523)
 
 ```python
 LinearAlgebraFp.companion_power(characteristic_polynomial: Sequence[int], k: int) -> 'LinearAlgebraFp'
@@ -842,7 +1121,7 @@ LinearAlgebraFp.companion_power(characteristic_polynomial: Sequence[int], k: int
 
 ### `LinearAlgebraFp.block_companion_matrix`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1156)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1581)
 
 ```python
 LinearAlgebraFp.block_companion_matrix(polynomials: Sequence[Sequence[int]]) -> 'LinearAlgebraFp'
@@ -868,7 +1147,7 @@ O(b + n**2)、ここで b はブロックの数、n はブロックの総次数�
 
 ### `LinearAlgebraFp.block_companion_power`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1194)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1619)
 
 ```python
 LinearAlgebraFp.block_companion_power(polynomials: Sequence[Sequence[int]], k: int) -> 'LinearAlgebraFp'
@@ -896,7 +1175,7 @@ O(b + n**2 + sum(M(deg(f_i)) log(k + 1)))。結果を格納する n 行 n 列の
 
 ### `LinearAlgebraFp.cyclic_frobenius_form`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1237)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1662)
 
 ```python
 cyclic_frobenius_form(*, max_retry: int = 8) -> FrobeniusCyclicForm | None
@@ -925,7 +1204,7 @@ cyclic_frobenius_form(*, max_retry: int = 8) -> FrobeniusCyclicForm | None
 
 ### `LinearAlgebraFp.pow_by_frobenius`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1293)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1710)
 
 ```python
 pow_by_frobenius(k: int, *, max_retry: int = 0) -> 'LinearAlgebraFp'
@@ -952,7 +1231,7 @@ frobenius_form の計算量に加えて、ブロックのべき乗と復元に O
 
 ### `LinearAlgebraFp.frobenius_form`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1320)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1737)
 
 ```python
 frobenius_form(*, max_retry: int = 0) -> FrobeniusForm
@@ -984,7 +1263,7 @@ frobenius_form(*, max_retry: int = 0) -> FrobeniusForm
 
 ### `LinearAlgebraFp.krylov_block_decomposition`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1679)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2096)
 
 ```python
 krylov_block_decomposition(
@@ -1022,9 +1301,69 @@ krylov_block_decomposition(
 
 **空間計算量** — O(n**2).
 
+### `LinearAlgebraFp.vector_minimum_polynomial`
+
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2211)
+
+```python
+vector_minimum_polynomial(vector: Sequence[int]) -> list[int]
+```
+
+指定したベクトルを零に写す最小次数のモニック多項式を返します。
+
+係数は昇べき順です。零ベクトルでは [1] を返します。素数体上の正方行列と、次元が一致するベクトルを指定します。
+
+**時間計算量** — 次数 d に対して O(n + d n²)。
+
+**空間計算量** — O(n(d+1))
+
+### `LinearAlgebraFp.minimum_polynomial`
+
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2229)
+
+```python
+minimum_polynomial(*, max_retry: int = 0) -> list[int]
+```
+
+最大の不変因子の係数を昇べき順で返します。
+
+空行列では [1] を返します。入力の検査と再試行は `frobenius_form` と同じです。
+
+**時間計算量** — `frobenius_form` と同じです。
+
+### `LinearAlgebraFp.pow_vec`
+
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2240)
+
+```python
+pow_vec(k: int, vector: Sequence[int]) -> list[int]
+```
+
+ベクトルに Aᵏ を作用させます。素数法で大きな冪を計算するときはクリロフ基底を利用します。
+
+`MatrixMod.pow_vec` と同様に k は非負で、A は正方行列に限ります。クリロフ基底を使う場合は FPS が共有する法を行列の法に合わせます。
+
+**時間計算量**
+
+次数 d のクリロフ基底を使う場合は O(n + d n² + M(d) log(k+1))。それ以外は `MatrixMod.pow_vec` と同じです。
+
+### `LinearAlgebraFp.bilinear_power`
+
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2266)
+
+```python
+bilinear_power(k: int, left: Sequence[int], right: Sequence[int]) -> int
+```
+
+階数の上限が分かっている線形漸化式を使い、leftᵀ Aᵏ right を求めます。
+
+素数体上の正方行列、次元が一致するベクトル、k >= 0 が必要です。空行列以外では FPS が共有する法を行列の法に合わせます。
+
+**時間計算量** — 多項式積の計算量を M として O(n³ + M(n) log(k+2))。
+
 ### `LinearAlgebraFp.pow_by_frobenius_form`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1813)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2296)
 
 ```python
 pow_by_frobenius_form(form: FrobeniusForm, k: int) -> 'LinearAlgebraFp'
@@ -1048,7 +1387,7 @@ pow_by_frobenius_form(form: FrobeniusForm, k: int) -> 'LinearAlgebraFp'
 
 ### `LinearAlgebraFp.submatrix`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1850)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2333)
 
 ```python
 submatrix(i: int, j: int) -> 'LinearAlgebraFp'
@@ -1071,7 +1410,7 @@ submatrix(i: int, j: int) -> 'LinearAlgebraFp'
 
 ### `LinearAlgebraFp.minor`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1872)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2355)
 
 ```python
 minor(i: int, j: int) -> int
@@ -1098,7 +1437,7 @@ minor(i: int, j: int) -> int
 
 ### `LinearAlgebraFp.cofactor`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1895)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2378)
 
 ```python
 cofactor(i: int, j: int) -> int
@@ -1125,7 +1464,7 @@ cofactor(i: int, j: int) -> int
 
 ### `LinearAlgebraFp.adjugate`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1919)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2402)
 
 ```python
 adjugate() -> 'LinearAlgebraFp'
@@ -1146,7 +1485,7 @@ adjugate() -> 'LinearAlgebraFp'
 
 ### `LinearAlgebraFp.hafnian`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L1961)
+[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L2425)
 
 ```python
 hafnian() -> int
@@ -1172,30 +1511,84 @@ hafnian() -> int
 
 この除算を使わない手法は合成数法でも動作します。多項式に持ち上げた下三角表現に Björklund のアルゴリズムを適用します。PyPy での再帰呼び出しを避けるため、走査には明示的なスタックを使います。
 
-### `LinearAlgebraFp.__invert__`
+## `LUFactorization`
 
-[LinearAlgebraFp のメソッド](#linearalgebrafp-メソッド) · [ソース](../matrix.py#L677)
+[メソッド](#lufactorization-メソッド) · [ソース](../matrix.py#L2552)
+
+素数体上の正則行列に対する行交換付き LU 分解。
+
+分解時の係数と法を保存します。後から入力行列を変更しても求解には影響しません。
 
 ```python
-__invert__() -> 'LinearAlgebraFp'
+LUFactorization(lu: list[list[int]], order: list[int], determinant: int, mod: int)
 ```
 
-行列の逆行列を計算します。
+まとめて格納した LU 因子、行の順序、行列式、素数法を受け取り、内部で保持します。
 
-**戻り値** — A * A^(-1) = I を満たす逆行列。
+有効な分解は `LinearAlgebraFp.factorize()` で構築してください。
 
-| 例外 | 説明 |
-| --- | --- |
-| `ValueError` | 行列が正方でない、または可逆でない場合。 |
-| `NotImplementedError` | 法が素数でない場合。 |
+**構築時間** — O(n log mod)
 
-**注意点** — `~A` の構文でも呼び出せます。
+**空間計算量** — O(n²)
 
-**時間計算量** — O(n^3)
+**使用例**
+
+```python
+from cplib.mathematics import LinearAlgebraFp
+
+lu = LinearAlgebraFp(2, 2, [[0, 1], [1, 2]]).factorize()
+lu.solve([3, 7])  # => [1, 3]
+```
+
+### `LUFactorization` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`determinant`](#lufactorizationdeterminant) | 行交換の符号を含めた行列式を返します。 | O(1) |
+| [`solve`](#lufactorizationsolve) | 分解時の法で、長さ n のベクトルを右辺とする A x = b を解きます。 | O(n²) |
+| [`solve_many`](#lufactorizationsolve_many) | n 行 t 列の行列 B の各列を右辺として A X = B を解きます。 | O(n² t + n + t) |
+
+### `LUFactorization.determinant`
+
+[LUFactorization のメソッド](#lufactorization-メソッド) · [ソース](../matrix.py#L2581)
+
+```python
+determinant() -> int
+```
+
+行交換の符号を含めた行列式を返します。
+
+**時間計算量** — O(1)
+
+### `LUFactorization.solve`
+
+[LUFactorization のメソッド](#lufactorization-メソッド) · [ソース](../matrix.py#L2589)
+
+```python
+solve(b: Sequence[int]) -> list[int]
+```
+
+分解時の法で、長さ n のベクトルを右辺とする A x = b を解きます。
+
+**時間計算量** — O(n²)
+
+### `LUFactorization.solve_many`
+
+[LUFactorization のメソッド](#lufactorization-メソッド) · [ソース](../matrix.py#L2609)
+
+```python
+solve_many(b: _MatrixModT) -> _MatrixModT
+```
+
+n 行 t 列の行列 B の各列を右辺として A X = B を解きます。
+
+B の法は分解時の法と一致する必要があります。結果の型は B と同じです。
+
+**時間計算量** — O(n² t + n + t)
 
 ## `SparseMatrixMod`
 
-[メソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2088) · [Library Checker · sparse_matrix_det](../../../test/library_checker/sparse_matrix_det.test.py)
+[メソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2629) · [Library Checker · sparse_matrix_det](../../../test/library_checker/sparse_matrix_det.test.py)
 
 法演算を行う疎行列。
 
@@ -1254,22 +1647,25 @@ matrix.matvec([1, 2])  # => [14, 0]
 | [`from_edges`](#sparsematrixmodfrom_edges) | 座標形式の要素から疎行列を構築します。 | ``O(n + e log e)`` となります。ここで ``e = len(entries)`` です。 |
 | [`set_mod`](#sparsematrixmodset_mod) | このクラスの全インスタンスで共有する素数法を設定します。 | 素数判定に加え、法が変わった場合は FPS の法も初期化します。2**64 未満では決定的、それ以上では確率的に素数を判定します。 |
 | [`get_mod`](#sparsematrixmodget_mod) | 現在の法を返します。 | O(1) |
+| [`shape`](#sparsematrixmodshape) | 行数と列数を返します。 | O(1) |
 | [`is_square`](#sparsematrixmodis_square) | 疎行列が正方行列かどうかを判定します。 | O(1) |
 | [`nnz`](#sparsematrixmodnnz) | 現在格納されている非零要素の個数を返します。 | O(1) |
 | [`to_dense`](#sparsematrixmodto_dense) | 疎行列を同じ要素と法を持つ密な ``MatrixMod`` に変換します。 | ``O(nm + nnz)`` |
 | [`matvec`](#sparsematrixmodmatvec) | 行列とベクトルの積 ``A @ vector`` を計算します。 | ``O(nnz + n)`` |
 | [`transpose_matvec`](#sparsematrixmodtranspose_matvec) | 転置行列とベクトルの積 ``A^T @ vector`` を計算します。 | ``O(nnz + n + m)`` |
 | [`scalar_sequence`](#sparsematrixmodscalar_sequence) | スカラーのクリロフ列 ``left^T (B^i) right`` を列挙します。 | O(length * (nnz + n + 1) + 1)。 |
+| [`bilinear_power`](#sparsematrixmodbilinear_power) | 階数の上限が分かっている線形漸化式を使い、leftᵀ Aᵏ right を求めます。 | 多項式積の計算量を M として O(n(nnz + n) + M(n) log(k+2))。 |
+| [`solve`](#sparsematrixmodsolve) | 疎な正則行列を係数とする A x = b を解きます。 | `vector_minimum_polynomial` の計算量に O(n(nnz + n)) を加えたものです。 |
 | [`annihilating_polynomial`](#sparsematrixmodannihilating_polynomial) | ``vector`` から生成されるクリロフ列を零化するモニック多項式（最高次係数が 1 の多項式）を求めます。 | 最悪時は O(R n (nnz + n) + R M(n) log(n + 1)) の計算量となり、成功時には早期に処理を終了します。M(n) は多項式乗算のコストを表します。 |
 | [`vector_minimum_polynomial`](#sparsematrixmodvector_minimum_polynomial) | ``vector`` が生成するクリロフ列の最小多項式を計算します。 | `annihilating_polynomial` と同じです。 |
 | [`minimum_polynomial`](#sparsematrixmodminimum_polynomial) | 行列全体の最小多項式を計算します。 | 候補生成は O(R n (nnz + n) + R M(n) log(n + 1))。M(n) は多項式乗算のコストです。候補次数が 1 < d < n の場合、検証に O(n d (nnz + n)) を追加します。d = 1 では O(nnz + n)、d = n では追加の検証は不要です。 |
-| [`apply_polynomial_to_vector`](#sparsematrixmodapply_polynomial_to_vector) | 多項式 ``f`` に対して ``f(A) @ vector`` を計算します。 | 次数 d の関係式と L 個の入力係数を与える場合、検証を含めて O(M(max(L, d)) + d (nnz + n))。関係式を省略した場合は vector_minimum_polynomial の計算量が加わります。定数多項式には関係式は不要で、O(n) です。 |
-| [`pow_vec`](#sparsematrixmodpow_vec) | 密行列の冪を構築せずに ``A^k @ vector`` を計算します。 | 次数 d の関係式が与えられ、k > 0 の場合、検証を含めて O(M(d) log(k + 1) + d (nnz + n))。関係式を省略すると annihilating_polynomial の計算量が加わります。指数が 0 の場合は O(n) です。 |
+| [`apply_polynomial_to_vector`](#sparsematrixmodapply_polynomial_to_vector) | 多項式 ``f`` に対して ``f(A) @ vector`` を計算します。 | 次数 d の関係式と L 個の入力係数を指定した場合、検証を含めて O(M(max(L, d)) + d (nnz + n))。関係式を省略し L <= 2n+1 なら O(L(nnz+n) + n)。それより長い場合は関係式を指定した場合に `vector_minimum_polynomial` の計算量を加えます。 |
+| [`pow_vec`](#sparsematrixmodpow_vec) | 密行列の冪を構築せずに ``A^k @ vector`` を計算します。 | 次数 d の関係式を指定し k > 0 の場合、検証を含めて O(M(d) log(k+1) + d (nnz + n))。関係式を省略し k <= 2n なら直接計算で O(n + k(nnz + n))。それより大きい k では関係式を指定した場合に `annihilating_polynomial` の計算量を加えます。指数 0 は O(n)。 |
 | [`determinant`](#sparsematrixmoddeterminant) | 疎な正方行列の行列式を計算します。 | ``O(R n (nnz + n))`` |
 
 ### `SparseMatrixMod.from_edges`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2169)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2710)
 
 ```python
 SparseMatrixMod.from_edges(n: int, m: int, entries: Sequence[tuple[int, int, int]]) -> SparseMatrixMod
@@ -1291,7 +1687,7 @@ SparseMatrixMod.from_edges(n: int, m: int, entries: Sequence[tuple[int, int, int
 
 ### `SparseMatrixMod.set_mod`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2188)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2729)
 
 ```python
 SparseMatrixMod.set_mod(mod: int, primality_check: bool = True) -> None
@@ -1316,7 +1712,7 @@ SparseMatrixMod.set_mod(mod: int, primality_check: bool = True) -> None
 
 ### `SparseMatrixMod.get_mod`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2214)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2755)
 
 ```python
 get_mod() -> int
@@ -1328,9 +1724,21 @@ get_mod() -> int
 
 **時間計算量** — O(1)
 
+### `SparseMatrixMod.shape`
+
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2768)
+
+```python
+shape: tuple[int, int]
+```
+
+行数と列数を返します。
+
+**時間計算量** — O(1)
+
 ### `SparseMatrixMod.is_square`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2226)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2776)
 
 ```python
 is_square() -> bool
@@ -1344,7 +1752,7 @@ is_square() -> bool
 
 ### `SparseMatrixMod.nnz`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2238)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2788)
 
 ```python
 nnz() -> int
@@ -1358,7 +1766,7 @@ nnz() -> int
 
 ### `SparseMatrixMod.to_dense`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2250)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2800)
 
 ```python
 to_dense() -> MatrixMod
@@ -1376,7 +1784,7 @@ to_dense() -> MatrixMod
 
 ### `SparseMatrixMod.matvec`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2272)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2822)
 
 ```python
 matvec(vector: Sequence[int], row_scale: Sequence[int] | None = None) -> list[int]
@@ -1395,7 +1803,7 @@ matvec(vector: Sequence[int], row_scale: Sequence[int] | None = None) -> list[in
 
 ### `SparseMatrixMod.transpose_matvec`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2301)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2851)
 
 ```python
 transpose_matvec(vector: Sequence[int]) -> list[int]
@@ -1415,7 +1823,7 @@ Wiedemann 法や Lanczos 法のソルバーなど、行列と転置行列の作�
 
 ### `SparseMatrixMod.scalar_sequence`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2334)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2884)
 
 ```python
 scalar_sequence(
@@ -1449,9 +1857,37 @@ scalar_sequence(
 
 **空間計算量** — O(length + n)。
 
+### `SparseMatrixMod.bilinear_power`
+
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2946)
+
+```python
+bilinear_power(k: int, left: Sequence[int], right: Sequence[int]) -> int
+```
+
+階数の上限が分かっている線形漸化式を使い、leftᵀ Aᵏ right を求めます。
+
+素数体上の正方行列、次元が一致するベクトル、k >= 0 が必要です。空行列以外では FPS が共有する法を行列の法に合わせます。
+
+**時間計算量** — 多項式積の計算量を M として O(n(nnz + n) + M(n) log(k+2))。
+
+### `SparseMatrixMod.solve`
+
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2964)
+
+```python
+solve(b: Sequence[int], *, max_retry: int = 8) -> list[int]
+```
+
+疎な正則行列を係数とする A x = b を解きます。
+
+ベクトルの最小多項式を使い、求めた解を検算します。特異行列でも解が得られることがありますが、一意性は保証しません。入力が不正な場合、乱択射影が失敗した場合、関係式の定数項が 0 の場合は ValueError を送出します。
+
+**時間計算量** — `vector_minimum_polynomial` の計算量に O(n(nnz + n)) を加えたものです。
+
 ### `SparseMatrixMod.annihilating_polynomial`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2399)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L3004)
 
 ```python
 annihilating_polynomial(vector: Sequence[int], *, max_retry: int = 8) -> list[int]
@@ -1494,7 +1930,7 @@ annihilating_polynomial(vector: Sequence[int], *, max_retry: int = 8) -> list[in
 
 ### `SparseMatrixMod.vector_minimum_polynomial`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2497)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L3102)
 
 ```python
 vector_minimum_polynomial(vector: Sequence[int], *, max_retry: int = 8) -> list[int]
@@ -1525,7 +1961,7 @@ vector_minimum_polynomial(vector: Sequence[int], *, max_retry: int = 8) -> list[
 
 ### `SparseMatrixMod.minimum_polynomial`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2530)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L3135)
 
 ```python
 minimum_polynomial(*, max_retry: int = 8) -> list[int]
@@ -1561,7 +1997,7 @@ minimum_polynomial(*, max_retry: int = 8) -> list[int]
 
 ### `SparseMatrixMod.apply_polynomial_to_vector`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2622)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L3227)
 
 ```python
 apply_polynomial_to_vector(
@@ -1584,7 +2020,7 @@ apply_polynomial_to_vector(
 
 **注意点**
 
-多項式をまず ``vector`` の最小多項式で剰余化します。これにより ``vector, A vector, A^2 vector, ...`` が張るクリロフ部分空間内で計算できます。
+関係式を省略した場合、次数が 2n 以下ならホーナー法を使います。それより高次ならベクトルの関係式で剰余を取ります。
 
 | 例外 | 説明 |
 | --- | --- |
@@ -1592,13 +2028,13 @@ apply_polynomial_to_vector(
 
 **時間計算量**
 
-次数 d の関係式と L 個の入力係数を与える場合、検証を含めて O(M(max(L, d)) + d (nnz + n))。関係式を省略した場合は vector_minimum_polynomial の計算量が加わります。定数多項式には関係式は不要で、O(n) です。
+次数 d の関係式と L 個の入力係数を指定した場合、検証を含めて O(M(max(L, d)) + d (nnz + n))。関係式を省略し L <= 2n+1 なら O(L(nnz+n) + n)。それより長い場合は関係式を指定した場合に `vector_minimum_polynomial` の計算量を加えます。
 
 **空間計算量** — 関係式を指定した場合に使う空間は O(n + L + d)。クリロフ基底は保持しません。
 
 ### `SparseMatrixMod.pow_vec`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2689)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L3295)
 
 ```python
 pow_vec(
@@ -1611,7 +2047,7 @@ pow_vec(
 
 密行列の冪を構築せずに ``A^k @ vector`` を計算します。
 
-この手法では、まず ``vector, A vector, A^2 vector, ...`` の間に多項式関係を特定し、次に ``x^k`` をその関係式で剰余計算します。``k`` の値が大きい場合に特に有効です。
+指数が大きい場合、`vector, A vector, A² vector, ...` の多項式関係式を求め、それを法として xᵏ を簡約します。指数が大きいほど行列を繰り返し掛ける方法に比べて有利です。
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
@@ -1627,13 +2063,13 @@ pow_vec(
 
 **時間計算量**
 
-次数 d の関係式が与えられ、k > 0 の場合、検証を含めて O(M(d) log(k + 1) + d (nnz + n))。関係式を省略すると annihilating_polynomial の計算量が加わります。指数が 0 の場合は O(n) です。
+次数 d の関係式を指定し k > 0 の場合、検証を含めて O(M(d) log(k+1) + d (nnz + n))。関係式を省略し k <= 2n なら直接計算で O(n + k(nnz + n))。それより大きい k では関係式を指定した場合に `annihilating_polynomial` の計算量を加えます。指数 0 は O(n)。
 
 **空間計算量** — 関係式を指定した場合は O(n + d)。クリロフ基底は保存しません。
 
 ### `SparseMatrixMod.determinant`
 
-[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L2749)
+[SparseMatrixMod のメソッド](#sparsematrixmod-メソッド) · [ソース](../matrix.py#L3363)
 
 ```python
 determinant(*, max_retry: int = 8) -> int
@@ -1658,7 +2094,7 @@ determinant(*, max_retry: int = 8) -> int
 
 ## `BitSet`
 
-[メソッド](#bitset-メソッド) · [ソース](../matrix.py#L2807) · [Library Checker · matrix_rank_mod_2](../../../test/library_checker/matrix_rank_mod_2.test.py)
+[メソッド](#bitset-メソッド) · [ソース](../matrix.py#L3421) · [Library Checker · matrix_rank_mod_2](../../../test/library_checker/matrix_rank_mod_2.test.py)
 
 固定幅の整数にビットを詰めて保持するビット集合。
 
@@ -1711,6 +2147,7 @@ bits.add(3)
 | --- | --- | --- |
 | [`add`](#bitsetadd) | ビット ``x`` を 1 にします。 | O(1) |
 | [`discard`](#bitsetdiscard) | ビット ``x`` をクリアします。 | O(1) |
+| [`repacked`](#bitsetrepacked) | 指定した正のブロック幅で独立したコピーを返します。 | O(ceil(n / bit_size) + ceil(n / self.bit_size) + 1) 回のブロック演算。 |
 | [`__setitem__`](#bitset__setitem__) | 添字を指定してビットに値を代入します。 | 固定ブロック幅の場合、O(1) |
 | [`__copy__`](#bitset__copy__) | 同じ論理長とブロック幅を持つ独立したコピーを返します。 | O(ceil(n / bit_size) + 1)。 |
 | [`__contains__`](#bitset__contains__) | 指定した添字のビットが立っているかを判定します。 | 固定ブロック幅の場合、O(1) |
@@ -1722,7 +2159,7 @@ bits.add(3)
 
 ### `BitSet.add`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L2859)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3473)
 
 ```python
 add(x: int) -> None
@@ -1744,7 +2181,7 @@ add(x: int) -> None
 
 ### `BitSet.discard`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L2879)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3493)
 
 ```python
 discard(x: int) -> None
@@ -1760,9 +2197,21 @@ discard(x: int) -> None
 
 **時間計算量** — O(1)
 
+### `BitSet.repacked`
+
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3645)
+
+```python
+repacked(bit_size: int) -> BitSet
+```
+
+指定した正のブロック幅で独立したコピーを返します。
+
+**時間計算量** — O(ceil(n / bit_size) + ceil(n / self.bit_size) + 1) 回のブロック演算。
+
 ### `BitSet.__setitem__`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L2895)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3509)
 
 ```python
 __setitem__(x: int, v: bool) -> None
@@ -1785,7 +2234,7 @@ __setitem__(x: int, v: bool) -> None
 
 ### `BitSet.__copy__`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L2918)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3532)
 
 ```python
 __copy__() -> 'BitSet'
@@ -1799,7 +2248,7 @@ __copy__() -> 'BitSet'
 
 ### `BitSet.__contains__`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L2931)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3545)
 
 ```python
 __contains__(x: int) -> bool
@@ -1817,7 +2266,7 @@ __contains__(x: int) -> bool
 
 ### `BitSet.__getitem__`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L2945)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3559)
 
 ```python
 __getitem__(x: int) -> bool
@@ -1839,7 +2288,7 @@ __getitem__(x: int) -> bool
 
 ### `BitSet.__len__`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L2964)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3578)
 
 ```python
 __len__() -> int
@@ -1863,7 +2312,7 @@ len(bits)  # => 1
 
 ### `BitSet.__xor__`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L2981)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3595)
 
 ```python
 __xor__(other: 'BitSet') -> 'BitSet'
@@ -1885,7 +2334,7 @@ __xor__(other: 'BitSet') -> 'BitSet'
 
 ### `BitSet.__and__`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3004)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3618)
 
 ```python
 __and__(other: 'BitSet') -> 'BitSet'
@@ -1907,7 +2356,7 @@ __and__(other: 'BitSet') -> 'BitSet'
 
 ### `BitSet.__str__`
 
-[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3027)
+[BitSet のメソッド](#bitset-メソッド) · [ソース](../matrix.py#L3641)
 
 ```python
 __str__() -> str
@@ -1915,9 +2364,245 @@ __str__() -> str
 
 ビットセットを ``0``/``1`` の文字列として返します。
 
+## `MatrixBinaryField`
+
+[メソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3670)
+
+2 元体の拡大体上の密行列です。既定の体は BinaryField64 です。
+
+すべての演算はインスタンスに指定した体の上で行います。添字は 0 始まりです。行基本変形は元の行列を変更しません。
+
+```python
+MatrixBinaryField(
+    n: int,
+    m: int,
+    from_array: Sequence[Sequence[int]] | None = None,
+    *,
+    field: BinaryField = BinaryField64,
+)
+```
+
+**空間計算量** — n 行 m 列に対して O(n(m+1))。
+
+**使用例**
+
+```python
+from cplib.mathematics import MatrixBinaryField
+
+a = MatrixBinaryField(2, 2, [[0, 1], [1, 2]])
+a.pow_vec(4, [1, 2])  # => [21, 34]
+(~a).matvec(a.matvec([3, 7]))  # => [3, 7]
+```
+
+### `MatrixBinaryField` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`shape`](#matrixbinaryfieldshape) | 行数と列数を返します。 | O(1) |
+| [`identity`](#matrixbinaryfieldidentity) | 単位行列を作ります。 | O(n²) |
+| [`matvec`](#matrixbinaryfieldmatvec) | 列ベクトルを右から掛けます。 | O(n(m+1)) |
+| [`pow_vec`](#matrixbinaryfieldpow_vec) | 列ベクトルに行列の非負整数乗 Aᵏ を作用させます。 | O(n³ log(k+2)) |
+| [`bilinear_power`](#matrixbinaryfieldbilinear_power) | 高々 2n 項と Berlekamp–Massey 法を使い u^T A^k v を求めます。 | 多項式積の計算量を M として O(n³ + M(n) log(k+2))。 |
+| [`rref`](#matrixbinaryfieldrref) | 簡約行階段形と昇順のピボット列番号を返します。 | O(nm min(n,m) + n + m) |
+| [`rank`](#matrixbinaryfieldrank) | この体上での階数を返します。 | O(nm min(n,m) + n + m) |
+| [`determinant`](#matrixbinaryfielddeterminant) | 正方行列の行列式を返します。 | O(n³) |
+| [`linear_equations`](#matrixbinaryfieldlinear_equations) | Ax=b を解き、核の基底も返します。 | O(nm min(n,m) + n + m²) |
+| [`solve_one`](#matrixbinaryfieldsolve_one) | 自由変数をすべて 0 として Ax=b を解きます。 | O(nm min(n,m) + n + m) |
+| [`null_space`](#matrixbinaryfieldnull_space) | 右零空間の基底を自由列の昇順で返します。 | O(nm min(n,m) + n + m²) |
+| [`__getitem__`](#matrixbinaryfield__getitem__) | — | — |
+| [`__setitem__`](#matrixbinaryfield__setitem__) | — | — |
+| [`__add__`](#matrixbinaryfield__add__) | — | — |
+| [`__mul__`](#matrixbinaryfield__mul__) | — | — |
+| [`__pow__`](#matrixbinaryfield__pow__) | — | — |
+| [`__invert__`](#matrixbinaryfield__invert__) | 正方行列の逆行列を求めます。 | O(n³) |
+
+### `MatrixBinaryField.shape`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3701)
+
+```python
+shape: tuple[int, int]
+```
+
+行数と列数を返します。
+
+**時間計算量** — O(1)
+
+### `MatrixBinaryField.identity`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3716)
+
+```python
+MatrixBinaryField.identity(n: int, *, field: BinaryField = BinaryField64) -> MatrixBinaryField
+```
+
+単位行列を作ります。
+
+**時間計算量** — O(n²)
+
+### `MatrixBinaryField.matvec`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3752)
+
+```python
+matvec(vector: Sequence[int]) -> list[int]
+```
+
+列ベクトルを右から掛けます。
+
+**時間計算量** — O(n(m+1))
+
+### `MatrixBinaryField.pow_vec`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3782)
+
+```python
+pow_vec(k: int, vector: Sequence[int]) -> list[int]
+```
+
+列ベクトルに行列の非負整数乗 Aᵏ を作用させます。
+
+**時間計算量** — O(n³ log(k+2))
+
+### `MatrixBinaryField.bilinear_power`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3800)
+
+```python
+bilinear_power(u: Sequence[int], v: Sequence[int], k: int) -> int
+```
+
+高々 2n 項と Berlekamp–Massey 法を使い u^T A^k v を求めます。
+
+**時間計算量** — 多項式積の計算量を M として O(n³ + M(n) log(k+2))。
+
+### `MatrixBinaryField.rref`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3855)
+
+```python
+rref() -> tuple[MatrixBinaryField, list[int]]
+```
+
+簡約行階段形と昇順のピボット列番号を返します。
+
+**時間計算量** — O(nm min(n,m) + n + m)
+
+### `MatrixBinaryField.rank`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3864)
+
+```python
+rank() -> int
+```
+
+この体上での階数を返します。
+
+**時間計算量** — O(nm min(n,m) + n + m)
+
+### `MatrixBinaryField.determinant`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3872)
+
+```python
+determinant() -> int
+```
+
+正方行列の行列式を返します。
+
+**時間計算量** — O(n³)
+
+### `MatrixBinaryField.linear_equations`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3912)
+
+```python
+linear_equations(b: Sequence[int]) -> LinearEquationResult
+```
+
+Ax=b を解き、核の基底も返します。解がない場合は `ValueError` が発生します。
+
+**時間計算量** — O(nm min(n,m) + n + m²)
+
+### `MatrixBinaryField.solve_one`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3920)
+
+```python
+solve_one(b: Sequence[int]) -> list[int]
+```
+
+自由変数をすべて 0 として Ax=b を解きます。解がない場合は `ValueError` が発生します。
+
+**時間計算量** — O(nm min(n,m) + n + m)
+
+### `MatrixBinaryField.null_space`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3928)
+
+```python
+null_space() -> list[list[int]]
+```
+
+右零空間の基底を自由列の昇順で返します。
+
+**時間計算量** — O(nm min(n,m) + n + m²)
+
+### `MatrixBinaryField.__getitem__`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3709)
+
+```python
+__getitem__(idxs: tuple[int, int]) -> int
+```
+
+### `MatrixBinaryField.__setitem__`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3712)
+
+```python
+__setitem__(idxs: tuple[int, int], value: int) -> None
+```
+
+### `MatrixBinaryField.__add__`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3732)
+
+```python
+__add__(other: MatrixBinaryField) -> MatrixBinaryField
+```
+
+### `MatrixBinaryField.__mul__`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3740)
+
+```python
+__mul__(other: MatrixBinaryField) -> MatrixBinaryField
+```
+
+### `MatrixBinaryField.__pow__`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3769)
+
+```python
+__pow__(k: int) -> MatrixBinaryField
+```
+
+### `MatrixBinaryField.__invert__`
+
+[MatrixBinaryField のメソッド](#matrixbinaryfield-メソッド) · [ソース](../matrix.py#L3881)
+
+```python
+__invert__() -> MatrixBinaryField
+```
+
+正方行列の逆行列を求めます。特異行列では `ValueError` が発生します。
+
+**時間計算量** — O(n³)
+
 ## `MatrixBit`
 
-[メソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3053)
+[メソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3940)
 
 ビット演算で mod 2 の演算を行う行列クラス。
 
@@ -1997,19 +2682,28 @@ GF(2) 上の n×m 行列を初期化します。
 | --- | --- | --- |
 | [`from_bitset`](#matrixbitfrom_bitset) | BitSet の行リストから MatrixBit を作成します。 | O(n + sum(ceil(m / row.bit_size)) + n * ceil(m / 63)) 回のブロック演算。 |
 | [`transpose`](#matrixbittranspose) | 行列の転置を計算します。 | ``O(nm)`` |
+| [`shape`](#matrixbitshape) | 行数と列数を返します。 | O(1) |
 | [`is_square`](#matrixbitis_square) | 行列が正方行列（n = m）かどうかを調べます。 | O(1) |
+| [`identity`](#matrixbitidentity) | GF(2) 上の n 次単位行列を返します。 | O(n(ceil(n/63)+1)) |
+| [`matvec`](#matrixbitmatvec) | GF(2) 上で長さ m の列ベクトルを掛けます。 | O(m + n(ceil(m/63)+1)) |
+| [`boolean_product`](#matrixbitboolean_product) | 次元が適合するビット行列のブール積（OR と AND）を求めます。 | O(n(p+1)(ceil(m/63)+1)) |
+| [`boolean_power`](#matrixbitboolean_power) | 正方の隣接行列から、ちょうど k 歩での到達可能性を返します。 | O(n(n+1)(ceil(n/63)+1) log(k+2)) |
+| [`rref`](#matrixbitrref) | 既約行階段形と、ピボット列の添字を昇順に並べたリストを返します。 | 階数 r に対して O(nm + n + r n ceil(m/63))。 |
+| [`null_space`](#matrixbitnull_space) | 右零空間の基底を自由列の昇順で返します。 | 階数 r に対して O(nm + n + r n ceil(m/63) + m²)。 |
+| [`solve_one`](#matrixbitsolve_one) | 基底を構築せず、自由変数を 0 として A x = b を解きます。 | 階数 r に対して O(nm + n + m + r n ceil(m/63))。 |
 | [`rank`](#matrixbitrank) | GF(2) における行列のランクを計算します。 | ``O(nm + r n ceil(m / word_size))``。``r`` はランクです。 |
 | [`determinant`](#matrixbitdeterminant) | GF(2) における正方行列の行列式を計算します。 | `rank` と同じです。 |
 | [`linear_equations`](#matrixbitlinear_equations) | GF(2) 上の連立一次方程式 Ax = b を解きます。 | O(n * (m + 1) + r n ceil((m + 1) / word_size) + (m - r) * m) で表されます。ここで r は行列のランクを表します。最終項は基底ベクトルの寄与分を加算したものです。 |
 | [`__str__`](#matrixbit__str__) | 行列の文字列表現。 | — |
 | [`__getitem__`](#matrixbit__getitem__) | 指定された添字位置の行列要素を取得します。 | O(1). |
 | [`__setitem__`](#matrixbit__setitem__) | 指定された添字位置の行列要素を設定します。 | O(1). |
-| [`__mul__`](#matrixbit__mul__) | GF(2) における行列乗算。 | ``n x p`` 行列と ``p x m`` 行列の積に O(n p (ceil(m / word_size) + 1) + n * (ceil(m / word_size) + 1))。 |
+| [`__mul__`](#matrixbit__mul__) | 選択した行を XOR で合成して GF(2) 上の行列積を求めます。 | O(n(p+1)(ceil(m/63)+1)) |
+| [`__pow__`](#matrixbit__pow__) | GF(2) 上の正方行列の非負整数乗を求めます。 | O(n(n+1)(ceil(n/63)+1) log(k+2)) |
 | [`__invert__`](#matrixbit__invert__) | GF(2) における行列の逆行列を計算します。 | O(n**2 * (ceil(2 * n / word_size) + 1)). |
 
 ### `MatrixBit.from_bitset`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3134)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4021)
 
 ```python
 MatrixBit.from_bitset(n: int, m: int, bitsets: Sequence[BitSet]) -> 'MatrixBit'
@@ -2033,7 +2727,7 @@ BitSet の行リストから MatrixBit を作成します。
 
 ### `MatrixBit.transpose`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3203)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4090)
 
 ```python
 transpose() -> 'MatrixBit'
@@ -2045,9 +2739,21 @@ transpose() -> 'MatrixBit'
 
 **時間計算量** — ``O(nm)``
 
+### `MatrixBit.shape`
+
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4107)
+
+```python
+shape: tuple[int, int]
+```
+
+行数と列数を返します。
+
+**時間計算量** — O(1)
+
 ### `MatrixBit.is_square`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3219)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4115)
 
 ```python
 is_square() -> bool
@@ -2059,9 +2765,111 @@ is_square() -> bool
 
 **時間計算量** — O(1)
 
+### `MatrixBit.identity`
+
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4128)
+
+```python
+MatrixBit.identity(n: int) -> MatrixBit
+```
+
+GF(2) 上の n 次単位行列を返します。
+
+**時間計算量** — O(n(ceil(n/63)+1))
+
+### `MatrixBit.matvec`
+
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4139)
+
+```python
+matvec(vector: Sequence[int]) -> list[int]
+```
+
+GF(2) 上で長さ m の列ベクトルを掛けます。
+
+**時間計算量** — O(m + n(ceil(m/63)+1))
+
+### `MatrixBit.boolean_product`
+
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4167)
+
+```python
+boolean_product(other: MatrixBit) -> MatrixBit
+```
+
+次元が適合するビット行列のブール積（OR と AND）を求めます。
+
+条件を満たす中間状態が複数あっても 1 を返します。通常の積は個数の偶奇を返します。
+
+**時間計算量** — O(n(p+1)(ceil(m/63)+1))
+
+**使用例**
+
+```python
+from cplib.mathematics import MatrixBit
+
+a = MatrixBit(1, 2, [[1, 1]])
+b = a.transpose()
+(a * b)[0, 0], a.boolean_product(b)[0, 0]  # => (0, 1)
+```
+
+### `MatrixBit.boolean_power`
+
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4236)
+
+```python
+boolean_power(k: int) -> MatrixBit
+```
+
+正方の隣接行列から、ちょうど k 歩での到達可能性を返します。
+
+ブール積を使います。指数 0 では単位行列を返します。
+
+**時間計算量** — O(n(n+1)(ceil(n/63)+1) log(k+2))
+
+### `MatrixBit.rref`
+
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4299)
+
+```python
+rref() -> tuple[MatrixBit, list[int]]
+```
+
+既約行階段形と、ピボット列の添字を昇順に並べたリストを返します。
+
+**時間計算量** — 階数 r に対して O(nm + n + r n ceil(m/63))。
+
+### `MatrixBit.null_space`
+
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4311)
+
+```python
+null_space() -> list[list[int]]
+```
+
+右零空間の基底を自由列の昇順で返します。
+
+**時間計算量** — 階数 r に対して O(nm + n + r n ceil(m/63) + m²)。
+
+### `MatrixBit.solve_one`
+
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4319)
+
+```python
+solve_one(b: Sequence[int]) -> list[int]
+```
+
+基底を構築せず、自由変数を 0 として A x = b を解きます。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 解が存在しないか、次元が一致しない場合。 |
+
+**時間計算量** — 階数 r に対して O(nm + n + m + r n ceil(m/63))。
+
 ### `MatrixBit.rank`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3261)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4334)
 
 ```python
 rank() -> int
@@ -2075,7 +2883,7 @@ GF(2) における行列のランクを計算します。
 
 ### `MatrixBit.determinant`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3294)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4346)
 
 ```python
 determinant() -> int
@@ -2093,7 +2901,7 @@ GF(2) における正方行列の行列式を計算します。
 
 ### `MatrixBit.linear_equations`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3368)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4388)
 
 ```python
 linear_equations(b: list[int]) -> LinearEquationResult
@@ -2123,7 +2931,7 @@ O(n * (m + 1) + r n ceil((m + 1) / word_size) + (m - r) * m) で表されます�
 
 ### `MatrixBit.__str__`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3158)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4045)
 
 ```python
 __str__() -> str
@@ -2133,7 +2941,7 @@ __str__() -> str
 
 ### `MatrixBit.__getitem__`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3162)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4049)
 
 ```python
 __getitem__(idxs: tuple[int, int]) -> int
@@ -2155,7 +2963,7 @@ __getitem__(idxs: tuple[int, int]) -> int
 
 ### `MatrixBit.__setitem__`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3182)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4069)
 
 ```python
 __setitem__(idxs: tuple[int, int], value: int) -> None
@@ -2178,31 +2986,31 @@ __setitem__(idxs: tuple[int, int], value: int) -> None
 
 ### `MatrixBit.__mul__`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3231)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4159)
 
 ```python
-__mul__(other: 'MatrixBit') -> 'MatrixBit'
+__mul__(other: MatrixBit) -> MatrixBit
 ```
 
-GF(2) における行列乗算。
+選択した行を XOR で合成して GF(2) 上の行列積を求めます。
 
-| 引数 | 型 | 説明 |
-| --- | --- | --- |
-| `other` | `'MatrixBit'` | 乗算する右側の行列。 |
+**時間計算量** — O(n(p+1)(ceil(m/63)+1))
 
-**戻り値** — MatrixBit: GF(2) 上の行列積の結果。
+### `MatrixBit.__pow__`
 
-| 例外 | 説明 |
-| --- | --- |
-| `ValueError` | 次元が一致しない場合。 |
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4228)
 
-**時間計算量**
+```python
+__pow__(k: int) -> MatrixBit
+```
 
-``n x p`` 行列と ``p x m`` 行列の積に O(n p (ceil(m / word_size) + 1) + n * (ceil(m / word_size) + 1))。
+GF(2) 上の正方行列の非負整数乗を求めます。
+
+**時間計算量** — O(n(n+1)(ceil(n/63)+1) log(k+2))
 
 ### `MatrixBit.__invert__`
 
-[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L3313)
+[MatrixBit のメソッド](#matrixbit-メソッド) · [ソース](../matrix.py#L4365)
 
 ```python
 __invert__() -> 'MatrixBit'
@@ -2218,9 +3026,63 @@ GF(2) における行列の逆行列を計算します。
 
 **時間計算量** — O(n**2 * (ceil(2 * n / word_size) + 1)).
 
+## `score_product`
+
+[ソース](../matrix.py#L4431)
+
+整数の min-plus または max-plus 演算で状態遷移を合成します。
+
+`None` は到達不能を表します。各成分では中間状態を経由する費用の和を最小化し、`maximize=True` なら最大化します。行が始点です。積を取れる長方形の行列を渡します。空の入力は (0, 0) と扱います。
+
+```python
+score_product(
+    left: Sequence[Sequence[int | None]],
+    right: Sequence[Sequence[int | None]],
+    *,
+    maximize: bool = False,
+) -> list[list[int | None]]
+```
+
+**時間計算量** — n 行 p 列と p 行 m 列の行列に対して O(n p m + n(p + m + 1) + p)。
+
+**使用例**
+
+```python
+from cplib.mathematics import score_product
+
+score_product([[2, None, -1]], [[3], [0], [4]])  # => [[3]]
+```
+
+## `score_power`
+
+[ソース](../matrix.py#L4468)
+
+ちょうど k 歩の歩道の最小費用または最大費用を求めます。
+
+正方の費用行列と k >= 0 を指定し、辺がない箇所は `None` とします。指数 0 のとき対角成分は 0、その他は `None` になります。
+
+```python
+score_power(
+    matrix: Sequence[Sequence[int | None]],
+    k: int,
+    *,
+    maximize: bool = False,
+) -> list[list[int | None]]
+```
+
+**時間計算量** — O(n³ log(k+1) + n²)
+
+**使用例**
+
+```python
+from cplib.mathematics import score_power
+
+score_power([[None, 2], [-3, None]], 2)  # => [[-1, None], [None, -1]]
+```
+
 ## `integer_outer_products`
 
-[ソース](../matrix.py#L3453)
+[ソース](../matrix.py#L4496)
 
 整数行列を高々 min(n,m) 個の整数ベクトルの外積の和に分解します。
 

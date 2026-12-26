@@ -38,13 +38,7 @@ for _ in range(Q):
         lct.link(w, x)
     elif t == 1:
         u, p, x = FastIO.read_ints(3)
-        lct.reroot(p)
-        lct.cut_parent(u)
-        lct.tree_add(u, x)
-        lct.link(u, p)
+        lct.subtree_add(u, x, root=p)
     elif t == 2:
         v, p = FastIO.read_ints(2)
-        lct.reroot(p)
-        lct.cut_parent(v)
-        FastIO.writeln(f'{lct.tree_sum(v)}')
-        lct.link(v, p)
+        FastIO.writeln(f'{lct.subtree_sum(v, root=p)}')

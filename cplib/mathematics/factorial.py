@@ -3,8 +3,11 @@
 from __future__ import annotations
 
 from collections import Counter
+from collections.abc import Sequence
 from math import isqrt
+from operator import index
 from cplib.mathematics.factorization import PrimeFactor
+from cplib.mathematics.sieve import enumerate_primes
 from cplib.mathematics.modular import batch_inverse_mod, chinese_remainder_theorem
 from cplib.mathematics.convolution import ConvolutionMod, ConvolutionLargeIntegers, set_convolution_mod
 
@@ -237,6 +240,92 @@ class FactorialMod:
         assert 0 <= n <= self._max_n
         if n == 0: raise ZeroDivisionError
         return self._inv[n]
+
+
+class QFactorialMod:
+    """Tabulate q-factorials and Gaussian binomial coefficients modulo mod.
+
+    Replace each factor i of n! by ``1 + q + ... + q**(i-1)``. When q is
+    a prime power, the Gaussian binomial counts k-dimensional subspaces
+    of an n-dimensional vector space over the field with q elements.
+    Setting q to 1 recovers ordinary factorials and binomial coefficients.
+
+    Space Complexity:
+        O(max_n + 1)
+
+    Examples:
+        >>> f = QFactorialMod(4, 2)
+        >>> f.factorial(3), f.comb(4, 2)
+        (21, 35)
+        >>> QFactorialMod(4, 1).comb(4, 2)
+        6
+    """
+
+    def __init__(self, max_n: int, q: int, mod: int = 998244353) -> None:
+        """Build both tables through max_n using one modular inverse.
+
+        Raises:
+            ValueError: If max_n is negative, mod is below two or the last
+                q-factorial has no inverse modulo mod.
+
+        Time Complexity:
+            O(max_n + log mod)
+        """
+        if max_n < 0 or mod < 2:
+            raise ValueError('expected max_n >= 0 and mod >= 2')
+        self._mod = mod
+        q %= mod
+        fact = self._fact = [1] * (max_n + 1)
+        invf = self._invf = [1] * (max_n + 1)
+        # Store the q-integers temporarily in the inverse table.
+        term = 0
+        for i in range(1, max_n + 1):
+            term = (q * term + 1) % mod
+            invf[i] = term
+            fact[i] = fact[i - 1] * term % mod
+        inverse = pow(fact[max_n], -1, mod)
+        for i in range(max_n, 0, -1):
+            invf[i], inverse = inverse, inverse * invf[i] % mod
+
+    def factorial(self, n: int) -> int:
+        """Return the q-factorial of n.
+
+        Raises:
+            IndexError: If n is outside the table.
+
+        Time Complexity:
+            O(1)
+        """
+        if not 0 <= n < len(self._fact):
+            raise IndexError('n outside the table')
+        return self._fact[n]
+
+    def factorial_inv(self, n: int) -> int:
+        """Return the modular inverse of the q-factorial of n.
+
+        Raises:
+            IndexError: If n is outside the table.
+
+        Time Complexity:
+            O(1)
+        """
+        if not 0 <= n < len(self._invf):
+            raise IndexError('n outside the table')
+        return self._invf[n]
+
+    def comb(self, n: int, k: int) -> int:
+        """Return the Gaussian binomial coefficient, or zero for k outside [0, n].
+
+        Raises:
+            IndexError: If n is outside the table.
+
+        Time Complexity:
+            O(1)
+        """
+        value = self.factorial(n)
+        if not 0 <= k <= n:
+            return 0
+        return value * self._invf[k] % self._mod * self._invf[n - k] % self._mod
 
 
 class LargeFactorialMod:
@@ -792,3 +881,257 @@ class BinomialCoefficient:
         if mod < 1:
             raise ValueError('mod must be at least 1')
         cls._mod = mod
+
+
+def factorial_valuation(n: int, p: int) -> int:
+    """Return the exponent of the prime p in n! for n >= 0. The caller supplies a prime.
+
+    Time Complexity:
+        O(1 + log_p(n + 1)).
+    """
+    n, p = index(n), index(p)
+    if n < 0 or p < 2:
+        raise ValueError('expected n >= 0 and p >= 2')
+    total = 0
+    while n:
+        n //= p
+        total += n
+    return total
+
+
+def binomial_valuation(n: int, k: int, p: int) -> int:
+    """Return the exponent of a given prime p in C(n,k) for 0 <= k <= n.
+
+    Time Complexity:
+        O(1 + log_p(n + 1)).
+    """
+    return factorial_valuation(n, p)-factorial_valuation(k, p)-factorial_valuation(n-k, p)
+
+
+def min_factorial_multiple(k: int) -> int:
+    """Return the smallest positive n for which k divides n!, for positive k.
+
+    Time Complexity:
+        Factorization time plus O(log²(k + 1)) divisions.
+
+    Examples:
+        >>> min_factorial_multiple(280)
+        7
+    """
+    answer = 1
+    for p, e in Counter(PrimeFactor.factorize(index(k))).items():
+        lo, hi = 0, e
+        while hi-lo > 1:
+            mid = (lo+hi)//2
+            if factorial_valuation(p*mid, p) >= e:
+                hi = mid
+            else:
+                lo = mid
+        answer = max(answer, p*hi)
+    return answer
+
+
+def factorial_trailing_zeros(n: int, base: int = 10) -> int:
+    """Count trailing zero digits of n! in any integer base >= 2.
+
+    Time Complexity:
+        Factorization of the base plus one factorial valuation per distinct prime.
+    """
+    base = index(base)
+    if base < 2:
+        raise ValueError('base must be at least two')
+    return min(factorial_valuation(n, p)//e for p, e in Counter(PrimeFactor.factorize(base)).items())
+
+
+def binomial_factorization(n: int, k: int) -> dict[int, int]:
+    """Return prime exponents of C(n,k) by sieving the numerator interval.
+
+    Time Complexity:
+        O((sqrt(n) + r) log log(n + 3)) operations for r = min(k, n-k).
+
+    Space Complexity:
+        O(sqrt(n) + r).
+
+    Examples:
+        >>> binomial_factorization(10, 3)
+        {2: 3, 3: 1, 5: 1}
+    """
+    n, k = index(n), index(k)
+    if not 0 <= k <= n:
+        raise ValueError('expected 0 <= k <= n')
+    k = min(k, n-k)
+    if not k:
+        return {}
+    start = n-k+1
+    parts = list(range(start, n+1))
+    result: dict[int, int] = {}
+    for p in enumerate_primes(max(k, isqrt(n))):
+        e = -factorial_valuation(k, p)
+        for i in range((-start) % p, k, p):
+            v = parts[i]//p
+            e += 1
+            while v % p == 0:
+                v //= p
+                e += 1
+            parts[i] = v
+        if e:
+            result[p] = e
+    # Remaining primes exceed both sqrt(n) and the interval length.
+    for p in parts:
+        if p > 1:
+            result[p] = 1
+    return result
+
+
+def binomial_row_mod(n: int, mod: int) -> list[int]:
+    """Return C(n,k) mod mod for all k from 0 to n, including composite moduli.
+
+    Time Complexity:
+        Factorization plus O(n (1 + omega(mod)) log(mod + n + 1)) integer operations.
+
+    Examples:
+        >>> binomial_row_mod(5, 6)
+        [1, 5, 4, 4, 5, 1]
+    """
+    n, mod = index(n), index(mod)
+    if n < 0 or mod < 1:
+        raise ValueError('expected n >= 0 and mod >= 1')
+    if mod == 1:
+        return [0]*(n+1)
+    # Keep the unit part invertible even when a coefficient vanishes.
+    primes = sorted(set(PrimeFactor.factorize(mod))) if mod > 3 else [mod]
+    exponents = [0]*len(primes)
+    unit = 1
+    row = [1]*(n+1)
+    for k in range(1, n//2+1):
+        a, b = n-k+1, k
+        for j, p in enumerate(primes):
+            while a % p == 0:
+                a //= p
+                exponents[j] += 1
+            while b % p == 0:
+                b //= p
+                exponents[j] -= 1
+        unit = unit*a*pow(b, -1, mod) % mod
+        value = unit
+        for p, e in zip(primes, exponents):
+            if e:
+                value = value*pow(p, e, mod) % mod
+        row[k] = row[n-k] = value
+    return row
+
+
+def binomial_nonzero_count(n: int, p: int) -> int:
+    """Count nonzero coefficients of row n modulo a supplied prime p.
+
+    Time Complexity:
+        O(1 + log_p(n + 1)).
+    """
+    n, p = index(n), index(p)
+    if n < 0 or p < 2:
+        raise ValueError('expected n >= 0 and p >= 2')
+    count = 1
+    while n:
+        n, digit = divmod(n, p)
+        count *= digit+1
+    return count
+
+
+def binomial_valuation_counts(n: int, p: int) -> list[int]:
+    """Count row n entries by exact valuation at the supplied prime p, starting at zero.
+
+    Time Complexity:
+        O((1 + log_p(n + 1))²).
+
+    Examples:
+        >>> binomial_valuation_counts(4, 2)
+        [2, 1, 2]
+    """
+    n, p = index(n), index(p)
+    if n < 0 or p < 2:
+        raise ValueError('expected n >= 0 and p >= 2')
+    # A borrow in n-k contributes one to the valuation. Split digit
+    # choices according to the incoming and outgoing borrow.
+    clear, borrow = [1], [0]
+    while n:
+        n, d = divmod(n, p)
+        clear, borrow = (
+            [(d+1)*x+d*y for x, y in zip(clear, borrow)]+[0],
+            [0]+[(p-1-d)*x+(p-d)*y for x, y in zip(clear, borrow)],
+        )
+    while not clear[-1]:
+        clear.pop()
+    return clear
+
+
+def factorial_unit_part(n: int, p: int, mod: int | None = None) -> int:
+    """Return n! with all factors of the supplied prime p removed, optionally modulo mod.
+
+    Time Complexity:
+        O(n + 1) multiplications, or O(mod + log²(n + 2)) for mod divisible by p.
+    """
+    n, p = index(n), index(p)
+    if n < 0 or p < 2 or (mod is not None and index(mod) < 1):
+        raise ValueError('invalid factorial parameters')
+    if mod == 1:
+        return 0
+    # For p | mod, the pattern of excluded multiples repeats every mod terms.
+    if mod is not None and mod % p == 0 and mod <= n:
+        prefix = [1]
+        for i in range(1, mod):
+            prefix.append(prefix[-1]*i % mod if i % p else prefix[-1])
+        result = 1
+        while n:
+            q, r = divmod(n, mod)
+            result = result*pow(prefix[-1], q, mod)*prefix[r] % mod
+            n //= p
+        return result
+    result = 1
+    while n:
+        for i in range(2, n+1):
+            if i % p:
+                result *= i
+                if mod is not None:
+                    result %= mod
+        n //= p
+    return result
+
+
+def multinomial_valuation(counts: Sequence[int], p: int) -> int:
+    """Return the valuation of the multinomial coefficient at a supplied prime p.
+
+    Time Complexity:
+        O((1 + len(counts)) (1 + log_p(sum(counts) + 1))).
+    """
+    return factorial_valuation(sum(counts), p)-sum(factorial_valuation(x, p) for x in counts)
+
+
+def multinomial_mod(counts: Sequence[int], mod: int) -> int:
+    """Compute the multinomial coefficient modulo any positive integer.
+
+    Time Complexity:
+        Factorization plus factorial unit parts for each count and prime power.
+
+    Examples:
+        >>> multinomial_mod([2, 2, 1], 12)
+        6
+    """
+    mod = index(mod)
+    if mod < 1 or any(index(x) < 0 for x in counts):
+        raise ValueError('expected nonnegative counts and positive mod')
+    if mod == 1:
+        return 0
+    residues: list[int] = []
+    moduli: list[int] = []
+    for p, e in Counter(PrimeFactor.factorize(mod)).items():
+        m: int = pow(p, e)
+        moduli.append(m)
+        v = multinomial_valuation(counts, p)
+        if v >= e:
+            residues.append(0)
+            continue
+        den = 1
+        for x in counts:
+            den = den*factorial_unit_part(x, p, m) % m
+        residues.append(factorial_unit_part(sum(counts), p, m)*pow(den, -1, m)*pow(p, v, m) % m)
+    return chinese_remainder_theorem(residues, moduli)[0]

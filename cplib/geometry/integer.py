@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import random
 from bisect import bisect_left, bisect_right
+from collections.abc import Iterator, Sequence
 from math import gcd, hypot, isqrt
 from typing import NamedTuple
 
@@ -314,6 +315,52 @@ def argsort(points: list[Point]) -> list[Point]:
     return [p for _, p in merge_sort(items, cmp_func)]
 
 
+def point_pairs_within_distance(points: Sequence[Point], radius: int) -> Iterator[tuple[int, int]]:
+    """Enumerate index pairs at Euclidean distance at most radius.
+
+    Args:
+        points: Integer points, possibly with repeated coordinates.
+        radius: Nonnegative integer distance limit.
+
+    Yields:
+        Each pair ``(i, j)`` with ``i < j`` once, in unspecified order.
+        Radius zero matches exactly the pairs at coincident coordinates.
+
+    Raises:
+        ValueError: If radius is negative.
+
+    Time Complexity:
+        Expected O(n + p) for p reported pairs.
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> points = [Point(0, 0), Point(3, 4), Point(0, 0)]
+        >>> sorted(point_pairs_within_distance(points, 5))
+        [(0, 1), (0, 2), (1, 2)]
+        >>> list(point_pairs_within_distance(points, 0))
+        [(0, 2)]
+    """
+    if radius < 0:
+        raise ValueError('radius must be non-negative')
+    side = max(radius, 1)
+    limit = radius * radius
+    buckets: dict[tuple[int, int], list[int]] = {}
+    # Any matching pair lies in equal or neighboring cells. Each quarter of
+    # a cell is a clique, so dense cells pay for their scans in reported pairs.
+    for j, point in enumerate(points):
+        x, y = point.x, point.y
+        a, b = x // side, y // side
+        for u in range(a - 1, a + 2):
+            for v in range(b - 1, b + 2):
+                for i in buckets.get((u, v), ()):
+                    dx, dy = points[i].x - x, points[i].y - y
+                    if dx * dx + dy * dy <= limit:
+                        yield i, j
+        buckets.setdefault((a, b), []).append(j)
+
+
 def closest_points(points: list[Point]) -> tuple[int, int]:
     """
     Find the pair of points with minimum Euclidean distance.
@@ -445,108 +492,6 @@ def convex_hull(points: list[Point], keep_collinear: bool = False) -> list[int]:
     return build_hull_indices(points, sorted(range(len(points)), key=points.__getitem__), orient, keep_collinear)
 
 
-class _DecrementalLeftHull:
-    def __init__(self, coords: list[tuple[int, int]]) -> None:
-        self.xs = [x for x, _ in coords]
-        self.ys = [y for _, y in coords]
-        self.n = len(coords)
-        size = max(1, 2 * self.n)
-        self.bl = [0] * size
-        self.br = [0] * size
-        self.left = [0] * size
-        self.right = [0] * size
-        self.lch = [-1] * size
-        self.rch = [-1] * size
-        self.root = 0 if self.n else -1
-        if self.n:
-            self._build(0, 0, self.n)
-
-    def _cross(self, a: int, b: int, c: int) -> int:
-        return (self.xs[b] - self.xs[a]) * (self.ys[c] - self.ys[a]) - (self.ys[b] - self.ys[a]) * (self.xs[c] - self.xs[a])
-
-    def _is_leaf(self, node: int) -> bool:
-        return self.lch[node] == -1 and self.rch[node] == -1
-
-    def _pull(self, node: int) -> None:
-        lnode = self.lch[node]
-        rnode = self.rch[node]
-        split_y = self.ys[self.left[rnode]]
-        while not self._is_leaf(lnode) or not self._is_leaf(rnode):
-            a = self.bl[lnode]
-            b = self.br[lnode]
-            c = self.bl[rnode]
-            d = self.br[rnode]
-            if a != b and self._cross(a, b, c) > 0:
-                lnode = self.lch[lnode]
-            elif c != d and self._cross(b, c, d) > 0:
-                rnode = self.rch[rnode]
-            elif a == b:
-                rnode = self.lch[rnode]
-            elif c == d:
-                lnode = self.rch[lnode]
-            else:
-                s1 = self._cross(a, b, c)
-                s2 = self._cross(b, a, d)
-                if s1 + s2 == 0 or s1 * self.ys[d] + s2 * self.ys[c] < split_y * (s1 + s2):
-                    lnode = self.rch[lnode]
-                else:
-                    rnode = self.lch[rnode]
-        self.bl[node] = self.left[lnode]
-        self.br[node] = self.left[rnode]
-
-    def _build(self, node: int, left: int, right: int) -> None:
-        self.left[node] = left
-        self.right[node] = right
-        if right - left == 1:
-            self.lch[node] = -1
-            self.rch[node] = -1
-            self.bl[node] = left
-            self.br[node] = left
-            return
-        mid = (left + right) >> 1
-        self.lch[node] = node + 1
-        self.rch[node] = node + 2 * (mid - left)
-        self._build(self.lch[node], left, mid)
-        self._build(self.rch[node], mid, right)
-        self._pull(node)
-
-    def _erase(self, node: int, left: int, right: int) -> int:
-        if node == -1 or right <= self.left[node] or self.right[node] <= left:
-            return node
-        if left <= self.left[node] and self.right[node] <= right:
-            return -1
-        self.lch[node] = self._erase(self.lch[node], left, right)
-        self.rch[node] = self._erase(self.rch[node], left, right)
-        if self.lch[node] == -1:
-            return self.rch[node]
-        if self.rch[node] == -1:
-            return self.lch[node]
-        self._pull(node)
-        return node
-
-    def _collect_hull(self, node: int, left: int, right: int, res: list[int]) -> None:
-        if self._is_leaf(node):
-            res.append(self.left[node])
-            return
-        if right <= self.bl[node]:
-            self._collect_hull(self.lch[node], left, right, res)
-        elif self.br[node] <= left:
-            self._collect_hull(self.rch[node], left, right, res)
-        else:
-            self._collect_hull(self.lch[node], left, self.bl[node], res)
-            self._collect_hull(self.rch[node], self.br[node], right, res)
-
-    def get_hull(self) -> list[int]:
-        if self.root == -1:
-            return []
-        res: list[int] = []
-        self._collect_hull(self.root, 0, self.n - 1, res)
-        return res
-
-    def erase(self, index: int) -> None:
-        self.root = self._erase(self.root, index, index + 1)
-
-
 def convex_layers(points: list[Point]) -> list[int]:
     """
     Compute onion-decomposition layers of distinct integer points.
@@ -574,6 +519,108 @@ def convex_layers(points: list[Point]) -> list[int]:
         >>> convex_layers(triangle + [Point(1, 1)])
         [1, 1, 1, 2]
     """
+
+    class DecrementalLeftHull:
+        def __init__(self, coords: list[tuple[int, int]]) -> None:
+            self.xs = [x for x, _ in coords]
+            self.ys = [y for _, y in coords]
+            self.n = len(coords)
+            size = max(1, 2 * self.n)
+            self.bl = [0] * size
+            self.br = [0] * size
+            self.left = [0] * size
+            self.right = [0] * size
+            self.lch = [-1] * size
+            self.rch = [-1] * size
+            self.root = 0 if self.n else -1
+            if self.n:
+                self._build(0, 0, self.n)
+
+        def _cross(self, a: int, b: int, c: int) -> int:
+            return (self.xs[b] - self.xs[a]) * (self.ys[c] - self.ys[a]) - (self.ys[b] - self.ys[a]) * (self.xs[c] - self.xs[a])
+
+        def _is_leaf(self, node: int) -> bool:
+            return self.lch[node] == -1 and self.rch[node] == -1
+
+        def _pull(self, node: int) -> None:
+            lnode = self.lch[node]
+            rnode = self.rch[node]
+            split_y = self.ys[self.left[rnode]]
+            while not self._is_leaf(lnode) or not self._is_leaf(rnode):
+                a = self.bl[lnode]
+                b = self.br[lnode]
+                c = self.bl[rnode]
+                d = self.br[rnode]
+                if a != b and self._cross(a, b, c) > 0:
+                    lnode = self.lch[lnode]
+                elif c != d and self._cross(b, c, d) > 0:
+                    rnode = self.rch[rnode]
+                elif a == b:
+                    rnode = self.lch[rnode]
+                elif c == d:
+                    lnode = self.rch[lnode]
+                else:
+                    s1 = self._cross(a, b, c)
+                    s2 = self._cross(b, a, d)
+                    if s1 + s2 == 0 or s1 * self.ys[d] + s2 * self.ys[c] < split_y * (s1 + s2):
+                        lnode = self.rch[lnode]
+                    else:
+                        rnode = self.lch[rnode]
+            self.bl[node] = self.left[lnode]
+            self.br[node] = self.left[rnode]
+
+        def _build(self, node: int, left: int, right: int) -> None:
+            self.left[node] = left
+            self.right[node] = right
+            if right - left == 1:
+                self.lch[node] = -1
+                self.rch[node] = -1
+                self.bl[node] = left
+                self.br[node] = left
+                return
+            mid = (left + right) >> 1
+            self.lch[node] = node + 1
+            self.rch[node] = node + 2 * (mid - left)
+            self._build(self.lch[node], left, mid)
+            self._build(self.rch[node], mid, right)
+            self._pull(node)
+
+        def _erase(self, node: int, left: int, right: int) -> int:
+            if node == -1 or right <= self.left[node] or self.right[node] <= left:
+                return node
+            if left <= self.left[node] and self.right[node] <= right:
+                return -1
+            self.lch[node] = self._erase(self.lch[node], left, right)
+            self.rch[node] = self._erase(self.rch[node], left, right)
+            if self.lch[node] == -1:
+                return self.rch[node]
+            if self.rch[node] == -1:
+                return self.lch[node]
+            self._pull(node)
+            return node
+
+        def _collect_hull(self, node: int, left: int, right: int, res: list[int]) -> None:
+            if self._is_leaf(node):
+                res.append(self.left[node])
+                return
+            if right <= self.bl[node]:
+                self._collect_hull(self.lch[node], left, right, res)
+            elif self.br[node] <= left:
+                self._collect_hull(self.rch[node], left, right, res)
+            else:
+                self._collect_hull(self.lch[node], left, self.bl[node], res)
+                self._collect_hull(self.rch[node], self.br[node], right, res)
+
+        def get_hull(self) -> list[int]:
+            if self.root == -1:
+                return []
+            res: list[int] = []
+            self._collect_hull(self.root, 0, self.n - 1, res)
+            return res
+
+        def erase(self, index: int) -> None:
+            self.root = self._erase(self.root, index, index + 1)
+
     n = len(points)
     if n == 0:
         return []
@@ -584,9 +631,9 @@ def convex_layers(points: list[Point]) -> list[int]:
 
     coords = [(x, y) for y, x, _ in sorted_points]
     original_index = [idx for _, _, idx in sorted_points]
-    left = _DecrementalLeftHull(coords)
+    left = DecrementalLeftHull(coords)
     right_coords = [(-x, -y) for x, y in reversed(coords)]
-    right = _DecrementalLeftHull(right_coords)
+    right = DecrementalLeftHull(right_coords)
     layers_in_sorted_order = [0] * n
     answer = [0] * n
 
@@ -842,7 +889,12 @@ class Segment:
             >>> s1.intersects(s2)
             True
         """
-        return _intersect(self, other)
+        a, b, c, d = self.start, self.end, other.start, other.end
+        if max(min(a.x, b.x), min(c.x, d.x)) > min(max(a.x, b.x), max(c.x, d.x)):
+            return False
+        if max(min(a.y, b.y), min(c.y, d.y)) > min(max(a.y, b.y), max(c.y, d.y)):
+            return False
+        return orient(a, b, c) * orient(a, b, d) <= 0 and orient(c, d, a) * orient(c, d, b) <= 0
 
 
 def count_manhattan_intersections(segments: list[Segment]) -> int:
@@ -1722,15 +1774,6 @@ def _on_segment(a: Point, b: Point, p: Point) -> bool:
             and orient(a, b, p) == 0)
 
 
-def _intersect(first: Segment, second: Segment) -> bool:
-    a, b, c, d = first.start, first.end, second.start, second.end
-    if max(min(a.x, b.x), min(c.x, d.x)) > min(max(a.x, b.x), max(c.x, d.x)):
-        return False
-    if max(min(a.y, b.y), min(c.y, d.y)) > min(max(a.y, b.y), max(c.y, d.y)):
-        return False
-    return orient(a, b, c) * orient(a, b, d) <= 0 and orient(c, d, a) * orient(c, d, b) <= 0
-
-
 def is_convex_polygon(points: list[Point], allow_collinear: bool = True, *,
                       allow_degenerate: bool = False) -> bool:
     """Test a simple cyclic polygon for convexity in either orientation.
@@ -2332,92 +2375,6 @@ def voronoi_diagram(points: list[Point]) -> VoronoiDiagram:
     return VoronoiDiagram(list(vertices), edges, [cells[i] for i in mesh.mappings])
 
 
-class _HullNode:
-    """Leaf-oriented AVL node. Each chain crosses the split on one bridge."""
-
-    __slots__ = ('lo', 'hi', 'height', 'children', 'bridges')
-
-    def __init__(self, point: Point):
-        self.lo = self.hi = point
-        self.height = 1
-        self.children: tuple[_HullNode, _HullNode] | None = None
-        self.bridges = ((point, point), (point, point))
-
-
-def _bridge(left: _HullNode, right: _HullNode, upper: int) -> tuple[Point, Point]:
-    # Simultaneous binary search for the common supporting tangent. At
-    # each step discard one child. On ties take the outermost endpoints.
-    split = right.lo
-    sign = 1 if upper else -1
-    while left.children or right.children:
-        a, b = left.bridges[upper]
-        c, d = right.bridges[upper]
-        s = sign * _det(a, b, c)
-        if left.children and s >= 0:
-            left = left.children[0]
-        elif right.children and sign * _det(b, c, d) >= 0:
-            right = right.children[1]
-        elif not left.children:
-            assert right.children
-            right = right.children[0]
-        elif not right.children:
-            left = left.children[1]
-        else:
-            # Compare the intersection of ab and cd to the original split,
-            # without division. Lexicographic order amounts to x + epsilon*y
-            # for infinitesimal epsilon, so vertical edges work as well.
-            t = sign * _det(b, a, d)
-            x = s * (d.x - split.x) + t * (c.x - split.x)
-            if s + t == 0 or x < 0 or (x == 0 and s * (d.y - split.y) + t * (c.y - split.y) < 0):
-                left = left.children[1]
-            else:
-                right = right.children[0]
-    return left.lo, right.lo
-
-
-def _join_hulls(left: _HullNode, right: _HullNode) -> _HullNode:
-    node = _HullNode(left.lo)
-    node.hi = right.hi
-    node.children = left, right
-    node.height = max(left.height, right.height) + 1
-    node.bridges = _bridge(left, right, 0), _bridge(left, right, 1)
-    return node
-
-
-def _balance_hulls(left: _HullNode, right: _HullNode) -> _HullNode:
-    if left.height > right.height + 1:
-        assert left.children
-        a, b = left.children
-        if a.height >= b.height:
-            return _join_hulls(a, _join_hulls(b, right))
-        assert b.children
-        c, d = b.children
-        return _join_hulls(_join_hulls(a, c), _join_hulls(d, right))
-    if right.height > left.height + 1:
-        assert right.children
-        a, b = right.children
-        if a.height <= b.height:
-            return _join_hulls(_join_hulls(left, a), b)
-        assert a.children
-        c, d = a.children
-        return _join_hulls(_join_hulls(left, c), _join_hulls(d, b))
-    return _join_hulls(left, right)
-
-
-def _edit_hull(node: _HullNode, p: Point, insert: bool) -> _HullNode | None:
-    if not node.children:
-        if not insert:
-            return None
-        leaf = _HullNode(p)
-        return _join_hulls(leaf, node) if p < node.lo else _join_hulls(node, leaf)
-    left, right = node.children
-    if p < right.lo:
-        new_left = _edit_hull(left, p, insert)
-        return right if new_left is None else _balance_hulls(new_left, right)
-    new_right = _edit_hull(right, p, insert)
-    return left if new_right is None else _balance_hulls(left, new_right)
-
-
 class DynamicConvexHull:
     """Maintain a multiset of integer points under arbitrary insertions and deletions.
 
@@ -2444,21 +2401,111 @@ class DynamicConvexHull:
 
     __slots__ = ('_counts', '_size', '_root')
 
+    class _HullNode:
+        """Leaf-oriented AVL node. Each chain crosses the split on one bridge."""
+
+        __slots__ = ('lo', 'hi', 'height', 'children', 'bridges')
+
+        def __init__(self, point: Point):
+            self.lo = self.hi = point
+            self.height = 1
+            self.children: tuple[DynamicConvexHull._HullNode, DynamicConvexHull._HullNode] | None = None
+            self.bridges = ((point, point), (point, point))
+
+    @staticmethod
+    def _bridge(
+        left: DynamicConvexHull._HullNode, right: DynamicConvexHull._HullNode, upper: int
+    ) -> tuple[Point, Point]:
+        # Simultaneous binary search for the common supporting tangent. At
+        # each step discard one child. On ties take the outermost endpoints.
+        split = right.lo
+        sign = 1 if upper else -1
+        while left.children or right.children:
+            a, b = left.bridges[upper]
+            c, d = right.bridges[upper]
+            s = sign * _det(a, b, c)
+            if left.children and s >= 0:
+                left = left.children[0]
+            elif right.children and sign * _det(b, c, d) >= 0:
+                right = right.children[1]
+            elif not left.children:
+                assert right.children
+                right = right.children[0]
+            elif not right.children:
+                left = left.children[1]
+            else:
+                # Compare the intersection of ab and cd to the original split,
+                # without division. Lexicographic order amounts to x + epsilon*y
+                # for infinitesimal epsilon, so vertical edges work as well.
+                t = sign * _det(b, a, d)
+                x = s * (d.x - split.x) + t * (c.x - split.x)
+                if s + t == 0 or x < 0 or (x == 0 and s * (d.y - split.y) + t * (c.y - split.y) < 0):
+                    left = left.children[1]
+                else:
+                    right = right.children[0]
+        return left.lo, right.lo
+
+    def _join_hulls(
+        self, left: DynamicConvexHull._HullNode, right: DynamicConvexHull._HullNode
+    ) -> DynamicConvexHull._HullNode:
+        node = DynamicConvexHull._HullNode(left.lo)
+        node.hi = right.hi
+        node.children = left, right
+        node.height = max(left.height, right.height) + 1
+        node.bridges = self._bridge(left, right, 0), self._bridge(left, right, 1)
+        return node
+
+    def _balance_hulls(
+        self, left: DynamicConvexHull._HullNode, right: DynamicConvexHull._HullNode
+    ) -> DynamicConvexHull._HullNode:
+        if left.height > right.height + 1:
+            assert left.children
+            a, b = left.children
+            if a.height >= b.height:
+                return self._join_hulls(a, self._join_hulls(b, right))
+            assert b.children
+            c, d = b.children
+            return self._join_hulls(self._join_hulls(a, c), self._join_hulls(d, right))
+        if right.height > left.height + 1:
+            assert right.children
+            a, b = right.children
+            if a.height <= b.height:
+                return self._join_hulls(self._join_hulls(left, a), b)
+            assert a.children
+            c, d = a.children
+            return self._join_hulls(self._join_hulls(left, c), self._join_hulls(d, b))
+        return self._join_hulls(left, right)
+
+    def _edit_hull(
+        self, node: DynamicConvexHull._HullNode, p: Point, insert: bool
+    ) -> DynamicConvexHull._HullNode | None:
+        if not node.children:
+            if not insert:
+                return None
+            leaf = DynamicConvexHull._HullNode(p)
+            return self._join_hulls(leaf, node) if p < node.lo else self._join_hulls(node, leaf)
+        left, right = node.children
+        if p < right.lo:
+            new_left = self._edit_hull(left, p, insert)
+            return right if new_left is None else self._balance_hulls(new_left, right)
+        new_right = self._edit_hull(right, p, insert)
+        return left if new_right is None else self._balance_hulls(left, new_right)
+
     def __init__(self, points: list[Point] | None = None):
         self._counts: dict[Point, int] = {}
         self._size = 0
-        self._root: _HullNode | None = None
+        self._root: DynamicConvexHull._HullNode | None = None
         if points:
             self._size = len(points)
             for p in points:
                 self._counts[p] = self._counts.get(p, 0) + 1
             ordered = sorted(self._counts)
 
-            def build(lo: int, hi: int) -> _HullNode:
+            def build(lo: int, hi: int) -> DynamicConvexHull._HullNode:
                 if hi - lo == 1:
-                    return _HullNode(ordered[lo])
+                    return DynamicConvexHull._HullNode(ordered[lo])
                 mid = (lo + hi) // 2
-                return _join_hulls(build(lo, mid), build(mid, hi))
+                return self._join_hulls(build(lo, mid), build(mid, hi))
 
             self._root = build(0, len(ordered))
 
@@ -2473,7 +2520,7 @@ class DynamicConvexHull:
         """Insert one copy of p."""
         count = self.count(p)
         if not count:
-            self._root = _HullNode(p) if self._root is None else _edit_hull(self._root, p, True)
+            self._root = DynamicConvexHull._HullNode(p) if self._root is None else self._edit_hull(self._root, p, True)
         self._counts[p] = count + 1
         self._size += 1
 
@@ -2484,7 +2531,7 @@ class DynamicConvexHull:
             return False
         if count == 1:
             assert self._root
-            self._root = _edit_hull(self._root, p, False)
+            self._root = self._edit_hull(self._root, p, False)
             del self._counts[p]
         else:
             self._counts[p] = count - 1
@@ -2548,7 +2595,7 @@ class DynamicConvexHull:
         def chain(upper: int) -> list[Point]:
             result: list[Point] = []
 
-            def visit(node: _HullNode, lo: Point, hi: Point) -> None:
+            def visit(node: DynamicConvexHull._HullNode, lo: Point, hi: Point) -> None:
                 if lo == hi:
                     result.append(lo)
                     return
@@ -2614,6 +2661,7 @@ __all__ = [
     'minimum_enclosing_circle',
     'minkowski_sum',
     'orient',
+    'point_pairs_within_distance',
     'polygon_area2',
     'polygon_boundary_lattice_points',
     'polygon_interior_lattice_points',

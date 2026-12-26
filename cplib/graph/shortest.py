@@ -11,12 +11,13 @@ reserved for negative-cycle influence and unreachable vertices, respectively.
 from __future__ import annotations
 
 from collections import deque
-from heapq import heappop, heappush
+from collections.abc import Iterable
+from heapq import heapify, heappop, heappush
 from typing import NamedTuple, cast
 
-from cplib.datastructure.queue import RadixHeap
-from cplib.graph.base import Node, Weight
+from cplib.graph.base import EdgeNum, Node, Weight
 from cplib.graph.core import CSRGraph, Graph
+from cplib.graph.reachability import topological_sort
 
 
 def dijkstra_with_prev(graph: Graph | CSRGraph, source: Node) -> tuple[list[Weight], list[Node]]:
@@ -47,22 +48,73 @@ def dijkstra_with_prev(graph: Graph | CSRGraph, source: Node) -> tuple[list[Weig
         >>> (distances, previous)
         ([0, 4, 6], [-1, 0, 1])
     """
-    return _dijkstra_with_prev(graph, source, None)
+    return _dijkstra_with_prev(graph, (source,), None)
 
 
-def _dijkstra_with_prev(graph: Graph | CSRGraph, source: Node, target: Node | None) -> tuple[list[Weight], list[Node]]:
+def multi_source_dijkstra(
+    graph: Graph | CSRGraph, sources: Iterable[Node],
+) -> tuple[list[Weight], list[Node], list[Node]]:
+    """Find the distance, nearest source and predecessor of each vertex.
+
+    Each source owns itself. Other ties keep the first shortest path found.
+    Repeated sources are ignored. With no sources all vertices are unreachable.
+
+    Args:
+        graph: Adjacency-list or CSR graph with non-negative edge weights.
+        sources: Vertices at which paths start with distance zero.
+
+    Returns:
+        Three lists in vertex order. Unreachable vertices have distance
+        ``Graph.dst_inf``, owner -1 and predecessor -1. Sources have predecessor -1.
+
+    Raises:
+        IndexError: If a source is out of range.
+        ValueError: If ``graph`` contains a negative edge.
+
+    Time Complexity:
+        O(s + (n + m) log(n + m + 1)) for s supplied sources.
+
+    Space Complexity:
+        O(n + m)
+
+    Examples:
+        >>> g = Graph(4)
+        >>> g.add_edge(0, 1, 2)
+        >>> g.add_edge(1, 2, 3)
+        >>> g.add_edge(2, 3, 1)
+        >>> multi_source_dijkstra(g, [0, 3])
+        ([0, 2, 1, 0], [0, 0, 3, 3], [-1, 0, 3, -1])
+    """
+    owner = [Node(-1)] * graph.n
+    dist, prev = _dijkstra_with_prev(graph, sources, None, owner)
+    return dist, owner, prev
+
+
+def _dijkstra_with_prev(
+    graph: Graph | CSRGraph, sources: Iterable[Node], target: Node | None,
+    owner: list[Node] | None = None,
+) -> tuple[list[Weight], list[Node]]:
     if graph.has_negative_edge:
         raise ValueError('Dijkstra does not work with negative edge weights')
     n = graph.n
     dst = [Graph.dst_inf] * n
     prev = [Node(-1)] * n
-    dst[source] = Weight(0)
-    heap: list[int] = [int(source)]
+    heap: list[int] = []
+    for source in sources:
+        if not 0 <= source < n:
+            raise IndexError('source out of range')
+        if dst[source] != 0:
+            dst[source] = Weight(0)
+            heap.append(source)
+    heapify(heap)
     while heap:
         d, vertex = divmod(heappop(heap), n)
         u = Node(vertex)
         if d > dst[u]:
             continue
+        if owner is not None:
+            # Only settled vertices relax edges, so the parent's owner is final.
+            owner[u] = u if prev[u] == -1 else owner[prev[u]]
         if u == target:
             break
         if isinstance(graph, CSRGraph):
@@ -87,9 +139,8 @@ def radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], 
     """
     Run Dijkstra's algorithm with a radix heap.
 
-    Edge weights must be non-negative integers. Compared with the binary heap
-    version, this can be faster when shortest path distances stay within a
-    practical integer range.
+    Buckets store vertex IDs and use the current tentative distances as
+    keys. Equal distances can yield different predecessor trees.
 
     Args:
         graph: Weighted graph with non-negative integer edge weights.
@@ -102,7 +153,8 @@ def radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], 
         ValueError: If ``graph`` contains a negative edge.
 
     Time Complexity:
-        O((n + m) log C), where ``C`` is the maximum shortest-path distance.
+        O(n + m B), where B is the bit length of the largest queued
+        distance, at least 1.
 
     Space Complexity:
         O(n + m)
@@ -115,21 +167,50 @@ def radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], 
     """
     if graph.has_negative_edge:
         raise ValueError('Radix-heap Dijkstra does not work with negative edge weights')
-    dst = [Graph.dst_inf] * graph.n
+    inf = Graph.dst_inf
+    dst = [inf] * graph.n
     prev = [Node(-1)] * graph.n
     dst[source] = Weight(0)
-    heap = RadixHeap[Node]()
-    heap.push(0, source)
-    while heap:
-        d, u = heap.pop()
-        if d > dst[u]:
+    settled = bytearray(graph.n)
+    buckets: list[list[Node]] = [[] for _ in range((inf - 1).bit_length() + 1)]
+    ready = buckets[0]
+    ready.append(source)
+    last = 0
+    pending = 1  # Distinct vertices with finite, unsettled labels.
+    adj, weights = graph.graph, graph.wt
+    while pending:
+        if not ready:
+            i = 1
+            while not buckets[i]:
+                i += 1
+            bucket = buckets[i]
+            # A decreased key stays in this bucket or moves to a lower
+            # one. In the latter case the vertex has already been settled.
+            lowest = inf
+            for v in bucket:
+                if not settled[v] and dst[v] < lowest:
+                    lowest = dst[v]
+            if lowest < inf:
+                last = lowest
+                for v in bucket:
+                    if not settled[v]:
+                        buckets[(dst[v] ^ last).bit_length()].append(v)
+            bucket.clear()
             continue
-        for v, i in graph.graph[u]:
-            nd = d + graph.wt[i]
+
+        u = ready.pop()
+        if settled[u]:
+            continue
+        settled[u] = 1
+        pending -= 1
+        for v, e in adj[u]:
+            nd = last + weights[e]
             if nd < dst[v]:
+                if dst[v] == inf:
+                    pending += 1
                 dst[v] = Weight(nd)
                 prev[v] = u
-                heap.push(nd, v)
+                buckets[(nd ^ last).bit_length()].append(v)
     return dst, prev
 
 
@@ -218,80 +299,118 @@ def zero_one_bfs(graph: Graph, source: Node) -> list[Weight]:
     return zero_one_bfs_with_prev(graph, source)[0]
 
 
-def _bfs(graph: Graph | CSRGraph, source: Node, target: Node | None = None) -> tuple[list[Weight], list[Node]]:
-    """
-    Run BFS treating every edge as cost ``1``.
-
-    Edge weights are ignored even when ``graph`` stores weighted edges.
-
-    Args:
-        graph: Input graph.
-        source: Source vertex.
-        target: Stop when this vertex is dequeued, or exhaust the queue if omitted.
-
-    Returns:
-        Distances in number of edges and predecessor tree up to the stopping point.
-
-    Time Complexity:
-        - ``O(n + m)``
-    """
-    dst = [Graph.dst_inf] * graph.n
-    prev = [Node(-1)] * graph.n
+def _bfs(
+    graph: Graph | CSRGraph, source: Node, target: Node | None = None,
+) -> tuple[list[Weight], list[Node]]:
+    """Record parents only for a single-target path query."""
+    inf = Graph.dst_inf
+    dst = [inf] * graph.n
+    prev = [Node(-1)] * graph.n if target is not None else []
     dst[source] = Weight(0)
-    q = deque([source])
-    neighbors = graph.neighbor_edges if isinstance(graph, CSRGraph) else graph.graph.__getitem__
-    while q:
-        u = q.popleft()
-        if u == target:
-            break
-        for v, _ in neighbors(u):
-            if dst[u] + 1 < dst[v]:
-                dst[v] = Weight(dst[u] + 1)
-                prev[v] = u
-                q.append(v)
-    return dst, prev
-
-
-def _bellman_ford(graph: Graph | CSRGraph, source: Node) -> tuple[list[Weight], list[Node]]:
-    dst = [Graph.dst_inf] * graph.n
-    prev = [Node(-1)] * graph.n
-    dst[source] = Weight(0)
+    if source == target:
+        return dst, prev
+    queue = [source]
     if isinstance(graph, CSRGraph):
-        neighbors, weights = graph.neighbor_edges, graph.edge_weight
+        start, to = graph.start, graph.to
+        for u in queue:
+            nd = Weight(dst[u] + 1)
+            for arc in range(start[u], start[u + 1]):
+                v = to[arc]
+                if dst[v] == inf:
+                    dst[v] = nd
+                    if target is not None:
+                        prev[v] = u
+                        if v == target:
+                            return dst, prev
+                    queue.append(v)
     else:
-        neighbors, weights = graph.graph.__getitem__, graph.wt
-
-    for _ in range(graph.n - 1):
-        updated = False
-        for u in range(graph.n):
-            if dst[u] == Graph.dst_inf:
-                continue
-            for v, i in neighbors(Node(u)):
-                if dst[u] + weights[i] < dst[v]:
-                    dst[v] = Weight(dst[u] + weights[i])
-                    prev[v] = Node(u)
-                    updated = True
-        if not updated:
-            break
-
-    for u in range(graph.n):
-        if dst[u] == Graph.dst_inf:
-            continue
-        for v, i in neighbors(Node(u)):
-            if dst[u] + weights[i] < dst[v]:
-                visited = [False] * graph.n
-                q = deque([v])
-                while q:
-                    w = q.popleft()
-                    if visited[w]:
-                        continue
-                    visited[w] = True
-                    dst[w] = Weight(-Graph.dst_inf)
-                    for x, _ in neighbors(w):
-                        if not visited[x]:
-                            q.append(x)
-
+        adj = graph.graph
+        for u in queue:
+            nd = Weight(dst[u] + 1)
+            for v, _ in adj[u]:
+                if dst[v] == inf:
+                    dst[v] = nd
+                    if target is not None:
+                        prev[v] = u
+                        if v == target:
+                            return dst, prev
+                    queue.append(v)
     return dst, prev
+
+
+def _bellman_ford(
+    graph: Graph | CSRGraph, source: Node | None, prev: list[Node] | None = None,
+) -> list[Weight]:
+    """With no source, compute global reweighting potentials or reject a negative cycle."""
+    n = graph.n
+    inf = Graph.dst_inf
+    if not graph.is_directed and graph.has_negative_edge:
+        # Traversing a negative edge in both directions affects its whole
+        # component, but a single source may lie in a different component.
+        if source is None:
+            raise ValueError('graph contains a negative cycle')
+        hops = bfs(graph, source)
+        weights = graph.edge_weight if isinstance(graph, CSRGraph) else graph.wt
+        for e, (a, _) in enumerate(graph.edges):
+            if weights[e] < 0 and hops[a] != inf:
+                return [Weight(-inf) if d != inf else inf for d in hops]
+
+    if source is None:
+        dst = [Weight(0)] * n
+        active = list(range(n))
+        queued = bytearray([1]) * n
+    else:
+        dst = [inf] * n
+        dst[source] = Weight(0)
+        active = [int(source)]
+        queued = bytearray(n)
+        queued[source] = 1
+
+    # A vertex still waiting in this round will read its latest label.
+    # Improvements after its turn schedule it once for the next round.
+    for _ in range(n):
+        following: list[int] = []
+        for u in active:
+            queued[u] = 0
+            du = dst[u]
+            if isinstance(graph, CSRGraph):
+                for arc in range(graph.start[u], graph.start[u + 1]):
+                    v = graph.to[arc]
+                    nd = du + graph.weight[arc]
+                    if nd < dst[v]:
+                        dst[v] = Weight(nd)
+                        if prev is not None:
+                            prev[v] = Node(u)
+                        if not queued[v]:
+                            queued[v] = 1
+                            following.append(v)
+            else:
+                for v, e in graph.graph[u]:
+                    nd = du + graph.wt[e]
+                    if nd < dst[v]:
+                        dst[v] = Weight(nd)
+                        if prev is not None:
+                            prev[v] = Node(u)
+                        if not queued[v]:
+                            queued[v] = 1
+                            following.append(v)
+        if not following:
+            return dst
+        active = following
+
+    # After n rounds, every pending vertex is affected by a reachable
+    # negative cycle. Flood their union once, reusing the membership flags.
+    if source is None:
+        raise ValueError('graph contains a negative cycle')
+    neg_inf = Weight(-inf)
+    for u in active:
+        dst[u] = neg_inf
+        neighbors = graph.neighbor_edges(Node(u)) if isinstance(graph, CSRGraph) else graph.graph[u]
+        for v, _ in neighbors:
+            if not queued[v]:
+                queued[v] = 1
+                active.append(v)
+    return dst
 
 
 def simplify_graph(graph: Graph) -> Graph:
@@ -384,7 +503,8 @@ def radix_dijkstra(graph: Graph, source: Node) -> list[Weight]:
         ValueError: If ``graph`` contains a negative edge.
 
     Time Complexity:
-        O((n + m) log C), where ``C`` is the maximum shortest-path distance.
+        O(n + m B), where B is the bit length of the largest queued
+        distance, at least 1.
 
     Space Complexity:
         O(n + m)
@@ -398,14 +518,14 @@ def radix_dijkstra(graph: Graph, source: Node) -> list[Weight]:
     return radix_dijkstra_with_prev(graph, source)[0]
 
 
-def bfs(graph: Graph, source: Node) -> list[Weight]:
+def bfs(graph: Graph | CSRGraph, source: Node) -> list[Weight]:
     """
     Return shortest distances from ``source`` in an unweighted graph.
 
     Every edge is treated as cost ``1``; stored edge weights are ignored.
 
     Args:
-        graph: Graph whose edges are interpreted as unit cost.
+        graph: Adjacency-list or CSR graph whose edges are interpreted as unit cost.
         source: Source vertex.
 
     Returns:
@@ -428,7 +548,7 @@ def bfs(graph: Graph, source: Node) -> list[Weight]:
     return _bfs(graph, source)[0]
 
 
-def bellman_ford(graph: Graph, source: Node) -> list[Weight]:
+def bellman_ford(graph: Graph | CSRGraph, source: Node) -> list[Weight]:
     """
     Return shortest distances from ``source`` using Bellman-Ford.
 
@@ -436,14 +556,14 @@ def bellman_ford(graph: Graph, source: Node) -> list[Weight]:
     ``-Graph.dst_inf``.
 
     Args:
-        graph: Input graph.
+        graph: Adjacency-list or CSR graph, possibly with negative edges.
         source: Source vertex.
 
     Returns:
         list[Weight]: Distance from ``source`` to every vertex.
 
     Time Complexity:
-        O(n m)
+        O(n + n m)
 
     Space Complexity:
         O(n)
@@ -455,7 +575,115 @@ def bellman_ford(graph: Graph, source: Node) -> list[Weight]:
         >>> bellman_ford(graph, 0)
         [0, 2, 1]
     """
-    return _bellman_ford(graph, source)[0]
+    return _bellman_ford(graph, source)
+
+
+class ShortestCycleResult(NamedTuple):
+    """One minimum-weight cycle through the requested vertex.
+
+    Attributes:
+        weight: Sum of the edge weights.
+        nodes: Vertices in traversal order, starting at the requested vertex.
+        edges: Original edge IDs, including the last edge back to the start.
+
+    Space Complexity:
+        O(n)
+    """
+
+    weight: Weight
+    nodes: list[Node]
+    edges: list[EdgeNum]
+
+
+def shortest_cycle_through(
+    graph: Graph, root: Node, *, exclude_edge: EdgeNum | None = None,
+) -> ShortestCycleResult | None:
+    """Find a minimum-weight simple cycle through root in an undirected graph.
+
+    A loop at root counts as a one-edge cycle. Two distinct parallel edges
+    may form a two-edge cycle. Vertices are never repeated in the output.
+
+    Args:
+        graph: Undirected graph with nonnegative weights.
+        root: Required vertex.
+        exclude_edge: Optional edge ID to ignore without changing the graph.
+
+    Returns:
+        One optimal cycle or None if no such cycle exists.
+
+    Raises:
+        ValueError: If the graph is directed or has a negative edge.
+        IndexError: If the vertex or edge ID is out of range.
+
+    Time Complexity:
+        O(n + m log(m + 2))
+
+    Space Complexity:
+        O(n + m)
+
+    Examples:
+        >>> g = Graph(3)
+        >>> g.add_edge(0, 1, 2)
+        >>> g.add_edge(1, 2, 3)
+        >>> g.add_edge(0, 2, 4)
+        >>> shortest_cycle_through(g, 1).weight
+        9
+        >>> shortest_cycle_through(g, 1, exclude_edge=0) is None
+        True
+    """
+    if graph.is_directed or graph.has_negative_edge:
+        raise ValueError('expected an undirected graph with nonnegative weights')
+    n = graph.n
+    if not 0 <= root < n or (exclude_edge is not None and not 0 <= exclude_edge < graph.m):
+        raise IndexError('vertex or edge out of range')
+    dist = [-1] * n
+    dist[root] = 0
+    parent = [Node(-1)] * n
+    incoming = [EdgeNum(-1)] * n
+    branch = [EdgeNum(-1)] * n
+    settled = bytearray(n)
+    heap: list[tuple[int, Node]] = [(0, root)]
+    best: int | None = None
+    crossing: tuple[Node, Node, EdgeNum] | None = None
+    while heap:
+        d, u = heappop(heap)
+        if best is not None and d >= best:
+            break
+        if settled[u]:
+            continue
+        settled[u] = 1
+        for v, e in graph.graph[u]:
+            if e == exclude_edge or e == incoming[u]:
+                continue
+            cost = d + graph.wt[e]
+            if settled[v]:
+                # Distinct first edges give disjoint tree paths except at root.
+                if branch[u] != branch[v] or u == v == root:
+                    total = cost + dist[v]
+                    if best is None or total < best:
+                        best, crossing = total, (u, v, e)
+            elif dist[v] < 0 or cost < dist[v]:
+                dist[v] = cost
+                parent[v], incoming[v] = u, e
+                branch[v] = e if u == root else branch[u]
+                heappush(heap, (cost, v))
+    if crossing is None or best is None:
+        return None
+    u, v, e = crossing
+    nodes = [u]
+    edges: list[EdgeNum] = []
+    while u != root:
+        edges.append(incoming[u])
+        u = parent[u]
+        nodes.append(u)
+    nodes.reverse()
+    edges.reverse()
+    edges.append(e)
+    while v != root:
+        nodes.append(v)
+        edges.append(incoming[v])
+        v = parent[v]
+    return ShortestCycleResult(Weight(best), nodes, edges)
 
 
 class ShortestPathResult(NamedTuple):
@@ -492,7 +720,8 @@ def shortest_path(graph: Graph | CSRGraph, source: Node, target: Node) -> Shorte
     Return one shortest path from ``source`` to ``target``.
 
     The function automatically chooses BFS, Dijkstra, or Bellman-Ford based on
-    the graph flags. BFS and Dijkstra stop when the target is settled.
+    the graph flags. BFS stops on discovery of the target. Dijkstra stops
+    when the target is settled.
 
     Args:
         graph: Adjacency-list or CSR graph.
@@ -528,9 +757,10 @@ def shortest_path(graph: Graph | CSRGraph, source: Node, target: Node) -> Shorte
     if not graph.is_weighted:
         dst, par = _bfs(graph, source, target)
     elif graph.has_negative_edge:
-        dst, par = _bellman_ford(graph, source)
+        par = [Node(-1)] * graph.n
+        dst = _bellman_ford(graph, source, par)
     else:
-        dst, par = _dijkstra_with_prev(graph, source, target)
+        dst, par = _dijkstra_with_prev(graph, (source,), target)
 
     if dst[target] == Graph.dst_inf:
         raise ValueError('No path exists from the source to the target')
@@ -573,213 +803,55 @@ def warshall_floyd(graph: Graph) -> list[list[Weight]]:
         >>> dist[0][2], dist[2][0] == Graph.dst_inf
         (5, True)
     """
-
-    dist = [[Graph.dst_inf] * graph.n for _ in range(graph.n)]
-    for i in range(graph.n):
+    n = graph.n
+    inf = Graph.dst_inf
+    neg_inf = Weight(-inf)
+    dist = [[inf] * n for _ in range(n)]
+    for i in range(n):
         dist[i][i] = Weight(0)
-    for i, (u, v) in enumerate(graph.edges):
-        if dist[u][v] > graph.wt[i]:
-            dist[u][v] = graph.wt[i]
-        if not graph.is_directed and dist[v][u] > graph.wt[i]:
-            dist[v][u] = graph.wt[i]
+    for e, (u, v) in enumerate(graph.edges):
+        w = graph.wt[e]
+        if w < dist[u][v]:
+            dist[u][v] = w
+            if not graph.is_directed:
+                dist[v][u] = w
 
-    for k in range(graph.n):
-        for i in range(graph.n):
-            for j in range(graph.n):
-                if dist[i][k] != Graph.dst_inf and dist[k][j] != Graph.dst_inf:
-                    if dist[i][j] > dist[i][k] + dist[k][j]:
-                        dist[i][j] = Weight(dist[i][k] + dist[k][j])
-
-    if graph.has_negative_edge:
-        negative_vertices = [k for k in range(graph.n) if dist[k][k] < 0]
-        for k in negative_vertices:
-            for i in range(graph.n):
-                if dist[i][k] == Graph.dst_inf:
-                    continue
-                for j in range(graph.n):
-                    if dist[k][j] != Graph.dst_inf:
-                        dist[i][j] = Weight(-Graph.dst_inf)
-
+    signed = graph.has_negative_edge
+    for k, via in enumerate(dist):
+        cycle = via[k] < 0
+        for row in dist:
+            left = row[k]
+            if left == inf:
+                continue
+            if not signed:
+                # Adding a nonnegative distance to inf cannot improve a label.
+                for j in range(n):
+                    candidate = left + via[j]
+                    if candidate < row[j]:
+                        row[j] = Weight(candidate)
+            elif cycle or left == neg_inf:
+                # Every reachable suffix now admits an arbitrarily cheap walk.
+                for j in range(n):
+                    if via[j] != inf:
+                        row[j] = neg_inf
+            else:
+                for j in range(n):
+                    right = via[j]
+                    if right == inf:
+                        continue
+                    if right == neg_inf:
+                        row[j] = neg_inf
+                    elif left + right < row[j]:
+                        row[j] = Weight(left + right)
     return dist
-
-
-def _rr_basic(outgoing: list[list[tuple[int, int]]], infinity: int, vertex_mask: int) -> list[list[int]]:
-    """Return the settled keys for each source using basic Report-and-Run."""
-    n = len(outgoing)
-    incoming: list[list[tuple[int, int]]] = [[] for _ in range(n)]
-    cursor: list[int] = []
-    for s, edges in enumerate(outgoing):
-        for u, _ in edges:
-            incoming[u].append((s, len(cursor)))
-            cursor.append(0)
-
-    keys = [[infinity] * n for _ in range(n)]
-    order: list[list[int]] = [[] for _ in range(n)]
-    seen = [bytearray(n) for _ in range(n)]
-    stacks = [[infinity] for _ in range(n)]
-
-    def settle(s: int, v: int) -> None:
-        order[s].append(v)
-        seen[s][v] = 1
-        row = keys[s]
-        prefix = row[v] - v
-        for u, step in outgoing[v]:
-            candidate = prefix + step + u
-            if candidate < row[u]:
-                row[u] = candidate
-        stack = stacks[s]
-        while len(stack) > 1 and seen[s][stack[-1] & vertex_mask]:
-            stack.pop()
-
-    for s in range(n):
-        keys[s][s] = s
-        settle(s, s)
-    for _ in range(1, n):
-        pending = list(range(n))
-        while pending:
-            u = pending.pop()
-            neighbors = order[u]
-            for s, edge in incoming[u]:
-                i = cursor[edge]
-                while i < len(neighbors) and seen[s][neighbors[i]]:
-                    i += 1
-                cursor[edge] = i
-                if i < len(neighbors):
-                    v = neighbors[i]
-                elif stacks[u][-1] < infinity:
-                    v = stacks[u][-1] & vertex_mask
-                else:
-                    continue
-                candidate = keys[s][v]
-                if candidate < stacks[s][-1]:
-                    stacks[s].append(candidate)
-                    pending.append(s)
-        for s in range(n):
-            if stacks[s][-1] < infinity:
-                settle(s, stacks[s][-1] & vertex_mask)
-    for s, vertices in enumerate(order):
-        row = keys[s]
-        for i, v in enumerate(vertices):
-            vertices[i] = row[v]
-    return order
-
-
-def _rr_blocked(outgoing: list[list[tuple[int, int]]], infinity: int, vertex_mask: int) -> list[list[int]]:
-    """Settle up to 32 ranks per source, caching each outgoing edge's candidate."""
-    n = len(outgoing)
-    order = [[s] for s in range(n)]
-    seen = [bytearray(n) for _ in range(n)]
-    active = [True] * n
-    # Until the first branch, every path must follow the same edges. These
-    # vertices are already in settlement order, including across zero-cost arcs.
-    successor = [-1] * n
-    sole_step = [0] * n
-    for v, edges in enumerate(outgoing):
-        if len(edges) == 1:
-            successor[v], sole_step[v] = edges[0]
-    for s in range(n):
-        visited = seen[s]
-        settled = order[s]
-        visited[s] = 1
-        v = s
-        key = s
-        while (u := successor[v]) >= 0:
-            if visited[u]:
-                active[s] = False
-                break
-            key = key - v + sole_step[v] + u
-            settled.append(key)
-            visited[u] = 1
-            v = u
-        if not outgoing[v]:
-            active[s] = False
-    sources = [s for s in range(n) if active[s]]
-    if not sources:
-        return order
-    cursors = [[0] * len(edges) for edges in outgoing]
-    cache = [[infinity] * len(edges) for edges in outgoing]
-    budget = 4 * n * (n + sum(map(len, outgoing)))
-
-    def scan(s: int, waiting: list[list[tuple[int, int]]] | None) -> tuple[int, int]:
-        best = lower = infinity
-        visited = seen[s]
-        cached = cache[s]
-        cursor = cursors[s]
-        for i, (u, step) in enumerate(outgoing[s]):
-            candidate = cached[i]
-            if candidate == infinity or visited[candidate & vertex_mask]:
-                neighbors = order[u]
-                j = cursor[i]
-                while j < len(neighbors) and visited[neighbors[j] & vertex_mask]:
-                    j += 1
-                cursor[i] = j
-                if j < len(neighbors):
-                    candidate = neighbors[j] + step
-                else:
-                    cached[i] = infinity
-                    if active[u]:
-                        if waiting is None:
-                            lower = min(lower, neighbors[-1] + step)
-                        else:
-                            waiting[u].append((s, step))
-                    continue
-                cached[i] = candidate
-            if candidate < best:
-                best = candidate
-        return best, lower
-
-    waiting: list[list[tuple[int, int]]] = [[] for _ in range(n)]
-    best_key = [infinity] * n
-    for begin in range(1, n, 32):
-        end = min(n, begin + 32)
-        stalled: list[int] = []
-        for s in sources:
-            settled = order[s]
-            visited = seen[s]
-            while active[s] and len(settled) < end:
-                best, lower = scan(s, None)
-                if lower < best:
-                    stalled.append(s)
-                    break
-                if best == infinity:
-                    active[s] = False
-                    break
-                settled.append(best)
-                visited[best & vertex_mask] = 1
-
-        if not stalled:
-            continue
-        # At each rank an unresolved edge depends on another source at that rank.
-        for rank in range(begin, end):
-            participants = [s for s in stalled if active[s] and len(order[s]) == rank]
-            for s in participants:
-                best_key[s], _ = scan(s, waiting)
-            pending = [u for u in participants if waiting[u] and best_key[u] < infinity]
-            while pending:
-                u = pending.pop()
-                key = best_key[u]
-                budget -= len(waiting[u])
-                if budget < 0:
-                    return _rr_basic(outgoing, infinity, vertex_mask)
-                for s, step in waiting[u]:
-                    candidate = key + step
-                    if candidate < best_key[s]:
-                        best_key[s] = candidate
-                        if waiting[s]:
-                            pending.append(s)
-            for s in participants:
-                waiting[s].clear()
-                key = best_key[s]
-                if key == infinity:
-                    active[s] = False
-                else:
-                    order[s].append(key)
-                    seen[s][key & vertex_mask] = 1
-    return order
 
 
 def report_and_run(graph: Graph) -> list[list[Weight]]:
     """Return all-pairs shortest distances using blocked Report-and-Run.
+
+    Unit-weight graphs use repeated BFS. Directed acyclic graphs use
+    topological relaxation, including when some edges have negative weights.
+    Other graphs use blocked Report-and-Run with reweighting if needed.
 
     Args:
         graph: Directed or undirected graph with integer weights. Finite output
@@ -815,24 +887,225 @@ def report_and_run(graph: Graph) -> list[list[Weight]]:
         >>> dist[0][2], dist[2][0] == Graph.dst_inf
         (5, True)
     """
+
+    def basic(outgoing: list[list[tuple[int, int]]], infinity: int, vertex_mask: int) -> list[list[int]]:
+        """Return the settled keys for each source using basic Report-and-Run."""
+        n = len(outgoing)
+        incoming: list[list[tuple[int, int]]] = [[] for _ in range(n)]
+        cursor: list[int] = []
+        for s, edges in enumerate(outgoing):
+            for u, _ in edges:
+                incoming[u].append((s, len(cursor)))
+                cursor.append(0)
+
+        keys = [[infinity] * n for _ in range(n)]
+        order: list[list[int]] = [[] for _ in range(n)]
+        seen = [bytearray(n) for _ in range(n)]
+        stacks = [[infinity] for _ in range(n)]
+
+        def settle(s: int, v: int) -> None:
+            order[s].append(v)
+            seen[s][v] = 1
+            row = keys[s]
+            prefix = row[v] - v
+            for u, step in outgoing[v]:
+                candidate = prefix + step + u
+                if candidate < row[u]:
+                    row[u] = candidate
+            stack = stacks[s]
+            while len(stack) > 1 and seen[s][stack[-1] & vertex_mask]:
+                stack.pop()
+
+        for s in range(n):
+            keys[s][s] = s
+            settle(s, s)
+        for _ in range(1, n):
+            pending = list(range(n))
+            while pending:
+                u = pending.pop()
+                neighbors = order[u]
+                for s, edge in incoming[u]:
+                    i = cursor[edge]
+                    while i < len(neighbors) and seen[s][neighbors[i]]:
+                        i += 1
+                    cursor[edge] = i
+                    if i < len(neighbors):
+                        v = neighbors[i]
+                    elif stacks[u][-1] < infinity:
+                        v = stacks[u][-1] & vertex_mask
+                    else:
+                        continue
+                    candidate = keys[s][v]
+                    if candidate < stacks[s][-1]:
+                        stacks[s].append(candidate)
+                        pending.append(s)
+            for s in range(n):
+                if stacks[s][-1] < infinity:
+                    settle(s, stacks[s][-1] & vertex_mask)
+        for s, vertices in enumerate(order):
+            row = keys[s]
+            for i, v in enumerate(vertices):
+                vertices[i] = row[v]
+        return order
+
+    def blocked(outgoing: list[list[tuple[int, int]]], infinity: int, vertex_mask: int) -> list[list[int]]:
+        """Settle up to 32 ranks per source, caching each outgoing edge's candidate."""
+        n = len(outgoing)
+        order = [[s] for s in range(n)]
+        seen = [bytearray(n) for _ in range(n)]
+        active = [True] * n
+        # Until the first branch, every path must follow the same edges. These
+        # vertices are already in settlement order, including across zero-cost arcs.
+        successor = [-1] * n
+        sole_step = [0] * n
+        for v, edges in enumerate(outgoing):
+            if len(edges) == 1:
+                successor[v], sole_step[v] = edges[0]
+        for s in range(n):
+            visited = seen[s]
+            settled = order[s]
+            visited[s] = 1
+            v = s
+            key = s
+            while (u := successor[v]) >= 0:
+                if visited[u]:
+                    active[s] = False
+                    break
+                key = key - v + sole_step[v] + u
+                settled.append(key)
+                visited[u] = 1
+                v = u
+            if not outgoing[v]:
+                active[s] = False
+        sources = [s for s in range(n) if active[s]]
+        if not sources:
+            return order
+        cursors = [[0] * len(edges) for edges in outgoing]
+        cache = [[infinity] * len(edges) for edges in outgoing]
+        budget = 4 * n * (n + sum(map(len, outgoing)))
+
+        def scan(s: int, waiting: list[list[tuple[int, int]]] | None) -> tuple[int, int]:
+            best = lower = infinity
+            visited = seen[s]
+            cached = cache[s]
+            cursor = cursors[s]
+            for i, (u, step) in enumerate(outgoing[s]):
+                candidate = cached[i]
+                if candidate == infinity or visited[candidate & vertex_mask]:
+                    neighbors = order[u]
+                    j = cursor[i]
+                    while j < len(neighbors) and visited[neighbors[j] & vertex_mask]:
+                        j += 1
+                    cursor[i] = j
+                    if j < len(neighbors):
+                        candidate = neighbors[j] + step
+                    else:
+                        cached[i] = infinity
+                        if active[u]:
+                            if waiting is None:
+                                lower = min(lower, neighbors[-1] + step)
+                            else:
+                                waiting[u].append((s, step))
+                        continue
+                    cached[i] = candidate
+                if candidate < best:
+                    best = candidate
+            return best, lower
+
+        waiting: list[list[tuple[int, int]]] = [[] for _ in range(n)]
+        best_key = [infinity] * n
+        for begin in range(1, n, 32):
+            end = min(n, begin + 32)
+            stalled: list[int] = []
+            for s in sources:
+                settled = order[s]
+                visited = seen[s]
+                while active[s] and len(settled) < end:
+                    best, lower = scan(s, None)
+                    if lower < best:
+                        stalled.append(s)
+                        break
+                    if best == infinity:
+                        active[s] = False
+                        break
+                    settled.append(best)
+                    visited[best & vertex_mask] = 1
+
+            if not stalled:
+                continue
+            # At each rank an unresolved edge depends on another source at that rank.
+            for rank in range(begin, end):
+                participants = [s for s in stalled if active[s] and len(order[s]) == rank]
+                for s in participants:
+                    best_key[s], _ = scan(s, waiting)
+                pending = [u for u in participants if waiting[u] and best_key[u] < infinity]
+                while pending:
+                    u = pending.pop()
+                    key = best_key[u]
+                    budget -= len(waiting[u])
+                    if budget < 0:
+                        return basic(outgoing, infinity, vertex_mask)
+                    for s, step in waiting[u]:
+                        candidate = key + step
+                        if candidate < best_key[s]:
+                            best_key[s] = candidate
+                            if waiting[s]:
+                                pending.append(s)
+                for s in participants:
+                    waiting[s].clear()
+                    key = best_key[s]
+                    if key == infinity:
+                        active[s] = False
+                    else:
+                        order[s].append(key)
+                        seen[s][key & vertex_mask] = 1
+        return order
+
     n = graph.n
     if not n:
         return []
-    potential = [0] * n
-    if graph.has_negative_edge:
-        # Bellman-Ford from an implicit zero-weight source reaching every vertex.
-        for _ in range(n):
-            changed = False
-            for s, row in enumerate(graph.graph):
-                for u, edge in row:
-                    candidate = potential[s] + graph.wt[edge]
-                    if candidate < potential[u]:
-                        potential[u] = candidate
-                        changed = True
-            if not changed:
-                break
+    if not graph.is_weighted:
+        return [bfs(graph, Node(s)) for s in range(n)]
+
+    # A nonempty DAG has a vertex of indegree zero. Skip the order check
+    # entirely on graphs that cannot be acyclic.
+    if graph.is_directed and 0 in graph.deg:
+        try:
+            order = topological_sort(graph)
+        except ValueError:
+            pass  # A cycle still permits shortest paths if its cost is nonnegative.
         else:
-            raise ValueError('graph contains a negative cycle')
+            inf = Graph.dst_inf
+            adj, weights = graph.graph, graph.wt
+            matrix = [[inf] * n for _ in range(n)]
+            if all(len(edges) <= 1 for edges in adj):
+                # With no branches, follow the unique path from each source.
+                # Acyclicity guarantees termination even on zero-cost arcs.
+                for root, row in enumerate(matrix):
+                    cur = Node(root)
+                    row[cur] = Weight(0)
+                    distance = 0
+                    while adj[cur]:
+                        cur, e = adj[cur][0]
+                        distance += weights[e]
+                        row[cur] = Weight(distance)
+                return matrix
+
+            for begin, source in enumerate(order):
+                row = matrix[source]
+                row[source] = Weight(0)
+                for i in range(begin, n):
+                    v = order[i]
+                    d = row[v]
+                    if d == inf:
+                        continue
+                    for dest, e in adj[v]:
+                        nd = d + weights[e]
+                        if nd < row[dest]:
+                            row[dest] = Weight(nd)
+            return matrix
+
+    potential = _bellman_ford(graph, None) if graph.has_negative_edge else [Weight(0)] * n
 
     # Pack (distance, hops, vertex) into bit fields. Counting hops breaks
     # ties strictly even when an arc has zero weight.
@@ -848,7 +1121,7 @@ def report_and_run(graph: Graph) -> list[list[Weight]]:
     ]
     max_step = max((step for row in outgoing for _, step in row), default=0)
     infinity = (2 * n + 1) * max_step + n
-    rows = _rr_blocked(outgoing, infinity, vertex_mask)
+    rows = blocked(outgoing, infinity, vertex_mask)
     for s, keys in enumerate(rows):
         distances: list[int] = [int(Graph.dst_inf)] * n
         if graph.has_negative_edge:
@@ -873,7 +1146,8 @@ def update_dist_matrix(dist_matrix: list[list[Weight]], u: Node, v: Node, w: Wei
         v: End vertex of the new edge.
         w: Weight of the new edge, strictly between ``-Graph.dst_inf``
             and ``Graph.dst_inf``.
-        is_directed: Whether the inserted edge is directed.
+        is_directed: Whether the inserted edge is directed. The original
+            matrix may be asymmetric in either case.
 
     Returns:
         ``None``. The matrix is updated in place. Finite old and new distances
@@ -885,7 +1159,8 @@ def update_dist_matrix(dist_matrix: list[list[Weight]], u: Node, v: Node, w: Wei
             matrix is unchanged on these errors.
 
     Time Complexity:
-        O(n^2) in the size of the processed input or stored data
+        O(n + rn), where r counts rows improved at an endpoint across
+        the inserted directions. The worst case is O(n^2).
 
     Space Complexity:
         in-place update of the provided distance matrix, so O(1) additional space
@@ -898,39 +1173,32 @@ def update_dist_matrix(dist_matrix: list[list[Weight]], u: Node, v: Node, w: Wei
     """
 
     n = len(dist_matrix)
-    if not -Graph.dst_inf < w < Graph.dst_inf:
+    inf = Graph.dst_inf
+    if not -inf < w < inf:
         raise ValueError('edge weight must lie strictly between -Graph.dst_inf and Graph.dst_inf')
-    if any(dist_matrix[i][i] < 0 for i in range(n)):
-        raise ValueError('the distance matrix must not contain a negative cycle')
-    if (is_directed and dist_matrix[v][u] != Graph.dst_inf and dist_matrix[v][u] + w < 0) or (not is_directed and w < 0):
+    for i, row in enumerate(dist_matrix):
+        if row[i] < 0:
+            raise ValueError('the distance matrix must not contain a negative cycle')
+
+    # Check both return paths before changing any row. A negative undirected
+    # edge also creates a negative cycle by traversing it in both directions.
+    if (dist_matrix[v][u] != inf and dist_matrix[v][u] + w < 0) or (
+        not is_directed and (w < 0 or (dist_matrix[u][v] != inf and dist_matrix[u][v] + w < 0))
+    ):
         raise ValueError('the inserted edge would create a negative cycle')
 
-    if is_directed:
-        if dist_matrix[u][v] <= w:
-            return
-        dist_matrix[u][v] = w
-        for i in range(n):
-            for j in range(n):
-                if i == j:
+    # An undirected insertion is two directed insertions, even when the old
+    # graph is asymmetric. In each pass the suffix row cannot improve itself.
+    for _ in range(1 if is_directed else 2):
+        if w < dist_matrix[u][v]:
+            suffix = dist_matrix[v]
+            for row in dist_matrix:
+                if row[u] == inf:
                     continue
-                if dist_matrix[i][u] != Graph.dst_inf and dist_matrix[v][j] != Graph.dst_inf:
-                    new_dist = Weight(dist_matrix[i][u] + w + dist_matrix[v][j])
-                    if new_dist < dist_matrix[i][j]:
-                        dist_matrix[i][j] = new_dist
-    else:
-        if dist_matrix[u][v] <= w:
-            return
-        dist_matrix[u][v] = w
-        dist_matrix[v][u] = w
-        for i in range(n):
-            for j in range(i + 1, n):
-                if dist_matrix[i][u] != Graph.dst_inf and dist_matrix[v][j] != Graph.dst_inf:
-                    new_dist = Weight(dist_matrix[i][u] + w + dist_matrix[v][j])
-                    if new_dist < dist_matrix[i][j]:
-                        dist_matrix[i][j] = new_dist
-                        dist_matrix[j][i] = new_dist
-                if dist_matrix[i][v] != Graph.dst_inf and dist_matrix[u][j] != Graph.dst_inf:
-                    new_dist = Weight(dist_matrix[i][v] + w + dist_matrix[u][j])
-                    if new_dist < dist_matrix[i][j]:
-                        dist_matrix[i][j] = new_dist
-                        dist_matrix[j][i] = new_dist
+                prefix = row[u] + w
+                if prefix >= row[v]:
+                    continue  # The old route to v dominates every continuation.
+                for j in range(n):
+                    if suffix[j] != inf and prefix + suffix[j] < row[j]:
+                        row[j] = Weight(prefix + suffix[j])
+        u, v = v, u

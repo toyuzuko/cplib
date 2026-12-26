@@ -65,7 +65,7 @@ verify_hypergeometric_recurrence([1, 1], [1], [[-2, -3, -1], [0], [1]])  # => Tr
 
 ## `KnownSequenceRelation`
 
-[メソッド](#knownsequencerelation-メソッド) · [ソース](../known_sequences.py#L117)
+[メソッド](#knownsequencerelation-メソッド) · [ソース](../known_sequences.py#L88)
 
 現在の FPS の法で、指定された既知数列に有理関数 P(n)/Q(n) を掛けた式です。
 
@@ -84,7 +84,7 @@ KnownSequenceRelation(name: str, numerator: list[int], denominator: list[int])
 
 ### `KnownSequenceRelation.evaluate`
 
-[KnownSequenceRelation のメソッド](#knownsequencerelation-メソッド) · [ソース](../known_sequences.py#L128)
+[KnownSequenceRelation のメソッド](#knownsequencerelation-メソッド) · [ソース](../known_sequences.py#L110)
 
 ```python
 evaluate(n: int) -> int
@@ -94,7 +94,7 @@ n >= 0 で評価し、分母や既知数列に特異点があれば ValueError �
 
 ### `KnownSequenceRelation.first_singularity`
 
-[KnownSequenceRelation のメソッド](#knownsequencerelation-メソッド) · [ソース](../known_sequences.py#L136)
+[KnownSequenceRelation のメソッド](#knownsequencerelation-メソッド) · [ソース](../known_sequences.py#L118)
 
 ```python
 first_singularity() -> int | None
@@ -104,7 +104,7 @@ first_singularity() -> int | None
 
 ## `find_known_sequence_relation`
 
-[ソース](../known_sequences.py#L145)
+[ソース](../known_sequences.py#L127)
 
 既知数列に掛ける有理関数を推測し、失敗すると None を返します。
 

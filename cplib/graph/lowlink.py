@@ -72,32 +72,6 @@ class LowLinkAnalysisResult(NamedTuple):
     biconnected_components: list[list[Node]]
 
 
-def _append_component(
-    graph: Graph,
-    edge_stack: list[int],
-    seen: list[int],
-    components: list[list[Node]],
-    stop_edge: int | None,
-) -> None:
-    if not edge_stack:
-        return
-    component_id = len(components)
-    component: list[Node] = []
-    while edge_stack:
-        edge_index = edge_stack.pop()
-        u, v = graph.edges[edge_index]
-        if seen[u] != component_id:
-            seen[u] = component_id
-            component.append(Node(u))
-        if seen[v] != component_id:
-            seen[v] = component_id
-            component.append(Node(v))
-        if stop_edge is not None and edge_index == stop_edge:
-            break
-    if component:
-        components.append(component)
-
-
 def analyze_lowlink(graph: Graph) -> LowLinkAnalysisResult:
     """
     Run lowlink analysis, including vertex-biconnected components.
@@ -124,6 +98,7 @@ def analyze_lowlink(graph: Graph) -> LowLinkAnalysisResult:
         >>> analyze_lowlink(graph).bridges
         [0]
     """
+
     if graph.is_directed:
         raise ValueError('graph must be undirected')
     n = graph.n
@@ -137,6 +112,25 @@ def analyze_lowlink(graph: Graph) -> LowLinkAnalysisResult:
     edge_stack: list[int] = []
     seen = [-1] * n
     components: list[list[Node]] = []
+
+    def append_component(stop_edge: int | None) -> None:
+        if not edge_stack:
+            return
+        component_id = len(components)
+        component: list[Node] = []
+        while edge_stack:
+            edge_index = edge_stack.pop()
+            u, v = graph.edges[edge_index]
+            if seen[u] != component_id:
+                seen[u] = component_id
+                component.append(Node(u))
+            if seen[v] != component_id:
+                seen[v] = component_id
+                component.append(Node(v))
+            if stop_edge is not None and edge_index == stop_edge:
+                break
+        if component:
+            components.append(component)
 
     timer = 0
     for root in range(n):
@@ -173,7 +167,7 @@ def analyze_lowlink(graph: Graph) -> LowLinkAnalysisResult:
                 if child_count[v] == 0:
                     components.append([Node(v)])
                 if len(edge_stack) > component_stack_size:
-                    _append_component(graph, edge_stack, seen, components, stop_edge=None)
+                    append_component(stop_edge=None)
                 continue
 
             low[p] = min(low[p], low[v])
@@ -182,7 +176,7 @@ def analyze_lowlink(graph: Graph) -> LowLinkAnalysisResult:
             if low[v] >= order[p]:
                 if parent[p] != -1 or child_count[p] > 1:
                     articulation[p] = True
-                _append_component(graph, edge_stack, seen, components, stop_edge=parent_edge[v])
+                append_component(stop_edge=parent_edge[v])
 
     bridges.sort()
     return LowLinkAnalysisResult(

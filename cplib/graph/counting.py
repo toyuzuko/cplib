@@ -23,114 +23,6 @@ def _graph_adjacency_bits(graph: Graph) -> tuple[list[int], bool]:
     return adj, has_loop
 
 
-def _independent_indicator(adj: list[int]) -> list[int]:
-    n = len(adj)
-    independent = [0] * (1 << n)
-    independent[0] = 1
-    for s in range(1, 1 << n):
-        bit = s & -s
-        v = bit.bit_length() - 1
-        rest = s ^ bit
-        independent[s] = independent[rest] & (((adj[v] & rest) == 0))
-    return independent
-
-
-def _independent_set_count(adj: list[int]) -> list[int]:
-    n = len(adj)
-    count = [0] * (1 << n)
-    count[0] = 1
-    for s in range(1, 1 << n):
-        bit = s & -s
-        v = bit.bit_length() - 1
-        rest = s ^ bit
-        count[s] = count[rest] + count[rest & ~adj[v]]
-    return count
-
-
-def _transposed_subset_convolution(bits: int, s: list[int], x: list[int], mod: int) -> list[int]:
-    if not x:
-        return []
-    if SubsetConvolution.get_mod() != mod:
-        SubsetConvolution.set_mod(mod)
-    return SubsetConvolution.convolution(bits, x[::-1], s)[::-1]
-
-
-def _ordinary_convolution(lhs: list[int], rhs: list[int], mod: int) -> list[int]:
-    result = [0] * (len(lhs) + len(rhs) - 1)
-    for i, x in enumerate(lhs):
-        if x == 0:
-            continue
-        for j, y in enumerate(rhs):
-            result[i + j] = (result[i + j] + x * y) % mod
-    return result
-
-
-def _chromatic_values_mod(adj: list[int], mod: int) -> list[int]:
-    n = len(adj)
-    if n == 0:
-        return [1]
-    size = 1 << n
-    independent = _independent_indicator(adj)
-    wt = [0] * size
-    wt[-1] = 1
-    s = independent[:]
-    c = s[0]
-    s[0] = 0
-    values = [0] * (n + 1)
-    values[0] = 0
-    dp = wt
-    for i in range(n):
-        next_dp = [0] * (1 << (n - 1 - i))
-        for j in range(n - i):
-            left = 1 << j
-            right = left << 1
-            part = _transposed_subset_convolution(j, s[left:right], dp[left:right], mod)
-            for k, x in enumerate(part):
-                next_dp[k] = (next_dp[k] + x) % mod
-        dp = next_dp
-        values[i + 1] = dp[0]
-    if c != 0:
-        if FactorialMod.get_mod() != mod:
-            FactorialMod.set_mod(mod)
-        factorial = FactorialMod(n)
-        g = [0] * (n + 1)
-        pw = 1
-        for i in range(n + 1):
-            g[i] = pw * factorial.factorial_inv(i) % mod
-            pw = pw * c % mod
-        values = _ordinary_convolution(values, g, mod)[:n + 1]
-        for i in range(n + 1):
-            values[i] = values[i] * factorial.factorial(i) % mod
-    return values
-
-
-def _interpolate_from_consecutive_values(values: list[int], mod: int) -> FormalPowerSeriesMod:
-    """Interpolate small chromatic-polynomial samples without NTT size limits.
-
-    The general polynomial interpolator uses NTT-backed products, which can
-    exceed the transform size supported by small moduli.
-    """
-    n = len(values) - 1
-    coef = [0] * (n + 1)
-    for i, y in enumerate(values):
-        basis = [1]
-        denom = 1
-        for j in range(n + 1):
-            if i == j:
-                continue
-            next_basis = [0] * (len(basis) + 1)
-            minus_j = (-j) % mod
-            for d, c in enumerate(basis):
-                next_basis[d] = (next_basis[d] + c * minus_j) % mod
-                next_basis[d + 1] = (next_basis[d + 1] + c) % mod
-            basis = next_basis
-            denom = denom * (i - j) % mod
-        scale = y * pow(denom, -1, mod) % mod
-        for d, c in enumerate(basis):
-            coef[d] = (coef[d] + scale * c) % mod
-    return FormalPowerSeriesMod(coef)
-
-
 def chromatic_number(graph: Graph) -> int:
     """
     Return the chromatic number of a simple undirected graph.
@@ -159,6 +51,18 @@ def chromatic_number(graph: Graph) -> int:
         >>> chromatic_number(graph)
         3
     """
+
+    def independent_set_count(adj: list[int]) -> list[int]:
+        n = len(adj)
+        count = [0] * (1 << n)
+        count[0] = 1
+        for s in range(1, 1 << n):
+            bit = s & -s
+            v = bit.bit_length() - 1
+            rest = s ^ bit
+            count[s] = count[rest] + count[rest & ~adj[v]]
+        return count
+
     if graph.is_directed:
         raise ValueError('chromatic_number is only defined for undirected graphs')
     adj, has_loop = _graph_adjacency_bits(graph)
@@ -168,7 +72,7 @@ def chromatic_number(graph: Graph) -> int:
     if n == 0:
         return 0
     size = 1 << n
-    independent = _independent_set_count(adj)
+    independent = independent_set_count(adj)
     parity = [0] * size
     for s in range(1, size):
         parity[s] = parity[s >> 1] ^ (s & 1)
@@ -222,6 +126,98 @@ def chromatic_polynomial(graph: Graph, mod: int = 998244353) -> FormalPowerSerie
         >>> chromatic_polynomial(graph).coef  # x**2 - x modulo 998244353
         [0, 998244352, 1]
     """
+
+    def independent_indicator(adj: list[int]) -> list[int]:
+        n = len(adj)
+        independent = [0] * (1 << n)
+        independent[0] = 1
+        for s in range(1, 1 << n):
+            bit = s & -s
+            v = bit.bit_length() - 1
+            rest = s ^ bit
+            independent[s] = independent[rest] & (((adj[v] & rest) == 0))
+        return independent
+
+    def transposed_subset_convolution(bits: int, s: list[int], x: list[int], mod: int) -> list[int]:
+        if not x:
+            return []
+        if SubsetConvolution.get_mod() != mod:
+            SubsetConvolution.set_mod(mod)
+        return SubsetConvolution.convolution(bits, x[::-1], s)[::-1]
+
+    def ordinary_convolution(lhs: list[int], rhs: list[int], mod: int) -> list[int]:
+        result = [0] * (len(lhs) + len(rhs) - 1)
+        for i, x in enumerate(lhs):
+            if x == 0:
+                continue
+            for j, y in enumerate(rhs):
+                result[i + j] = (result[i + j] + x * y) % mod
+        return result
+
+    def chromatic_values_mod(adj: list[int], mod: int) -> list[int]:
+        n = len(adj)
+        if n == 0:
+            return [1]
+        size = 1 << n
+        independent = independent_indicator(adj)
+        wt = [0] * size
+        wt[-1] = 1
+        s = independent[:]
+        c = s[0]
+        s[0] = 0
+        values = [0] * (n + 1)
+        values[0] = 0
+        dp = wt
+        for i in range(n):
+            next_dp = [0] * (1 << (n - 1 - i))
+            for j in range(n - i):
+                left = 1 << j
+                right = left << 1
+                part = transposed_subset_convolution(j, s[left:right], dp[left:right], mod)
+                for k, x in enumerate(part):
+                    next_dp[k] = (next_dp[k] + x) % mod
+            dp = next_dp
+            values[i + 1] = dp[0]
+        if c != 0:
+            if FactorialMod.get_mod() != mod:
+                FactorialMod.set_mod(mod)
+            factorial = FactorialMod(n)
+            g = [0] * (n + 1)
+            pw = 1
+            for i in range(n + 1):
+                g[i] = pw * factorial.factorial_inv(i) % mod
+                pw = pw * c % mod
+            values = ordinary_convolution(values, g, mod)[:n + 1]
+            for i in range(n + 1):
+                values[i] = values[i] * factorial.factorial(i) % mod
+        return values
+
+    def interpolate_from_consecutive_values(values: list[int], mod: int) -> FormalPowerSeriesMod:
+        """Interpolate small chromatic-polynomial samples without NTT size limits.
+
+        The general polynomial interpolator uses NTT-backed products, which can
+        exceed the transform size supported by small moduli.
+        """
+        n = len(values) - 1
+        coef = [0] * (n + 1)
+        for i, y in enumerate(values):
+            basis = [1]
+            denom = 1
+            for j in range(n + 1):
+                if i == j:
+                    continue
+                next_basis = [0] * (len(basis) + 1)
+                minus_j = (-j) % mod
+                for d, c in enumerate(basis):
+                    next_basis[d] = (next_basis[d] + c * minus_j) % mod
+                    next_basis[d + 1] = (next_basis[d + 1] + c) % mod
+                basis = next_basis
+                denom = denom * (i - j) % mod
+            scale = y * pow(denom, -1, mod) % mod
+            for d, c in enumerate(basis):
+                coef[d] = (coef[d] + scale * c) % mod
+        return FormalPowerSeriesMod(coef)
+
     if graph.is_directed:
         raise ValueError('chromatic_polynomial is only defined for undirected graphs')
     if mod < 2 or mod <= graph.n or (mod != 998244353 and not PrimeFactor.is_prime(mod)):
@@ -233,8 +229,8 @@ def chromatic_polynomial(graph: Graph, mod: int = 998244353) -> FormalPowerSerie
         return FormalPowerSeriesMod([0] * (graph.n + 1))
     if FormalPowerSeriesMod.get_mod() != mod:
         FormalPowerSeriesMod.set_mod(mod)
-    values = _chromatic_values_mod(adj, mod)
-    return _interpolate_from_consecutive_values(values, mod)
+    values = chromatic_values_mod(adj, mod)
+    return interpolate_from_consecutive_values(values, mod)
 
 
 def count_spanning_trees(graph: Graph, mod: int = 998244353) -> int:

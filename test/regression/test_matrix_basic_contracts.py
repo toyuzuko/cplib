@@ -1,4 +1,4 @@
-from itertools import permutations, product
+from itertools import combinations, permutations, product
 from random import Random
 import unittest
 from unittest.mock import patch
@@ -175,6 +175,24 @@ class MatrixBasicContractsTest(unittest.TestCase):
         matrix = LinearAlgebraFp(2, 2, [[5, 1], [1, 0]])
         LinearAlgebraFp.set_mod(3)
         self.assertEqual(matrix.determinant(), 2)
+
+    def test_lgv_against_all_column_choices(self) -> None:
+        rng = Random(216)
+        for mod in (2, 3, 17, 998244353):
+            LinearAlgebraFp.set_mod(mod)
+            for n, m in product(range(6), range(8)):
+                rows = [[rng.randrange(-12, 13) for _ in range(m)] for _ in range(n)]
+                expected = sum(determinant([[row[j] for j in subset] for row in rows], mod)
+                               for subset in combinations(range(m), n))
+                matrix = LinearAlgebraFp(n, m, rows)
+                self.assertEqual(matrix.lgv(), expected % mod, (mod, n, m))
+                self.assertEqual(matrix._matrix, rows)
+        # A swapped matching has negative sign even though it is disjoint.
+        self.assertEqual(LinearAlgebraFp(2, 2, [[0, 1], [1, 0]]).lgv(), 998244352)
+        LinearAlgebraFp.set_mod(6)
+        self.assertEqual(LinearAlgebraFp(1, 1, [[8]]).lgv(), 2)
+        with self.assertRaises(NotImplementedError):
+            LinearAlgebraFp(2, 3).lgv()
 
     def test_skew_symmetry_and_pfaffian(self) -> None:
         rng = Random(3)

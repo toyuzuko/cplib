@@ -89,6 +89,21 @@ always returns an exact optimum and an assignment attaining it.
 
 ## Combinatorial search
 
+Use [BoundedIntegerTwoSatSolver](docs/sat.md#boundedintegertwosatsolver)
+when each integer lies between 0 and a small M. Each variable uses M
+Boolean tests of the form `x >= t`. For example, `x + y >= 3` for nonnegative
+integers requires `x >= 1 or y >= 3`, `x >= 2 or y >= 2` and `x >= 3 or y >= 1`.
+See [ABC277 Ex](../../test/atcoder/abc277ex/bounded_integer_two_sat.py).
+
+```python
+from cplib.optimization import BoundedIntegerTwoSatSolver
+
+solver = BoundedIntegerTwoSatSolver(2, 4)
+solver.add_sum(0, 1, 5, 5)
+solver.add_difference(0, 1, 1, 1)
+assert solver.solve() == [3, 2]
+```
+
 Use `knapsack` directly for [EDPC D](../../test/atcoder/dpd/knapsack.py) and [EDPC E](../../test/atcoder/dpe/knapsack.py). For 0/1 items, use `limits` to bound the weight already selected in input order as in [EDPC X](../../test/atcoder/dpx/knapsack.py), or `groups` and `max_groups` to bound the number of colors as in [TDPC H](../../test/atcoder/tdpch/knapsack.py).
 
 ```python
@@ -250,6 +265,7 @@ for a maximum. Assume strict monotonicity outside the optimal plateau.
 | --- | --- | --- |
 | [`TwoSatResult`](docs/sat.md#twosatresult) | class | Result of 2-SAT solving. |
 | [`TwoSatSolver`](docs/sat.md#twosatsolver) | class | 2-SAT solver based on strongly connected components. |
+| [`BoundedIntegerTwoSatSolver`](docs/sat.md#boundedintegertwosatsolver) | class | Solve bounds on sums and differences of two bounded integers using 2-SAT. |
 | [`ThreeSatResult`](docs/sat.md#threesatresult) | class | Result of 3-SAT solving. |
 | [`CnfSatResult`](docs/sat.md#cnfsatresult) | class | Result of general CNF-SAT solving via reduction to 3-SAT. |
 | [`ThreeSatSolver`](docs/sat.md#threesatsolver) | class | 3-SAT solver using iterative backtracking with propagation. |

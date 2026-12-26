@@ -366,7 +366,7 @@ describe the current preferred path.
 
 ### `TopTree.subtree_value`
 
-[TopTree methods](#toptree-methods) · [Source](../toptree.py#L624)
+[TopTree methods](#toptree-methods) · [Source](../toptree.py#L635)
 
 ```python
 subtree_value(vertex: int, root: int | None = None) -> PathT
@@ -390,7 +390,7 @@ Return the DP of a represented subtree.
 
 ### `TopTree.path_cluster_value`
 
-[TopTree methods](#toptree-methods) · [Source](../toptree.py#L652)
+[TopTree methods](#toptree-methods) · [Source](../toptree.py#L662)
 
 ```python
 path_cluster_value(u: int, v: int) -> PathT
@@ -414,7 +414,7 @@ Return the oriented u-to-v cluster, including virtual branches.
 
 ## `StaticTopTree`
 
-[Methods](#statictoptree-methods) · [Source](../toptree.py#L843)
+[Methods](#statictoptree-methods) · [Source](../toptree.py#L842)
 
 Maintain tree DP under vertex updates on a fixed rooted tree.
 
@@ -494,7 +494,7 @@ tree.get(1), tree.tree_value()  # => (7, 9)
 
 ### `StaticTopTree.set`
 
-[StaticTopTree methods](#statictoptree-methods) · [Source](../toptree.py#L903)
+[StaticTopTree methods](#statictoptree-methods) · [Source](../toptree.py#L902)
 
 ```python
 set(vertex: int, value: ValueT) -> None
@@ -517,7 +517,7 @@ Replace a vertex payload and refresh its cluster ancestors.
 
 ### `StaticTopTree.get`
 
-[StaticTopTree methods](#statictoptree-methods) · [Source](../toptree.py#L921)
+[StaticTopTree methods](#statictoptree-methods) · [Source](../toptree.py#L920)
 
 ```python
 get(vertex: int) -> ValueT
@@ -539,7 +539,7 @@ Return a vertex payload without copying it.
 
 ### `StaticTopTree.tree_value`
 
-[StaticTopTree methods](#statictoptree-methods) · [Source](../toptree.py#L940)
+[StaticTopTree methods](#statictoptree-methods) · [Source](../toptree.py#L939)
 
 ```python
 tree_value() -> PathT
@@ -553,7 +553,7 @@ Return the fixed-root whole-tree cluster value.
 
 ### `StaticTopTree.subtree_value`
 
-[StaticTopTree methods](#statictoptree-methods) · [Source](../toptree.py#L951)
+[StaticTopTree methods](#statictoptree-methods) · [Source](../toptree.py#L950)
 
 ```python
 subtree_value(vertex: int) -> PathT
@@ -575,7 +575,7 @@ Return a fixed-root subtree's cluster value.
 
 ## `StaticTopTreeWithEdges`
 
-[Methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L971) · [Library Checker · point_set_tree_path_composite_sum_fixed_root.static_top_tree](../../../test/library_checker/point_set_tree_path_composite_sum_fixed_root.static_top_tree.test.py)
+[Methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L970) · [Library Checker · point_set_tree_path_composite_sum_fixed_root.static_top_tree](../../../test/library_checker/point_set_tree_path_composite_sum_fixed_root.static_top_tree.test.py)
 
 Manage fixed-root tree DP with separate vertex and edge payloads.
 
@@ -657,7 +657,7 @@ top.tree_value()  # => 18
 
 ### `StaticTopTreeWithEdges.set_vertex`
 
-[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1047)
+[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1046)
 
 ```python
 set_vertex(vertex: int, value: VertexValueT) -> None
@@ -680,7 +680,7 @@ Replace a vertex payload without changing topology or roots.
 
 ### `StaticTopTreeWithEdges.get_vertex`
 
-[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1068)
+[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1067)
 
 ```python
 get_vertex(vertex: int) -> VertexValueT
@@ -702,7 +702,7 @@ Return a vertex payload without copying it.
 
 ### `StaticTopTreeWithEdges.set_edge`
 
-[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1087)
+[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1086)
 
 ```python
 set_edge(edge_id: int, value: EdgeValueT) -> None
@@ -725,7 +725,7 @@ Replace an edge payload without changing topology or roots.
 
 ### `StaticTopTreeWithEdges.get_edge`
 
-[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1109)
+[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1108)
 
 ```python
 get_edge(edge_id: int) -> EdgeValueT
@@ -747,7 +747,7 @@ Return an edge payload without copying it.
 
 ### `StaticTopTreeWithEdges.tree_value`
 
-[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1128)
+[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1127)
 
 ```python
 tree_value() -> PathT
@@ -761,7 +761,7 @@ Return the DP cluster of the whole fixed-root tree.
 
 ### `StaticTopTreeWithEdges.subtree_value`
 
-[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1139)
+[StaticTopTreeWithEdges methods](#statictoptreewithedges-methods) · [Source](../toptree.py#L1138)
 
 ```python
 subtree_value(vertex: int) -> PathT
@@ -783,7 +783,7 @@ Return a subtree cluster excluding its incoming parent edge.
 
 ## `TopTreeWithEdges`
 
-[Methods](#toptreewithedges-methods) · [Source](../toptree.py#L1162) · [Library Checker · dynamic_tree_vertex_add_subtree_sum.edge_toptree](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.edge_toptree.test.py) · [Library Checker · point_set_tree_path_composite_sum.toptree](../../../test/library_checker/point_set_tree_path_composite_sum.toptree.test.py)
+[Methods](#toptreewithedges-methods) · [Source](../toptree.py#L1161) · [Library Checker · dynamic_tree_vertex_add_subtree_sum.edge_toptree](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.edge_toptree.test.py) · [Library Checker · point_set_tree_path_composite_sum.toptree](../../../test/library_checker/point_set_tree_path_composite_sum.toptree.test.py)
 
 Manage dynamic tree DP with separate vertex and edge payloads.
 
@@ -872,7 +872,7 @@ tree.tree_value(0)  # => 25
 
 ### `TopTreeWithEdges.set_vertex`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1241)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1240)
 
 ```python
 set_vertex(vertex: int, value: VertexValueT) -> None
@@ -895,7 +895,7 @@ Replace a vertex payload without changing topology or roots.
 
 ### `TopTreeWithEdges.get_vertex`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1262)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1261)
 
 ```python
 get_vertex(vertex: int) -> VertexValueT
@@ -917,7 +917,7 @@ Return a vertex payload without copying it.
 
 ### `TopTreeWithEdges.set_edge`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1281)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1280)
 
 ```python
 set_edge(edge_id: int, value: EdgeValueT) -> None
@@ -942,7 +942,7 @@ Detached slots retain their payloads.
 
 ### `TopTreeWithEdges.get_edge`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1305)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1304)
 
 ```python
 get_edge(edge_id: int) -> EdgeValueT
@@ -964,7 +964,7 @@ Return an edge payload without copying it. Detached slots retain their payloads.
 
 ### `TopTreeWithEdges.cut_edge`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1324)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1323)
 
 ```python
 cut_edge(edge_id: int) -> None
@@ -990,7 +990,7 @@ the stored (u, v) edge, the two component roots are u and v.
 
 ### `TopTreeWithEdges.link_edge`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1354)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1353)
 
 ```python
 link_edge(edge_id: int, child: int, parent: int) -> None
@@ -1019,7 +1019,7 @@ become (child, parent). The existing edge payload is retained.
 
 ### `TopTreeWithEdges.same`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1389)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1388)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1042,7 +1042,7 @@ Test whether two original vertices are connected.
 
 ### `TopTreeWithEdges.root`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1409)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1408)
 
 ```python
 root(vertex: int) -> int
@@ -1064,7 +1064,7 @@ Return the represented root without changing it.
 
 ### `TopTreeWithEdges.parent`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1428)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1427)
 
 ```python
 parent(vertex: int) -> int
@@ -1086,7 +1086,7 @@ Return the represented parent, skipping the internal edge node.
 
 ### `TopTreeWithEdges.reroot`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1448)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1447)
 
 ```python
 reroot(vertex: int) -> None
@@ -1108,7 +1108,7 @@ Make an original vertex the represented root.
 
 ### `TopTreeWithEdges.tree_value`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1467)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1466)
 
 ```python
 tree_value(vertex: int) -> PathT
@@ -1133,7 +1133,7 @@ The answer field is DP-specific; other fields may describe a path.
 
 ### `TopTreeWithEdges.subtree_value`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1487)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1486)
 
 ```python
 subtree_value(vertex: int, root: int | None = None) -> PathT
@@ -1157,7 +1157,7 @@ Return a subtree DP, excluding the incoming parent edge.
 
 ### `TopTreeWithEdges.path_cluster_value`
 
-[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1508)
+[TopTreeWithEdges methods](#toptreewithedges-methods) · [Source](../toptree.py#L1507)
 
 ```python
 path_cluster_value(u: int, v: int) -> PathT

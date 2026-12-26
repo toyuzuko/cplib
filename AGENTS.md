@@ -1,10 +1,30 @@
 # Project-wide API changes
 
+- Prefer grouping closely related implementations and regression tests in
+  existing files. Consolidate related files when practical and avoid a
+  separate module for each variant.
+- Avoid module-level private functions and classes throughout cplib where
+  practical. Follow `MaximumWeightMatching` by keeping private methods on the
+  owning class. Nest dedicated helper classes there, and keep helpers used
+  by a single function local to that function.
+- Before keeping a shared helper at module scope, consider whether it has a
+  useful standalone contract worth exposing as a documented, tested public
+  API. Keep shared implementation details private when appropriate.
 - Breaking changes are allowed throughout cplib. Keep the library internally
   consistent and update affected exports, callers, examples, tests and docs
   together. Compatibility wrappers are optional.
 - Record user-visible API changes in `CHANGELOG.md`, including the replacement
   for any renamed or removed entry point.
+
+# Explaining mathematics and algorithms
+
+- Assume familiarity with high school mathematics and introductory
+  university linear algebra and calculus. Assume little prior knowledge of
+  abstract linear algebra, mathematical analysis, or number theory.
+- When introducing an unfamiliar concept, start with a plain-language
+  definition and a small concrete example the user can work through by
+  hand. Explain new notation as it appears. Use the example to show how
+  the general rule works and why it matters for the problem.
 
 # Local verification and benchmarks
 

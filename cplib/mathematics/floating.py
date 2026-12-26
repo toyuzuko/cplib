@@ -3,47 +3,15 @@
 from __future__ import annotations
 
 from decimal import Decimal, localcontext
-from math import copysign, frexp, isfinite, isnan, ldexp, sqrt
+from math import (
+    asin, asinh, atan, copysign, cos, exp, frexp, inf, isfinite, isnan, ldexp, pi,
+    remainder, sin, sqrt, tan, tanh,
+)
 from operator import index
 from types import NotImplementedType
 
 
 _SPLITTER = 134217729.0
-
-
-def _two_sum(a: float, b: float) -> tuple[float, float]:
-    s = a + b
-    if not isfinite(s):
-        return s, 0.0
-    bb = s - a
-    err = (a - (s - bb)) + (b - bb)
-    return s, err
-
-
-def _split(a: float) -> tuple[float, float]:
-    c = _SPLITTER * a
-    hi = c - (c - a)
-    lo = a - hi
-    return hi, lo
-
-
-def _two_prod(a: float, b: float) -> tuple[float, float]:
-    p = a * b
-    if not isfinite(p) or p == 0.0:
-        return p, 0.0
-    # Avoid exponent decomposition when all partial products are normal.
-    if 1e-120 <= abs(a) <= 1e120 and 1e-120 <= abs(b) <= 1e120:
-        ah, al = _split(a)
-        bh, bl = _split(b)
-        return p, ((ah * bh - p) + ah * bl + al * bh) + al * bl
-    # Split bounded mantissas so the splitter and partial products cannot overflow.
-    am, ae = frexp(a)
-    bm, be = frexp(b)
-    a_hi, a_lo = _split(am)
-    b_hi, b_lo = _split(bm)
-    product = am * bm
-    err = ((a_hi * b_hi - product) + a_hi * b_lo + a_lo * b_hi) + a_lo * b_lo
-    return p, ldexp(err, ae + be)
 
 
 class FloatDouble:
@@ -82,6 +50,41 @@ class FloatDouble:
 
     __slots__ = ('hi', 'lo')
 
+    @staticmethod
+    def _two_sum(a: float, b: float) -> tuple[float, float]:
+        s = a + b
+        if not isfinite(s):
+            return s, 0.0
+        bb = s - a
+        err = (a - (s - bb)) + (b - bb)
+        return s, err
+
+    @staticmethod
+    def _split(a: float) -> tuple[float, float]:
+        c = _SPLITTER * a
+        hi = c - (c - a)
+        lo = a - hi
+        return hi, lo
+
+    @staticmethod
+    def _two_prod(a: float, b: float) -> tuple[float, float]:
+        p = a * b
+        if not isfinite(p) or p == 0.0:
+            return p, 0.0
+        # Avoid exponent decomposition when all partial products are normal.
+        if 1e-120 <= abs(a) <= 1e120 and 1e-120 <= abs(b) <= 1e120:
+            ah, al = FloatDouble._split(a)
+            bh, bl = FloatDouble._split(b)
+            return p, ((ah * bh - p) + ah * bl + al * bh) + al * bl
+        # Split bounded mantissas so the splitter and partial products cannot overflow.
+        am, ae = frexp(a)
+        bm, be = frexp(b)
+        a_hi, a_lo = FloatDouble._split(am)
+        b_hi, b_lo = FloatDouble._split(bm)
+        product = am * bm
+        err = ((a_hi * b_hi - product) + a_hi * b_lo + a_lo * b_hi) + a_lo * b_lo
+        return p, ldexp(err, ae + be)
+
     def __init__(self, value: float | int | 'FloatDouble' = 0.0, lo: float = 0.0) -> None:
         """Initialize a double-double number.
 
@@ -106,10 +109,10 @@ class FloatDouble:
             return
         hi = float(value)
         correction = float(value - int(hi)) if isinstance(value, int) else 0.0
-        self.hi, self.lo = _two_sum(hi, correction) if correction else (hi, 0.0)
+        self.hi, self.lo = FloatDouble._two_sum(hi, correction) if correction else (hi, 0.0)
         if lo:
-            hi, correction = _two_sum(self.hi, float(lo))
-            self.hi, self.lo = _two_sum(hi, correction + self.lo)
+            hi, correction = FloatDouble._two_sum(self.hi, float(lo))
+            self.hi, self.lo = FloatDouble._two_sum(hi, correction + self.lo)
 
     @classmethod
     def from_parts(cls, hi: float, lo: float) -> 'FloatDouble':
@@ -248,11 +251,11 @@ class FloatDouble:
         value = self._coerce(other)
         if isinstance(value, NotImplementedType):
             return NotImplemented
-        hi, correction = _two_sum(self.hi, value.hi)
+        hi, correction = FloatDouble._two_sum(self.hi, value.hi)
         if not isfinite(hi) and isfinite(self.hi) and isfinite(value.hi):
             return (self._scale(-1) + value._scale(-1))._scale(1)
-        lo, tail = _two_sum(self.lo, value.lo)
-        hi, correction = _two_sum(hi, correction + lo)
+        lo, tail = FloatDouble._two_sum(self.lo, value.lo)
+        hi, correction = FloatDouble._two_sum(hi, correction + lo)
         return FloatDouble.from_parts(hi, correction + tail)
 
     def __radd__(self, other: float | int | 'FloatDouble') -> 'FloatDouble':
@@ -273,11 +276,11 @@ class FloatDouble:
         value = self._coerce(other)
         if isinstance(value, NotImplementedType):
             return NotImplemented
-        hi, correction = _two_sum(self.hi, -value.hi)
+        hi, correction = FloatDouble._two_sum(self.hi, -value.hi)
         if not isfinite(hi) and isfinite(self.hi) and isfinite(value.hi):
             return (self._scale(-1) - value._scale(-1))._scale(1)
-        lo, tail = _two_sum(self.lo, -value.lo)
-        hi, correction = _two_sum(hi, correction + lo)
+        lo, tail = FloatDouble._two_sum(self.lo, -value.lo)
+        hi, correction = FloatDouble._two_sum(hi, correction + lo)
         return FloatDouble.from_parts(hi, correction + tail)
 
     def __rsub__(self, other: float | int | 'FloatDouble') -> 'FloatDouble':
@@ -301,7 +304,7 @@ class FloatDouble:
         value = self._coerce(other)
         if isinstance(value, NotImplementedType):
             return NotImplemented
-        hi, lo = _two_prod(self.hi, value.hi)
+        hi, lo = FloatDouble._two_prod(self.hi, value.hi)
         if not isfinite(hi):
             if isfinite(self.hi) and isfinite(value.hi):
                 ah, ae = frexp(self.hi)
@@ -340,7 +343,7 @@ class FloatDouble:
             return FloatDouble(self.hi / value.hi)
         if 1e-60 <= abs(self.hi) <= 1e60 and 1e-60 <= abs(value.hi) <= 1e60:
             q = self.hi / value.hi
-            product, error = _two_prod(q, value.hi)
+            product, error = FloatDouble._two_prod(q, value.hi)
             residual = ((self.hi - product) - error) + (self.lo - q * value.lo)
             return FloatDouble.from_parts(q, residual / value.hi)
         ah, ae = frexp(self.hi)
@@ -413,7 +416,7 @@ class FloatDouble:
             return FloatDouble(self)
         if 1e-120 <= self.hi <= 1e120:
             y = sqrt(self.hi)
-            square, error = _two_prod(y, y)
+            square, error = FloatDouble._two_prod(y, y)
             residual = ((self.hi - square) - error) + self.lo
             return FloatDouble.from_parts(y, residual / (2.0 * y))
         hi, exponent = frexp(self.hi)
@@ -480,4 +483,159 @@ class FloatDouble:
         return result is not None and result >= 0
 
 
-__all__ = ['FloatDouble']
+class JacobiElliptic:
+    """Real Legendre integrals and Jacobi functions with parameter m = k².
+
+    Accepts finite m <= 1. Amplitudes are in radians. Omitting the amplitude
+    selects a complete integral. Values are evaluated in double precision.
+
+    Space Complexity:
+        O(1) at fixed precision.
+
+    Examples:
+        >>> j = JacobiElliptic(0.5)
+        >>> round(j.first(), 12), round(j.second(), 12)
+        (1.854074677301, 1.350643881048)
+        >>> tuple(round(x, 8) for x in j.sn_cn_dn(1))
+        (0.80300182, 0.59597657, 0.823161)
+    """
+
+    def __init__(self, m: float) -> None:
+        if not isfinite(m) or m > 1:
+            raise ValueError('expected a finite parameter m <= 1')
+        self.m = float(m)
+
+    @staticmethod
+    def _carlson(x: float, y: float, p: float | None) -> tuple[float, float]:
+        # Carlson duplication for RF(x,y,1) and optionally RJ(x,y,1,p).
+        # The means cancel the first-order corrections at the diagonal.
+        z = 1.0
+        total, factor = 0.0, 1.0
+        for _ in range(640):
+            mean = (x+y+z)/3
+            if max(abs(mean-x), abs(mean-y), abs(mean-z)) <= 1e-8*mean:
+                if p is None:
+                    return 1/sqrt(mean), 0.0
+                if abs(mean-p) <= 1e-8*mean:
+                    mu = (x+y+z+2*p)/5
+                    return 1/sqrt(mean), total + factor/(mu*sqrt(mu))
+            a, b, c = sqrt(x), sqrt(y), sqrt(z)
+            lam = a*b + b*c + c*a
+            if p is not None:
+                # RC(alpha²,beta²) in terms of elementary real functions.
+                alpha, beta = p*(a+b+c) + a*b*c, sqrt(p)*(p+lam)
+                if alpha == beta:
+                    rc = 1/alpha
+                elif alpha < beta:
+                    t = sqrt(beta-alpha)*sqrt(beta+alpha)
+                    rc = atan(t/alpha)/t
+                else:
+                    t = sqrt(alpha-beta)*sqrt(alpha+beta)
+                    rc = asinh(t/beta)/t
+                total += 3*factor*rc
+                factor *= 0.25
+                p = (p+lam)*0.25
+            x, y, z = (x+lam)*0.25, (y+lam)*0.25, (z+lam)*0.25
+        raise ArithmeticError('Carlson duplication failed to converge')
+
+    def _principal(self, phi: float, kind: int, n: float) -> float:
+        m = self.m
+        if phi == 0:
+            return 0.0
+        if m == 1:
+            if kind == 2:
+                return sin(phi)
+            if abs(phi) == pi/2:
+                return copysign(inf, phi)
+            if kind == 1:
+                return asinh(tan(phi))
+        s = sin(phi)
+        x = 0.0 if abs(phi) == pi/2 else cos(phi)**2
+        y = x+(1-m)*s*s
+        if kind == 1:
+            return s*self._carlson(x, y, None)[0]
+        # RD(x,y,1) = RJ(x,y,1,1).
+        p = 1.0 if kind == 2 else x+(1-n)*s*s
+        rf, rj = self._carlson(x, y, p)
+        return s*(rf + (n if kind == 3 else -m)*s*s*rj/3)
+
+    def _integral(self, phi: float, kind: int, n: float = 0.0) -> float:
+        if not isfinite(phi):
+            raise ValueError('expected a finite amplitude')
+        if self.m == 1 and kind != 2 and abs(phi) >= pi/2:
+            return copysign(inf, phi)
+        # All three integrands have period pi and are even.
+        r = remainder(phi, pi)
+        periods = round((phi-r)/pi)
+        value = self._principal(r, kind, n)
+        if periods:
+            value += 2*periods*self._principal(pi/2, kind, n)
+        return value
+
+    def first(self, phi: float = pi/2) -> float:
+        """Return F(phi | m), or K(m) by default. Divergent values are signed infinities.
+
+        Time Complexity:
+            O(1) at fixed precision by Carlson duplication.
+        """
+        return self._integral(phi, 1)
+
+    def second(self, phi: float = pi/2) -> float:
+        """Return E(phi | m), or the complete second integral by default.
+
+        Time Complexity:
+            O(1) at fixed precision by Carlson duplication.
+        """
+        return self._integral(phi, 2)
+
+    def third(self, n: float, phi: float = pi/2) -> float:
+        """Return Pi(n, phi | m) for finite characteristic n < 1.
+
+        Time Complexity:
+            O(1) at fixed precision by Carlson duplication.
+        """
+        if not isfinite(n) or n >= 1:
+            raise ValueError('expected a finite characteristic n < 1')
+        return self._integral(phi, 3, n)
+
+    def sn_cn_dn(self, u: float) -> tuple[float, float, float]:
+        """Return sn, cn and dn at a finite real argument by the arithmetic-geometric mean.
+
+        Time Complexity:
+            O(1) at fixed precision.
+        """
+        if not isfinite(u):
+            raise ValueError('expected a finite argument')
+        if self.m == 0:
+            return sin(u), cos(u), 1.0
+        if self.m == 1:
+            t = exp(-abs(u))
+            sech = 2*t/(1+t*t)
+            return tanh(u), sech, sech
+        a, b = 1.0, sqrt(1-self.m)
+        ratios: list[float] = []
+        while abs(a-b) > 3e-16*a:
+            ratios.append((a-b)/(a+b))
+            a, b = (a+b)/2, sqrt(a*b)
+        k = pi/(2*a)
+        u = remainder(u, 4*k)
+        x = abs(u)
+        reflected = x > k
+        if reflected:
+            x = 2*k-x
+        # Work near zero to avoid loss of precision in cn near K.
+        complement = x > k/2
+        if complement:
+            x = k-x
+        phi = (1 << len(ratios))*a*x
+        for ratio in reversed(ratios):
+            phi = (phi + asin(ratio*sin(phi)))/2
+        sn, cn = sin(phi), cos(phi)
+        dn = sqrt((1-self.m)+self.m*cn*cn) if self.m > 0 else sqrt(1-self.m*sn*sn)
+        if complement:
+            root = sqrt(1-self.m)
+            sn, cn, dn = cn/dn, root*sn/dn, root/dn
+        return copysign(sn, u), -cn if reflected else cn, dn
+
+
+__all__ = ['FloatDouble', 'JacobiElliptic']

@@ -56,6 +56,17 @@ assert best is not None and best.value == 7
 
 ## 組合せ探索
 
+各変数が 0 以上 M 以下の整数で M が小さいときに [BoundedIntegerTwoSatSolver](docs/sat.ja.md#boundedintegertwosatsolver) を使えます。変数ごとに `x >= t` という M 個の条件を真偽値で表します。例えば、非負整数について `x + y >= 3` は、`x >= 1 または y >= 3`、`x >= 2 または y >= 2`、`x >= 3 または y >= 1` の 3 条件をすべて満たすことと同じです。[ABC277 Ex](../../test/atcoder/abc277ex/bounded_integer_two_sat.py) に使用例があります。
+
+```python
+from cplib.optimization import BoundedIntegerTwoSatSolver
+
+solver = BoundedIntegerTwoSatSolver(2, 4)
+solver.add_sum(0, 1, 5, 5)
+solver.add_difference(0, 1, 1, 1)
+assert solver.solve() == [3, 2]
+```
+
 [EDPC D](../../test/atcoder/dpd/knapsack.py) と [EDPC E](../../test/atcoder/dpe/knapsack.py) は `knapsack` を直接使います。各品物を 1 回だけ選べるときは、[EDPC X](../../test/atcoder/dpx/knapsack.py) のように選択直前の重量を `limits` で制限したり、[TDPC H](../../test/atcoder/tdpch/knapsack.py) のように使える色の数を `groups` と `max_groups` で制限したりできます。
 
 ```python
@@ -185,6 +196,7 @@ assert sat.solve().value == 10
 | --- | --- | --- |
 | [`TwoSatResult`](docs/sat.ja.md#twosatresult) | class | 2-SAT の求解結果。 |
 | [`TwoSatSolver`](docs/sat.ja.md#twosatsolver) | class | 強連結成分に基づく 2-SAT ソルバー。 |
+| [`BoundedIntegerTwoSatSolver`](docs/sat.ja.md#boundedintegertwosatsolver) | class | 値域が限られた整数変数 2 個の和や差に上下限を指定し、2-SAT で解きます。 |
 | [`ThreeSatResult`](docs/sat.ja.md#threesatresult) | class | 3-SAT の求解結果。 |
 | [`CnfSatResult`](docs/sat.ja.md#cnfsatresult) | class | 3-SAT への帰着で解いた一般の CNF-SAT の結果。 |
 | [`ThreeSatSolver`](docs/sat.ja.md#threesatsolver) | class | 単位伝播付きのバックトラック探索を反復処理で実装した 3-SAT ソルバー。 |

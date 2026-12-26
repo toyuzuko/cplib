@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 
 from cplib.datastructure.fenwicktree import FenwickTree
 from cplib.datastructure.segtree import RangeMinPointSet
@@ -245,6 +245,131 @@ def range_mex(arr: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[in
         [2, 1, 0]
     """
     return OfflineStaticRangeMexQuery(len(arr), arr).solve(queries)
+
+
+class OfflineStaticRangeXorBasisQuery:
+    """Answer subset XOR queries on half-open ranges of a fixed array.
+
+    Each batch sweeps right endpoints once. Keeping the latest possible
+    pivot positions lets a query ignore every pivot before its left endpoint.
+    The empty subset has XOR zero. B is the maximum input bit width, at least one.
+
+    Space Complexity:
+        O(n + q + B)
+
+    Examples:
+        >>> solver = OfflineStaticRangeXorBasisQuery([3, 5, 6])
+        >>> solver.solve([(0, 2, 6), (1, 2, 6)])
+        [True, False]
+    """
+
+    def __init__(self, arr: Sequence[int]) -> None:
+        """Copy the nonnegative input values.
+
+        Raises:
+            ValueError: If any value is negative.
+
+        Time Complexity:
+            O(n)
+        """
+        self._arr = list(arr)
+        if any(x < 0 for x in self._arr):
+            raise ValueError('array values must be nonnegative')
+        self._width = max(self._arr, default=0).bit_length()
+
+    def _sweep(
+        self, queries: Sequence[tuple[int, int] | tuple[int, int, int]],
+    ) -> Iterator[tuple[int, int, list[int], list[int]]]:
+        n = len(self._arr)
+        buckets: list[list[int]] = [[] for _ in range(n + 1)]
+        for i, query in enumerate(queries):
+            l, r = query[:2]
+            if not 0 <= l <= r <= n:
+                raise ValueError('query interval must satisfy 0 <= l <= r <= n')
+            buckets[r].append(i)
+
+        basis = [0] * self._width
+        positions = [-1] * self._width
+        for r, batch in enumerate(buckets):
+            if r:
+                pos = r - 1
+                x = self._arr[pos]
+                while x:
+                    bit = x.bit_length() - 1
+                    if not basis[bit]:
+                        basis[bit], positions[bit] = x, pos
+                        break
+                    if positions[bit] < pos:
+                        basis[bit], x = x, basis[bit]
+                        positions[bit], pos = pos, positions[bit]
+                    # The displaced vector can use this pivot without
+                    # introducing an index earlier than its own position.
+                    x ^= basis[bit]
+            for i in batch:
+                yield i, queries[i][0], basis, positions
+
+    def solve(self, queries: Sequence[tuple[int, int, int]]) -> list[bool]:
+        """Test whether a subset of arr[l:r] has XOR x for each (l, r, x).
+
+        Returns:
+            Membership flags in query order.
+
+        Raises:
+            ValueError: If a range is invalid or a target is negative.
+
+        Time Complexity:
+            O((n + q) B)
+
+        Examples:
+            >>> OfflineStaticRangeXorBasisQuery([2, 3]).solve([(0, 2, 1), (1, 1, 0)])
+            [True, True]
+        """
+        answers = [False] * len(queries)
+        for i, l, basis, positions in self._sweep(queries):
+            x = queries[i][2]
+            if x < 0:
+                raise ValueError('target must be nonnegative')
+            while x:
+                bit = x.bit_length() - 1
+                if bit >= self._width or positions[bit] < l:
+                    break
+                x ^= basis[bit]
+            answers[i] = x == 0
+        return answers
+
+    def max_xor(self, queries: Sequence[tuple[int, int]]) -> list[int]:
+        """Return the largest subset XOR of each valid range [l, r) in query order.
+
+        Time Complexity:
+            O((n + q) B)
+
+        Examples:
+            >>> OfflineStaticRangeXorBasisQuery([1, 2, 4]).max_xor([(0, 3), (1, 1)])
+            [7, 0]
+        """
+        answers = [0] * len(queries)
+        for i, l, basis, positions in self._sweep(queries):
+            x = 0
+            for bit in range(self._width - 1, -1, -1):
+                if positions[bit] >= l:
+                    x = max(x, x ^ basis[bit])
+            answers[i] = x
+        return answers
+
+    def rank(self, queries: Sequence[tuple[int, int]]) -> list[int]:
+        """Return the binary rank of each valid range [l, r) in query order.
+
+        Time Complexity:
+            O((n + q) B)
+
+        Examples:
+            >>> OfflineStaticRangeXorBasisQuery([3, 5, 6]).rank([(0, 3), (1, 2)])
+            [2, 1]
+        """
+        answers = [0] * len(queries)
+        for i, l, _, positions in self._sweep(queries):
+            answers[i] = sum(pos >= l for pos in positions)
+        return answers
 
 
 def range_frequency_sums(

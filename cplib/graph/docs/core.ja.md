@@ -22,7 +22,7 @@
 Graph(n: int, is_directed: bool = False, connectivity_check: bool = False)
 ```
 
-<details><summary>問題の解答例 (42)</summary>
+<details><summary>問題の解答例 (45)</summary>
 
 - [AOJ · ALDS1_11_A](../../../test/aoj/ALDS1_11_A.test.py)
 - [AOJ · ALDS1_11_B](../../../test/aoj/ALDS1_11_B.test.py)
@@ -45,6 +45,7 @@ Graph(n: int, is_directed: bool = False, connectivity_check: bool = False)
 - [AOJ · GRL_4_B](../../../test/aoj/GRL_4_B.test.py)
 - [Library Checker · biconnected_components.block_cut](../../../test/library_checker/biconnected_components.block_cut.test.py)
 - [Library Checker · biconnected_components](../../../test/library_checker/biconnected_components.test.py)
+- [Library Checker · bipartitematching.dilworth](../../../test/library_checker/bipartitematching.dilworth.test.py)
 - [Library Checker · chromatic_number](../../../test/library_checker/chromatic_number.test.py)
 - [Library Checker · chromatic_polynomial](../../../test/library_checker/chromatic_polynomial.test.py)
 - [Library Checker · connected_components_of_complement_graph](../../../test/library_checker/connected_components_of_complement_graph.test.py)
@@ -59,6 +60,7 @@ Graph(n: int, is_directed: bool = False, connectivity_check: bool = False)
 - [Library Checker · eulerian_trail_undirected](../../../test/library_checker/eulerian_trail_undirected.test.py)
 - [Library Checker · k_shortest_walk](../../../test/library_checker/k_shortest_walk.test.py)
 - [Library Checker · minimum_diameter_spanning_tree](../../../test/library_checker/minimum_diameter_spanning_tree.test.py)
+- [Library Checker · minimum_spanning_tree.kruskal_reconstruction_tree](../../../test/library_checker/minimum_spanning_tree.kruskal_reconstruction_tree.test.py)
 - [Library Checker · minimum_spanning_tree](../../../test/library_checker/minimum_spanning_tree.test.py)
 - [Library Checker · minimum_steiner_tree](../../../test/library_checker/minimum_steiner_tree.test.py)
 - [Library Checker · scc](../../../test/library_checker/scc.test.py)
@@ -66,6 +68,7 @@ Graph(n: int, is_directed: bool = False, connectivity_check: bool = False)
 - [Library Checker · shortest_path](../../../test/library_checker/shortest_path.test.py)
 - [Library Checker · two_edge_connected_components.bridge_tree](../../../test/library_checker/two_edge_connected_components.bridge_tree.test.py)
 - [Library Checker · two_edge_connected_components](../../../test/library_checker/two_edge_connected_components.test.py)
+- [Library Checker · unionfind.kruskal_reconstruction_tree](../../../test/library_checker/unionfind.kruskal_reconstruction_tree.test.py)
 
 </details>
 

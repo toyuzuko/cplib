@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../modular.py)
 
-[`batch_inverse_mod`](#batch_inverse_mod) · [`discrete_logarithm`](#discrete_logarithm) · [`tonelli_shanks`](#tonelli_shanks) · [`extended_gcd`](#extended_gcd) · [`chinese_remainder_theorem`](#chinese_remainder_theorem) · [`sqrt_mod`](#sqrt_mod) · [`kth_root_mod`](#kth_root_mod)
+[`batch_inverse_mod`](#batch_inverse_mod) · [`discrete_logarithm`](#discrete_logarithm) · [`tonelli_shanks`](#tonelli_shanks) · [`extended_gcd`](#extended_gcd) · [`chinese_remainder_theorem`](#chinese_remainder_theorem) · [`sqrt_mod`](#sqrt_mod) · [`kth_root_mod`](#kth_root_mod) · [`min_mod_linear`](#min_mod_linear) · [`argmin_mod_linear`](#argmin_mod_linear) · [`count_mod_less`](#count_mod_less) · [`kth_mod_linear`](#kth_mod_linear) · [`count_mod_increases`](#count_mod_increases)
 
 ## `batch_inverse_mod`
 
-[Source](../modular.py#L12)
+[Source](../modular.py#L14)
 
 Compute modular inverses using one inverse of a product.
 
@@ -48,7 +48,7 @@ batch_inverse_mod([], 7)  # => []
 
 ## `discrete_logarithm`
 
-[Source](../modular.py#L57) · [Library Checker · discrete_logarithm_mod](../../../test/library_checker/discrete_logarithm_mod.test.py)
+[Source](../modular.py#L59) · [Library Checker · discrete_logarithm_mod](../../../test/library_checker/discrete_logarithm_mod.test.py)
 
 Find the smallest nonnegative exponent with base**exponent == value modulo mod.
 
@@ -88,7 +88,7 @@ discrete_logarithm(2, 8, 13)  # => 3
 
 ## `tonelli_shanks`
 
-[Source](../modular.py#L138)
+[Source](../modular.py#L119)
 
 Compute the square root modulo a prime using the Tonelli-Shanks algorithm.
 
@@ -147,7 +147,7 @@ pow(tonelli_shanks(2, 7), 2, 7)  # => 2
 
 ## `extended_gcd`
 
-[Source](../modular.py#L316)
+[Source](../modular.py#L199)
 
 Return the gcd and a normalized coefficient from extended Euclid.
 
@@ -186,7 +186,7 @@ extended_gcd(6, 15)  # => (3, 3)
 
 ## `chinese_remainder_theorem`
 
-[Source](../modular.py#L364)
+[Source](../modular.py#L247)
 
 Chinese Remainder Theorem (CRT) solver.
 
@@ -224,7 +224,7 @@ chinese_remainder_theorem([2, 3], [3, 5])  # => (8, 15)
 
 ## `sqrt_mod`
 
-[Source](../modular.py#L418) · [Library Checker · sqrt_mod](../../../test/library_checker/sqrt_mod.test.py)
+[Source](../modular.py#L301) · [Library Checker · sqrt_mod](../../../test/library_checker/sqrt_mod.test.py)
 
 Compute a square root modulo any positive integer.
 
@@ -286,7 +286,7 @@ sqrt_mod(3, 7)  # => -1
 
 ## `kth_root_mod`
 
-[Source](../modular.py#L547) · [Library Checker · kth_root_mod](../../../test/library_checker/kth_root_mod.test.py)
+[Source](../modular.py#L478) · [Library Checker · kth_root_mod](../../../test/library_checker/kth_root_mod.test.py)
 
 Compute a kth root modulo a prime.
 
@@ -326,4 +326,80 @@ from cplib.mathematics import kth_root_mod
 
 root = kth_root_mod(2, 4, 7)
 pow(root, 2, 7)  # => 4
+```
+
+## `min_mod_linear`
+
+[Source](../modular.py#L599)
+
+Return the minimum of (a*i+b) mod m over 0 <= i < n.
+
+```python
+min_mod_linear(n: int, m: int, a: int, b: int) -> int
+```
+
+**Time** — O(log(m + 1)) integer operations.
+
+## `argmin_mod_linear`
+
+[Source](../modular.py#L622)
+
+Return the first index attaining min_mod_linear.
+
+```python
+argmin_mod_linear(n: int, m: int, a: int, b: int) -> int
+```
+
+**Time** — O(log(m + 1)) integer operations.
+
+## `count_mod_less`
+
+[Source](../modular.py#L634)
+
+Count indices 0 <= i < n with (a*i+b) mod m strictly below c.
+
+```python
+count_mod_less(n: int, m: int, a: int, b: int, c: int) -> int
+```
+
+**Time** — O(log(m + 1)) integer operations.
+
+## `kth_mod_linear`
+
+[Source](../modular.py#L648)
+
+Return the zero-based k-th smallest residue with multiplicities.
+
+```python
+kth_mod_linear(n: int, m: int, a: int, b: int, k: int) -> int
+```
+
+**Time** — O(log²(m + 1)) integer operations.
+
+**Examples**
+
+```python
+from cplib.mathematics import kth_mod_linear
+
+[kth_mod_linear(4, 6, 3, 1, k) for k in range(4)]  # => [1, 1, 4, 4]
+```
+
+## `count_mod_increases`
+
+[Source](../modular.py#L671)
+
+Count strict rises among n residues starting at start with cyclic increments.
+
+```python
+count_mod_increases(n: int, m: int, start: int, steps: Sequence[int]) -> int
+```
+
+**Time** — O(len(steps)) integer operations.
+
+**Examples**
+
+```python
+from cplib.mathematics import count_mod_increases
+
+count_mod_increases(5, 2, 3, [3, 1, 4])  # => 1
 ```

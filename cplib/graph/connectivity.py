@@ -220,13 +220,13 @@ class UndoableDSUWithComponentAggregate(Generic[ValueT]):
             ``None``.
 
         Raises:
-            ValueError: If snapshot number is invalid.
+            ValueError: If the snapshot number is odd or outside the current history range.
 
         Time Complexity:
             ``O(|history| - snap)``
 
         """
-        if snap < 0 or snap > len(self.his):
+        if snap < 0 or snap > len(self.his) or snap & 1:
             raise ValueError('invalid snapshot number')
         while snap < len(self.his):
             self.undo()
@@ -408,10 +408,11 @@ class UndoableDSUWithLazyAggregate(Generic[VertexValueT, AggregateT, ActionT]):
         self.lazy_id = lazy_id
         self.value_to_aggregate = value_to_aggregate
         self.par_size = [-1] * self.n
-        self.tag = [lazy_id for _ in range(self.n)]
+        self.tag = [lazy_id] * self.n
         self.value = values[:]
         self.sub_agg = [value_to_aggregate(v) for v in values]
-        self.his: list[tuple[bool, int, int, int, int]] = []
+        # Each attempted merge records the child and its former negative size.
+        self.his: list[int] = []
 
     def leader(self, a: int) -> int:
         """
@@ -492,24 +493,26 @@ class UndoableDSUWithLazyAggregate(Generic[VertexValueT, AggregateT, ActionT]):
         Time Complexity:
             ``O(log n)``
         """
-        assert 0 <= a < self.n
-        assert 0 <= b < self.n
         x = self.leader(a)
         y = self.leader(b)
         if x == y:
-            self.his.append((False, x, 0, y, 0))
+            self.his.append(-1)
+            self.his.append(0)
             return False
-        if -self.par_size[x] < -self.par_size[y]:
+        parent = self.par_size
+        if parent[x] > parent[y]:
             x, y = y, x
-        size_y = -self.par_size[y]
-        self.his.append((True, x, self.par_size[x], y, self.par_size[y]))
-        self.par_size[x] += self.par_size[y]
-        self.par_size[y] = x
+        old_size = parent[y]
+        self.his.append(y)
+        self.his.append(old_size)
+        parent[x] += old_size
+        parent[y] = x
         self.sub_agg[x] = self.op(self.sub_agg[x], self.sub_agg[y])
         # Store the attached component in the parent tag's coordinate system.
-        inverse = self.difference(self.lazy_id, self.tag[x])
-        self.tag[y] = self.composition(inverse, self.tag[y])
-        self.sub_agg[y] = self.mapping_aggregate(inverse, self.sub_agg[y], size_y)
+        if self.tag[x] is not self.lazy_id:
+            inverse = self.difference(self.lazy_id, self.tag[x])
+            self.tag[y] = self.composition(inverse, self.tag[y])
+            self.sub_agg[y] = self.mapping_aggregate(inverse, self.sub_agg[y], -old_size)
         return True
 
     def undo(self) -> None:
@@ -527,16 +530,18 @@ class UndoableDSUWithLazyAggregate(Generic[VertexValueT, AggregateT, ActionT]):
         """
         if not self.his:
             raise ValueError('no history to undo')
-        merged, x, par_size_x, y, par_size_y = self.his.pop()
-        if not merged:
+        old_size = self.his.pop()
+        y = self.his.pop()
+        if y < 0:
             return
-        size_y = -par_size_y
-        restored_y = self.mapping_aggregate(self.tag[x], self.sub_agg[y], size_y)
-        self.par_size[x] = par_size_x
-        self.par_size[y] = par_size_y
-        self.sub_agg[x] = self.op(self.sub_agg[x], self.agg_inv(restored_y))
-        self.sub_agg[y] = restored_y
-        self.tag[y] = self.composition(self.tag[x], self.tag[y])
+        # No path compression: once later merges are undone, y still points to x.
+        x = self.par_size[y]
+        self.par_size[x] -= old_size
+        self.par_size[y] = old_size
+        if self.tag[x] is not self.lazy_id:
+            self.sub_agg[y] = self.mapping_aggregate(self.tag[x], self.sub_agg[y], -old_size)
+            self.tag[y] = self.composition(self.tag[x], self.tag[y])
+        self.sub_agg[x] = self.op(self.sub_agg[x], self.agg_inv(self.sub_agg[y]))
 
     def snapshot(self) -> int:
         """
@@ -548,7 +553,7 @@ class UndoableDSUWithLazyAggregate(Generic[VertexValueT, AggregateT, ActionT]):
         Time Complexity:
             O(1)
         """
-        return len(self.his)
+        return len(self.his) // 2
 
     def rollback(self, snap: int) -> None:
         """
@@ -566,9 +571,9 @@ class UndoableDSUWithLazyAggregate(Generic[VertexValueT, AggregateT, ActionT]):
         Time Complexity:
             ``O(|history| - snap)``
         """
-        if snap < 0 or snap > len(self.his):
+        if snap < 0 or snap > len(self.his) // 2:
             raise ValueError('invalid snapshot number')
-        while snap < len(self.his):
+        while 2 * snap < len(self.his):
             self.undo()
 
     def vertex_apply(self, a: int, f: ActionT) -> None:
@@ -589,23 +594,30 @@ class UndoableDSUWithLazyAggregate(Generic[VertexValueT, AggregateT, ActionT]):
             ``O(log n)``
         """
         assert 0 <= a < self.n
-        path: list[int] = []
+        tags, parent = self.tag, self.par_size
         tag = self.lazy_id
         v = a
         while v >= 0:
-            path.append(v)
-            tag = self.composition(self.tag[v], tag)
-            v = self.par_size[v]
+            if tags[v] is not self.lazy_id:
+                tag = self.composition(tags[v], tag)
+            v = parent[v]
         old = self.value[a]
-        current = self.mapping_value(tag, old)
-        updated = self.mapping_value(f, current)
-        new = self.mapping_value(self.difference(self.lazy_id, tag), updated)
+        if tag is self.lazy_id:
+            new = self.mapping_value(f, old)
+        else:
+            current = self.mapping_value(tag, old)
+            updated = self.mapping_value(f, current)
+            new = self.mapping_value(self.difference(self.lazy_id, tag), updated)
         self.value[a] = new
-        for v in path:
-            old = self.mapping_value(self.tag[v], old)
-            new = self.mapping_value(self.tag[v], new)
+        # Walk up again without a temporary path. Each ancestor sees
+        # the two values after applying the tags from the vertex up to it.
+        v = a
+        while v >= 0:
+            old = self.mapping_value(tags[v], old)
+            new = self.mapping_value(tags[v], new)
             delta = self.op(self.value_to_aggregate(new), self.agg_inv(self.value_to_aggregate(old)))
             self.sub_agg[v] = self.op(self.sub_agg[v], delta)
+            v = parent[v]
 
     def component_apply(self, a: int, f: ActionT) -> None:
         """
@@ -646,12 +658,12 @@ class UndoableDSUWithLazyAggregate(Generic[VertexValueT, AggregateT, ActionT]):
             ``O(log n)``
         """
         assert 0 <= a < self.n
-        tag = self.lazy_id
-        v = a
-        while v >= 0:
-            tag = self.composition(self.tag[v], tag)
-            v = self.par_size[v]
-        return self.mapping_value(tag, self.value[a])
+        value = self.value[a]
+        while a >= 0:
+            if self.tag[a] is not self.lazy_id:
+                value = self.mapping_value(self.tag[a], value)
+            a = self.par_size[a]
+        return value
 
     def component_aggregate(self, a: int) -> AggregateT:
         """
@@ -679,13 +691,15 @@ class OfflineDynamicConnectivity(Generic[VertexValueT, AggregateT, ActionT]):
 
     Handles edge insertions/deletions and connectivity queries offline.
     Supports vertex and component updates together with connectivity queries.
-    Uses segment tree of time intervals with undoable DSU.
+    The time segment tree covers only timestamps with queries, including
+    updates. The default integer mode uses additive tags and component sums.
+    Custom operations use the generic undoable DSU.
 
     Attributes:
         n: Number of vertices.
         time_max: Number of allowed timestamps (constructor limit plus one).
         dsu: Undoable DSU structure.
-        seg: Segment tree for time intervals.
+        seg: Compressed time segment tree built by the last ``run()``. Empty nodes are ``None``.
         queries: List of queries at each time.
 
     Examples:
@@ -698,7 +712,7 @@ class OfflineDynamicConnectivity(Generic[VertexValueT, AggregateT, ActionT]):
         [1, 0]
 
     Space Complexity:
-        O(n + time_max + q + k log time_max), where ``q`` is the number of stored point queries and ``k`` is the number of edge-active intervals
+        O(n + time_max + q + k log(p + 2)), where ``q`` queries use ``p`` distinct timestamps and ``k`` counts edge-active intervals.
 
     """
     def __init__(
@@ -762,8 +776,7 @@ class OfflineDynamicConnectivity(Generic[VertexValueT, AggregateT, ActionT]):
             raise ValueError('values length must match n')
         self.n = n
         self.time_max = time_max + 1
-        self.log = (self.time_max - 1).bit_length()
-        self.size = 1 << self.log
+        self._integer_sum = op is None
         self.edges: list[tuple[int, int, int]] = []  # (l, r, edge)
         self.insert_times: dict[int, int] = {}
         self.unerased_edges: set[int] = set()
@@ -810,13 +823,13 @@ class OfflineDynamicConnectivity(Generic[VertexValueT, AggregateT, ActionT]):
             )
             self.value_difference = value_difference
         self._initial_values = self.dsu.value[:]
-        self.seg: list[list[int]] = [[] for _ in range(2 * self.size)]
+        self.seg: list[list[int] | None] = []
         self.queries: list[list[
             tuple[Literal[0, 3], int, ActionT]
             | tuple[Literal[1], int, VertexValueT]
             | tuple[Literal[2, 4], int, None]
             | tuple[Literal[5], int, int]
-        ]] = [[] for _ in range(self.time_max + 1)]
+        ]] = [[] for _ in range(self.time_max)]
 
 
     def insert_edge(self, u: int, v: int, t: int) -> None:
@@ -1092,65 +1105,184 @@ class OfflineDynamicConnectivity(Generic[VertexValueT, AggregateT, ActionT]):
             determined before processing that timestamp's queries.
 
         Time Complexity:
-            ``O(n + time_max + (k log time_max + q) log n + k log time_max)``, where ``k`` is the number of edge-active intervals and ``q`` is the number of submitted queries
+            ``O(n + time_max + (k log(p + 2) + q) log(n + 2))``, where ``q`` queries use ``p`` distinct timestamps and ``k`` counts edge-active intervals.
         """
         dsu = self.dsu
         dsu.par_size = [-1] * self.n
-        dsu.tag = [dsu.lazy_id for _ in range(self.n)]
+        dsu.tag = [dsu.lazy_id] * self.n
         dsu.value = self._initial_values[:]
         dsu.sub_agg = [dsu.value_to_aggregate(v) for v in dsu.value]
-        dsu.his = []
-        self.seg = [[] for _ in range(2 * self.size)]
+        dsu.his.clear()
+
+        # rank[t] counts timestamps strictly before t with at least one query.
+        # Include updates even when they do not themselves return a result.
+        times: list[int] = []
+        rank = [0] * (self.time_max + 1)
+        for t, queries in enumerate(self.queries):
+            rank[t] = len(times)
+            if queries:
+                times.append(t)
+        count = len(times)
+        rank[-1] = count
+        if not count:
+            self.seg = []
+            return []
+        size = 1 << (count - 1).bit_length()
+        self.seg = [None] * (2 * size)
+        seg = self.seg
         intervals = self.edges + [(self.insert_times[e], self.time_max, e) for e in self.unerased_edges]
-        for l, r, e in intervals:
-            l += self.size
-            r += self.size
+        for start, end, edge in intervals:
+            l, r = rank[start], rank[end]
+            if l == r:
+                continue
+            l += size
+            # No events in the padding. Cover it to coalesce trailing intervals.
+            r = 2 * size if r == count else size + r
             while l < r:
                 if l & 1:
-                    self.seg[l].append(e)
+                    bucket = seg[l]
+                    if bucket is None:
+                        seg[l] = [edge]
+                    else:
+                        bucket.append(edge)
                     l += 1
                 if r & 1:
                     r -= 1
-                    self.seg[r].append(e)
+                    bucket = seg[r]
+                    if bucket is None:
+                        seg[r] = [edge]
+                    else:
+                        bucket.append(edge)
                 l >>= 1
                 r >>= 1
-        return self._dfs()
+        del rank, intervals
+        if self._integer_sum:
+            result = cast(OfflineDynamicConnectivity[int, int, int], self)._dfs_sum(times)
+            return cast(list[VertexValueT | AggregateT | int], result)
+        return self._dfs(times)
 
-    def _dfs(self) -> list[VertexValueT | AggregateT | int]:
+    def _dfs(self, times: list[int]) -> list[VertexValueT | AggregateT | int]:
+        dsu, seg = self.dsu, self.seg
+        size = len(seg) // 2
         stack = [1]
         res: list[VertexValueT | AggregateT | int] = []
         while stack:
             k = stack.pop()
-            if k >= 0:
-                if self.size + self.time_max <= k:
-                    continue
-                stack.append(~k)
-                for e in self.seg[k]:
-                    self.dsu.merge(e // self.n, e % self.n)
-                if self.size <= k:
-                    for query in self.queries[k - self.size]:
-                        if query[0] == 0:
-                            self.dsu.vertex_apply(query[1], query[2])
-                        elif query[0] == 1:
-                            if self.value_difference is None:
-                                raise ValueError('vertex_set requires value_difference')
-                            cur = self.dsu.vertex_get(query[1])
-                            self.dsu.vertex_apply(query[1], self.value_difference(query[2], cur))
-                        elif query[0] == 2:
-                            res.append(self.dsu.vertex_get(query[1]))
-                        elif query[0] == 3:
-                            self.dsu.component_apply(query[1], query[2])
-                        elif query[0] == 4:
-                            res.append(self.dsu.component_aggregate(query[1]))
-                        elif query[0] == 5:
-                            res.append(int(self.dsu.same(query[1], query[2])))
+            if k < 0:
+                dsu.rollback(~k)
+                continue
+            edges = seg[k]
+            if edges:
+                stack.append(~dsu.snapshot())
+                for e in edges:
+                    dsu.merge(e // self.n, e % self.n)
+            if k < size:
+                stack.append(k << 1 | 1)
+                stack.append(k << 1)
+                continue
+            if k - size >= len(times):
+                continue
+            for query in self.queries[times[k - size]]:
+                if query[0] == 0:
+                    dsu.vertex_apply(query[1], query[2])
+                elif query[0] == 1:
+                    if self.value_difference is None:
+                        raise ValueError('vertex_set requires value_difference')
+                    cur = dsu.vertex_get(query[1])
+                    dsu.vertex_apply(query[1], self.value_difference(query[2], cur))
+                elif query[0] == 2:
+                    res.append(dsu.vertex_get(query[1]))
+                elif query[0] == 3:
+                    dsu.component_apply(query[1], query[2])
+                elif query[0] == 4:
+                    res.append(dsu.component_aggregate(query[1]))
+                elif query[0] == 5:
+                    res.append(int(dsu.same(query[1], query[2])))
+        return res
+
+    def _dfs_sum(self: OfflineDynamicConnectivity[int, int, int], times: list[int]) -> list[int]:
+        """Specialize the rollback DSU for additive tags and integer component sums."""
+        dsu, seg, n = self.dsu, self.seg, self.n
+        parent, tag, value, total = dsu.par_size, dsu.tag, dsu.value, dsu.sub_agg
+        history: list[int] = []
+        res: list[int] = []
+        size = len(seg) // 2
+        stack = [1]
+        while stack:
+            k = stack.pop()
+            if k < 0:
+                while len(history) > ~k:
+                    old_size = history.pop()
+                    y = history.pop()
+                    x = parent[y]
+                    parent[x] -= old_size
+                    parent[y] = old_size
+                    # Undo the link while retaining additions made since the merge.
+                    tag[y] += tag[x]
+                    total[y] -= tag[x] * old_size
+                    total[x] -= total[y]
+                continue
+
+            edges = seg[k]
+            if edges:
+                snap = len(history)
+                for e in edges:
+                    x, y = divmod(e, n)
+                    while parent[x] >= 0:
+                        x = parent[x]
+                    while parent[y] >= 0:
+                        y = parent[y]
+                    if x == y:
+                        continue
+                    if parent[x] > parent[y]:
+                        x, y = y, x
+                    history.append(y)
+                    history.append(parent[y])
+                    total[x] += total[y]
+                    # The child must not inherit earlier additions to the parent.
+                    tag[y] -= tag[x]
+                    total[y] += tag[x] * parent[y]
+                    parent[x] += parent[y]
+                    parent[y] = x
+                if len(history) > snap:
+                    stack.append(~snap)
+            if k < size:
+                stack.append(k << 1 | 1)
+                stack.append(k << 1)
+                continue
+            if k - size >= len(times):
+                continue
+            for kind, u, arg in self.queries[times[k - size]]:
+                if kind == 1 or kind == 2:
+                    current = value[u]
+                    v = u
+                    while v >= 0:
+                        current += tag[v]
+                        v = parent[v]
+                    if kind == 2:
+                        res.append(current)
+                        continue
+                    arg = cast(int, arg) - current
+                if kind < 2:
+                    delta = cast(int, arg)
+                    value[u] += delta
+                    while u >= 0:
+                        total[u] += delta
+                        u = parent[u]
                 else:
-                    stack.append(k << 1 | 1)
-                    stack.append(k << 1)
-            else:
-                k = ~k
-                for e in self.seg[k]:
-                    self.dsu.undo()
+                    while parent[u] >= 0:
+                        u = parent[u]
+                    if kind == 3:
+                        delta = cast(int, arg)
+                        tag[u] += delta
+                        total[u] -= delta * parent[u]
+                    elif kind == 4:
+                        res.append(total[u])
+                    else:
+                        v = cast(int, arg)
+                        while parent[v] >= 0:
+                            v = parent[v]
+                        res.append(int(u == v))
         return res
 
 
@@ -1159,9 +1291,9 @@ class SimpleOnlineDynamicConnectivity(Generic[ValueT]):
     Simple online dynamic connectivity with component aggregates.
 
     This structure maintains one spanning forest with :class:`EulerTourTree`
-    and keeps every non-tree edge in ordinary adjacency sets. When a tree edge
-    is deleted, it scans the smaller side of the cut to find one replacement
-    non-tree edge.
+    and keeps every non-tree edge in ordinary adjacency sets. After a tree
+    edge is deleted, it skips the replacement search if no non-tree edges
+    remain. Otherwise it scans the smaller side of the cut.
 
     The implementation is online and simple, but it is not the Holm-de
     Lichtenberg-Thorup polylogarithmic structure. Insertions and queries are
@@ -1296,7 +1428,7 @@ class SimpleOnlineDynamicConnectivity(Generic[ValueT]):
             ValueError: If the edge does not exist or is a self-loop.
 
         Time Complexity:
-            Non-tree edge deletion is ``O(1)``. Tree edge deletion is ``O(log n + k + b)``, where ``k`` is the size of the smaller side of the cut and ``b`` is the number of non-tree incidences scanned there.
+            Non-tree edge deletion takes ``O(1)`` expected time. Tree edge deletion takes ``O(log n)`` expected time in a forest and ``O(log n + k + b)`` expected time in general.
 
         """
         key = self._normalize(u, v)
@@ -1307,7 +1439,8 @@ class SimpleOnlineDynamicConnectivity(Generic[ValueT]):
             self._remove_non_tree_edge(key[0], key[1])
             return False
         self.forest.cut(key[0], key[1])
-        self._find_replacement(key[0], key[1])
+        if len(self.edge_tree) > len(self.forest.edge_node):
+            self._find_replacement(key[0], key[1])
         return True
 
     def same(self, u: int, v: int) -> bool:
@@ -1424,19 +1557,21 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
     """
     HDLT-style online dynamic connectivity with component aggregates.
 
-    This implementation keeps exact edge levels and a forest for every level.
-    It follows the standard Holm-de Lichtenberg-Thorup replacement strategy:
-    when a tree edge of level ``i`` is deleted, it scans the smaller side in
-    each forest ``F_i, F_{i-1}, ..., F_0``; internal level-``i`` edges are
-    promoted to ``i + 1`` and the first crossing non-tree edge becomes the
-    replacement tree edge.
+    Forest ``F_i`` contains tree edges at levels ``i`` and above. Each edge
+    has searchable incidences only at its own level. After cutting a tree
+    edge, the smaller side promotes its tree edges before promoting any
+    internal non-tree edges. A crossing edge reconnects the two sides.
+
+    Only the base forest maintains vertex values. Upper forests are
+    allocated on demand.
 
     Complexity Notation:
         n: Number of vertices.
-        m: Number of edge records ever inserted and still retained internally.
+        m: Maximum number of simultaneously active edges.
+        L: Number of allocated levels, at most ``1 + floor(log n)`` for positive ``n``.
 
     Space Complexity:
-        O((n + m) log n)
+        O(n L + m)
 
     Examples:
         >>> from operator import add
@@ -1449,7 +1584,7 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
         False
     """
 
-    __slots__ = ('n', 'e', 'op', 'levels', 'forest', 'edge_u', 'edge_v', 'edge_level', 'edge_is_tree', 'edge_tree_mask', 'edge_alive', 'edge_id', 'incident', 'incident_count', 'mark', 'stamp')
+    __slots__ = ('_level', '_pos', '_tree', '_non_tree', '_unit')
 
     def __init__(self, n: int, e: ValueT, op: Callable[[ValueT, ValueT], ValueT], values: Sequence[ValueT] | None = None) -> None:
         """
@@ -1468,136 +1603,128 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
             ValueError: If ``values`` does not have length ``n``.
 
         Time Complexity:
-            ``O(n log n)``
+            ``O(n)``
 
         """
         self.n = n
         self.e = e
         self.op = op
-        self.levels = max(1, n.bit_length())
-        base_values = list(values) if values is not None else [e] * n
-        if len(base_values) != n:
+        if values is not None and len(values) != n:
             raise ValueError('values length must match n')
-        self.forest = [EulerTourTree(n, e, op) for _ in range(self.levels)]
-        for ett in self.forest:
-            ett.build(base_values)
-        self.edge_u: list[int] = []
-        self.edge_v: list[int] = []
-        self.edge_level: list[int] = []
-        self.edge_is_tree: list[bool] = []
-        self.edge_tree_mask: list[int] = []
-        self.edge_alive: list[bool] = []
-        self.edge_id: dict[tuple[int, int], int] = {}
-        self.incident: list[list[list[int]]] = [[[ ] for _ in range(n)] for _ in range(self.levels)]
-        self.incident_count = [[0] * n for _ in range(self.levels)]
-        self.mark = [0] * n
-        self.stamp = 1
+        self.forest = [EulerTourTree(n, e, op)]
+        if values is not None:
+            self.forest[0].build(values)
 
-    def _normalize(self, u: int, v: int) -> tuple[int, int]:
-        if not (0 <= u < self.n and 0 <= v < self.n):
-            raise ValueError('vertex index out of range')
-        if u == v:
-            raise ValueError('self-loop is not supported')
+        # In F_i a tree edge of level j occurs iff i <= j. For searching
+        # either kind of edge, keep its two incidences only at level j.
+        self._level: dict[tuple[int, int], int] = {}
+        # Dense adjacency lists let us take a candidate in O(1), even if
+        # a high-degree vertex has since lost almost all its neighbors.
+        self._pos: dict[int, int] = {}
+        self._tree: list[dict[int, list[int]]] = [{}]
+        self._non_tree: list[dict[int, list[int]]] = [{}]
+        # Each counter sums at most n marked vertices, so the low (tree)
+        # counter cannot carry into the high (non-tree) counter.
+        self._unit = 1 << n.bit_length()
+
+    def _mark(self, level: int, v: int, delta: int) -> None:
+        forest = self.forest[level]
+        node = forest.root_node[v]
+        forest.mark_val[node] += delta
+        while node:
+            forest.mark_acc[node] += delta
+            node = forest.par[node]
+
+    def _marked_vertex(self, level: int, v: int, mask: int) -> int:
+        """Find a vertex with an incidence of the requested kind in v's tree."""
+        forest = self.forest[level]
+        node = forest.root_node[v]
+        while forest.par[node]:
+            node = forest.par[node]
+        if not forest.mark_acc[node] & mask:
+            return -1
+        while True:
+            left = forest.ptr[node << 1]
+            if forest.mark_acc[left] & mask:
+                node = left
+            elif forest.mark_val[node] & mask:
+                return forest.vertex_id[node]
+            else:
+                node = forest.ptr[node << 1 | 1]
+
+    def _add_edge(self, level: int, u: int, v: int, tree: bool) -> None:
+        self._level[u, v] = level
+        adj = self._tree[level] if tree else self._non_tree[level]
+        for x, y in ((u, v), (v, u)):
+            row = adj.get(x)
+            if row is None:
+                adj[x] = row = []
+                self._mark(level, x, 1 if tree else self._unit)
+            self._pos[x * self.n + y] = len(row)
+            row.append(y)
+
+    def _remove_edge(self, level: int, u: int, v: int | None, tree: bool) -> tuple[int, int]:
+        """Unlink both incidences, moving the last neighbor into each vacated slot."""
+        adj = self._tree[level] if tree else self._non_tree[level]
+        if v is None:
+            v = adj[u][-1]
+        for x, y in ((u, v), (v, u)):
+            row = adj[x]
+            i = self._pos.pop(x * self.n + y)
+            last = row.pop()
+            if last != y:
+                row[i] = last
+                self._pos[x * self.n + last] = i
+            if not row:
+                del adj[x]
+                self._mark(level, x, -1 if tree else -self._unit)
         return (u, v) if u < v else (v, u)
 
-    def _forest0(self) -> EulerTourTree[ValueT]:
-        return self.forest[0]
+    def _promote_tree(self, level: int, u: int) -> None:
+        # Connect the whole smaller side in F_(i+1) before promoting
+        # any of its internal non-tree edges.
+        while (x := self._marked_vertex(level, u, self._unit - 1)) >= 0:
+            a, b = self._remove_edge(level, x, None, True)
+            if level + 1 == len(self.forest):
+                # Upper levels need only topology, sizes and marks.
+                self.forest.append(EulerTourTree(self.n, self.e, lambda left, _: left))
+                self._tree.append({})
+                self._non_tree.append({})
+            self.forest[level + 1].link(a, b)
+            self._add_edge(level + 1, a, b, True)
 
-    def _add_incident(self, level: int, vertex: int, edge_id: int) -> None:
-        self.incident[level][vertex].append(edge_id)
-        self.incident_count[level][vertex] += 1
-        if self.incident_count[level][vertex] == 1:
-            self.forest[level].set_mark(vertex, 1)
-
-    def _remove_incident(self, level: int, vertex: int, edge_id: int) -> None:
-        self.incident_count[level][vertex] -= 1
-        if self.incident_count[level][vertex] == 0:
-            self.forest[level].set_mark(vertex, 0)
-
-    def _promote_edge(self, edge_id: int, level: int) -> None:
-        if level + 1 >= self.levels:
-            return
-        u = self.edge_u[edge_id]
-        v = self.edge_v[edge_id]
-        self.edge_level[edge_id] = level + 1
-        self._add_incident(level + 1, u, edge_id)
-        self._add_incident(level + 1, v, edge_id)
-        if self.edge_is_tree[edge_id] and ((self.edge_tree_mask[edge_id] >> level) & 1) and not self.forest[level + 1].same(u, v):
-            self.forest[level + 1].link(u, v)
-            self.edge_tree_mask[edge_id] |= 1 << (level + 1)
-
-    def _link_tree_edge(self, edge_id: int) -> bool:
-        u = self.edge_u[edge_id]
-        v = self.edge_v[edge_id]
-        hi = self.edge_level[edge_id]
-        mask = 0
-        for level in range(hi + 1):
-            if self.forest[level].same(u, v):
-                continue
-            self.forest[level].link(u, v)
-            mask |= 1 << level
-        if mask == 0:
-            return False
-        self.edge_is_tree[edge_id] = True
-        self.edge_tree_mask[edge_id] = mask
-        return True
-
-    def _cut_tree_edge(self, edge_id: int) -> None:
-        u = self.edge_u[edge_id]
-        v = self.edge_v[edge_id]
-        mask = self.edge_tree_mask[edge_id]
-        level = 0
-        while mask:
-            if mask & 1:
-                self.forest[level].cut(u, v)
-            mask >>= 1
-            level += 1
-        self.edge_is_tree[edge_id] = False
-        self.edge_tree_mask[edge_id] = 0
-
-    def _replace(self, max_level: int, u: int, v: int) -> bool:
+    def _replace(self, max_level: int, u: int, v: int) -> None:
+        probe_limit = 8
         for level in range(max_level, -1, -1):
-            if self.forest[level].component_size(u) > self.forest[level].component_size(v):
+            forest = self.forest[level]
+            if forest.component_size(u) > forest.component_size(v):
                 u, v = v, u
-            vertices = self.forest[level].component_vertices(u)
-            stamp = self.stamp
-            self.stamp += 1
-            for x in vertices:
-                self.mark[x] = stamp
-            suppressed: list[int] = []
-            seen: set[int] = set()
-            while self.forest[level].component_has_marked(u):
-                x = self.forest[level].find_marked(u)
-                if x < 0 or self.mark[x] != stamp:
-                    break
-                self.forest[level].set_mark(x, 0)
-                suppressed.append(x)
-                for edge_id in self.incident[level][x]:
-                    if edge_id in seen or not self.edge_alive[edge_id] or self.edge_level[edge_id] < level:
-                        continue
-                    seen.add(edge_id)
-                    a = self.edge_u[edge_id]
-                    b = self.edge_v[edge_id]
-                    if self.edge_is_tree[edge_id] and not ((self.edge_tree_mask[edge_id] >> level) & 1):
-                        continue
-                    if self.mark[a] == stamp and self.mark[b] == stamp:
-                        if self.edge_level[edge_id] == level:
-                            self._promote_edge(edge_id, level)
-                        continue
-                    if self.edge_is_tree[edge_id]:
-                        continue
-                    if self.forest[0].same(a, b):
-                        continue
-                    if not self._link_tree_edge(edge_id):
-                        continue
-                    for y in suppressed:
-                        if self.incident_count[level][y] > 0:
-                            self.forest[level].set_mark(y, 1)
-                    return True
-            for x in suppressed:
-                if self.incident_count[level][x] > 0:
-                    self.forest[level].set_mark(x, 1)
-        return False
+
+            # Probe a constant number of candidates before promoting a whole
+            # tree. Keep internal edges out of the search until it finishes.
+            deferred: list[tuple[int, int]] = []
+            promoted = False
+            while (x := self._marked_vertex(level, u, -self._unit)) >= 0:
+                a, b = self._remove_edge(level, x, None, False)
+                if not forest.same(a, b):
+                    for s, t in deferred:
+                        self._add_edge(level, s, t, False)
+                    self._add_edge(level, a, b, True)
+                    for i in range(level + 1):
+                        self.forest[i].link(a, b)
+                    return
+                if promoted:
+                    self._add_edge(level + 1, a, b, False)
+                else:
+                    deferred.append((a, b))
+                    if len(deferred) == probe_limit:
+                        self._promote_tree(level, u)
+                        for s, t in deferred:
+                            self._add_edge(level + 1, s, t, False)
+                        deferred.clear()
+                        promoted = True
+            for s, t in deferred:
+                self._add_edge(level, s, t, False)
 
     def insert_edge(self, u: int, v: int) -> bool:
         """
@@ -1614,27 +1741,18 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
             ValueError: If the edge already exists or is a self-loop.
 
         Time Complexity:
-            ``O(log^2 n)`` amortized expected.
+            ``O(log n)`` expected.
 
         """
-        key = self._normalize(u, v)
-        if key in self.edge_id and self.edge_alive[self.edge_id[key]]:
+        u, v = self._normalize(u, v)
+        if (u, v) in self._level:
             raise ValueError('edge already exists')
-        edge_id = len(self.edge_u)
-        self.edge_u.append(key[0])
-        self.edge_v.append(key[1])
-        self.edge_level.append(0)
-        self.edge_is_tree.append(False)
-        self.edge_tree_mask.append(0)
-        self.edge_alive.append(True)
-        self.edge_id[key] = edge_id
-        for level in range(self.edge_level[edge_id] + 1):
-            self._add_incident(level, key[0], edge_id)
-            self._add_incident(level, key[1], edge_id)
-        if not self._forest0().same(key[0], key[1]):
-            self._link_tree_edge(edge_id)
-            return True
-        return False
+        forest = self.forest[0]
+        tree = not forest.same(u, v)
+        if tree:
+            forest.link(u, v)
+        self._add_edge(0, u, v, tree)
+        return tree
 
     def erase_edge(self, u: int, v: int) -> bool:
         """
@@ -1651,24 +1769,22 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
             ValueError: If the edge does not exist or is a self-loop.
 
         Time Complexity:
-            ``O(log^2 n)`` amortized expected.
+            ``O(log^2 n)`` amortized expected time, plus a one-time ``O(n)`` allocation per new forest.
 
         """
         key = self._normalize(u, v)
-        edge_id = self.edge_id.get(key)
-        if edge_id is None or not self.edge_alive[edge_id]:
+        level = self._level.pop(key, None)
+        if level is None:
             raise ValueError('edge does not exist')
-        self.edge_alive[edge_id] = False
-        del self.edge_id[key]
-        level = self.edge_level[edge_id]
-        for current_level in range(level + 1):
-            self._remove_incident(current_level, key[0], edge_id)
-            self._remove_incident(current_level, key[1], edge_id)
-        if not self.edge_is_tree[edge_id]:
+        u, v = key
+        tree = key in self.forest[0].edge_node
+        self._remove_edge(level, u, v, tree)
+        if not tree:
             return False
-        cut_level = self.edge_tree_mask[edge_id].bit_length() - 1
-        self._cut_tree_edge(edge_id)
-        self._replace(cut_level, key[0], key[1])
+        for i in range(level + 1):
+            self.forest[i].cut(u, v)
+        if len(self._level) > len(self.forest[0].edge_node):
+            self._replace(level, u, v)
         return True
 
     def same(self, u: int, v: int) -> bool:
@@ -1693,7 +1809,7 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
             raise ValueError('vertex index out of range')
         if u == v:
             return True
-        return self._forest0().same(u, v)
+        return self.forest[0].same(u, v)
 
     def set(self, v: int, value: ValueT) -> None:
         """
@@ -1710,13 +1826,12 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
             ValueError: If ``v`` is out of range.
 
         Time Complexity:
-            ``O(log^2 n)`` expected.
+            ``O(log n)`` expected.
 
         """
         if not (0 <= v < self.n):
             raise ValueError('vertex index out of range')
-        for forest in self.forest:
-            forest.set(v, value)
+        self.forest[0].set(v, value)
 
     def get(self, v: int) -> ValueT:
         """
@@ -1737,7 +1852,7 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
         """
         if not (0 <= v < self.n):
             raise ValueError('vertex index out of range')
-        return self._forest0().get(v)
+        return self.forest[0].get(v)
 
     def component_aggregate(self, v: int) -> ValueT:
         """
@@ -1758,7 +1873,7 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
         """
         if not (0 <= v < self.n):
             raise ValueError('vertex index out of range')
-        return self._forest0().component_aggregate(v)
+        return self.forest[0].component_aggregate(v)
 
     def component_size(self, v: int) -> int:
         """
@@ -1779,7 +1894,7 @@ class HDLTOnlineDynamicConnectivity(SimpleOnlineDynamicConnectivity[ValueT]):
         """
         if not (0 <= v < self.n):
             raise ValueError('vertex index out of range')
-        return self._forest0().component_size(v)
+        return self.forest[0].component_size(v)
 
 
 OnlineDynamicConnectivity = SimpleOnlineDynamicConnectivity

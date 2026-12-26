@@ -1,11 +1,14 @@
-"""Check tree decomposition axioms and finite-domain DP against enumeration."""
+"""Check tree decompositions, variable elimination and frontier DP against enumeration."""
 
 from itertools import combinations, product
 from math import prod
+from operator import add
 from random import Random
 import unittest
 
-from cplib.graph import Graph, TreeDecomposition, tree_decomposition
+from cplib.graph import (
+    FrontierConnectivity, Graph, TreeDecomposition, connected_grid_dp, tree_decomposition,
+)
 from cplib.optimization import variable_elimination
 
 
@@ -140,3 +143,182 @@ class VariableEliminationTest(unittest.TestCase):
             variable_elimination([2], [], decomposition=tree)
         with self.assertRaises(ValueError):
             variable_elimination([2, 2], [((0, 1), range(4))], decomposition=tree)
+
+
+class FrontierConnectivityTest(unittest.TestCase):
+    def test_partitions_and_slot_reuse(self) -> None:
+        f = FrontierConnectivity(5)
+        a = f.state([9, 1, 9, 0, 5])
+        self.assertEqual(a, f.state([2, 6, 2, 0, 10**50]))
+        self.assertEqual(f.labels(a), (1, 2, 1, 0, 3))
+        b = f.merge(a, 1, 2)
+        self.assertEqual(b, f.merge(a, 0, 1))
+        self.assertEqual(b, f.merge(b, 2, 0))
+        self.assertEqual(f.labels(b), (1, 1, 1, 0, 2))
+        self.assertEqual(f.forget(a, 3), (a, False))
+        c, closed = f.forget(a, 0)
+        self.assertFalse(closed)
+        self.assertEqual(f.labels(c), (0, 1, 2, 0, 3))
+        d, closed = f.forget(c, 2)
+        self.assertTrue(closed)
+        self.assertEqual(f.labels(d), (0, 1, 0, 0, 2))
+        self.assertEqual(f.labels(f.introduce(d, 0)), (1, 2, 0, 0, 3))
+        self.assertEqual(f.labels(a), (1, 2, 1, 0, 3))
+
+    def test_grid_steps(self) -> None:
+        f = FrontierConnectivity(4)
+        state = f.state([0, 1, 2, 2])
+        # The previous row's rightmost cell is not a left neighbor.
+        for _ in range(2):
+            first, closed = f.grid_step(state, 0, True)
+            self.assertFalse(closed)
+            self.assertEqual(f.labels(first), (1, 2, 3, 3))
+            joined, closed = f.grid_step(first, 1, True)
+            self.assertFalse(closed)
+            self.assertEqual(f.labels(joined), (1, 1, 2, 2))
+            self.assertEqual(f.grid_step(state, 1, False), (f.state([0, 0, 1, 1]), True))
+            self.assertEqual(f.grid_step(state, 2, False), (f.state([0, 1, 0, 2]), False))
+
+    def test_invalid_operations(self) -> None:
+        with self.assertRaises(ValueError):
+            FrontierConnectivity(-1)
+        empty = FrontierConnectivity(0)
+        self.assertEqual(empty.state([]), empty.empty)
+        with self.assertRaises(IndexError):
+            empty.grid_step(empty.empty, 0, True)
+        f = FrontierConnectivity(2)
+        one = f.introduce(f.empty, 0)
+        with self.assertRaises(ValueError):
+            f.introduce(one, 0)
+        with self.assertRaises(ValueError):
+            f.merge(one, 0, 1)
+        for labels in ([1], [0, 0, 0], [-1, 0]):
+            with self.assertRaises(ValueError):
+                f.state(labels)
+        for bad in (-1, 2):
+            with self.assertRaises(IndexError):
+                f.labels(bad)
+            with self.assertRaises(IndexError):
+                f.forget(one, bad)
+            with self.assertRaises(IndexError):
+                f.merge(one, bad, 0)
+            with self.assertRaises(IndexError):
+                f.grid_step(bad, 0, True)
+
+    def test_edge_choices_on_a_cycle(self) -> None:
+        # Keep the start vertex while advancing through a cycle, using
+        # three live slots. Reject cycles and premature disconnections.
+        f = FrontierConnectivity(3)
+        start = f.introduce(f.empty, 0)
+        dp = {start: 1}
+        last = 0
+        for i in range(1, 12):
+            slot = 1 + i % 2
+            nxt: dict[int, int] = {}
+            for state, ways in dp.items():
+                s = f.introduce(state, slot)
+                for candidate in (s, f.merge(s, last, slot)):
+                    if last:
+                        candidate, closed = f.forget(candidate, last)
+                        if closed:
+                            continue
+                    nxt[candidate] = nxt.get(candidate, 0) + ways
+            dp = nxt
+            last = slot
+        # For a spanning tree the closing edge is forced exactly when
+        # the two remaining vertices are disconnected.
+        self.assertEqual(sum(dp.values()), 12)
+
+
+class ConnectedGridDPTest(unittest.TestCase):
+    @staticmethod
+    def connected_masks(h: int, w: int) -> list[int]:
+        # Independent oracle using a flood fill on every nonempty mask.
+        connected: list[int] = []
+        for mask in range(1, 1 << (h * w)):
+            queue = [(mask & -mask).bit_length() - 1]
+            seen = 1 << queue[0]
+            for v in queue:
+                y, x = divmod(v, w)
+                for ny, nx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                    if 0 <= ny < h and 0 <= nx < w:
+                        bit = 1 << (ny * w + nx)
+                        if mask & bit and not seen & bit:
+                            seen |= bit
+                            queue.append(ny * w + nx)
+            if seen == mask:
+                connected.append(mask)
+        return connected
+
+    def test_every_abc296_board_up_to_three_by_three(self) -> None:
+        def paint(cost: int, black: bool, take: bool) -> int | None:
+            if black:
+                return cost if take else None
+            return cost + int(take)
+
+        for h in range(1, 4):
+            for w in range(1, 4):
+                masks = self.connected_masks(h, w)
+                for required in range(1, 1 << (h * w)):
+                    grid = [[bool(required & (1 << (i * w + j))) for j in range(w)] for i in range(h)]
+                    expected = min((s ^ required).bit_count() for s in masks if s & required == required)
+                    self.assertEqual(connected_grid_dp(grid, 0, paint, min), expected, (h, w, required))
+
+    def test_count_weighted_and_forbidden(self) -> None:
+        rng = Random(296)
+
+        def count(ways: int, cell: int | None, take: bool) -> int | None:
+            return None if take and cell is None else ways
+
+        def score(value: int, cell: int | None, take: bool) -> int | None:
+            if take:
+                return None if cell is None else value + cell
+            return value - 2
+
+        for h, w in ((1, 6), (2, 3), (3, 2), (3, 3), (3, 4), (4, 3)):
+            masks = self.connected_masks(h, w)
+            for _ in range(20):
+                cells = [rng.choice([None, -10, -1, 0, 1, 7]) for _ in range(h * w)]
+                grid = [cells[i:i + w] for i in range(0, len(cells), w)]
+                blocked = sum(1 << i for i, v in enumerate(cells) if v is None)
+                scores = [sum((v or 0) if s >> i & 1 else -2 for i, v in enumerate(cells))
+                          for s in masks if not blocked & s]
+                self.assertEqual(connected_grid_dp(grid, 1, count, add), len(scores) or None)
+                self.assertEqual(connected_grid_dp(grid, 0, score, min), min(scores, default=None))
+                self.assertEqual(connected_grid_dp(grid, 0, score, max), max(scores, default=None))
+
+    def test_closed_vs_unused_and_empty(self) -> None:
+        def fixed(ways: int, cell: str, take: bool) -> int | None:
+            return ways if (cell == '#') == take else None
+
+        self.assertIsNone(connected_grid_dp(['#.#'], 1, fixed, add))
+        self.assertIsNone(connected_grid_dp(['#.#', '...', '...'], 1, fixed, add))
+        self.assertIsNone(connected_grid_dp(['...', '...', '#.#'], 1, fixed, add))
+        self.assertIsNone(connected_grid_dp(['..'], 1, fixed, add))
+        self.assertEqual(connected_grid_dp(['#..'], 1, fixed, add), 1)
+        self.assertEqual(connected_grid_dp(['..#'], 1, fixed, add), 1)
+        self.assertEqual(connected_grid_dp(['#'], 0, fixed, add), 0)
+        self.assertIsNone(connected_grid_dp([], 1, fixed, add))
+        self.assertIsNone(connected_grid_dp(['', ''], 1, fixed, add))
+        with self.assertRaises(ValueError):
+            connected_grid_dp(['', 'x'], 1, fixed, add)
+        with self.assertRaises(ValueError):
+            connected_grid_dp(['#'], None, lambda x, c, take: x, lambda a, b: a)
+
+    def test_long_row_uses_short_dimension(self) -> None:
+        self.assertEqual(connected_grid_dp(['.' * 500], 1, lambda ways, c, take: ways, add), 500 * 501 // 2)
+
+    def test_minimum_and_number_of_optima(self) -> None:
+        def step(dp: tuple[int, int], cell: str, take: bool) -> tuple[int, int] | None:
+            cost, ways = dp
+            if cell == '#':
+                return dp if take else None
+            return cost + int(take), ways
+
+        def best(a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
+            if a[0] == b[0]:
+                return a[0], a[1] + b[1]
+            return min(a, b)
+
+        # Each shortest path between opposite corners gives one optimal set.
+        self.assertEqual(connected_grid_dp(['#..', '...', '..#'], (0, 1), step, best), (3, 6))

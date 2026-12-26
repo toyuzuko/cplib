@@ -141,6 +141,19 @@ class LinkCutNavigationTest(unittest.TestCase):
                             self.assertEqual(tree.parent(w), parent[w])
                             self.assertEqual(tree.root(w), root(w))
 
+    def test_both_path_directions_after_relink_and_set(self) -> None:
+        tree = BidirectionalLinkCutTree(6, '', add)
+        tree.build(list('abcdef'))
+        for child, parent in enumerate([0, 1, 1, 0, 4], 1):
+            tree.link(child, parent)
+        self.assertEqual(tree.path_prod(3, 5), ('dbaef', 'feabd'))
+        tree.set(1, 'X')
+        tree.cut(0, 1)
+        tree.link(2, 5)
+        self.assertEqual(tree.path_prod(0, 3), ('aefcXd', 'dXcfea'))
+        self.assertEqual(tree.path_prod(3, 0), ('dXcfea', 'aefcXd'))
+        self.assertEqual(tree.path_prod(1, 1), ('X', 'X'))
+
     def test_directional_aggregates_after_navigation(self) -> None:
         n = 24
         tree = BidirectionalLinkCutTree(n, '', add)

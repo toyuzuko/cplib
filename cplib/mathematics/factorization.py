@@ -5,6 +5,10 @@ from __future__ import annotations
 from collections import Counter
 from math import gcd, isqrt
 from random import randint
+from operator import index
+
+from cplib.mathematics.sieve import enumerate_primes
+from cplib.mathematics.utility import integer_nth_root
 
 
 class PrimeFactor:
@@ -444,3 +448,121 @@ class PrimeFactor:
         for modulus, totient_val in reversed(moduli):
             result = pow(base, result if result else totient_val, modulus)
         return result
+
+
+def perfect_power_decomposition(n: int) -> tuple[int, int]:
+    """Return (a, k) with n = a**k and maximal k, using k = 1 for 0 and ±1.
+
+    Time Complexity:
+        O(log(2 + abs(n))) integer root tests.
+
+    Examples:
+        >>> perfect_power_decomposition(64), perfect_power_decomposition(-64)
+        ((2, 6), (-4, 3))
+    """
+    n = index(n)
+    a, k = abs(n), 1
+    for p in enumerate_primes(a.bit_length()-1):
+        if p >= a.bit_length():
+            break
+        if p == 2 and n < 0:
+            continue
+        while a > 1:
+            root = integer_nth_root(a, p)
+            if root**p != a:
+                break
+            a = root
+            k *= p
+    return (-a if n < 0 else a), k
+
+
+def is_perfect_power(n: int) -> bool:
+    """Test whether n is a power of an integer of absolute value at least two with exponent >= 2.
+
+    Time Complexity:
+        O(log(2 + abs(n))) integer root tests.
+    """
+    return perfect_power_decomposition(n)[1] > 1
+
+
+def count_perfect_powers(n: int, *, include_one: bool = False) -> int:
+    """Count distinct positive perfect powers through n, optionally including one.
+
+    Time Complexity:
+        O(log(2 + n)) integer root tests and sieve entries.
+
+    Examples:
+        >>> count_perfect_powers(99, include_one=True)
+        12
+    """
+    n = index(n)
+    if n < 1:
+        return 0
+    # Every representation of a power corresponds to a divisor of its maximal exponent.
+    limit = n.bit_length()-1
+    mu = [1]*(limit+1)
+    for p in enumerate_primes(limit):
+        for i in range(p, limit+1, p):
+            mu[i] = -mu[i]
+        for i in range(p*p, limit+1, p*p):
+            mu[i] = 0
+    return int(include_one) - sum(mu[k]*(integer_nth_root(n, k)-1)
+                                  for k in range(2, limit+1) if mu[k])
+
+
+def power_free_part(n: int, k: int) -> int:
+    """Remove all possible factors that are k-th powers from nonnegative n, returning zero for zero.
+
+    Time Complexity:
+        Factorization time plus O(log(2 + n)) operations.
+    """
+    n, k = index(n), index(k)
+    if n < 0 or k < 2:
+        raise ValueError('expected n >= 0 and k >= 2')
+    if k >= n.bit_length():
+        return n
+    result = 1
+    for p, exponent in Counter(PrimeFactor.factorize(n)).items():
+        result *= p**(exponent % k)
+    return result
+
+
+def squarefree_part(n: int) -> int:
+    """Return the square-free part of nonnegative n, with zero mapped to zero.
+
+    Time Complexity:
+        Factorization time plus O(log(2 + n)) operations.
+
+    Examples:
+        >>> squarefree_part(72)
+        2
+    """
+    return power_free_part(n, 2)
+
+
+def radical(n: int) -> int:
+    """Return the product of the distinct prime divisors of positive n.
+
+    Time Complexity:
+        Factorization time plus O(log(2 + n)) operations.
+    """
+    result = 1
+    for p in set(PrimeFactor.factorize(index(n))):
+        result *= p
+    return result
+
+
+def valuation(n: int, p: int) -> int:
+    """Return the largest e with p**e dividing nonzero n, for any base p >= 2.
+
+    Time Complexity:
+        O(1 + e) divisions.
+    """
+    n, p = index(n), index(p)
+    if not n or p < 2:
+        raise ValueError('expected nonzero n and p >= 2')
+    e = 0
+    while n % p == 0:
+        n //= p
+        e += 1
+    return e

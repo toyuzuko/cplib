@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../floating.py)
 
-[`FloatDouble`](#floatdouble)
+[`FloatDouble`](#floatdouble) · [`JacobiElliptic`](#jacobielliptic)
 
 ## `FloatDouble`
 
-[メソッド](#floatdouble-メソッド) · [ソース](../floating.py#L49)
+[メソッド](#floatdouble-メソッド) · [ソース](../floating.py#L17)
 
 ダブルダブル精度の浮動小数点数。
 
@@ -85,7 +85,7 @@ float(FloatDouble(1) + 0.5)  # => 1.5
 
 ### `FloatDouble.from_parts`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L115)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L118)
 
 ```python
 FloatDouble.from_parts(hi: float, lo: float) -> 'FloatDouble'
@@ -106,7 +106,7 @@ FloatDouble.from_parts(hi: float, lo: float) -> 'FloatDouble'
 
 ### `FloatDouble.from_string`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L134)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L137)
 
 ```python
 FloatDouble.from_string(text: str) -> FloatDouble
@@ -116,7 +116,7 @@ FloatDouble.from_string(text: str) -> FloatDouble
 
 ### `FloatDouble.as_integer_ratio`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L146)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L149)
 
 ```python
 as_integer_ratio() -> tuple[int, int]
@@ -126,7 +126,7 @@ as_integer_ratio() -> tuple[int, int]
 
 ### `FloatDouble.sqrt`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L394)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L397)
 
 ```python
 sqrt() -> 'FloatDouble'
@@ -146,7 +146,7 @@ sqrt() -> 'FloatDouble'
 
 ### `FloatDouble.__format__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L156)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L159)
 
 ```python
 __format__(spec: str) -> str
@@ -156,7 +156,7 @@ __format__(spec: str) -> str
 
 ### `FloatDouble.__float__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L168)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L171)
 
 ```python
 __float__() -> float
@@ -168,7 +168,7 @@ __float__() -> float
 
 ### `FloatDouble.__repr__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L179)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L182)
 
 ```python
 __repr__() -> str
@@ -180,7 +180,7 @@ __repr__() -> str
 
 ### `FloatDouble.__str__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L190)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L193)
 
 ```python
 __str__() -> str
@@ -192,7 +192,7 @@ __str__() -> str
 
 ### `FloatDouble.__bool__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L201)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L204)
 
 ```python
 __bool__() -> bool
@@ -204,7 +204,7 @@ __bool__() -> bool
 
 ### `FloatDouble.__pos__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L227)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L230)
 
 ```python
 __pos__() -> 'FloatDouble'
@@ -212,7 +212,7 @@ __pos__() -> 'FloatDouble'
 
 ### `FloatDouble.__neg__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L230)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L233)
 
 ```python
 __neg__() -> 'FloatDouble'
@@ -220,7 +220,7 @@ __neg__() -> 'FloatDouble'
 
 ### `FloatDouble.__abs__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L233)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L236)
 
 ```python
 __abs__() -> 'FloatDouble'
@@ -228,7 +228,7 @@ __abs__() -> 'FloatDouble'
 
 ### `FloatDouble.__add__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L236)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L239)
 
 ```python
 __add__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -246,7 +246,7 @@ __add__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__radd__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L258)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L261)
 
 ```python
 __radd__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -254,7 +254,7 @@ __radd__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__sub__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L261)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L264)
 
 ```python
 __sub__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -272,7 +272,7 @@ __sub__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__rsub__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L283)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L286)
 
 ```python
 __rsub__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -280,7 +280,7 @@ __rsub__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__mul__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L289)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L292)
 
 ```python
 __mul__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -298,7 +298,7 @@ __mul__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__rmul__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L316)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L319)
 
 ```python
 __rmul__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -306,7 +306,7 @@ __rmul__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__truediv__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L319)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L322)
 
 ```python
 __truediv__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -328,7 +328,7 @@ __truediv__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__rtruediv__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L358)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L361)
 
 ```python
 __rtruediv__(other: float | int | 'FloatDouble') -> 'FloatDouble'
@@ -336,7 +336,7 @@ __rtruediv__(other: float | int | 'FloatDouble') -> 'FloatDouble'
 
 ### `FloatDouble.__pow__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L364)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L367)
 
 ```python
 __pow__(exponent: int) -> 'FloatDouble'
@@ -359,7 +359,7 @@ __pow__(exponent: int) -> 'FloatDouble'
 
 ### `FloatDouble.__eq__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L452)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L455)
 
 ```python
 __eq__(other: object) -> bool
@@ -367,7 +367,7 @@ __eq__(other: object) -> bool
 
 ### `FloatDouble.__lt__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L458)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L461)
 
 ```python
 __lt__(other: float | int | FloatDouble) -> bool
@@ -375,7 +375,7 @@ __lt__(other: float | int | FloatDouble) -> bool
 
 ### `FloatDouble.__le__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L464)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L467)
 
 ```python
 __le__(other: float | int | FloatDouble) -> bool
@@ -383,7 +383,7 @@ __le__(other: float | int | FloatDouble) -> bool
 
 ### `FloatDouble.__gt__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L470)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L473)
 
 ```python
 __gt__(other: float | int | FloatDouble) -> bool
@@ -391,8 +391,89 @@ __gt__(other: float | int | FloatDouble) -> bool
 
 ### `FloatDouble.__ge__`
 
-[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L476)
+[FloatDouble のメソッド](#floatdouble-メソッド) · [ソース](../floating.py#L479)
 
 ```python
 __ge__(other: float | int | FloatDouble) -> bool
 ```
+
+## `JacobiElliptic`
+
+[メソッド](#jacobielliptic-メソッド) · [ソース](../floating.py#L486)
+
+パラメータ m = k² を使う実数のルジャンドル標準形の楕円積分とヤコビ楕円関数です。
+
+有限な m <= 1 を指定できます。振幅はラジアンで与えます。振幅を省略すると完全楕円積分を求めます。値は倍精度で計算します。
+
+```python
+JacobiElliptic(m: float)
+```
+
+**空間計算量** — 精度を固定すると O(1)。
+
+**使用例**
+
+```python
+from cplib.mathematics import JacobiElliptic
+
+j = JacobiElliptic(0.5)
+round(j.first(), 12), round(j.second(), 12)  # => (1.854074677301, 1.350643881048)
+tuple(round(x, 8) for x in j.sn_cn_dn(1))  # => (0.80300182, 0.59597657, 0.823161)
+```
+
+### `JacobiElliptic` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`first`](#jacobiellipticfirst) | 第一種楕円積分 F(φ｜m) を返します。既定では K(m) を返します。 | Carlson の複製公式を使い、精度を固定すると O(1)。 |
+| [`second`](#jacobiellipticsecond) | 第二種楕円積分 E(φ｜m) を返します。既定では完全楕円積分を返します。 | Carlson の複製公式を使い、精度を固定すると O(1)。 |
+| [`third`](#jacobiellipticthird) | 有限な特性値 n < 1 に対する第三種楕円積分 Π(n, φ｜m) を返します。 | Carlson の複製公式を使い、精度を固定すると O(1)。 |
+| [`sn_cn_dn`](#jacobiellipticsn_cn_dn) | 算術幾何平均を使い、有限の実数を引数とする sn、cn、dn の値を返します。 | 精度を固定すると O(1)。 |
+
+### `JacobiElliptic.first`
+
+[JacobiElliptic のメソッド](#jacobielliptic-メソッド) · [ソース](../floating.py#L575)
+
+```python
+first(phi: float = pi / 2) -> float
+```
+
+第一種楕円積分 F(φ｜m) を返します。既定では K(m) を返します。発散する場合は符号付きの無限大を返します。
+
+**時間計算量** — Carlson の複製公式を使い、精度を固定すると O(1)。
+
+### `JacobiElliptic.second`
+
+[JacobiElliptic のメソッド](#jacobielliptic-メソッド) · [ソース](../floating.py#L583)
+
+```python
+second(phi: float = pi / 2) -> float
+```
+
+第二種楕円積分 E(φ｜m) を返します。既定では完全楕円積分を返します。
+
+**時間計算量** — Carlson の複製公式を使い、精度を固定すると O(1)。
+
+### `JacobiElliptic.third`
+
+[JacobiElliptic のメソッド](#jacobielliptic-メソッド) · [ソース](../floating.py#L591)
+
+```python
+third(n: float, phi: float = pi / 2) -> float
+```
+
+有限な特性値 n < 1 に対する第三種楕円積分 Π(n, φ｜m) を返します。
+
+**時間計算量** — Carlson の複製公式を使い、精度を固定すると O(1)。
+
+### `JacobiElliptic.sn_cn_dn`
+
+[JacobiElliptic のメソッド](#jacobielliptic-メソッド) · [ソース](../floating.py#L601)
+
+```python
+sn_cn_dn(u: float) -> tuple[float, float, float]
+```
+
+算術幾何平均を使い、有限の実数を引数とする sn、cn、dn の値を返します。
+
+**時間計算量** — 精度を固定すると O(1)。

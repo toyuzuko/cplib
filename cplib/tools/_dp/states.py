@@ -12,14 +12,15 @@ from cplib.mathematics.weighted_automaton import WeightedAutomaton
 @dataclass
 class _StateGraph:
     edges: list[dict[int, int]]
-    final: list[int]
+    final: list[tuple[int, ...]]
     mod: int
 
-    def terms(self) -> Iterator[int]:
+    def terms(self) -> Iterator[tuple[int, ...]]:
         n = len(self.edges)
         row = [1]+[0]*(n-1)
+        columns = tuple(zip(*self.final))
         while True:
-            yield sum(x * y for x, y in zip(row, self.final)) % self.mod
+            yield tuple(sum(x * y for x, y in zip(row, col)) % self.mod for col in columns)
             nxt = [0]*n
             for x, edges in zip(row, self.edges):
                 if x:
@@ -27,14 +28,14 @@ class _StateGraph:
                         nxt[j] += x*weight
             row = [x % self.mod for x in nxt]
 
-    def machine(self) -> WeightedAutomaton[int]:
+    def machine(self, component: int) -> WeightedAutomaton[int]:
         n = len(self.edges)
         matrix = [[edges.get(j, 0) for j in range(n)] for edges in self.edges]
-        return WeightedAutomaton([1]+[0]*(n-1), {0: matrix}, self.final, self.mod)
+        return WeightedAutomaton([1]+[0]*(n-1), {0: matrix}, [y[component] for y in self.final], self.mod)
 
 
 def state_graph(transitions: Callable[[Any], Iterable[Any]], initial: Any,
-                 accept: Callable[[Any], int] | None, canonicalize: Callable[[Any], Any] | None,
+                 accept: Callable[[Any], tuple[int, ...]], canonicalize: Callable[[Any], Any] | None,
                  limit: int, mod: int, tick: Callable[[], None],
                  horizon: int | None) -> _StateGraph | None:
     start = initial if canonicalize is None else canonicalize(initial)
@@ -43,7 +44,7 @@ def state_graph(transitions: Callable[[Any], Iterable[Any]], initial: Any,
     graph = _StateGraph([], [], mod)
     for state, depth in queue:
         tick()
-        graph.final.append(1 if accept is None else index(accept(state)) % mod)
+        graph.final.append(accept(state))
         edges: dict[int, int] = {}
         # BFS discovers each state at its earliest possible step. A
         # state first reached on the final step needs no outgoing edges.
@@ -87,6 +88,14 @@ class StateFit:
     def report(self) -> str:
         return 'finite transition matrix' if self.matrix else f'direct DP through {len(self.table)-1}'
 
+    @property
+    def expression(self) -> tuple[str, str]:
+        m = self.matrix
+        if m is None:
+            return '', f'{self.table!r}[n]'
+        return ('from cplib.mathematics import WeightedAutomaton\n',
+                f'WeightedAutomaton({m.initial!r}, {m.matrices!r}, {m.final!r}, {m.mod}).evaluate_repeated((0,), n)')
+
     def source(self, minimal: bool = False) -> str:
         m = self.matrix
         if m is None:
@@ -106,9 +115,8 @@ while n > 0:
         power = [[sum(x * y for x, y in zip(row, col)) % mod for col in cols] for row in power]
 print(sum(x * y for x, y in zip(state, final)) % mod)
 '''
-        return ('from cplib.mathematics import WeightedAutomaton\n'
-                f'm = WeightedAutomaton({m.initial!r}, {m.matrices!r}, {m.final!r}, {m.mod})\n'
-                'print(m.evaluate_repeated((0,), int(input())))\n')
+        setup, expr = self.expression
+        return setup + f'n = int(input())\nprint({expr})\n'
 
 
 @dataclass

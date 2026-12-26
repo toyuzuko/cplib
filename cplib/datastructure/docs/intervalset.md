@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../intervalset.py)
 
-[`IntervalSet`](#intervalset)
+[`IntervalSet`](#intervalset) · [`IntervalMap`](#intervalmap)
 
 ## `IntervalSet`
 
-[Methods](#intervalset-methods) · [Source](../intervalset.py#L8)
+[Methods](#intervalset-methods) · [Source](../intervalset.py#L12)
 
 Disjoint interval set with add/remove and point queries.
 
@@ -65,7 +65,7 @@ the currently active intervals.
 
 ### `IntervalSet.covered_count`
 
-[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L63)
+[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L67)
 
 ```python
 covered_count() -> int
@@ -79,7 +79,7 @@ Return the total length covered by all intervals.
 
 ### `IntervalSet.get`
 
-[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L75)
+[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L79)
 
 ```python
 get(i: int) -> tuple[int, int] | None
@@ -97,7 +97,7 @@ Return the i-th interval in sorted order.
 
 ### `IntervalSet.find_point`
 
-[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L93)
+[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L97)
 
 ```python
 find_point(p: int) -> int
@@ -115,7 +115,7 @@ Return the index of the interval containing p, or -1.
 
 ### `IntervalSet.contains`
 
-[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L115)
+[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L119)
 
 ```python
 contains(p: int) -> bool
@@ -133,7 +133,7 @@ Check whether p is covered by any interval.
 
 ### `IntervalSet.add`
 
-[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L130)
+[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L134)
 
 ```python
 add(l: int, r: int) -> None
@@ -156,7 +156,7 @@ where n is the maximum number of active intervals in the sequence.
 
 ### `IntervalSet.remove`
 
-[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L175)
+[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L179)
 
 ```python
 remove(l: int, r: int) -> None
@@ -179,7 +179,7 @@ where n is the maximum number of active intervals in the sequence.
 
 ### `IntervalSet.is_disjoint`
 
-[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L220)
+[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L224)
 
 ```python
 is_disjoint(l: int, r: int) -> bool
@@ -198,7 +198,7 @@ Check if [l, r) is disjoint from all stored intervals.
 
 ### `IntervalSet.mex`
 
-[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L247)
+[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L251)
 
 ```python
 mex(p: int) -> int
@@ -216,7 +216,7 @@ Return the minimum x >= p that is not covered.
 
 ### `IntervalSet.__len__`
 
-[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L51)
+[IntervalSet methods](#intervalset-methods) · [Source](../intervalset.py#L55)
 
 ```python
 __len__() -> int
@@ -227,3 +227,198 @@ Return the number of stored intervals.
 **Returns** — Number of stored disjoint intervals.
 
 **Time** — O(1)
+
+## `IntervalMap`
+
+[Methods](#intervalmap-methods) · [Source](../intervalset.py#L284)
+
+Store maximal constant runs on a fixed half-open integer interval.
+
+Updates return the old runs clipped to the updated range, in order.
+Equal neighbors coalesce. Values are stored by reference and must have
+stable equality. Let m be the peak number of runs and k the number touched.
+
+```python
+IntervalMap(left: int, right: int, initial: ValueT)
+```
+
+Set every point in [left, right) to initial. Allow an empty domain.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If left exceeds right. |
+
+**Construction time** — O(1)
+
+**Space** — O(m)
+
+**Examples**
+
+```python
+from cplib.datastructure import IntervalMap
+
+a = IntervalMap(0, 8, initial=2)
+a.assign(4, 8, 5)  # => [(4, 8, 2)]
+a.assign(2, 6, 9)  # => [(2, 4, 2), (4, 6, 5)]
+```
+
+### `IntervalMap` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`build`](#intervalmapbuild) | Replace the domain with consecutive values starting at its left endpoint. | O(n) for n input values. |
+| [`get`](#intervalmapget) | Return the value at integer point p. | Expected O(log(m + 1)). |
+| [`intervals`](#intervalmapintervals) | List the runs within [l, r) as clipped (start, end, value) triples. | Expected O(log(m + 1) + k). |
+| [`assign`](#intervalmapassign) | Assign value to [l, r) and return the previous clipped runs. | Expected O((k + 1) log(m + 1)), amortized O(log(m + 1)) for assignments alone. |
+| [`apply`](#intervalmapapply) | Map each run in [l, r) through f and return the previous clipped runs. | Expected O((k + 1) log(m + 1)) plus k calls to f. |
+| [`__len__`](#intervalmap__len__) | Return the number of maximal runs. | O(1) |
+
+### `IntervalMap.build`
+
+[IntervalMap methods](#intervalmap-methods) · [Source](../intervalset.py#L333)
+
+```python
+build(values: Sequence[ValueT]) -> None
+```
+
+Replace the domain with consecutive values starting at its left endpoint.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the sequence length differs from the domain size. |
+
+**Time** — O(n) for n input values.
+
+**Examples**
+
+```python
+from cplib.datastructure import IntervalMap
+
+a = IntervalMap(-2, 2, 0)
+a.build([1, 1, 3, 3])
+a.intervals(-2, 2)  # => [(-2, 0, 1), (0, 2, 3)]
+```
+
+### `IntervalMap.get`
+
+[IntervalMap methods](#intervalmap-methods) · [Source](../intervalset.py#L357)
+
+```python
+get(p: int) -> ValueT
+```
+
+Return the value at integer point p.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If p is outside the domain. |
+
+**Time** — Expected O(log(m + 1)).
+
+**Examples**
+
+```python
+from cplib.datastructure import IntervalMap
+
+IntervalMap(-3, 2, 'red').get(-1)  # => 'red'
+```
+
+### `IntervalMap.intervals`
+
+[IntervalMap methods](#intervalmap-methods) · [Source](../intervalset.py#L376)
+
+```python
+intervals(l: int, r: int) -> list[tuple[int, int, ValueT]]
+```
+
+List the runs within [l, r) as clipped (start, end, value) triples.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the interval is reversed or outside the domain. |
+
+**Time** — Expected O(log(m + 1) + k).
+
+**Examples**
+
+```python
+from cplib.datastructure import IntervalMap
+
+IntervalMap(0, 8, 7).intervals(1, 5)  # => [(1, 5, 7)]
+```
+
+### `IntervalMap.assign`
+
+[IntervalMap methods](#intervalmap-methods) · [Source](../intervalset.py#L410)
+
+```python
+assign(l: int, r: int, value: ValueT) -> list[tuple[int, int, ValueT]]
+```
+
+Assign value to [l, r) and return the previous clipped runs.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the interval is reversed or outside the domain. |
+
+**Time** — Expected O((k + 1) log(m + 1)), amortized O(log(m + 1)) for assignments alone.
+
+**Examples**
+
+```python
+from cplib.datastructure import IntervalMap
+
+a = IntervalMap(0, 10, 0)
+a.assign(3, 6, 1)  # => [(3, 6, 0)]
+a.assign(2, 7, 0)  # => [(2, 3, 0), (3, 6, 1), (6, 7, 0)]
+len(a)  # => 1
+```
+
+### `IntervalMap.apply`
+
+[IntervalMap methods](#intervalmap-methods) · [Source](../intervalset.py#L430)
+
+```python
+apply(l: int, r: int, f: Callable[[ValueT], ValueT]) -> list[tuple[int, int, ValueT]]
+```
+
+Map each run in [l, r) through f and return the previous clipped runs.
+
+Call f once per run from left to right before changing the map.
+The callback must not mutate the map or its stored values.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the interval is reversed or outside the domain. |
+
+**Time** — Expected O((k + 1) log(m + 1)) plus k calls to f.
+
+**Examples**
+
+```python
+from cplib.datastructure import IntervalMap
+
+a = IntervalMap(0, 5, 4)
+a.apply(2, 5, lambda x: x // 2)  # => [(2, 5, 4)]
+a.intervals(0, 5)  # => [(0, 2, 4), (2, 5, 2)]
+```
+
+### `IntervalMap.__len__`
+
+[IntervalMap methods](#intervalmap-methods) · [Source](../intervalset.py#L321)
+
+```python
+__len__() -> int
+```
+
+Return the number of maximal runs.
+
+**Time** — O(1)
+
+**Examples**
+
+```python
+from cplib.datastructure import IntervalMap
+
+len(IntervalMap(0, 10, None))  # => 1
+```

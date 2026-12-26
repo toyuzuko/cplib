@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../modular.py)
 
-[`batch_inverse_mod`](#batch_inverse_mod) · [`discrete_logarithm`](#discrete_logarithm) · [`tonelli_shanks`](#tonelli_shanks) · [`extended_gcd`](#extended_gcd) · [`chinese_remainder_theorem`](#chinese_remainder_theorem) · [`sqrt_mod`](#sqrt_mod) · [`kth_root_mod`](#kth_root_mod)
+[`batch_inverse_mod`](#batch_inverse_mod) · [`discrete_logarithm`](#discrete_logarithm) · [`tonelli_shanks`](#tonelli_shanks) · [`extended_gcd`](#extended_gcd) · [`chinese_remainder_theorem`](#chinese_remainder_theorem) · [`sqrt_mod`](#sqrt_mod) · [`kth_root_mod`](#kth_root_mod) · [`min_mod_linear`](#min_mod_linear) · [`argmin_mod_linear`](#argmin_mod_linear) · [`count_mod_less`](#count_mod_less) · [`kth_mod_linear`](#kth_mod_linear) · [`count_mod_increases`](#count_mod_increases)
 
 ## `batch_inverse_mod`
 
-[ソース](../modular.py#L12)
+[ソース](../modular.py#L14)
 
 積の逆元を 1 回求めて、複数の法逆元を計算します。
 
@@ -47,7 +47,7 @@ batch_inverse_mod([], 7)  # => []
 
 ## `discrete_logarithm`
 
-[ソース](../modular.py#L57) · [Library Checker · discrete_logarithm_mod](../../../test/library_checker/discrete_logarithm_mod.test.py)
+[ソース](../modular.py#L59) · [Library Checker · discrete_logarithm_mod](../../../test/library_checker/discrete_logarithm_mod.test.py)
 
 base**exponent == value (mod mod) を満たす最小の非負指数を求めます。
 
@@ -85,7 +85,7 @@ discrete_logarithm(2, 8, 13)  # => 3
 
 ## `tonelli_shanks`
 
-[ソース](../modular.py#L138)
+[ソース](../modular.py#L119)
 
 トネリ・シャンクス法で素数を法とする平方根を計算します。
 
@@ -142,7 +142,7 @@ pow(tonelli_shanks(2, 7), 2, 7)  # => 2
 
 ## `extended_gcd`
 
-[ソース](../modular.py#L316)
+[ソース](../modular.py#L199)
 
 拡張ユークリッドの互除法から最大公約数と正規化した係数を返します。
 
@@ -178,7 +178,7 @@ extended_gcd(6, 15)  # => (3, 3)
 
 ## `chinese_remainder_theorem`
 
-[ソース](../modular.py#L364)
+[ソース](../modular.py#L247)
 
 中国剰余定理（CRT）で連立合同式を解きます。
 
@@ -213,7 +213,7 @@ chinese_remainder_theorem([2, 3], [3, 5])  # => (8, 15)
 
 ## `sqrt_mod`
 
-[ソース](../modular.py#L418) · [Library Checker · sqrt_mod](../../../test/library_checker/sqrt_mod.test.py)
+[ソース](../modular.py#L301) · [Library Checker · sqrt_mod](../../../test/library_checker/sqrt_mod.test.py)
 
 任意の正の整数を法とする平方根を計算します。
 
@@ -272,7 +272,7 @@ sqrt_mod(3, 7)  # => -1
 
 ## `kth_root_mod`
 
-[ソース](../modular.py#L547) · [Library Checker · kth_root_mod](../../../test/library_checker/kth_root_mod.test.py)
+[ソース](../modular.py#L478) · [Library Checker · kth_root_mod](../../../test/library_checker/kth_root_mod.test.py)
 
 素数を法とする k 乗根を計算します。
 
@@ -309,4 +309,80 @@ from cplib.mathematics import kth_root_mod
 
 root = kth_root_mod(2, 4, 7)
 pow(root, 2, 7)  # => 4
+```
+
+## `min_mod_linear`
+
+[ソース](../modular.py#L599)
+
+0 <= i < n における (a*i+b) mod m の最小値を返します。
+
+```python
+min_mod_linear(n: int, m: int, a: int, b: int) -> int
+```
+
+**時間計算量** — 整数演算 O(log(m + 1)) 回。
+
+## `argmin_mod_linear`
+
+[ソース](../modular.py#L622)
+
+min_mod_linear の最小値を達成する最初の添字を返します。
+
+```python
+argmin_mod_linear(n: int, m: int, a: int, b: int) -> int
+```
+
+**時間計算量** — 整数演算 O(log(m + 1)) 回。
+
+## `count_mod_less`
+
+[ソース](../modular.py#L634)
+
+0 <= i < n のうち、(a*i+b) mod m が c 未満になる添字の個数を返します。
+
+```python
+count_mod_less(n: int, m: int, a: int, b: int, c: int) -> int
+```
+
+**時間計算量** — 整数演算 O(log(m + 1)) 回。
+
+## `kth_mod_linear`
+
+[ソース](../modular.py#L648)
+
+重複を含めて小さい順に 0 始まりで k 番目の剰余を返します。
+
+```python
+kth_mod_linear(n: int, m: int, a: int, b: int, k: int) -> int
+```
+
+**時間計算量** — 整数演算 O(log²(m + 1)) 回。
+
+**使用例**
+
+```python
+from cplib.mathematics import kth_mod_linear
+
+[kth_mod_linear(4, 6, 3, 1, k) for k in range(4)]  # => [1, 1, 4, 4]
+```
+
+## `count_mod_increases`
+
+[ソース](../modular.py#L671)
+
+start から周期的に増分を加えた n 項の剰余数列で、前項より大きくなる回数を数えます。
+
+```python
+count_mod_increases(n: int, m: int, start: int, steps: Sequence[int]) -> int
+```
+
+**時間計算量** — 整数演算 O(len(steps)) 回。
+
+**使用例**
+
+```python
+from cplib.mathematics import count_mod_increases
+
+count_mod_increases(5, 2, 3, [3, 1, 4])  # => 1
 ```

@@ -68,7 +68,7 @@ verify_hypergeometric_recurrence([1, 1], [1], [[-2, -3, -1], [0], [1]])  # => Tr
 
 ## `KnownSequenceRelation`
 
-[Methods](#knownsequencerelation-methods) · [Source](../known_sequences.py#L117)
+[Methods](#knownsequencerelation-methods) · [Source](../known_sequences.py#L88)
 
 A rational multiplier P(n)/Q(n) applied to a named reference sequence in the active FPS field.
 
@@ -87,7 +87,7 @@ KnownSequenceRelation(name: str, numerator: list[int], denominator: list[int])
 
 ### `KnownSequenceRelation.evaluate`
 
-[KnownSequenceRelation methods](#knownsequencerelation-methods) · [Source](../known_sequences.py#L128)
+[KnownSequenceRelation methods](#knownsequencerelation-methods) · [Source](../known_sequences.py#L110)
 
 ```python
 evaluate(n: int) -> int
@@ -97,7 +97,7 @@ Evaluate at n >= 0, raising ValueError for a singular denominator or reference.
 
 ### `KnownSequenceRelation.first_singularity`
 
-[KnownSequenceRelation methods](#knownsequencerelation-methods) · [Source](../known_sequences.py#L136)
+[KnownSequenceRelation methods](#knownsequencerelation-methods) · [Source](../known_sequences.py#L118)
 
 ```python
 first_singularity() -> int | None
@@ -107,7 +107,7 @@ Return the first undefined index for this formula, or None.
 
 ## `find_known_sequence_relation`
 
-[Source](../known_sequences.py#L145)
+[Source](../known_sequences.py#L127)
 
 Fit a rational multiple of a known sequence or return None.
 

@@ -27,7 +27,7 @@ EliminationResult(
 
 ## `variable_elimination`
 
-[ソース](../elimination.py#L52)
+[ソース](../elimination.py#L29)
 
 有限個の値を取る変数に対し、整数得点表の総和を最適化し、割り当てを復元します。
 

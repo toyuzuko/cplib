@@ -47,34 +47,6 @@ class TreeDiameterResult(NamedTuple):
     path: list[Node]
 
 
-def _tree_farthest(tree: Tree, start: int) -> tuple[int, list[int], list[int]]:
-    parent = [-1] * tree.n
-    dist = [0] * tree.n
-    stack = [start]
-    parent[start] = start
-    visited = 0
-    while stack:
-        vertex = stack.pop()
-        visited += 1
-        for to, edge_id in tree.tree[vertex]:
-            next_vertex = int(to)
-            if parent[vertex] == next_vertex:
-                continue
-            if parent[next_vertex] != -1:
-                continue
-            parent[next_vertex] = vertex
-            dist[next_vertex] = dist[vertex] + int(tree.wt[edge_id])
-            stack.append(next_vertex)
-    if visited != tree.n:
-        raise ValueError('tree must be connected')
-    farthest = start
-    for vertex in range(tree.n):
-        if dist[vertex] > dist[farthest]:
-            farthest = vertex
-    parent[start] = -1
-    return farthest, parent, dist
-
-
 def tree_diameter(tree: Tree) -> TreeDiameterResult:
     """
     Compute the diameter of a tree with non-negative edge weights.
@@ -102,6 +74,34 @@ def tree_diameter(tree: Tree) -> TreeDiameterResult:
         >>> tree_diameter(tree).distance
         5
     """
+
+    def farthest_from(start: int) -> tuple[int, list[int], list[int]]:
+        parent = [-1] * tree.n
+        dist = [0] * tree.n
+        stack = [start]
+        parent[start] = start
+        visited = 0
+        while stack:
+            vertex = stack.pop()
+            visited += 1
+            for to, edge_id in tree.tree[vertex]:
+                next_vertex = int(to)
+                if parent[vertex] == next_vertex:
+                    continue
+                if parent[next_vertex] != -1:
+                    continue
+                parent[next_vertex] = vertex
+                dist[next_vertex] = dist[vertex] + int(tree.wt[edge_id])
+                stack.append(next_vertex)
+        if visited != tree.n:
+            raise ValueError('tree must be connected')
+        farthest = start
+        for vertex in range(tree.n):
+            if dist[vertex] > dist[farthest]:
+                farthest = vertex
+        parent[start] = -1
+        return farthest, parent, dist
+
     if tree.n == 0:
         raise ValueError('tree must contain at least one vertex')
     if tree.m != tree.n - 1:
@@ -110,8 +110,8 @@ def tree_diameter(tree: Tree) -> TreeDiameterResult:
         raise ValueError('tree diameter requires non-negative edge weights')
     if tree.n == 1:
         return TreeDiameterResult(start=Node(0), end=Node(0), distance=Weight(0), path=[Node(0)])
-    start, _, _ = _tree_farthest(tree, 0)
-    end, parent, dist = _tree_farthest(tree, start)
+    start, _, _ = farthest_from(0)
+    end, parent, dist = farthest_from(start)
     path_ints: list[int] = []
     vertex = end
     while vertex != -1:
@@ -132,6 +132,10 @@ def tree_distance_frequency_table(tree: Tree) -> list[int]:
     """
     Count unordered vertex pairs by unweighted tree distance.
 
+    At each centroid, merge child depth histograms from shortest to
+    longest. Each product counts pairs in different child components,
+    and the merged histogram counts pairs with the centroid itself.
+
     Args:
         tree: Unweighted tree.
 
@@ -148,7 +152,7 @@ def tree_distance_frequency_table(tree: Tree) -> list[int]:
         ``O(n log^2 n)``, dominated by centroid-decomposition convolutions.
 
     Space Complexity:
-        ``O(n log n)`` for the centroid decomposition and transform buffers.
+        ``O(n)`` for the centroid decomposition, depth histograms and transform buffers.
 
     Examples:
         >>> tree = Tree(3)
@@ -165,51 +169,91 @@ def tree_distance_frequency_table(tree: Tree) -> list[int]:
         raise ValueError('tree must contain exactly n - 1 edges')
     seen = [False] * n
     seen[0] = True
-    stack = [0]
+    stack = [Node(0)]
     visited = 0
+    max_degree = 0
     while stack:
         vertex = stack.pop()
         visited += 1
+        max_degree = max(max_degree, len(tree.tree[vertex]))
         for to, _ in tree.tree[vertex]:
-            next_vertex = int(to)
-            if seen[next_vertex]:
-                continue
-            seen[next_vertex] = True
-            stack.append(next_vertex)
+            if not seen[to]:
+                seen[to] = True
+                stack.append(to)
     if visited != n:
         raise ValueError('tree must be connected')
+    del seen
 
-    ordered = [0] * n
+    if max_degree <= 2:
+        return [0] + list(range(n - 1, 0, -1))
+    ans = [0] * n
+    if max_degree == n - 1:
+        ans[1] = n - 1
+        ans[2] = (n - 1) * (n - 2) // 2
+        return ans
 
-    def add_depth_pairs(counts: list[int], sign: int) -> None:
-        conv = ConvolutionLargeIntegers.convolution(counts, counts)
-        limit = min(n, len(conv))
-        for dist in range(1, limit):
-            ordered[dist] += sign * conv[dist]
+    def add_cross_pairs(a: list[int], b: list[int]) -> None:
+        # Index zero represents depth one in both histograms.
+        if len(a) <= 64:
+            for i, x in enumerate(a):
+                for j, y in enumerate(b):
+                    ans[i + j + 2] += x * y
+            return
+
+        # Every occupied depth has positive count. A branch with one
+        # vertex per depth gives a sliding sum of the other histogram.
+        if sum(a) == len(a):
+            width, counts = len(a), b
+        elif sum(b) == len(b):
+            width, counts = len(b), a
+        else:
+            for d, pairs in enumerate(ConvolutionLargeIntegers.convolution(a, b), 2):
+                ans[d] += pairs
+            return
+        window = 0
+        for i in range(len(counts) + width - 1):
+            if i < len(counts):
+                window += counts[i]
+            if i >= width:
+                window -= counts[i - width]
+            ans[i + 2] += window
 
     def process_centroid(cd: CentroidDecomposition, centroid: Node) -> None:
-        counts: list[int] = []
-        for vertex in cd.dfs_order:
-            depth = cd.dep[vertex]
-            while len(counts) <= depth:
-                counts.append(0)
-            counts[depth] += 1
-        add_depth_pairs(counts, 1)
+        order, starts, dep = cd.dfs_order, cd.subtree_idx, cd.dep
+        if len(order) == 1:
+            return
+        branches: list[list[int]] = []
+        leaves = 0
+        for i in range(len(starts) - 1):
+            left, right = starts[i], starts[i + 1]
+            if right - left == 1:
+                leaves += 1
+                continue
+            counts: list[int] = []
+            for j in range(left, right):
+                d = dep[order[j]]
+                if d > len(counts):
+                    counts.append(1)
+                else:
+                    counts[d - 1] += 1
+            branches.append(counts)
 
-    def process_child(cd: CentroidDecomposition, centroid: Node, root: Node, start_idx: int, end_idx: int) -> None:
-        counts: list[int] = []
-        for idx in range(start_idx, end_idx):
-            depth = cd.dep[cd.dfs_order[idx]]
-            while len(counts) <= depth:
-                counts.append(0)
-            counts[depth] += 1
-        add_depth_pairs(counts, -1)
+        ans[2] += leaves * (leaves - 1) // 2
+        merged = [leaves] if leaves else []
+        # The accumulated histogram is never longer than the next one.
+        # This bounds the total input length per component by twice its size.
+        branches.sort(key=len)
+        for counts in branches:
+            if merged:
+                add_cross_pairs(merged, counts)
+                for i, count in enumerate(merged):
+                    counts[i] += count
+            merged = counts
+        for d, count in enumerate(merged, 1):
+            ans[d] += count
 
-    CentroidDecomposition.build_with_callbacks(tree, process_centroid, process_child)
-
-    for dist in range(1, n):
-        ordered[dist] //= 2
-    return ordered
+    CentroidDecomposition.build_with_callbacks(tree, process_centroid)
+    return ans
 
 
 class TreeHashContext:

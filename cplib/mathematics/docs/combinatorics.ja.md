@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../combinatorics.py)
 
-[`enumerate_partition_number`](#enumerate_partition_number) · [`enumerate_stirling_number_first`](#enumerate_stirling_number_first) · [`enumerate_stirling_number_second`](#enumerate_stirling_number_second) · [`enumerate_bell_number`](#enumerate_bell_number) · [`enumerate_bernoulli_number`](#enumerate_bernoulli_number) · [`count_four_sum`](#count_four_sum) · [`count_subset_sums_with_size_in_range`](#count_subset_sums_with_size_in_range) · [`TwelvefoldWay`](#twelvefoldway) · [`enumerate_montmort_number`](#enumerate_montmort_number) · [`count_all_subset_sums`](#count_all_subset_sums)
+[`enumerate_partition_number`](#enumerate_partition_number) · [`enumerate_stirling_number_first`](#enumerate_stirling_number_first) · [`enumerate_stirling_number_second`](#enumerate_stirling_number_second) · [`enumerate_bell_number`](#enumerate_bell_number) · [`enumerate_bernoulli_number`](#enumerate_bernoulli_number) · [`count_four_sum`](#count_four_sum) · [`count_subset_sums_with_size_in_range`](#count_subset_sums_with_size_in_range) · [`TwelvefoldWay`](#twelvefoldway) · [`enumerate_montmort_number`](#enumerate_montmort_number) · [`count_all_subset_sums`](#count_all_subset_sums) · [`necklace_count`](#necklace_count) · [`bracelet_count`](#bracelet_count) · [`enumerate_cycle_types`](#enumerate_cycle_types) · [`cycle_index`](#cycle_index) · [`restricted_partition`](#restricted_partition)
 
 ## `enumerate_partition_number`
 
-[ソース](../combinatorics.py#L34) · [Library Checker · partition_function](../../../test/library_checker/partition_function.test.py)
+[ソース](../combinatorics.py#L38) · [Library Checker · partition_function](../../../test/library_checker/partition_function.test.py)
 
 五角数定理を使って 0 から n までの分割数を計算します。
 
@@ -50,7 +50,7 @@ p(0) = 1 p(1) = 1 (1) p(2) = 2 (1+1, 2) p(3) = 3 (1+1+1, 1+2, 3) p(4) = 5 (1+1+1
 
 ## `enumerate_stirling_number_first`
 
-[ソース](../combinatorics.py#L97) · [Library Checker · stirling_number_of_the_first_kind](../../../test/library_checker/stirling_number_of_the_first_kind.test.py) · [Library Checker · stirling_number_of_the_first_kind_fixed_k](../../../test/library_checker/stirling_number_of_the_first_kind_fixed_k.test.py)
+[ソース](../combinatorics.py#L101) · [Library Checker · stirling_number_of_the_first_kind](../../../test/library_checker/stirling_number_of_the_first_kind.test.py) · [Library Checker · stirling_number_of_the_first_kind_fixed_k](../../../test/library_checker/stirling_number_of_the_first_kind_fixed_k.test.py)
 
 第一種スターリング数を列挙します。
 
@@ -110,7 +110,7 @@ enumerate_stirling_number_first(4, 2)  # => [0, 0, 1, 998244350, 11]
 
 ## `enumerate_stirling_number_second`
 
-[ソース](../combinatorics.py#L190) · [Library Checker · stirling_number_of_the_second_kind](../../../test/library_checker/stirling_number_of_the_second_kind.test.py) · [Library Checker · stirling_number_of_the_second_kind_fixed_k](../../../test/library_checker/stirling_number_of_the_second_kind_fixed_k.test.py)
+[ソース](../combinatorics.py#L194) · [Library Checker · stirling_number_of_the_second_kind](../../../test/library_checker/stirling_number_of_the_second_kind.test.py) · [Library Checker · stirling_number_of_the_second_kind_fixed_k](../../../test/library_checker/stirling_number_of_the_second_kind_fixed_k.test.py)
 
 第二種スターリング数を列挙します。
 
@@ -170,7 +170,7 @@ NTT の対応長が不足する場合は、行方向で O(n**2)、固定列方�
 
 ## `enumerate_bell_number`
 
-[ソース](../combinatorics.py#L274) · [Library Checker · bell_number](../../../test/library_checker/bell_number.test.py)
+[ソース](../combinatorics.py#L278) · [Library Checker · bell_number](../../../test/library_checker/bell_number.test.py)
 
 B(0) から B(n) までのベル数を列挙します。
 
@@ -219,7 +219,7 @@ enumerate_bell_number(5)  # => [1, 1, 2, 5, 15, 52]
 
 ## `enumerate_bernoulli_number`
 
-[ソース](../combinatorics.py#L343) · [Library Checker · bernoulli_number](../../../test/library_checker/bernoulli_number.test.py)
+[ソース](../combinatorics.py#L347) · [Library Checker · bernoulli_number](../../../test/library_checker/bernoulli_number.test.py)
 
 B₀ から Bₙ までのベルヌーイ数を列挙します。
 
@@ -269,7 +269,7 @@ enumerate_bernoulli_number(6)  # => [1, 499122176, 166374059, 0, 565671800, 0, 3
 
 ## `count_four_sum`
 
-[ソース](../combinatorics.py#L416) · [AOJ · DPL_4_A](../../../test/aoj/DPL_4_A.test.py)
+[ソース](../combinatorics.py#L420) · [AOJ · DPL_4_A](../../../test/aoj/DPL_4_A.test.py)
 
 各リストから 1 要素ずつ選び、合計が ``target`` となる 4 つ組の個数を数えます。
 
@@ -303,7 +303,7 @@ count_four_sum([1], [2], [3], [4], 10)  # => 1
 
 ## `count_subset_sums_with_size_in_range`
 
-[ソース](../combinatorics.py#L446) · [AOJ · DPL_4_B](../../../test/aoj/DPL_4_B.test.py)
+[ソース](../combinatorics.py#L450) · [AOJ · DPL_4_B](../../../test/aoj/DPL_4_B.test.py)
 
 和が閉区間内にある、固定サイズの部分集合の個数を数えます。
 
@@ -341,7 +341,7 @@ count_subset_sums_with_size_in_range([1, 2, 3], 2, 3, 4)  # => 2
 
 ## `TwelvefoldWay`
 
-[メソッド](#twelvefoldway-メソッド) · [ソース](../combinatorics.py#L501)
+[メソッド](#twelvefoldway-メソッド) · [ソース](../combinatorics.py#L505)
 
 十二相のいずれかの条件で、ボールを箱に分配する方法の数を求めます。
 
@@ -409,7 +409,7 @@ TwelvefoldWay(True, True, restriction='at_most_one').count(2, 2)  # => 2
 
 ### `TwelvefoldWay.count`
 
-[TwelvefoldWay のメソッド](#twelvefoldway-メソッド) · [ソース](../combinatorics.py#L621)
+[TwelvefoldWay のメソッド](#twelvefoldway-メソッド) · [ソース](../combinatorics.py#L625)
 
 ```python
 count(n: int, k: int) -> int
@@ -436,7 +436,7 @@ count(n: int, k: int) -> int
 
 ## `enumerate_montmort_number`
 
-[ソース](../combinatorics.py#L691) · [Library Checker · montmort_number_mod](../../../test/library_checker/montmort_number_mod.test.py)
+[ソース](../combinatorics.py#L695) · [Library Checker · montmort_number_mod](../../../test/library_checker/montmort_number_mod.test.py)
 
 ``mod`` を法とするモンモール数を列挙します。
 
@@ -477,7 +477,7 @@ enumerate_montmort_number(5, 10 ** 9 + 7)  # => [1, 0, 1, 2, 9, 44]
 
 ## `count_all_subset_sums`
 
-[ソース](../combinatorics.py#L731) · [AOJ · ALDS1_5_A](../../../test/aoj/ALDS1_5_A.test.py) · [Library Checker · sharp_p_subset_sum](../../../test/library_checker/sharp_p_subset_sum.test.py)
+[ソース](../combinatorics.py#L735) · [AOJ · ALDS1_5_A](../../../test/aoj/ALDS1_5_A.test.py) · [Library Checker · sharp_p_subset_sum](../../../test/library_checker/sharp_p_subset_sum.test.py)
 
 合計が 0 から target までの各値となる部分集合の個数を数えます。
 
@@ -530,3 +530,113 @@ NTT の対応長が十分なら O(target log target + len(arr))、それ以外�
 **空間計算量** — ``O(target)``
 
 **計算量の記号** — ``target`` は出力に保持される最大の部分集合和です。
+
+## `necklace_count`
+
+[ソース](../combinatorics.py#L812)
+
+長さ n の彩色を回転で同一視して数えます。任意の正の法を指定できます。
+
+```python
+necklace_count(n: int, colors: int, *, mod: int | None = None) -> int
+```
+
+**時間計算量** — 約数列挙に加え、各約数でトーシェント関数と累乗を 1 回ずつ計算します。
+
+**使用例**
+
+```python
+from cplib.mathematics import necklace_count
+
+necklace_count(6, 2)  # => 14
+```
+
+## `bracelet_count`
+
+[ソース](../combinatorics.py#L831)
+
+長さ n の彩色を回転と反転で同一視して数えます。
+
+```python
+bracelet_count(n: int, colors: int, *, mod: int | None = None) -> int
+```
+
+**時間計算量** — necklace_count の呼び出し 1 回と最大 2 回の累乗。
+
+**使用例**
+
+```python
+from cplib.mathematics import bracelet_count
+
+bracelet_count(6, 2)  # => 13
+```
+
+## `enumerate_cycle_types`
+
+[ソース](../combinatorics.py#L852)
+
+n 要素の置換の巡回型を、長さの昇順の組と正確な個数のペアで列挙します。
+
+動かない要素も長さ 1 の巡回として数えます。個数の総和は n! です。列挙するのは n の整数分割だけです。
+
+```python
+enumerate_cycle_types(n: int) -> Iterator[tuple[tuple[int, ...], int]]
+```
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | n が負の場合。 |
+
+**時間計算量** — n の分割数を p(n) として O((n + 1) p(n)) 回の算術演算。
+
+**空間計算量** — 整数 O(n + 1) 個。
+
+**使用例**
+
+```python
+from cplib.mathematics import enumerate_cycle_types
+
+list(enumerate_cycle_types(3))  # => [((1, 1, 1), 1), ((1, 2), 3), ((3,), 2)]
+```
+
+## `cycle_index`
+
+[ソース](../combinatorics.py#L900)
+
+指定された置換群の巡回型ごとの比率を求めます。群の閉性は検査しません。
+
+キーは不動点も含めた巡回の長さを昇順に並べた組です。群の各元を 0 始まりの置換で 1 回ずつ指定します。係数の総和は 1 です。
+
+```python
+cycle_index(permutations: Iterable[Sequence[int]]) -> dict[tuple[int, ...], Rational]
+```
+
+**時間計算量** — 長さ n の置換 g 個に対して O(g n log(n + 2))。
+
+**使用例**
+
+```python
+from cplib.mathematics import cycle_index
+
+cycle_index([[0, 1], [1, 0]])  # => {(1, 1): Rational(1, 2), (2,): Rational(1, 2)}
+```
+
+## `restricted_partition`
+
+[ソース](../combinatorics.py#L937)
+
+指定した正整数を何回でも使って n を作る順序なしの分割数を求めます。
+
+```python
+restricted_partition(n: int, parts: Iterable[int], *, mod: int | None = None) -> int
+```
+
+**時間計算量** — O(n × 相異なる部品の数 + 入力長)。
+
+**使用例**
+
+```python
+from cplib.mathematics import restricted_partition
+
+restricted_partition(10, [2, 3, 5])  # => 4
+```

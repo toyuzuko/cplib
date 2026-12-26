@@ -1,18 +1,68 @@
 from collections import Counter
+from collections.abc import Iterator
 import itertools
 import random
 import unittest
 
-from cplib.graph.base import Node, Weight
+from cplib.graph import multi_source_dijkstra, shortest_cycle_through
+from cplib.graph.base import EdgeNum, Node, Weight
 from cplib.graph.core import CSRGraph, Graph
 from cplib.graph.counting import chromatic_polynomial, count_spanning_trees, induced_subgraph
 from cplib.graph.optimization import traveling_salesman_problem
-from cplib.graph.shortest import bellman_ford, dijkstra, dijkstra_with_prev, radix_dijkstra, shortest_path, simplify_graph, update_dist_matrix, warshall_floyd
+from cplib.graph.shortest import (
+    bellman_ford, bfs, dijkstra, dijkstra_with_prev, radix_dijkstra,
+    radix_dijkstra_with_prev, report_and_run, shortest_path, simplify_graph,
+    update_dist_matrix, warshall_floyd,
+)
 from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.polynomial import FormalPowerSeriesMod
 
 
 class GraphPathsAndCountingTest(unittest.TestCase):
+    def test_shortest_cycle_against_simple_paths(self) -> None:
+        rng = random.Random(308)
+        for n in range(1, 7):
+            for _ in range(100):
+                g = Graph(n)
+                for _ in range(rng.randrange(10)):
+                    g.add_edge(Node(rng.randrange(n)), Node(rng.randrange(n)), Weight(rng.randrange(6)))
+                root = Node(rng.randrange(n))
+                for ignore in (None, EdgeNum(rng.randrange(g.m))) if g.m else (None,):
+                    def cycles(u: Node, seen: set[Node], used: set[EdgeNum], cost: int) -> Iterator[int]:
+                        for v, e in g.graph[u]:
+                            if e == ignore or e in used:
+                                continue
+                            if v == root:
+                                yield cost + g.wt[e]
+                            elif v not in seen:
+                                yield from cycles(v, seen | {v}, used | {e}, cost + g.wt[e])
+
+                    best = min(cycles(root, {root}, set(), 0), default=None)
+                    result = shortest_cycle_through(g, root, exclude_edge=ignore)
+                    if result is None:
+                        self.assertIsNone(best)
+                        continue
+                    weight, nodes, edges = result
+                    self.assertEqual(weight, best)
+                    self.assertEqual(weight, sum(g.wt[e] for e in edges))
+                    self.assertEqual(nodes[0], root)
+                    self.assertEqual(len(nodes), len(edges))
+                    self.assertEqual(len(set(nodes)), len(nodes))
+                    self.assertEqual(len(set(edges)), len(edges))
+                    self.assertNotIn(ignore, edges)
+                    for u, v, e in zip(nodes, nodes[1:] + [root], edges):
+                        self.assertEqual(set(g.edges[e]), {u, v})
+        with self.assertRaises(ValueError):
+            shortest_cycle_through(Graph(1, is_directed=True), Node(0))
+        g = Graph(1)
+        with self.assertRaises(IndexError):
+            shortest_cycle_through(g, Node(0), exclude_edge=EdgeNum(0))
+        with self.assertRaises(IndexError):
+            shortest_cycle_through(g, Node(-1))
+        g.add_edge(Node(0), Node(0), Weight(-1))
+        with self.assertRaises(ValueError):
+            shortest_cycle_through(g, Node(0))
+
     def test_induced_subgraph_preserves_logical_edges(self) -> None:
         rng = random.Random(0)
         for directed in (False, True):
@@ -116,6 +166,131 @@ class GraphPathsAndCountingTest(unittest.TestCase):
                 update_dist_matrix(matrix, Node(u), Node(v), Weight(w), directed)
             self.assertEqual(matrix, before)
 
+    def test_undirected_insert_into_asymmetric_distances(self) -> None:
+        inf = Graph.dst_inf
+        # Only the reverse direction improves. The original one-way path stays shorter.
+        matrix = [[0, 1, 4], [inf, 0, 3], [inf, inf, 0]]
+        update_dist_matrix(matrix, Node(0), Node(1), Weight(2), is_directed=False)
+        self.assertEqual(matrix, [[0, 1, 4], [2, 0, 3], [inf, inf, 0]])
+        update_dist_matrix(matrix, Node(1), Node(2), Weight(1), is_directed=False)
+        self.assertEqual(matrix, [[0, 1, 2], [2, 0, 1], [3, 1, 0]])
+
+    def test_undirected_insert_checks_both_return_paths_before_mutation(self) -> None:
+        for u, v in [(0, 1), (1, 0)]:
+            matrix = [[0, -2], [Graph.dst_inf, 0]]
+            with self.subTest(u=u, v=v):
+                with self.assertRaisesRegex(ValueError, 'negative cycle'):
+                    update_dist_matrix(matrix, Node(u), Node(v), Weight(1), is_directed=False)
+                self.assertEqual(matrix, [[0, -2], [Graph.dst_inf, 0]])
+
+    def test_mixed_insertions_against_recomputation(self) -> None:
+        rng = random.Random(129)
+        for _ in range(40):
+            n = rng.randint(2, 8)
+            g = Graph(n, is_directed=True)
+            matrix = warshall_floyd(g)
+            for _ in range(15):
+                u, v = Node(rng.randrange(n)), Node(rng.randrange(n))
+                w = Weight(rng.randint(-3, 10))
+                directed = bool(rng.randrange(2))
+                new = Graph(n, is_directed=True)
+                for (a, b), cost in zip(g.edges, g.wt):
+                    new.add_edge(a, b, cost)
+                new.add_edge(u, v, w)
+                if not directed:
+                    new.add_edge(v, u, w)
+                expected = warshall_floyd(new)
+                if any(row[i] < 0 for i, row in enumerate(expected)):
+                    with self.assertRaises(ValueError):
+                        update_dist_matrix(matrix, u, v, w, directed)
+                    self.assertEqual(matrix, warshall_floyd(g))
+                else:
+                    update_dist_matrix(matrix, u, v, w, directed)
+                    self.assertEqual(matrix, expected)
+                    g = new
+
+    def test_bfs_and_unit_weight_paths(self) -> None:
+        g = Graph(6, is_directed=True)
+        for u, v in [(0, 1), (0, 2), (1, 3), (2, 3), (3, 1), (3, 4)]:
+            g.add_edge(Node(u), Node(v))
+        self.assertEqual(report_and_run(g), warshall_floyd(g))
+        for graph in (g, CSRGraph.from_graph(g)):
+            self.assertEqual(bfs(graph, Node(0)), [0, 1, 1, 2, 3, Graph.dst_inf])
+            self.assertEqual(shortest_path(graph, Node(0), Node(3)), (2, [0, 1, 3]))
+            self.assertEqual(shortest_path(graph, Node(0), Node(0)), (0, [0]))
+            with self.assertRaisesRegex(ValueError, 'No path'):
+                shortest_path(graph, Node(0), Node(5))
+        g.add_edge(Node(0), Node(4), Weight(-5))
+        for graph in (g, CSRGraph.from_graph(g)):
+            self.assertEqual(bfs(graph, Node(0))[4], 1)
+
+    def test_reachable_and_disconnected_negative_cycles(self) -> None:
+        inf = Graph.dst_inf
+        g = Graph(9, is_directed=True)
+        for u, v, w in [
+            (0, 1, 2), (1, 2, -4), (2, 1, 1), (2, 3, 1),
+            (0, 4, 1), (4, 4, -1), (4, 3, 2), (0, 5, 4), (5, 6, -2),
+            (7, 8, -1), (8, 7, 0),
+        ]:
+            g.add_edge(Node(u), Node(v), Weight(w))
+        expected = [0, -inf, -inf, -inf, -inf, 4, 2, inf, inf]
+        self.assertEqual(warshall_floyd(g)[0], expected)
+        for graph in (g, CSRGraph.from_graph(g)):
+            self.assertEqual(bellman_ford(graph, Node(0)), expected)
+            self.assertEqual(shortest_path(graph, Node(0), Node(6)), (2, [0, 5, 6]))
+            with self.assertRaisesRegex(ValueError, 'negative cycle'):
+                shortest_path(graph, Node(0), Node(3))
+        with self.assertRaisesRegex(ValueError, 'negative cycle'):
+            report_and_run(g)
+
+        g = Graph(4)
+        g.add_edge(Node(0), Node(1), Weight(3))
+        g.add_edge(Node(2), Node(3), Weight(-2))
+        for graph in (g, CSRGraph.from_graph(g)):
+            self.assertEqual(bellman_ford(graph, Node(0)), [0, 3, inf, inf])
+            self.assertEqual(bellman_ford(graph, Node(3)), [inf, inf, -inf, -inf])
+        with self.assertRaisesRegex(ValueError, 'negative cycle'):
+            report_and_run(g)
+
+    def test_report_and_run_dag_and_cyclic_fallback(self) -> None:
+        self.assertEqual(report_and_run(Graph(0)), [])
+        g = Graph(7, is_directed=True)
+        for u, v, w in [(5, 3, -5), (3, 2, 1), (2, 1, 2), (0, 4, 0)]:
+            g.add_edge(Node(u), Node(v), Weight(w))
+        self.assertEqual(report_and_run(g), warshall_floyd(g))
+        g.add_edge(Node(5), Node(2), Weight(8))
+        self.assertEqual(report_and_run(g), warshall_floyd(g))
+        # A source of indegree zero does not rule out cycles elsewhere.
+        g.add_edge(Node(1), Node(5), Weight(2))
+        self.assertEqual(report_and_run(g), warshall_floyd(g))
+        g.add_edge(Node(1), Node(5), Weight(1))
+        with self.assertRaisesRegex(ValueError, 'negative cycle'):
+            report_and_run(g)
+
+    def test_radix_decreases_and_predecessors(self) -> None:
+        rng = random.Random(514)
+        for _ in range(80):
+            g = Graph(18, is_directed=True)
+            for w in [2**55, 128, 127, 119, 71, 65, 64, 0]:
+                g.add_edge(Node(0), Node(1), Weight(w))
+            for _ in range(90):
+                g.add_edge(Node(rng.randrange(17)), Node(rng.randrange(17)), Weight(rng.randrange(130)))
+            expected = dijkstra(g, Node(0))
+            dist, prev = radix_dijkstra_with_prev(g, Node(0))
+            self.assertEqual(dist, expected)
+            self.assertEqual(radix_dijkstra(g, Node(0)), expected)
+            self.assertEqual((prev[0], prev[17]), (-1, -1))
+            for v, d in enumerate(dist):
+                if v and d < Graph.dst_inf:
+                    u = prev[v]
+                    self.assertGreaterEqual(u, 0)
+                    self.assertTrue(any(t == v and dist[u] + g.wt[e] == d for t, e in g.graph[u]))
+                    for _ in range(g.n):
+                        if u == 0:
+                            break
+                        u = prev[u]
+                    self.assertEqual(u, 0)
+
     def test_dijkstra_csr_matches_distances_and_predecessors(self) -> None:
         for directed in (False, True):
             graph = Graph(6, is_directed=directed)
@@ -126,6 +301,45 @@ class GraphPathsAndCountingTest(unittest.TestCase):
                 distances, prev = dijkstra_with_prev(graph, s)
                 self.assertEqual(dijkstra_with_prev(csr, s), (distances, prev))
                 self.assertEqual(dijkstra(csr, s), distances)
+
+    def test_multi_source_dijkstra(self) -> None:
+        rng = random.Random(250)
+        for directed in (True, False):
+            for n in range(1, 15):
+                g = Graph(n, is_directed=directed)
+                for _ in range(2 * n):
+                    g.add_edge(Node(rng.randrange(n)), Node(rng.randrange(n)), Weight(rng.randrange(4)))
+                all_dist = warshall_floyd(g)
+                for count in (0, n // 2, n):
+                    sources = list(map(Node, rng.sample(range(n), count)))
+                    dist, owner, prev = multi_source_dijkstra(g, iter(sources * 2))
+                    self.assertEqual(multi_source_dijkstra(CSRGraph.from_graph(g), sources), (dist, owner, prev))
+                    for v in map(Node, range(n)):
+                        best = min((all_dist[s][v] for s in sources), default=Graph.dst_inf)
+                        self.assertEqual(dist[v], best)
+                        if best == Graph.dst_inf:
+                            self.assertEqual((owner[v], prev[v]), (-1, -1))
+                        elif v in sources:
+                            self.assertEqual((owner[v], prev[v]), (v, -1))
+                        else:
+                            self.assertIn(owner[v], sources)
+                            self.assertEqual(all_dist[owner[v]][v], best)
+                            u = prev[v]
+                            self.assertGreaterEqual(u, 0)
+                            self.assertEqual(owner[u], owner[v])
+                            self.assertTrue(any(w == v and dist[u] + g.wt[e] == best for w, e in g.graph[u]))
+                            for _ in range(n):
+                                if prev[u] == -1:
+                                    break
+                                u = prev[u]
+                            self.assertEqual(u, owner[v])
+        self.assertEqual(multi_source_dijkstra(Graph(0), []), ([], [], []))
+        with self.assertRaises(IndexError):
+            multi_source_dijkstra(Graph(2), [Node(-1)])
+        negative = Graph(2)
+        negative.add_edge(Node(0), Node(1), Weight(-1))
+        with self.assertRaises(ValueError):
+            multi_source_dijkstra(negative, [])
 
     def test_shortest_path_target_with_both_representations(self) -> None:
         for cost in (1, 1 << 40, -2):

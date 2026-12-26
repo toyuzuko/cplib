@@ -10,7 +10,7 @@
 
 ## `GuessResult`
 
-[Methods](#guessresult-methods) · [Source](../auto_dp.py#L83)
+[Methods](#guessresult-methods) · [Source](../auto_dp.py#L86)
 
 Search outcome with validation counts, candidate costs and rejection reasons.
 
@@ -42,11 +42,12 @@ GuessResult(
 | [`evaluate`](#guessresultevaluate) | Evaluate the selected model at a nonnegative index in its regular range. |
 | [`validate`](#guessresultvalidate) | Compare additional samples modulo the fitted prime without changing the result. |
 | [`report`](#guessresultreport) | Describe the last search round and the cost of each surviving evaluator. |
+| [`expression`](#guessresultexpression) | Return setup code and an expression in n for use alongside other fitted sequences. |
 | [`generate_code`](#guessresultgenerate_code) | Generate a solver for one index. |
 
 ### `GuessResult.method`
 
-[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L105)
+[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L108)
 
 ```python
 method: str | None
@@ -56,7 +57,7 @@ Return the selected method, or None when there is no unique choice.
 
 ### `GuessResult.evaluate`
 
-[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L114)
+[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L117)
 
 ```python
 evaluate(n: int) -> int
@@ -66,7 +67,7 @@ Evaluate the selected model at a nonnegative index in its regular range.
 
 ### `GuessResult.validate`
 
-[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L122)
+[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L125)
 
 ```python
 validate(checks: Iterable[tuple[int, int]]) -> bool
@@ -76,7 +77,7 @@ Compare additional samples modulo the fitted prime without changing the result.
 
 ### `GuessResult.report`
 
-[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L128)
+[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L131)
 
 ```python
 report() -> str
@@ -84,9 +85,19 @@ report() -> str
 
 Describe the last search round and the cost of each surviving evaluator.
 
+### `GuessResult.expression`
+
+[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L144)
+
+```python
+expression: tuple[str, str]
+```
+
+Return setup code and an expression in n for use alongside other fitted sequences.
+
 ### `GuessResult.generate_code`
 
-[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L140)
+[GuessResult methods](#guessresult-methods) · [Source](../auto_dp.py#L148)
 
 ```python
 generate_code(*, standalone: bool = False, minimal: bool = False) -> str
@@ -96,7 +107,7 @@ Generate a solver for one index. Use minimal=True for a compact standalone progr
 
 ## `auto_guess`
 
-[Source](../auto_dp.py#L145)
+[Source](../auto_dp.py#L153)
 
 Search for a fast evaluator of a zero-based scalar DP over a prime field.
 
@@ -168,7 +179,7 @@ polynomial recurrences, h the degree bound and U = (d+1)(h+1).
 
 ## `WordGuessResult`
 
-[Methods](#wordguessresult-methods) · [Source](../auto_dp.py#L272)
+[Methods](#wordguessresult-methods) · [Source](../auto_dp.py#L280)
 
 Word search outcome with the fitted automaton or a reason for failure.
 
@@ -197,7 +208,7 @@ WordGuessResult(
 
 ### `WordGuessResult.evaluate`
 
-[WordGuessResult methods](#wordguessresult-methods) · [Source](../auto_dp.py#L292)
+[WordGuessResult methods](#wordguessresult-methods) · [Source](../auto_dp.py#L300)
 
 ```python
 evaluate(word: Iterable[Symbol]) -> int
@@ -207,7 +218,7 @@ Evaluate one word with the selected automaton.
 
 ### `WordGuessResult.validate`
 
-[WordGuessResult methods](#wordguessresult-methods) · [Source](../auto_dp.py#L296)
+[WordGuessResult methods](#wordguessresult-methods) · [Source](../auto_dp.py#L304)
 
 ```python
 validate(checks: Iterable[tuple[Iterable[Symbol], int]]) -> bool
@@ -217,7 +228,7 @@ Compare new word samples modulo the fitted prime.
 
 ### `WordGuessResult.report`
 
-[WordGuessResult methods](#wordguessresult-methods) · [Source](../auto_dp.py#L301)
+[WordGuessResult methods](#wordguessresult-methods) · [Source](../auto_dp.py#L309)
 
 ```python
 report() -> str
@@ -227,7 +238,7 @@ Show the dimension, sample counts and evidence for the result.
 
 ### `WordGuessResult.generate_code`
 
-[WordGuessResult methods](#wordguessresult-methods) · [Source](../auto_dp.py#L307)
+[WordGuessResult methods](#wordguessresult-methods) · [Source](../auto_dp.py#L315)
 
 ```python
 generate_code(
@@ -246,7 +257,7 @@ See DPSearchResult.generate_code for input formats and operations.
 
 ## `auto_guess_word`
 
-[Source](../auto_dp.py#L342)
+[Source](../auto_dp.py#L350)
 
 Infer letter matrices and reserve the entire last length for validation.
 
@@ -293,7 +304,7 @@ N enumerated words, b letters and d states. Unary elimination adds O(N² (d+1)).
 
 ## `WeightGuessResult`
 
-[Methods](#weightguessresult-methods) · [Source](../auto_dp.py#L419)
+[Methods](#weightguessresult-methods) · [Source](../auto_dp.py#L442)
 
 Search result for integer weights with polynomial transitions.
 
@@ -314,7 +325,7 @@ WeightGuessResult(status: _Status, model: PolynomialTransition | None, reason: s
 
 ### `WeightGuessResult.evaluate`
 
-[WeightGuessResult methods](#weightguessresult-methods) · [Source](../auto_dp.py#L435)
+[WeightGuessResult methods](#weightguessresult-methods) · [Source](../auto_dp.py#L458)
 
 ```python
 evaluate(weights: Iterable[int]) -> int
@@ -324,7 +335,7 @@ Evaluate the fitted DP on a sequence of integer weights.
 
 ### `WeightGuessResult.validate`
 
-[WeightGuessResult methods](#weightguessresult-methods) · [Source](../auto_dp.py#L439)
+[WeightGuessResult methods](#weightguessresult-methods) · [Source](../auto_dp.py#L462)
 
 ```python
 validate(checks: Iterable[tuple[Sequence[int], int]]) -> bool
@@ -334,7 +345,7 @@ Check additional weight sequences.
 
 ### `WeightGuessResult.report`
 
-[WeightGuessResult methods](#weightguessresult-methods) · [Source](../auto_dp.py#L444)
+[WeightGuessResult methods](#weightguessresult-methods) · [Source](../auto_dp.py#L467)
 
 ```python
 report() -> str
@@ -344,7 +355,7 @@ Describe the fit or the first failed check.
 
 ### `WeightGuessResult.generate_code`
 
-[WeightGuessResult methods](#weightguessresult-methods) · [Source](../auto_dp.py#L449)
+[WeightGuessResult methods](#weightguessresult-methods) · [Source](../auto_dp.py#L472)
 
 ```python
 generate_code(*, standalone: bool = False, minimal: bool = False) -> str
@@ -354,7 +365,7 @@ Generate a solver reading a line of space-separated weights.
 
 ## `auto_guess_weights`
 
-[Source](../auto_dp.py#L460)
+[Source](../auto_dp.py#L477)
 
 Fit polynomial transitions, holding out the last length of the interpolation grid.
 
@@ -394,7 +405,7 @@ for b nodes and d states, plus oracle calls and external checks.
 
 ## `StructuredGuessResult`
 
-[Methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L534)
+[Methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L549)
 
 Search outcome for trees, max-plus scores or polynomial answers.
 
@@ -425,7 +436,7 @@ StructuredGuessResult(
 
 ### `StructuredGuessResult.evaluate`
 
-[StructuredGuessResult methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L556)
+[StructuredGuessResult methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L571)
 
 ```python
 evaluate(
@@ -441,7 +452,7 @@ Evaluate a tree, a word or a choice score table. Graph inputs accept vertex labe
 
 ### `StructuredGuessResult.validate`
 
-[StructuredGuessResult methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L572)
+[StructuredGuessResult methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L587)
 
 ```python
 validate(checks: Iterable[tuple[Iterable[Symbol] | GraphTree, _Answer]]) -> bool
@@ -451,7 +462,7 @@ Check additional answers, ignoring trailing zero coefficients.
 
 ### `StructuredGuessResult.report`
 
-[StructuredGuessResult methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L577)
+[StructuredGuessResult methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L592)
 
 ```python
 report() -> str
@@ -461,7 +472,7 @@ Show the fitted dimension, sample counts and validation outcome.
 
 ### `StructuredGuessResult.generate_code`
 
-[StructuredGuessResult methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L583)
+[StructuredGuessResult methods](#structuredguessresult-methods) · [Source](../auto_dp.py#L598)
 
 ```python
 generate_code(*, standalone: bool = False, minimal: bool = False) -> str
@@ -471,7 +482,7 @@ Read one line and print the score, None or space-separated coefficients.
 
 ## `auto_guess_tree`
 
-[Source](../auto_dp.py#L693)
+[Source](../auto_dp.py#L705)
 
 Hold out trees with exactly max_nodes operations and learn on smaller postfix trees.
 
@@ -520,7 +531,7 @@ result.evaluate([[1, 2], [0], [0]])  # => 3
 
 ## `auto_guess_max_plus`
 
-[Source](../auto_dp.py#L783)
+[Source](../auto_dp.py#L795)
 
 Learn integer max-plus scores and validate all words of the last length.
 
@@ -551,7 +562,7 @@ assert (result.status, result.evaluate('abba')) == ('VALIDATED', 4)
 
 ## `auto_guess_fps`
 
-[Source](../auto_dp.py#L831)
+[Source](../auto_dp.py#L843)
 
 Learn polynomial matrices and compare full coefficient lists on the last length.
 
@@ -584,7 +595,7 @@ result.evaluate('aa')  # => [0, 0, 1]
 
 ## `auto_guess_weighted_fps`
 
-[Source](../auto_dp.py#L860)
+[Source](../auto_dp.py#L872)
 
 Learn FPS transitions on (symbol, weight) pairs and hold out the last length.
 
@@ -624,7 +635,7 @@ assert (result.status, result.evaluate([('a', 5), ('a', 7)])) == ('VALIDATED', [
 
 ## `OrderStatisticResult`
 
-[Methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L901)
+[Methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L913)
 
 Recovered score polynomial and rank factors for independent choices.
 
@@ -656,7 +667,7 @@ OrderStatisticResult(
 
 ### `OrderStatisticResult.evaluate`
 
-[OrderStatisticResult methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L919)
+[OrderStatisticResult methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L931)
 
 ```python
 evaluate(rows: Iterable[Iterable[int]]) -> list[int]
@@ -666,7 +677,7 @@ Return all ranks, including trailing zeros, using sum_order_statistics.
 
 ### `OrderStatisticResult.validate`
 
-[OrderStatisticResult methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L924)
+[OrderStatisticResult methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L936)
 
 ```python
 validate(checks: Iterable[tuple[Iterable[Iterable[int]], Sequence[int]]]) -> bool
@@ -676,7 +687,7 @@ Compare complete rank lists modulo the fitted prime.
 
 ### `OrderStatisticResult.report`
 
-[OrderStatisticResult methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L928)
+[OrderStatisticResult methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L940)
 
 ```python
 report() -> str
@@ -686,7 +697,7 @@ Show the fitted degree, choice count and validation counts.
 
 ### `OrderStatisticResult.generate_code`
 
-[OrderStatisticResult methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L933)
+[OrderStatisticResult methods](#orderstatisticresult-methods) · [Source](../auto_dp.py#L945)
 
 ```python
 generate_code(*, standalone: bool = False, minimal: bool = False) -> str
@@ -696,7 +707,7 @@ Read n and n rows of choices, then print one answer per line.
 
 ## `DPSearchOptions`
 
-[Source](../auto_dp.py#L1082)
+[Source](../auto_dp.py#L1124)
 
 Optional ceilings for auto_dp, including extra validation inputs.
 
@@ -745,7 +756,7 @@ DPSearchOptions(
 
 ## `DPWordTree`
 
-[Methods](#dpwordtree-methods) · [Source](../auto_dp.py#L1174)
+[Methods](#dpwordtree-methods) · [Source](../auto_dp.py#L1216)
 
 Dynamic transition products for word, max-plus and min-plus models.
 
@@ -765,7 +776,7 @@ DPWordTree(machine: _LetterMachine, word: Iterable[Any], minimize: bool = False)
 
 ### `DPWordTree.set`
 
-[DPWordTree methods](#dpwordtree-methods) · [Source](../auto_dp.py#L1188)
+[DPWordTree methods](#dpwordtree-methods) · [Source](../auto_dp.py#L1230)
 
 ```python
 set(i: int, c: Any) -> None
@@ -775,7 +786,7 @@ Replace the letter at zero-based index i in O(d³ log n) time.
 
 ### `DPWordTree.evaluate`
 
-[DPWordTree methods](#dpwordtree-methods) · [Source](../auto_dp.py#L1196)
+[DPWordTree methods](#dpwordtree-methods) · [Source](../auto_dp.py#L1238)
 
 ```python
 evaluate(l: int, r: int) -> int | None
@@ -785,7 +796,7 @@ Evaluate the half-open interval [l,r) in O(d³ log n) time.
 
 ### `DPWordTree.evaluate_all`
 
-[DPWordTree methods](#dpwordtree-methods) · [Source](../auto_dp.py#L1200)
+[DPWordTree methods](#dpwordtree-methods) · [Source](../auto_dp.py#L1242)
 
 ```python
 evaluate_all() -> int | None
@@ -795,7 +806,7 @@ Evaluate the whole word in O(d²) time.
 
 ## `DPSearchResult`
 
-[Methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1206)
+[Methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1248)
 
 Selected fit, search history and measurements from a single search.
 
@@ -857,7 +868,7 @@ DPSearchResult(
 
 ### `DPSearchResult.automaton`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1236)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1278)
 
 ```python
 automaton: WeightedAutomaton[Any] | TreeAutomaton[Any] | MaxPlusAutomaton[Any] | FPSAutomaton[Any] | None
@@ -867,10 +878,11 @@ Return the fitted word, tree, score or FPS automaton, or None for other results.
 
 Use isinstance to select the operations of a particular model. A min-plus
 fit stores negated scores. With choice_scores the automaton reads actions.
+For a vector tree, the automaton projects the first component. Use the search result for all components.
 
 ### `DPSearchResult.evaluate`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1246)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1291)
 
 ```python
 evaluate(
@@ -886,7 +898,7 @@ Evaluate an index, word, tree or choice score table. Graph inputs accept vertex 
 
 ### `DPSearchResult.sum_ranges`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1256)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1301)
 
 ```python
 sum_ranges(
@@ -915,7 +927,7 @@ assert (r.sum_ranges((1, "30")), r.sum_ranges((1, "30"), inclusive=True)) == (29
 
 ### `DPSearchResult.reverse`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1309)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1354)
 
 ```python
 reverse() -> 'DPSearchResult'
@@ -925,7 +937,7 @@ Return a linear model evaluating the reversed word.
 
 ### `DPSearchResult.minimize`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1313)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1358)
 
 ```python
 minimize() -> 'DPSearchResult'
@@ -935,7 +947,7 @@ Return a minimal equivalent linear word model over a prime field.
 
 ### `DPSearchResult.counterexample`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1317)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1362)
 
 ```python
 counterexample(other: 'DPSearchResult') -> tuple[Any, ...] | None
@@ -945,7 +957,7 @@ Find a shortest word distinguishing the two linear models, or return None.
 
 ### `DPSearchResult.equivalent`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1321)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1366)
 
 ```python
 equivalent(other: 'DPSearchResult') -> bool
@@ -955,7 +967,7 @@ Decide equality of two fitted linear models on all words.
 
 ### `DPSearchResult.prefix_values`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1325)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1370)
 
 ```python
 prefix_values(word: Iterable[Any]) -> list[int]
@@ -965,7 +977,7 @@ Evaluate all prefixes of a linear word model, starting with the empty word.
 
 ### `DPSearchResult.suffix_values`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1329)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1374)
 
 ```python
 suffix_values(word: Iterable[Any]) -> list[int]
@@ -975,7 +987,7 @@ Evaluate all suffixes of a linear word model, ending with the empty word.
 
 ### `DPSearchResult.remove_each`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1333)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1378)
 
 ```python
 remove_each(word: Iterable[Any]) -> list[int]
@@ -985,7 +997,7 @@ Evaluate every single deletion with a linear word model.
 
 ### `DPSearchResult.replace_each`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1337)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1382)
 
 ```python
 replace_each(word: Iterable[Any], c: Any) -> list[int]
@@ -995,7 +1007,7 @@ Evaluate each independent replacement by c with a linear word model.
 
 ### `DPSearchResult.evaluate_replacements`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1341)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1386)
 
 ```python
 evaluate_replacements(
@@ -1008,7 +1020,7 @@ Evaluate replacements by position and letter in the supplied or model order.
 
 ### `DPSearchResult.sum_substrings`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1346)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1391)
 
 ```python
 sum_substrings(word: Iterable[Any]) -> int
@@ -1018,7 +1030,7 @@ Sum a linear word model over all nonempty contiguous intervals.
 
 ### `DPSearchResult.sum_choices`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1366)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1411)
 
 ```python
 sum_choices(
@@ -1032,7 +1044,7 @@ Sum over independent choices per position, or expand mapped symbols in a word.
 
 ### `DPSearchResult.best_choices`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1391)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1436)
 
 ```python
 best_choices(
@@ -1067,7 +1079,7 @@ r.best_choices([[5, 1], [8, 2]], steps={'a': 2, 'b': 1}, restore=True)  # => (8,
 
 ### `DPSearchResult.expectation`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1419)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1464)
 
 ```python
 expectation(rows: Iterable[Mapping[Any, int]]) -> int | list[int]
@@ -1077,7 +1089,7 @@ Average independent integer-weighted choices modulo the prime. Each row sum must
 
 ### `DPSearchResult.sum_subsequences`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1423)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1468)
 
 ```python
 sum_subsequences(word: Iterable[Any]) -> int
@@ -1087,7 +1099,7 @@ Sum over position subsets, including the empty subsequence and counting duplicat
 
 ### `DPSearchResult.sum_all`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1431)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1476)
 
 ```python
 sum_all(length: int) -> int
@@ -1097,7 +1109,7 @@ Sum over all words of the given length by powering the sum of letter matrices.
 
 ### `DPSearchResult.segment_tree`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1438)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1483)
 
 ```python
 segment_tree(word: Iterable[Any]) -> DPWordTree
@@ -1107,7 +1119,7 @@ Build a point-update tree of ordered transition products in O(n d³) time.
 
 ### `DPSearchResult.evaluate_runs`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1443)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1488)
 
 ```python
 evaluate_runs(runs: Iterable[tuple[Any, int]]) -> int | None
@@ -1117,7 +1129,7 @@ Evaluate (symbol, repetition count) pairs without expanding the word.
 
 ### `DPSearchResult.sum_products`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1452)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1497)
 
 ```python
 sum_products(
@@ -1132,7 +1144,7 @@ Sum scaled outputs by multiplicity using a selected one-state FPS model.
 
 ### `DPSearchResult.validate`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1463)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1508)
 
 ```python
 validate(checks: Iterable[tuple[Any, Any]]) -> bool
@@ -1142,7 +1154,7 @@ Check fresh cases without resuming the search.
 
 ### `DPSearchResult.report`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1467)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1512)
 
 ```python
 report() -> str
@@ -1152,7 +1164,7 @@ Show attempted parameters, rejected candidates and the selected fit.
 
 ### `DPSearchResult.generate_code`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1472)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1517)
 
 ```python
 generate_code(
@@ -1179,7 +1191,7 @@ Generate the selected solver without search or oracle code.
 
 ### `DPSearchResult.__add__`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1297)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1342)
 
 ```python
 __add__(other: 'DPSearchResult') -> 'DPSearchResult'
@@ -1187,7 +1199,7 @@ __add__(other: 'DPSearchResult') -> 'DPSearchResult'
 
 ### `DPSearchResult.__sub__`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1300)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1345)
 
 ```python
 __sub__(other: 'DPSearchResult') -> 'DPSearchResult'
@@ -1195,7 +1207,7 @@ __sub__(other: 'DPSearchResult') -> 'DPSearchResult'
 
 ### `DPSearchResult.__mul__`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1303)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1348)
 
 ```python
 __mul__(other: 'DPSearchResult') -> 'DPSearchResult'
@@ -1203,7 +1215,7 @@ __mul__(other: 'DPSearchResult') -> 'DPSearchResult'
 
 ### `DPSearchResult.__pow__`
 
-[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1306)
+[DPSearchResult methods](#dpsearchresult-methods) · [Source](../auto_dp.py#L1351)
 
 ```python
 __pow__(exponent: int) -> 'DPSearchResult'
@@ -1211,7 +1223,7 @@ __pow__(exponent: int) -> 'DPSearchResult'
 
 ## `auto_guess_order_statistics`
 
-[Source](../auto_dp.py#L2468)
+[Source](../auto_dp.py#L2637)
 
 Learn sums by sorted rank for independent choices from each row.
 
@@ -1248,13 +1260,13 @@ auto_guess_order_statistics(
 
 ## `auto_dp`
 
-[Source](../auto_dp.py#L2510)
+[Source](../auto_dp.py#L2679)
 
 Search for a DP evaluator under a soft time budget, caching oracle answers.
 
 ```python
 auto_dp(
-    naive: Iterable[int] | Callable[..., Any],
+    naive: Iterable[int | Sequence[int]] | Callable[..., Any],
     alphabet: Iterable[Any] | None = None,
     *,
     checks: Iterable[tuple[Any, Any]] = (),
@@ -1272,7 +1284,7 @@ auto_dp(
     tree_format: TreeFormat = 'postfix',
     weights: Iterable[int] | None = None,
     initial: Any = _NO_STATE,
-    accept: Callable[[Any], int] | None = None,
+    accept: Callable[[Any], int | Sequence[int]] | None = None,
     canonicalize: Callable[[Any], Any] | None = None,
     affine: bool = False,
     domain: WeightDomain | None = None,
@@ -1292,31 +1304,31 @@ auto_dp(
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `naive` | `Iterable[int] \| Callable[..., Any]` | Zero-based terms, a short-input oracle, a digit score or a state transition. For digits return an integer or a nonempty fixed-length vector of integers. |
+| `naive` | `Iterable[int \| Sequence[int]] \| Callable[..., Any]` | Zero-based terms, a short-input oracle, a digit score or a state transition. For digits return an integer or a nonempty fixed-length vector of integers. |
 | `alphabet` | `Iterable[Any] \| None` | Finite symbols, tree leaves or interpolation nodes. A string gives a string oracle. |
 | `checks` | `Iterable[tuple[Any, Any]]` | Trusted input and output pairs. A check already queried during fitting or validation does not count as external. |
 | `kind` | `_Kind` | Input structure. Choose auto, sequence, word, weights, tree, digits, states or simulation. |
 | `objective` | `_Objective` | Use sum for modular counting or max or min for integer optimization on words. The default is auto. |
-| `output` | `_Output` | Use scalar for a single score, vector for fixed-width scores or fps for polynomial coefficients. The default is auto. |
+| `output` | `_Output` | Use scalar for one score, vector for a nonempty fixed-length integer vector or fps for polynomial coefficients. Use per_element for one integer per word or weight position, or per tree vertex in vertex number order. For postfix trees return one score per leaf or one per token. Both vector and per_element preserve trailing zeros. The default is auto. |
 | `mod` | `int \| None` | Prime for counting, default 998244353. Set zero for exact integer sequence search. Specifying a modulus disables automatic integer optimization. |
 | `max_n` | `int \| None` | Largest required index for a sequence or step for states. Reject singular recurrences in this range. A direct state DP only stores values through the larger of max_n and the supplied check indices. |
 | `time_limit` | `float` | Positive seconds, checked between calls. One oracle call or fit can overrun. |
 | `order_bound` | `int \| None` | Trusted upper bound on the order of a constant-coefficient recurrence valid from the start. Raises the default term limit to at least twice this bound. |
-| `dimension_bound` | `int \| None` | Trusted upper bound on the state dimension, shared across all outputs. Raises the default dimension limit if necessary. |
+| `dimension_bound` | `int \| None` | Trusted upper bound on the state dimension, shared across all outputs. For per_element it bounds each of the two state dimensions. Raises the default dimension limit if necessary. |
 | `degree_bound` | `int \| None` | Trusted degree in one weight for weights or fixed-size subsets. Raises the default degree limit and expands automatic interpolation nodes if necessary. |
 | `equation` | `Sequence[Sequence[int]] \| None` | Trusted scalar generating function equation as in auto_guess. |
 | `operations` | `Iterable[Any]` | Binary postfix operations or the finite edge label set in graph formats. |
 | `tree_format` | `TreeFormat` | Selecting adjacency, edges or parent implies kind="tree". With multiple vertex symbols use naive(tree, labels) and ((tree, labels), answer) checks. |
 | `weights` | `Iterable[int] \| None` | Integer probes for (label, weight) words. Set output="fps" to require interpolation in the weight. |
 | `initial` | `Any` | Starting state for states or integer vector for simulation. |
-| `accept` | `Callable[[Any], int] \| None` | Terminal weight per state, default one. Yield a successor once per choice. |
+| `accept` | `Callable[[Any], int \| Sequence[int]] \| None` | Terminal weight per state, default one. For vector output return a fixed-length vector of weights. Yield a successor once per choice. |
 | `canonicalize` | `Callable[[Any], Any] \| None` | Merge states preserving terminal weights and successor multiplicities. |
 | `affine` | `bool` | Assert the deterministic step commutes with uniform integer shifts. |
 | `domain` | `WeightDomain \| None` | Legal weight grids for polynomial extension. Custom grids take position and node count. |
 | `subsets` | `bool` | Sum scores over subsets by cardinality. Supplying size and choose also enables this transformation. |
 | `size` | `int \| None` | Fixed input length for subsets with a specified selection count. |
 | `choose` | `int \| None` | Number of selected positions. With subsets=True, omit size and choose for all counts. |
-| `strategy` | `Literal['auto', 'active', 'exhaustive']` | For scalar word and digit outputs, auto combines active learning with exhaustive checks when the budget permits. Vector outputs support auto and active only. |
+| `strategy` | `Literal['auto', 'active', 'exhaustive']` | For word and digits, auto combines active learning with exhaustive checks for scalar scores when the budget permits. Fixed-width vectors use active learning. For per_element words, auto favors active learning on large alphabets. Other kinds require auto. |
 | `moments` | `int \| None` | Learn powers zero through this exponent of a scalar word or digit score. |
 | `base` | `int` | Radix of at least 2 for kind="digits". String inputs require a base up to 36. The oracle receives integers, including zero. |
 | `arity` | `int` | Number of nonnegative integer arguments read in parallel. |
@@ -1332,6 +1344,13 @@ from cplib.tools.auto_dp import auto_dp
 
 r = auto_dp(sum, [1, 3], checks=[([3] * 20, 60)])
 assert (r.status, r.evaluate([3, 1, 3])) == ('VALIDATED', 7)
+r = auto_dp(lambda t: (t.count('x'), t.count('*')), kind='tree', output='vector')
+r.evaluate('xxx**')  # => [3, 2]
+r = auto_dp(lambda w: (sum(w), len(w), 0), kind='weights', output='vector')
+r.evaluate([4, -1, 5])  # => [8, 3, 0]
+r = auto_dp(lambda w: [sum(w)-x for x in w], kind='weights', output='per_element')
+r.evaluate([4, -1, 5])  # => [4, 9, 3]
+r.evaluate([])  # => []
 def total(word: tuple[tuple[str, int], ...]) -> list[int]:
     return [sum(v for _, v in word)]
 r = auto_dp(total, 'a', weights=range(10))
@@ -1344,7 +1363,7 @@ r.evaluate([('a', 7), ('a', 8)])  # => [15]
 
 ## `auto_sequence`
 
-[Source](../auto_dp.py#L2785)
+[Source](../auto_dp.py#L2978)
 
 Learn a zero-based sequence from a function or an iterable.
 
@@ -1386,7 +1405,7 @@ auto_sequence(lambda n: 2**n, mod=101, order_bound=1).evaluate(10)  # => 14
 
 ## `FrequencyFit`
 
-[Methods](#frequencyfit-methods) · [Source](../auto_dp.py#L2865)
+[Methods](#frequencyfit-methods) · [Source](../auto_dp.py#L3058)
 
 A size polynomial and an additive polynomial of positive frequencies.
 
@@ -1407,7 +1426,7 @@ FrequencyFit(size_coefficients: tuple[int, ...], frequency_coefficients: tuple[i
 
 ### `FrequencyFit.report`
 
-[FrequencyFit methods](#frequencyfit-methods) · [Source](../auto_dp.py#L2875)
+[FrequencyFit methods](#frequencyfit-methods) · [Source](../auto_dp.py#L3068)
 
 ```python
 report() -> str
@@ -1417,7 +1436,7 @@ Describe the two polynomials and their assumptions.
 
 ### `FrequencyFit.contribution`
 
-[FrequencyFit methods](#frequencyfit-methods) · [Source](../auto_dp.py#L2880)
+[FrequencyFit methods](#frequencyfit-methods) · [Source](../auto_dp.py#L3073)
 
 ```python
 contribution(f: int) -> int
@@ -1427,7 +1446,7 @@ Return the fitted contribution for one frequency.
 
 ### `FrequencyFit.evaluate`
 
-[FrequencyFit methods](#frequencyfit-methods) · [Source](../auto_dp.py#L2886)
+[FrequencyFit methods](#frequencyfit-methods) · [Source](../auto_dp.py#L3079)
 
 ```python
 evaluate(values: Sequence[int]) -> int
@@ -1437,7 +1456,7 @@ Evaluate one multiset in O(n (d+1)) expected time.
 
 ### `FrequencyFit.solve`
 
-[FrequencyFit methods](#frequencyfit-methods) · [Source](../auto_dp.py#L2891)
+[FrequencyFit methods](#frequencyfit-methods) · [Source](../auto_dp.py#L3084)
 
 ```python
 solve(values: Sequence[int], queries: Sequence[tuple[int, int]]) -> list[int]
@@ -1447,7 +1466,7 @@ Evaluate half-open intervals in O((n+q)d + q log(q+1) + n sqrt(q+1)) time.
 
 ## `MultisetTracker`
 
-[Methods](#multisettracker-methods) · [Source](../auto_dp.py#L2919)
+[Methods](#multisettracker-methods) · [Source](../auto_dp.py#L3112)
 
 Maintain the fitted value under single insertions and deletions.
 
@@ -1466,7 +1485,7 @@ MultisetTracker(model: FrequencyFit)
 
 ### `MultisetTracker.add`
 
-[MultisetTracker methods](#multisettracker-methods) · [Source](../auto_dp.py#L2946)
+[MultisetTracker methods](#multisettracker-methods) · [Source](../auto_dp.py#L3139)
 
 ```python
 add(x: int) -> int
@@ -1476,7 +1495,7 @@ Insert one copy and return the new value.
 
 ### `MultisetTracker.remove`
 
-[MultisetTracker methods](#multisettracker-methods) · [Source](../auto_dp.py#L2950)
+[MultisetTracker methods](#multisettracker-methods) · [Source](../auto_dp.py#L3143)
 
 ```python
 remove(x: int) -> int
@@ -1486,7 +1505,7 @@ Erase one copy and return the new value. Missing keys raise KeyError.
 
 ## `RangeResult`
 
-[Methods](#rangeresult-methods) · [Source](../auto_dp.py#L2963)
+[Methods](#rangeresult-methods) · [Source](../auto_dp.py#L3156)
 
 Search result for static queries, point updates or multiset changes.
 
@@ -1518,7 +1537,7 @@ RangeResult(
 
 ### `RangeResult.report`
 
-[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L2984)
+[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3177)
 
 ```python
 report() -> str
@@ -1528,7 +1547,7 @@ Describe the selected model, validation and operation costs.
 
 ### `RangeResult.evaluate`
 
-[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L2997)
+[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3190)
 
 ```python
 evaluate(values: Sequence[Any]) -> int
@@ -1538,7 +1557,7 @@ Evaluate one interval directly.
 
 ### `RangeResult.validate`
 
-[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3003)
+[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3196)
 
 ```python
 validate(checks: Iterable[tuple[Sequence[Any], int]]) -> bool
@@ -1548,7 +1567,7 @@ Check fresh cases without resuming the search.
 
 ### `RangeResult.solve`
 
-[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3010)
+[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3203)
 
 ```python
 solve(values: Sequence[Any], queries: Sequence[tuple[int, int]]) -> list[int]
@@ -1558,7 +1577,7 @@ Answer static half-open queries in input order with prefix sums, Mo or a tree.
 
 ### `RangeResult.tracker`
 
-[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3023)
+[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3216)
 
 ```python
 tracker() -> MultisetTracker
@@ -1568,7 +1587,7 @@ Create an empty multiset for a frequency model.
 
 ### `RangeResult.segment_tree`
 
-[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3030)
+[RangeResult methods](#rangeresult-methods) · [Source](../auto_dp.py#L3223)
 
 ```python
 segment_tree(values: Sequence[Any]) -> 'RangeTree'
@@ -1578,7 +1597,7 @@ Build a tree in linear time for a fixed integer summary or word model.
 
 ## `RangeTree`
 
-[Methods](#rangetree-methods) · [Source](../auto_dp.py#L3035)
+[Methods](#rangetree-methods) · [Source](../auto_dp.py#L3228)
 
 Point assignments, swaps and half-open queries for a selected model.
 
@@ -1598,7 +1617,7 @@ RangeTree(model: RangeResult, values: Sequence[Any])
 
 ### `RangeTree.set`
 
-[RangeTree methods](#rangetree-methods) · [Source](../auto_dp.py#L3069)
+[RangeTree methods](#rangetree-methods) · [Source](../auto_dp.py#L3262)
 
 ```python
 set(i: int, x: Any) -> None
@@ -1608,7 +1627,7 @@ Replace one element at zero-based index i.
 
 ### `RangeTree.swap`
 
-[RangeTree methods](#rangetree-methods) · [Source](../auto_dp.py#L3079)
+[RangeTree methods](#rangetree-methods) · [Source](../auto_dp.py#L3272)
 
 ```python
 swap(i: int, j: int) -> None
@@ -1618,7 +1637,7 @@ Exchange two elements.
 
 ### `RangeTree.evaluate`
 
-[RangeTree methods](#rangetree-methods) · [Source](../auto_dp.py#L3088)
+[RangeTree methods](#rangetree-methods) · [Source](../auto_dp.py#L3281)
 
 ```python
 evaluate(l: int, r: int) -> int
@@ -1628,7 +1647,7 @@ Evaluate the interval [l,r).
 
 ## `auto_range`
 
-[Source](../auto_dp.py#L3100)
+[Source](../auto_dp.py#L3293)
 
 Learn an interval model from a deterministic small solver.
 

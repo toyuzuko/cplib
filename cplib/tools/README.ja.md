@@ -142,6 +142,40 @@ if r.fit is not None:
 
 得点が 1 個なら `output="scalar"` を指定できます。記号列を受け取る愚直解がリストを返す場合、既定では多項式の係数列（`output="fps"`）として扱います。末尾の 0 を含めて固定長の得点列を扱う場合は `output="vector"` を指定します。桁 DP ではスカラーとベクトルを自動判別します。記号列や桁 DP の得点がスカラー x なら、`moments=k` で x の 0 乗から k 乗までをまとめて学習できます。
 
+`output="vector"` を指定する場合、愚直解は整数を並べた空でないリストまたはタプルを返すようにします。長さはどの入力でも同じにしてください。`checks` に渡す答えも同じ長さにします。`evaluate` はリストを返し、生成コードは全成分を空白区切りで 1 行に出力します。`tree` と `weights` では全成分が同じ状態遷移を使います。`dimension_bound` はこの共通の状態の次元の上界です。出力の長さと状態の次元は異なっていても構いません。木で `PROVEN` を得るには、観測したランクと上界が一致する必要があります。`r.automaton.evaluate` は木の得点の先頭成分を返します。ベクトル全体を得るには `r.evaluate` を使います。
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+tree = auto_dp(lambda t: (t.count("x"), t.count("*")), kind="tree", output="vector")
+assert tree.evaluate("xxx**") == [3, 2]
+
+weights = auto_dp(lambda w: (sum(w), len(w), 0), kind="weights", output="vector")
+assert weights.evaluate([4, -1, 5]) == [8, 3, 0]
+```
+
+`kind="sequence"` では各項がベクトルです。全成分で同じ範囲の項を使って成分ごとに式を推測し、それぞれに `order_bound` を適用します。`equation` はスカラーの数列で使えます。`kind="states"` では終了時の重みをベクトルで返す `accept(state)` を指定します。到達可能な状態を一度だけ列挙し、成分ごとに和を求めます。
+
+入力の大きさに合わせて得点の個数を変えるには `output="per_element"` を指定します。`word` と `weights` では各位置に整数を 1 個ずつ返し、空入力には `[]` を返します。グラフ形式の木では頂点番号順に各頂点の得点を返します。後置記法の木では、葉ごとに返すか、演算子を含む全トークンごとに返すかを統一します。`checks` の答えも同じ順序にします。生成コードは各得点を指定した法で割った余りを空白区切りで 1 行に出力します。
+
+```python
+from itertools import accumulate
+from cplib.tools.auto_dp import auto_dp
+
+prefix = auto_dp(lambda w: list(accumulate(w)), kind="weights", output="per_element")
+assert prefix.evaluate([4, -1, 5]) == [4, 3, 8]
+
+suffix = auto_dp(lambda w: [w[i:].count("a") for i in range(len(w))],
+                 "ab", kind="word", output="per_element")
+assert suffix.evaluate("abba") == [2, 1, 1, 1]
+
+children = auto_dp(lambda p: [p.count(i) for i in range(len(p))],
+                   tree_format="parent", output="per_element")
+assert children.evaluate([2, 2, -1, 0]) == [1, 0, 2, 0]
+```
+
+得点同士が依存していても、各得点が入力全体に依存していても構いません。探索では、ある位置に注目してその得点を求める共通の規則を学習します。記号列と重み列では左右から線形遷移で求めた状態を組み合わせます。木では注目する頂点を含む場合と含まない場合の双線形な結合を学習し、葉から根、根から葉の順に情報を伝えます。入力が大きくなっても状態の次元が一定の範囲に収まる必要があります。次元と多項式の次数が固定なら、全 n 個の得点を求める時間と空間はともに O(n) です。`dimension_bound` は `r.report()` に表示される 2 つの次元それぞれの上界です。`weights` で正しさを保証するには `degree_bound` も必要です。評価には `r.evaluate` を使います。
+
 整数列の部分集合について要素数ごとに得点を合計するには `subsets=True` を指定します。長さ n の入力から k 個の位置を選ぶ場合の和だけが必要なら `size=n, choose=k` を指定します。昇順の順位ごとの和には [`auto_guess_order_statistics`](docs/auto_dp.ja.md#auto_guess_order_statistics) を使います。
 
 ```python
@@ -401,7 +435,7 @@ series = auto_guess_fps(lambda w: [1, len(w)], "a")
 assert series.evaluate("aaa") == [1, 3]
 ```
 
-グラフ形式では `auto_dp` と `auto_guess_tree` の愚直解、検算、評価、生成コードに同じ `tree_format` を使えます。愚直解には根の 0 から行きがけ順に頂点番号を振った新しいリストを毎回渡します。ラベルと子の順序を保って頂点番号を振り直しても、答えが変わらないことが必要です。n 頂点の木なら `max_nodes` で数える辺は n-1 本です。
+グラフ形式では `auto_dp` と `auto_guess_tree` の愚直解、検算、評価、生成コードに同じ `tree_format` を使えます。愚直解には、根を 0 として行きがけ順に頂点番号を振り直したリストを毎回新しく作って渡します。ラベルと子の順序を保って頂点番号を振り直しても、それぞれの得点が変わらないようにしてください。`output="per_element"` では頂点と一緒に得点も並べ替え、元の頂点番号順で返します。n 頂点の木なら `max_nodes` で数える辺は n-1 本です。
 
 | 形式 | 3 頂点のパス | 子の順序 |
 | --- | --- | --- |

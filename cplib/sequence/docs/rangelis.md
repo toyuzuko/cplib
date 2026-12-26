@@ -53,7 +53,7 @@ solver.range_lis(0, 3)  # => 2
 
 ### `StaticRangeLISQuery.range_lis`
 
-[StaticRangeLISQuery methods](#staticrangelisquery-methods) · [Source](../rangelis.py#L60)
+[StaticRangeLISQuery methods](#staticrangelisquery-methods) · [Source](../rangelis.py#L203)
 
 ```python
 range_lis(l: int, r: int) -> int
@@ -84,7 +84,7 @@ StaticRangeLISQuery([2, 0, 1]).range_lis(0, 2)  # => 1
 
 ## `range_lis`
 
-[Source](../rangelis.py#L86)
+[Source](../rangelis.py#L229)
 
 Answer static range LIS queries on a permutation.
 

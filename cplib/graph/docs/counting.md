@@ -10,7 +10,7 @@
 
 ## `chromatic_number`
 
-[Source](../counting.py#L134) · [Library Checker · chromatic_number](../../../test/library_checker/chromatic_number.test.py)
+[Source](../counting.py#L26) · [Library Checker · chromatic_number](../../../test/library_checker/chromatic_number.test.py)
 
 Return the chromatic number of a simple undirected graph.
 
@@ -53,7 +53,7 @@ chromatic_number(graph)  # => 3
 
 ## `chromatic_polynomial`
 
-[Source](../counting.py#L194) · [Library Checker · chromatic_polynomial](../../../test/library_checker/chromatic_polynomial.test.py)
+[Source](../counting.py#L98) · [Library Checker · chromatic_polynomial](../../../test/library_checker/chromatic_polynomial.test.py)
 
 Return the chromatic polynomial coefficients modulo ``mod``.
 
@@ -98,7 +98,7 @@ chromatic_polynomial(graph).coef  # x**2 - x modulo 998244353  => [0, 998244352,
 
 ## `count_spanning_trees`
 
-[Source](../counting.py#L240)
+[Source](../counting.py#L236)
 
 Alias for `kirchhoff_theorem` to count spanning trees in an undirected graph.
 
@@ -139,7 +139,7 @@ count_spanning_trees(graph)  # => 3
 
 ## `count_rooted_arborescences`
 
-[Source](../counting.py#L273)
+[Source](../counting.py#L269)
 
 Alias for `kirchhoff_theorem` to count rooted arborescences in a directed graph.
 
@@ -181,7 +181,7 @@ count_rooted_arborescences(graph, root=0)  # => 2
 
 ## `kirchhoff_theorem`
 
-[Source](../counting.py#L307) · [Library Checker · counting_spanning_tree_directed](../../../test/library_checker/counting_spanning_tree_directed.test.py) · [Library Checker · counting_spanning_tree_undirected](../../../test/library_checker/counting_spanning_tree_undirected.test.py)
+[Source](../counting.py#L303) · [Library Checker · counting_spanning_tree_directed](../../../test/library_checker/counting_spanning_tree_directed.test.py) · [Library Checker · counting_spanning_tree_undirected](../../../test/library_checker/counting_spanning_tree_undirected.test.py)
 
 Count spanning trees using Kirchhoff's matrix-tree theorem.
 
@@ -226,7 +226,7 @@ kirchhoff_theorem(graph)  # => 1
 
 ## `induced_subgraph`
 
-[Source](../counting.py#L375)
+[Source](../counting.py#L371)
 
 Return the subgraph induced by a subset of vertices.
 
@@ -267,7 +267,7 @@ subgraph.n, subgraph.m  # => (2, 0)
 
 ## `count_eulerian_circuits`
 
-[Source](../counting.py#L418)
+[Source](../counting.py#L414)
 
 Alias for `best_theorem` to count Eulerian circuits in a directed graph.
 
@@ -308,7 +308,7 @@ count_eulerian_circuits(graph)  # => 1
 
 ## `best_theorem`
 
-[Source](../counting.py#L449) · [Library Checker · counting_eulerian_circuits](../../../test/library_checker/counting_eulerian_circuits.test.py)
+[Source](../counting.py#L445) · [Library Checker · counting_eulerian_circuits](../../../test/library_checker/counting_eulerian_circuits.test.py)
 
 Count Eulerian circuits in a directed graph using the BEST theorem.
 

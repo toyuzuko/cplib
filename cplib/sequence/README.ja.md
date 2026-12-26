@@ -26,8 +26,12 @@ assert bit_lcs_length("abcde", "ace") == 3
 - `subseq` は整数列の最長増加部分列（LIS）を扱います。最長非減少部分列を求めるには `strict=False` を指定してください。`offline_prefix_lis` のクエリ `(r, x)` は `arr[:r]` のうち値が `x` 以下の要素を対象にします。
 - `permutation` は、0 始まりの順列の合成、逆置換、巡回置換への分解、べき乗を扱います。`compose_permutations(p, q)` は、先に `q` を適用します。辞書順順位は 0 から始まり、最大値は n! - 1 です。
 - `rangestat` は順序統計量、異なる値の個数、過半数を占める値、最頻値に関するクエリを扱います。非負整数配列では、`StaticRangeOrderQuery.sum_k_smallest(l, r, k)` と `sum_k_largest(l, r, k)` を使って、`arr[l:r]` の小さい方または大きい方からちょうど `k` 個の要素の和を O(log V) 時間で求められます。
-- `rangeoffline` は、転倒数と mex の一括クエリに対応します。
+- `rangeoffline` では、区間ごとの転倒数、mex、部分集合の XOR に関するクエリを一括処理します。`OfflineStaticRangeXorBasisQuery` は、指定した値を XOR で作れるかどうかの判定、XOR の最大値の計算、2 元体上の階数の計算に対応します。
 - `rangelis` は、順列の部分区間に対する LIS クエリに対応します。
+
+階数とは、区間内のすべての値を XOR で表すのに必要な基底ベクトルの本数です。例えば `[3, 5, 6]` では 3 と 5 は互いに独立で、`3 ^ 5 == 6` です。したがって階数は 2 で、部分集合の XOR として得られる値は 0 を含めて 2² = 4 通りです。
+
+[ABC223 H](../../test/atcoder/abc223h/range_xor_basis.py) では、1 始まりの閉区間を 0 始まりの半開区間に変換してから `solve` を呼び出します。空集合の XOR は常に 0 です。
 
 ## 旧実装からの移行
 
@@ -99,6 +103,7 @@ assert bit_lcs_length("abcde", "ace") == 3
 | [`range_inversions`](docs/rangeoffline.ja.md#range_inversions) | function | 静的な区間転倒数クエリにオフラインで答えます。 |
 | [`OfflineStaticRangeMexQuery`](docs/rangeoffline.ja.md#offlinestaticrangemexquery) | class | 固定された整数配列に対する区間 mex クエリをオフラインで処理します。 |
 | [`range_mex`](docs/rangeoffline.ja.md#range_mex) | function | 固定された整数配列への区間 mex クエリをオフラインで処理します。 |
+| [`OfflineStaticRangeXorBasisQuery`](docs/rangeoffline.ja.md#offlinestaticrangexorbasisquery) | class | 固定配列の半開区間について、部分集合の XOR に関するクエリに答えます。 |
 | [`range_frequency_sums`](docs/rangeoffline.ja.md#range_frequency_sums) | function | Mo 法で各半開区間の値ごとの出現回数を求め、異なる値について f(出現回数) を合計します。 |
 
 ### [`rangestat.py`](docs/rangestat.ja.md)

@@ -6,7 +6,7 @@ from typing import NamedTuple
 
 from cplib.datastructure.dsu import DSUWithPotential
 from cplib.graph.base import Capacity, Node
-from cplib.graph.flow import MaximumFlow, MaximumFlowResult
+from cplib.graph.flow import MaximumFlow
 
 
 class ProjectSelectionResult(NamedTuple):
@@ -108,28 +108,9 @@ class ProjectSelection:
             network.add_edge(Node(i), Node(j), Capacity(cost))
             network.add_edge(Node(j), Node(i), Capacity(cost))
 
-        flow = network.solve(source, sink, Capacity(total_profit))
-        return ProjectSelectionResult(total_profit - flow.flow, _source_side(flow, n, source))
-
-
-def _source_side(flow: MaximumFlowResult, n: int, source: Node) -> list[bool]:
-    residual: list[list[int]] = [[] for _ in range(n + 2)]
-    for u, v, capacity, sent in flow.edges:
-        if sent < capacity:
-            residual[u].append(v)
-        if sent:
-            residual[v].append(u)
-    # Source-reachable vertices belong to the source side of every min cut.
-    reachable = [False] * (n + 2)
-    reachable[source] = True
-    stack: list[int] = [source]
-    while stack:
-        u = stack.pop()
-        for v in residual[u]:
-            if not reachable[v]:
-                reachable[v] = True
-                stack.append(v)
-    return reachable[:n]
+        flow = network.augment(source, sink, Capacity(total_profit))
+        # The source-reachable vertices belong to every minimum cut's source side.
+        return ProjectSelectionResult(total_profit - flow, network.reachable(source)[:n])
 
 
 class BinarySubmodularResult(NamedTuple):
@@ -277,10 +258,10 @@ class BinarySubmodularMinimizer:
             elif d < 0:
                 network.add_edge(Node(v), sink, Capacity(-d))
                 offset += d
-        result = network.solve(source, sink, Capacity(source_capacity))
-
-        assignment = [int(not reachable) for reachable in _source_side(result, n, source)]
-        return BinarySubmodularResult(offset + result.flow, assignment)
+        flow = network.augment(source, sink, Capacity(source_capacity))
+        reachable = network.reachable(source)
+        assignment = [int(not reachable[i]) for i in range(n)]
+        return BinarySubmodularResult(offset + flow, assignment)
 
 
 def minimize_binary_quadratic(

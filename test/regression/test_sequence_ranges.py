@@ -21,6 +21,7 @@ from cplib.sequence.rangelis import StaticRangeLISQuery, range_lis
 from cplib.sequence.rangeoffline import (
     OfflineStaticRangeInversionsQuery,
     OfflineStaticRangeMexQuery,
+    OfflineStaticRangeXorBasisQuery,
     range_inversions,
     range_mex,
 )
@@ -47,7 +48,7 @@ class SequenceRangesTest(unittest.TestCase):
         self.assertIs(sequence.matched_interval_areas, matched_interval_areas)
         for api in (
             cartesian_tree, largest_rectangle_area, StaticRangeLISQuery, range_lis,
-            OfflineStaticRangeInversionsQuery, OfflineStaticRangeMexQuery,
+            OfflineStaticRangeInversionsQuery, OfflineStaticRangeMexQuery, OfflineStaticRangeXorBasisQuery,
             range_inversions, range_mex,
         ):
             with self.subTest(name=api.__name__):
@@ -289,6 +290,53 @@ class SequenceRangesTest(unittest.TestCase):
         self.assertEqual(lcs_length([[2], [3]], [[1], [2], [3]]), 2)
         self.assertEqual(bit_lcs_length('ab' * 100, 'ba' * 100), 199)
         self.assertEqual(lcs('a' * 150, 'b' * 150), [])
+
+
+class RangeXorBasisTest(unittest.TestCase):
+    def test_all_subsets(self) -> None:
+        rng = random.Random(223)
+        for n in range(10):
+            for _ in range(12):
+                arr = [rng.randrange(32) for _ in range(n)]
+                solver = OfflineStaticRangeXorBasisQuery(arr)
+                ranges = [(l, r) for l in range(n + 1) for r in range(l, n + 1)]
+                rng.shuffle(ranges)
+                spans: list[set[int]] = []
+                for l, r in ranges:
+                    span = {0}
+                    for x in arr[l:r]:
+                        span |= {v ^ x for v in span}
+                    spans.append(span)
+                queries = [(l, r, x) for l, r in ranges for x in range(33)]
+                expected = [x in span for span in spans for x in range(33)]
+                self.assertEqual(solver.solve(queries), expected)
+                self.assertEqual(solver.max_xor(ranges), [max(span) for span in spans])
+                self.assertEqual(solver.rank(ranges), [len(span).bit_length() - 1 for span in spans])
+
+    def test_pivot_replacement_and_input_copy(self) -> None:
+        high = 1 << 127
+        arr = [high, 1, high ^ 1, high, 0]
+        solver = OfflineStaticRangeXorBasisQuery(arr)
+        arr.clear()
+        self.assertEqual(solver.solve([(2, 4, 1), (3, 4, 1), (0, 0, 0)]), [True, False, True])
+        self.assertEqual(solver.max_xor([(1, 4), (4, 5)]), [high ^ 1, 0])
+        self.assertEqual(solver.rank([(0, 5), (2, 4), (3, 5)]), [2, 2, 1])
+        self.assertEqual(solver.solve([]), [])
+        self.assertEqual(OfflineStaticRangeXorBasisQuery([0]).solve([(0, 1, 1)]), [False])
+
+    def test_errors(self) -> None:
+        with self.assertRaises(ValueError):
+            OfflineStaticRangeXorBasisQuery([-1])
+        solver = OfflineStaticRangeXorBasisQuery([1, 2])
+        with self.assertRaises(ValueError):
+            solver.solve([(0, 2, -1)])
+        for l, r in ((-1, 0), (2, 1), (1, 3)):
+            with self.assertRaises(ValueError):
+                solver.solve([(l, r, 0)])
+            with self.assertRaises(ValueError):
+                solver.max_xor([(l, r)])
+            with self.assertRaises(ValueError):
+                solver.rank([(l, r)])
 
 
 if __name__ == '__main__':

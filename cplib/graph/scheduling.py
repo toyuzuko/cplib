@@ -1,10 +1,83 @@
 #!/usr/bin/env python3
 
+from collections.abc import Sequence
+from heapq import heappop, heappush
+
 from cplib.datastructure.dsu import DSUOnlyPathHalving
 from cplib.datastructure.queue import PriorityQueue
 from cplib.graph.base import Node as Node
 from cplib.graph.core import Graph, Tree
+from cplib.graph.reachability import topological_sort
 from cplib.graph.walk import cycle_detection
+
+
+def constrained_topological_sort(
+    graph: Graph, lower: Sequence[int], upper: Sequence[int],
+) -> list[Node] | None:
+    """Find a topological order with inclusive position bounds for each vertex.
+
+    Args:
+        graph: Directed graph.
+        lower: Earliest zero-based position of each vertex.
+        upper: Latest zero-based position of each vertex.
+
+    Returns:
+        Vertices in order, or None for a cycle or infeasible bounds.
+
+    Raises:
+        ValueError: If the graph is undirected, a bound list has the wrong
+            length or a position lies outside ``[0, n)``.
+
+    Time Complexity:
+        O(n log(n + 1) + m)
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> g = Graph(3, is_directed=True)
+        >>> g.add_edge(0, 1)
+        >>> constrained_topological_sort(g, [0, 0, 0], [2, 1, 2])
+        [0, 1, 2]
+        >>> constrained_topological_sort(g, [1, 0, 0], [2, 1, 2]) is None
+        True
+    """
+    if not graph.is_directed:
+        raise ValueError('the graph must be directed')
+    n = graph.n
+    if len(lower) != n or len(upper) != n:
+        raise ValueError('expected one pair of bounds per vertex')
+    if any(not (0 <= l < n and 0 <= r < n) for l, r in zip(lower, upper)):
+        raise ValueError('position out of range')
+    try:
+        order = topological_sort(graph)
+    except ValueError:
+        return None
+
+    # After propagation every predecessor is released earlier and has a
+    # strictly earlier deadline. Earliest-deadline scheduling respects all arcs.
+    start, end = list(lower), list(upper)
+    for u in order:
+        for v, _ in graph.graph[u]:
+            start[v] = max(start[v], start[u] + 1)
+    released: list[list[Node]] = [[] for _ in range(n)]
+    for u in reversed(order):
+        for v, _ in graph.graph[u]:
+            end[u] = min(end[u], end[v] - 1)
+        if start[u] > end[u]:
+            return None
+        released[start[u]].append(u)
+
+    ready: list[tuple[int, Node]] = []
+    result: list[Node] = []
+    for i, vertices in enumerate(released):
+        for v in vertices:
+            heappush(ready, (end[v], v))
+        if not ready or ready[0][0] < i:
+            return None
+        result.append(heappop(ready)[1])
+    return result
+
 
 def optimal_scheduling_on_tree(tree: Tree, proc_time: list[int], weight: list[int]):
     """
@@ -238,4 +311,4 @@ def optimal_scheduling_on_dag(g: Graph, proc_time: list[int], weight: list[int])
     return opt_cost, order
 
 
-__all__ = ['optimal_scheduling_on_tree', 'optimal_scheduling_on_dag']
+__all__ = ['constrained_topological_sort', 'optimal_scheduling_on_tree', 'optimal_scheduling_on_dag']

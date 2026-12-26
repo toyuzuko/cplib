@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../hashing.py)
 
-[`RollingHashMersenneMod`](#rollinghashmersennemod) · [`DynamicRollingHashMersenneMod`](#dynamicrollinghashmersennemod) · [`find_2d_pattern`](#find_2d_pattern) · [`EditableRollingHash`](#editablerollinghash)
+[`RollingHashMersenneMod`](#rollinghashmersennemod) · [`DynamicRollingHashMersenneMod`](#dynamicrollinghashmersennemod) · [`find_2d_pattern`](#find_2d_pattern) · [`EditableRollingHash`](#editablerollinghash) · [`RollingHashBinaryField64`](#rollinghashbinaryfield64) · [`DynamicRollingHashBinaryField64`](#dynamicrollinghashbinaryfield64)
 
 ## `RollingHashMersenneMod`
 
-[メソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L155) · [AOJ · ALDS1_14_B](../../../test/aoj/ALDS1_14_B.test.py)
+[メソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L166) · [AOJ · ALDS1_14_B](../../../test/aoj/ALDS1_14_B.test.py)
 
 Mersenne 素数を法とするローリングハッシュを実装したクラスです（法は 2^61 - 1）。ハッシュ値の等価性判定では衝突が発生する可能性があります。``search_substring`` メソッドは文字列の文字内容を厳密に比較しますが、``get_hash`` および ``search_hash`` メソッドはテキストの等価性を保証しません。
 
@@ -74,7 +74,7 @@ rh.search_substring("abc", 1)  # Find "abc" starting from index 1  => 3
 
 ### `RollingHashMersenneMod.get_reverse_hash`
 
-[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L227)
+[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L238)
 
 ```python
 get_reverse_hash(l: int, r: int) -> int
@@ -95,7 +95,7 @@ rh.get_reverse_hash(0, 2) == rh.get_hash(2, 4)  # => True
 
 ### `RollingHashMersenneMod.search_substring`
 
-[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L248)
+[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L259)
 
 ```python
 search_substring(substring: str, l: int = 0, r: int | None = None) -> int
@@ -135,7 +135,7 @@ O(m + w + c * m)。ここで、m はパターンの長さ、w = max(0, r - l - m
 
 ### `RollingHashMersenneMod.get_hash`
 
-[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L295)
+[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L306)
 
 ```python
 get_hash(l: int, r: int) -> int
@@ -169,7 +169,7 @@ h1 == h2  # => True
 
 ### `RollingHashMersenneMod.search_hash`
 
-[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L322)
+[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L333)
 
 ```python
 search_hash(substring_length: int, substring_hash: int, l: int = 0, r: int | None = None) -> int
@@ -206,7 +206,7 @@ rh.search_hash(3, h, 1)  # find "abc" by hash starting from index 1  => 3
 
 ### `RollingHashMersenneMod.mul`
 
-[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L41)
+[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L128)
 
 ```python
 RollingHashMersenneMod.mul(x: int, y: int) -> int
@@ -235,7 +235,7 @@ RollingHashMersenneMod.mul(-1, -2)  # => 2
 
 ### `RollingHashMersenneMod.concat`
 
-[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L67)
+[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L148)
 
 ```python
 concat(left: int, right: int, left_length: int) -> int
@@ -258,7 +258,7 @@ rh.concat(rh.get_hash(0, 1), rh.get_hash(1, 3), 1) == rh.get_hash(0, 3)  # => Tr
 
 ### `RollingHashMersenneMod.is_palindrome`
 
-[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L84)
+[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L26)
 
 ```python
 is_palindrome(l: int, r: int) -> bool
@@ -280,10 +280,10 @@ rh.is_palindrome(0, 3)  # => True
 
 ### `RollingHashMersenneMod.lcp`
 
-[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L121)
+[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L63)
 
 ```python
-lcp(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcp(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 位置 `i` と `j` から始まる文字列の最長共通接頭辞の長さをハッシュで求めます。`limit` を指定すると、その長さで打ち切ります。
@@ -304,10 +304,10 @@ rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)  # => 4
 
 ### `RollingHashMersenneMod.lcs`
 
-[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L139)
+[RollingHashMersenneMod のメソッド](#rollinghashmersennemod-メソッド) · [ソース](../hashing.py#L81)
 
 ```python
-lcs(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcs(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 self[:i] と other[:j] の共通接尾辞の長さをハッシュで求め、limit を上限とします。
@@ -326,7 +326,7 @@ RollingHashMersenneMod('banana').lcs(4, 6)  # => 3
 
 ## `DynamicRollingHashMersenneMod`
 
-[メソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L367)
+[メソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L378)
 
 メルセンヌ素数 2^61 - 1 を法とする動的ローリングハッシュです。セグメント木を使って文字の変更と区間クエリを効率よく処理します。RollingHashMersenneMod と同じ Unicode コードポイントを使うため、基数と部分文字列が同じならハッシュ値も一致します。ハッシュ値は衝突することがあります。``search_substring`` は実際の文字も比較しますが、``get_hash`` と ``search_hash`` では文字列の一致は保証されません。
 
@@ -390,7 +390,7 @@ drh.search_substring("abc")  # Now first "abc" starts at index 3  => 3
 
 ### `DynamicRollingHashMersenneMod.set_char`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L442)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L453)
 
 ```python
 set_char(i: int, c: str) -> None
@@ -425,7 +425,7 @@ drh.search_substring("xbc")  # => 0
 
 ### `DynamicRollingHashMersenneMod.get_reverse_hash`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L474)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L485)
 
 ```python
 get_reverse_hash(l: int, r: int) -> int
@@ -447,7 +447,7 @@ rh.get_reverse_hash(1, 3) == rh.get_hash(1, 3)  # => True
 
 ### `DynamicRollingHashMersenneMod.get_hash`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L489)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L500)
 
 ```python
 get_hash(l: int, r: int) -> int
@@ -483,7 +483,7 @@ h1 == h2  # => True
 
 ### `DynamicRollingHashMersenneMod.search_substring`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L519)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L530)
 
 ```python
 search_substring(substring: str, l: int = 0, r: int | None = None) -> int
@@ -524,7 +524,7 @@ O(m + w * log(n + 1) + c * m) となります。ここで m はパターンの�
 
 ### `DynamicRollingHashMersenneMod.search_hash`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L568)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L579)
 
 ```python
 search_hash(substring_length: int, substring_hash: int, l: int = 0, r: int | None = None) -> int
@@ -561,7 +561,7 @@ drh.search_hash(3, h, 1)  # find "abc" by hash starting from index 1  => 3
 
 ### `DynamicRollingHashMersenneMod.mul`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L41)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L128)
 
 ```python
 DynamicRollingHashMersenneMod.mul(x: int, y: int) -> int
@@ -590,7 +590,7 @@ RollingHashMersenneMod.mul(-1, -2)  # => 2
 
 ### `DynamicRollingHashMersenneMod.concat`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L67)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L148)
 
 ```python
 concat(left: int, right: int, left_length: int) -> int
@@ -613,7 +613,7 @@ rh.concat(rh.get_hash(0, 1), rh.get_hash(1, 3), 1) == rh.get_hash(0, 3)  # => Tr
 
 ### `DynamicRollingHashMersenneMod.is_palindrome`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L84)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L26)
 
 ```python
 is_palindrome(l: int, r: int) -> bool
@@ -635,10 +635,10 @@ rh.is_palindrome(0, 3)  # => True
 
 ### `DynamicRollingHashMersenneMod.lcp`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L121)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L63)
 
 ```python
-lcp(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcp(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 位置 `i` と `j` から始まる文字列の最長共通接頭辞の長さをハッシュで求めます。`limit` を指定すると、その長さで打ち切ります。
@@ -659,10 +659,10 @@ rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)  # => 4
 
 ### `DynamicRollingHashMersenneMod.lcs`
 
-[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L139)
+[DynamicRollingHashMersenneMod のメソッド](#dynamicrollinghashmersennemod-メソッド) · [ソース](../hashing.py#L81)
 
 ```python
-lcs(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcs(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 self[:i] と other[:j] の共通接尾辞の長さをハッシュで求め、limit を上限とします。
@@ -681,7 +681,7 @@ RollingHashMersenneMod('banana').lcs(4, 6)  # => 3
 
 ## `find_2d_pattern`
 
-[ソース](../hashing.py#L607) · [AOJ · ALDS1_14_C](../../../test/aoj/ALDS1_14_C.test.py)
+[ソース](../hashing.py#L618) · [AOJ · ALDS1_14_C](../../../test/aoj/ALDS1_14_C.test.py)
 
 2D 文字パターンが現れるすべての左上位置を求めます。
 
@@ -725,7 +725,7 @@ find_2d_pattern(['ababc', 'cdcdc'], ['ab', 'cd'])  # => [(0, 0), (0, 2)]
 
 ## `EditableRollingHash`
 
-[メソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L691)
+[メソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L702)
 
 暗黙的 Treap を使い、編集可能な文字列の順方向と逆方向のハッシュを管理します。
 
@@ -772,7 +772,7 @@ rh.is_palindrome(1, 4)  # => True
 
 ### `EditableRollingHash.insert`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L737)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L748)
 
 ```python
 insert(i: int, c: str) -> None
@@ -794,7 +794,7 @@ str(rh)  # => 'axb'
 
 ### `EditableRollingHash.erase`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L758)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L769)
 
 ```python
 erase(i: int) -> None
@@ -816,7 +816,7 @@ str(rh)  # => 'ac'
 
 ### `EditableRollingHash.set_char`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L773)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L784)
 
 ```python
 set_char(i: int, c: str) -> None
@@ -838,7 +838,7 @@ str(rh)  # => 'aba'
 
 ### `EditableRollingHash.reverse`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L790)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L801)
 
 ```python
 reverse(l: int, r: int) -> None
@@ -860,7 +860,7 @@ str(rh)  # => 'bac'
 
 ### `EditableRollingHash.move`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L804)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L815)
 
 ```python
 move(l: int, r: int, dest: int) -> None
@@ -882,7 +882,7 @@ str(rh)  # => 'adefbc'
 
 ### `EditableRollingHash.get_hash`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L826)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L837)
 
 ```python
 get_hash(l: int, r: int) -> int
@@ -902,7 +902,7 @@ EditableRollingHash('abc').get_hash(1, 2) == ord('b')  # => True
 
 ### `EditableRollingHash.get_reverse_hash`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L838)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L849)
 
 ```python
 get_reverse_hash(l: int, r: int) -> int
@@ -923,7 +923,7 @@ rh.get_reverse_hash(0, 2) == rh.get_hash(2, 4)  # => True
 
 ### `EditableRollingHash.mul`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L41)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L128)
 
 ```python
 EditableRollingHash.mul(x: int, y: int) -> int
@@ -952,7 +952,7 @@ RollingHashMersenneMod.mul(-1, -2)  # => 2
 
 ### `EditableRollingHash.concat`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L67)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L148)
 
 ```python
 concat(left: int, right: int, left_length: int) -> int
@@ -975,7 +975,7 @@ rh.concat(rh.get_hash(0, 1), rh.get_hash(1, 3), 1) == rh.get_hash(0, 3)  # => Tr
 
 ### `EditableRollingHash.is_palindrome`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L84)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L26)
 
 ```python
 is_palindrome(l: int, r: int) -> bool
@@ -997,10 +997,10 @@ rh.is_palindrome(0, 3)  # => True
 
 ### `EditableRollingHash.lcp`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L121)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L63)
 
 ```python
-lcp(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcp(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 位置 `i` と `j` から始まる文字列の最長共通接頭辞の長さをハッシュで求めます。`limit` を指定すると、その長さで打ち切ります。
@@ -1021,10 +1021,10 @@ rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)  # => 4
 
 ### `EditableRollingHash.lcs`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L139)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L81)
 
 ```python
-lcs(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcs(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 self[:i] と other[:j] の共通接尾辞の長さをハッシュで求め、limit を上限とします。
@@ -1043,7 +1043,7 @@ RollingHashMersenneMod('banana').lcs(4, 6)  # => 3
 
 ### `EditableRollingHash.__len__`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L731)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L742)
 
 ```python
 __len__() -> int
@@ -1051,8 +1051,298 @@ __len__() -> int
 
 ### `EditableRollingHash.__str__`
 
-[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L734)
+[EditableRollingHash のメソッド](#editablerollinghash-メソッド) · [ソース](../hashing.py#L745)
 
 ```python
 __str__() -> str
+```
+
+## `RollingHashBinaryField64`
+
+[メソッド](#rollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L863)
+
+文字列や整数列を対象とする GF(2^64) 上の双方向多項式ハッシュです。
+
+文字列には Unicode コードポイント、整数には下位 64 ビットを使います。先頭の要素の指数は 0 です。長さと基数が等しければ、要素ごとの XOR について H(a XOR b) = H(a) XOR H(b) が成立します。0 を追加しても値が変わらない場合があるため、長さも比較してください。ハッシュは衝突する可能性があります。既定の基数はプロセスごとに 1 回ランダムに選び、動的版と共有します。基数を明示すると結果を再現できます。
+
+```python
+RollingHashBinaryField64(values: str | Sequence[int], base: int | None = None)
+```
+
+**時間計算量** — 構築に O(n)。
+
+**空間計算量** — O(n)
+
+**使用例**
+
+```python
+from cplib.string import RollingHashBinaryField64
+
+a = RollingHashBinaryField64([3, 5])
+b = RollingHashBinaryField64([2, 6])
+(a.get_hash(0, 2) ^ b.get_hash(0, 2)) == RollingHashBinaryField64([1, 3]).get_hash(0, 2)  # => True
+RollingHashBinaryField64('banana').lcp(1, 3)  # => 3
+```
+
+### `RollingHashBinaryField64` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`get_hash`](#rollinghashbinaryfield64get_hash) | 区間 [l, r) の順方向のハッシュを返します。 | O(1) |
+| [`get_reverse_hash`](#rollinghashbinaryfield64get_reverse_hash) | 区間 [l, r) を右から左に読んだハッシュを返します。 | O(1) |
+| [`concat`](#rollinghashbinaryfield64concat) | この基数を使ったハッシュ 2 つを連結します。左の列の長さを [0, n] の範囲で指定します。 | O(1) |
+| [`is_palindrome`](#rollinghashbinaryfield64is_palindrome) | [l, r) の範囲における順方向と逆方向のハッシュ値を比較します。 | 静的ハッシュでは O(1)、動的ハッシュでは O(log(n + 1))。 |
+| [`lcp`](#rollinghashbinaryfield64lcp) | 位置 `i` と `j` から始まる文字列の最長共通接頭辞の長さをハッシュで求めます。`limit` を指定すると、その長さで打ち切ります。 | 最大サイズを n として、静的ハッシュでは O(log n)、更新可能なハッシュでは O(log^2 n) |
+| [`lcs`](#rollinghashbinaryfield64lcs) | self[:i] と other[:j] の共通接尾辞の長さをハッシュで求め、limit を上限とします。 | 最大サイズを n として、静的ハッシュでは O(log n)、更新可能なハッシュでは O(log^2 n) |
+
+### `RollingHashBinaryField64.get_hash`
+
+[RollingHashBinaryField64 のメソッド](#rollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L922)
+
+```python
+get_hash(l: int, r: int) -> int
+```
+
+区間 [l, r) の順方向のハッシュを返します。
+
+**時間計算量** — O(1)
+
+**使用例**
+
+```python
+from cplib.string import RollingHashBinaryField64
+
+RollingHashBinaryField64([4, 5, 6], base=2).get_hash(0, 2)  # => 14
+```
+
+### `RollingHashBinaryField64.get_reverse_hash`
+
+[RollingHashBinaryField64 のメソッド](#rollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L935)
+
+```python
+get_reverse_hash(l: int, r: int) -> int
+```
+
+区間 [l, r) を右から左に読んだハッシュを返します。
+
+**時間計算量** — O(1)
+
+**使用例**
+
+```python
+from cplib.string import RollingHashBinaryField64
+
+RollingHashBinaryField64('abc').get_reverse_hash(0, 2) == RollingHashBinaryField64('ba').get_hash(0, 2)  # => True
+```
+
+### `RollingHashBinaryField64.concat`
+
+[RollingHashBinaryField64 のメソッド](#rollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L948)
+
+```python
+concat(left: int, right: int, left_length: int) -> int
+```
+
+この基数を使ったハッシュ 2 つを連結します。左の列の長さを [0, n] の範囲で指定します。
+
+**時間計算量** — O(1)
+
+**使用例**
+
+```python
+from cplib.string import RollingHashBinaryField64
+
+h = RollingHashBinaryField64('abc')
+h.concat(h.get_hash(0, 1), h.get_hash(1, 3), 1) == h.get_hash(0, 3)  # => True
+```
+
+### `RollingHashBinaryField64.is_palindrome`
+
+[RollingHashBinaryField64 のメソッド](#rollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L26)
+
+```python
+is_palindrome(l: int, r: int) -> bool
+```
+
+[l, r) の範囲における前方ハッシュと後方ハッシュを比較します。衝突が発生する可能性があります。
+
+**時間計算量** — 静的ハッシュでは O(1)、動的ハッシュでは O(log(n + 1))。
+
+**使用例**
+
+```python
+from cplib.string import DynamicRollingHashMersenneMod
+
+rh = DynamicRollingHashMersenneMod('abc')
+rh.set_char(2, 'a')
+rh.is_palindrome(0, 3)  # => True
+```
+
+### `RollingHashBinaryField64.lcp`
+
+[RollingHashBinaryField64 のメソッド](#rollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L63)
+
+```python
+lcp(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
+```
+
+位置 `i` と `j` から始まる文字列の最長共通接頭辞の長さをハッシュで求めます。`limit` を指定すると、その長さで打ち切ります。
+
+位置 j は other（既定では self）における位置です。基数は一致している必要があります。ハッシュ衝突により結果が過大になることがあります。厳密な静的クエリには SuffixArray を使ってください。
+
+**時間計算量** — 最大サイズを n として、静的ハッシュでは O(log n)、更新可能なハッシュでは O(log^2 n)
+
+**使用例**
+
+```python
+from cplib.string import RollingHashMersenneMod
+
+rh = RollingHashMersenneMod('banana')
+rh.lcp(1, 3)  # => 3
+rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)  # => 4
+```
+
+### `RollingHashBinaryField64.lcs`
+
+[RollingHashBinaryField64 のメソッド](#rollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L81)
+
+```python
+lcs(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
+```
+
+self[:i] と other[:j] の共通接尾辞の長さをハッシュで求め、limit を上限とします。
+
+どちらも比較する範囲に含めない右端の位置を指定します。other の既定値は self です。基数は一致する必要があります。ハッシュが衝突すると、実際より長く一致したと判定することがあります。
+
+**時間計算量** — 最大サイズを n として、静的ハッシュでは O(log n)、更新可能なハッシュでは O(log^2 n)
+
+**使用例**
+
+```python
+from cplib.string import RollingHashMersenneMod
+
+RollingHashMersenneMod('banana').lcs(4, 6)  # => 3
+```
+
+## `DynamicRollingHashBinaryField64`
+
+[メソッド](#dynamicrollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L964)
+
+一点代入と区間 XOR 更新ができる GF(2^64) 上の双方向ハッシュです。
+
+RollingHashBinaryField64 と比較するときは同じ基数を使用してください。ハッシュは衝突する可能性があります。
+
+```python
+DynamicRollingHashBinaryField64(values: str | Sequence[int], base: int | None = None)
+```
+
+**時間計算量**
+
+構築に O(n)、各クエリと更新に O(log(n+1))。最長共通接頭辞と最長共通接尾辞の長さの取得は O(log²(n+1))。
+
+**空間計算量** — O(n)
+
+**使用例**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+h = DynamicRollingHashBinaryField64([1, 2, 3])
+h.range_xor(1, 3, 2)
+h.is_palindrome(0, 3)  # => True
+```
+
+### `DynamicRollingHashBinaryField64` メソッド
+
+[`RollingHashBinaryField64`](#rollinghashbinaryfield64) のメソッドを継承します。
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`set`](#dynamicrollinghashbinaryfield64set) | 位置 i に整数 1 個または 1 文字を代入します。 | O(log(n+1)) |
+| [`range_xor`](#dynamicrollinghashbinaryfield64range_xor) | 区間 [l, r) の各要素と mask の下位 64 ビットとの XOR を取り、各要素を更新します。 | O(log(n+1)) |
+| [`get_hash`](#dynamicrollinghashbinaryfield64get_hash) | 区間 [l, r) の順方向のハッシュを返します。 | O(log(n+1)) |
+| [`get_reverse_hash`](#dynamicrollinghashbinaryfield64get_reverse_hash) | 区間 [l, r) を右から左に読んだハッシュを返します。 | O(log(n+1)) |
+
+### `DynamicRollingHashBinaryField64.set`
+
+[DynamicRollingHashBinaryField64 のメソッド](#dynamicrollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L1007)
+
+```python
+set(i: int, value: int | str) -> None
+```
+
+位置 i に整数 1 個または 1 文字を代入します。
+
+**時間計算量** — O(log(n+1))
+
+**使用例**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+h = DynamicRollingHashBinaryField64('abc')
+h.set(2, 'a')
+h.is_palindrome(0, 3)  # => True
+```
+
+### `DynamicRollingHashBinaryField64.range_xor`
+
+[DynamicRollingHashBinaryField64 のメソッド](#dynamicrollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L1023)
+
+```python
+range_xor(l: int, r: int, mask: int) -> None
+```
+
+区間 [l, r) の各要素と mask の下位 64 ビットとの XOR を取り、各要素を更新します。
+
+**時間計算量** — O(log(n+1))
+
+**使用例**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+h = DynamicRollingHashBinaryField64([3, 7])
+h.range_xor(0, 1, 4)
+h.get_hash(0, 1)  # => 7
+```
+
+### `DynamicRollingHashBinaryField64.get_hash`
+
+[DynamicRollingHashBinaryField64 のメソッド](#dynamicrollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L1038)
+
+```python
+get_hash(l: int, r: int) -> int
+```
+
+区間 [l, r) の順方向のハッシュを返します。
+
+**時間計算量** — O(log(n+1))
+
+**使用例**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+DynamicRollingHashBinaryField64('abc').get_hash(1, 2)  # => 98
+```
+
+### `DynamicRollingHashBinaryField64.get_reverse_hash`
+
+[DynamicRollingHashBinaryField64 のメソッド](#dynamicrollinghashbinaryfield64-メソッド) · [ソース](../hashing.py#L1051)
+
+```python
+get_reverse_hash(l: int, r: int) -> int
+```
+
+区間 [l, r) を右から左に読んだハッシュを返します。
+
+**時間計算量** — O(log(n+1))
+
+**使用例**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+DynamicRollingHashBinaryField64([4, 5], base=2).get_reverse_hash(0, 2)  # => 13
 ```

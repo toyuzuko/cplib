@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../matching.py)
 
-[`MatchingSuccess`](#matchingsuccess) · [`MatchingFailure`](#matchingfailure) · [`MaximumWeightMatching`](#maximumweightmatching) · [`MinimumWeightPerfectMatching`](#minimumweightperfectmatching) · [`BipartiteMaximumMatching`](#bipartitemaximummatching) · [`BipartiteMinimumWeightMaximumMatching`](#bipartiteminimumweightmaximummatching) · [`BipartiteMaximumWeightMatching`](#bipartitemaximumweightmatching)
+[`MatchingSuccess`](#matchingsuccess) · [`MatchingFailure`](#matchingfailure) · [`MaximumMatching`](#maximummatching) · [`MaximumWeightMatching`](#maximumweightmatching) · [`MinimumWeightPerfectMatching`](#minimumweightperfectmatching) · [`BipartiteMaximumMatching`](#bipartitemaximummatching) · [`linear_sum_assignment`](#linear_sum_assignment) · [`BipartiteMinimumWeightMaximumMatching`](#bipartiteminimumweightmaximummatching) · [`EdgeCoverResult`](#edgecoverresult) · [`minimum_weight_bipartite_edge_cover`](#minimum_weight_bipartite_edge_cover) · [`BipartiteMaximumWeightMatching`](#bipartitemaximumweightmatching)
 
 ## `MatchingSuccess`
 
-[Methods](#matchingsuccess-methods) · [Source](../matching.py#L9) · [Library Checker · general_matching](../../../test/library_checker/general_matching.test.py) · [Library Checker · general_weighted_matching](../../../test/library_checker/general_weighted_matching.test.py)
+[Methods](#matchingsuccess-methods) · [Source](../matching.py#L11) · [Library Checker · general_weighted_matching](../../../test/library_checker/general_weighted_matching.test.py)
 
 Successful matching result.
 
@@ -50,7 +50,7 @@ result.success, result.weight, result.edges  # => (True, 5, [(0, 1)])
 
 ### `MatchingSuccess.__len__`
 
-[MatchingSuccess methods](#matchingsuccess-methods) · [Source](../matching.py#L39)
+[MatchingSuccess methods](#matchingsuccess-methods) · [Source](../matching.py#L41)
 
 ```python
 __len__() -> int
@@ -64,7 +64,7 @@ Return the number of matched edges.
 
 ## `MatchingFailure`
 
-[Methods](#matchingfailure-methods) · [Source](../matching.py#L52)
+[Methods](#matchingfailure-methods) · [Source](../matching.py#L54)
 
 Failed matching result.
 
@@ -101,7 +101,7 @@ result.success, result.edges  # => (False, None)
 
 ### `MatchingFailure.__len__`
 
-[MatchingFailure methods](#matchingfailure-methods) · [Source](../matching.py#L77)
+[MatchingFailure methods](#matchingfailure-methods) · [Source](../matching.py#L79)
 
 ```python
 __len__() -> int
@@ -113,9 +113,91 @@ Return the number of matched edges.
 
 **Time** — O(1)
 
+## `MaximumMatching`
+
+[Methods](#maximummatching-methods) · [Source](../matching.py#L95) · [Library Checker · general_matching](../../../test/library_checker/general_matching.test.py)
+
+Maximum-cardinality matching in a general undirected graph.
+
+Start with a greedy matching and use Edmonds' blossom algorithm to find
+augmenting paths. Only adjacency lists and linear workspace are needed.
+
+```python
+MaximumMatching(n: int)
+```
+
+Initialize an empty undirected graph.
+
+**Construction time** — O(n)
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n` | `int` | Number of vertices. |
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n is negative. |
+
+**Complexity Notation**
+
+n: Number of vertices.
+m: Number of edges added with ``add_edge``.
+
+**Space** — O(n + m)
+
+**Examples**
+
+```python
+from cplib.graph import MaximumMatching
+
+solver = MaximumMatching(4)
+for u, v in [(0, 1), (1, 2), (2, 0), (1, 3)]:
+    solver.add_edge(u, v)
+result = solver.solve()
+result.weight, result.edges  # => (2, [(0, 2), (1, 3)])
+```
+
+### `MaximumMatching` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`add_edge`](#maximummatchingadd_edge) | Add an undirected edge between zero-based vertices. | O(1) amortized |
+| [`solve`](#maximummatchingsolve) | Compute a maximum matching from the currently registered edges. | O(n^3 + n m), or O(n^3) for simple graphs. |
+
+### `MaximumMatching.add_edge`
+
+[MaximumMatching methods](#maximummatching-methods) · [Source](../matching.py#L134)
+
+```python
+add_edge(u: int, v: int) -> None
+```
+
+Add an undirected edge between zero-based vertices. Parallel edges are allowed.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If either vertex is outside [0, n). |
+| `ValueError` | If the edge is a self-loop. |
+
+**Time** — O(1) amortized
+
+### `MaximumMatching.solve`
+
+[MaximumMatching methods](#maximummatching-methods) · [Source](../matching.py#L207)
+
+```python
+solve() -> MatchingSuccess
+```
+
+Compute a maximum matching from the currently registered edges.
+
+**Returns** — The number of matched pairs and the list of pairs with u < v.
+
+**Time** — O(n^3 + n m), or O(n^3) for simple graphs.
+
 ## `MaximumWeightMatching`
 
-[Methods](#maximumweightmatching-methods) · [Source](../matching.py#L93) · [Library Checker · general_matching](../../../test/library_checker/general_matching.test.py) · [Library Checker · general_weighted_matching](../../../test/library_checker/general_weighted_matching.test.py)
+[Methods](#maximumweightmatching-methods) · [Source](../matching.py#L230) · [Library Checker · general_weighted_matching](../../../test/library_checker/general_weighted_matching.test.py)
 
 General weighted matching algorithm for undirected graphs.
 
@@ -169,12 +251,12 @@ print(result.edges)  # => [(1, 2)]
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`add_edge`](#maximumweightmatchingadd_edge) | Add a weighted edge between vertices u and v. | O(1) |
+| [`add_edge`](#maximumweightmatchingadd_edge) | Add a weighted edge between vertices u and v. | O(1) amortized |
 | [`solve`](#maximumweightmatchingsolve) | Find the maximum weight matching. | O(n^3) |
 
 ### `MaximumWeightMatching.add_edge`
 
-[MaximumWeightMatching methods](#maximumweightmatching-methods) · [Source](../matching.py#L176)
+[MaximumWeightMatching methods](#maximumweightmatching-methods) · [Source](../matching.py#L318)
 
 ```python
 add_edge(u: int, v: int, w: int) -> None
@@ -200,11 +282,11 @@ Add a weighted edge between vertices u and v.
 Parallel edges keep the largest weight. Non-positive edges may be
 omitted because the empty matching is allowed.
 
-**Time** — O(1)
+**Time** — O(1) amortized
 
 ### `MaximumWeightMatching.solve`
 
-[MaximumWeightMatching methods](#maximumweightmatching-methods) · [Source](../matching.py#L431)
+[MaximumWeightMatching methods](#maximumweightmatching-methods) · [Source](../matching.py#L602)
 
 ```python
 solve() -> MatchingResult
@@ -237,14 +319,17 @@ print(result.edges)   # [(0, 1), (2, 3)]
 
 ## `MinimumWeightPerfectMatching`
 
-[Methods](#minimumweightperfectmatching-methods) · [Source](../matching.py#L489)
+[Methods](#minimumweightperfectmatching-methods) · [Source](../matching.py#L663)
 
 Minimum‑weight **perfect** matching for general (non‑bipartite) graphs.
 
-This is a thin wrapper around `MaximumWeightMatching`.  All edges are
-re‑weighted internally so that a *maximum*‑weight call on the auxiliary
-instance returns a *minimum*‑cost **perfect** matching of the original
-instance.
+Force edges incident to degree-one vertices, then solve the remaining
+connected components independently. An isolated vertex or an odd-sized
+component rules out a perfect matching.
+
+In each component, transform each cost c to C - c, where C exceeds the
+cost of any matching in that component. ``MaximumWeightMatching`` then
+maximizes cardinality first and minimizes cost among ties.
 
 ```python
 MinimumWeightPerfectMatching(n: int)
@@ -260,26 +345,7 @@ Initialize a minimum-weight perfect matching instance.
 | --- | --- |
 | `ValueError` | If n is negative or odd. |
 
-**Construction time** — O(1)
-
-**Strategy**
-
-Let *c*ₑ ≥ 0 be the original cost on edge *e*. Denote by
-``C = (n // 2) * max_e c_e + 1``.
-Every edge is given the transformed weight
-
-``wₑ = C − cₑ``.
-
-* For a perfect matching *M* (|M| = n/2) we have::
-
-      Σₑ∈M wₑ = |M|·C − Σₑ∈M cₑ
-
-  so maximising the left side is equivalent to minimising the right side
-  among perfect matchings.
-* C exceeds the total cost of any matching, so adding one more matched
-  edge dominates any possible cost increase. The wrapped maximum-weight
-  solver therefore first maximizes cardinality. The wrapper verifies
-  that the returned matching is perfect and reports failure otherwise.
+**Construction time** — O(n)
 
 **Examples**
 
@@ -300,23 +366,23 @@ sorted(result.edges)  # => [(0, 1), (2, 3)]
 | --- | --- |
 | `ValueError` | If n is negative or odd. |
 
-**Space** — O(n^2 + m)
+**Space** — O(n + m) for stored edges.
 
 **Complexity Notation**
 
 n: Number of vertices.
-m: Number of edges added with ``add_edge``.
+m: Number of distinct vertex pairs with an edge.
 
 ### `MinimumWeightPerfectMatching` methods
 
 | Member | Purpose | Time |
 | --- | --- | --- |
 | [`add_edge`](#minimumweightperfectmatchingadd_edge) | Add an undirected edge (u, v) with non‑negative *cost* to be minimised. | O(1) amortized |
-| [`solve`](#minimumweightperfectmatchingsolve) | Compute a minimum‑weight perfect matching. | O(n^3 + m) |
+| [`solve`](#minimumweightperfectmatchingsolve) | Compute a minimum‑weight perfect matching. | O(n + m + sum of cubes of remaining component sizes) |
 
 ### `MinimumWeightPerfectMatching.add_edge`
 
-[MinimumWeightPerfectMatching methods](#minimumweightperfectmatching-methods) · [Source](../matching.py#L562)
+[MinimumWeightPerfectMatching methods](#minimumweightperfectmatching-methods) · [Source](../matching.py#L721)
 
 ```python
 add_edge(u: int, v: int, cost: int) -> None
@@ -330,7 +396,7 @@ Add an undirected edge (u, v) with non‑negative *cost* to be minimised.
 | `v` | `int` | Second zero-based vertex index. |
 | `cost` | `int` | Non-negative edge cost to minimize. |
 
-**Returns** — None. Records the edge for solve().
+**Returns** — None. Only the minimum cost for each vertex pair is kept.
 
 | Exception | Description |
 | --- | --- |
@@ -341,7 +407,7 @@ Add an undirected edge (u, v) with non‑negative *cost* to be minimised.
 
 ### `MinimumWeightPerfectMatching.solve`
 
-[MinimumWeightPerfectMatching methods](#minimumweightperfectmatching-methods) · [Source](../matching.py#L589)
+[MinimumWeightPerfectMatching methods](#minimumweightperfectmatching-methods) · [Source](../matching.py#L807)
 
 ```python
 solve() -> MatchingResult
@@ -356,22 +422,15 @@ and ``edges`` is the list of matched original-vertex pairs with
 ``u < v``. On failure, ``success`` is ``False``.
 With zero vertices, the empty matching succeeds with weight zero.
 
-**Time** — O(n^3 + m)
+**Time** — O(n + m + sum of cubes of remaining component sizes)
+
+**Space** — O(n + m + k^2), where k is the largest remaining component size.
 
 ## `BipartiteMaximumMatching`
 
-[Methods](#bipartitemaximummatching-methods) · [Source](../matching.py#L625) · [AOJ · GRL_7_A](../../../test/aoj/GRL_7_A.test.py) · [Library Checker · bipartitematching.hopcroft](../../../test/library_checker/bipartitematching.hopcroft.test.py)
+[Methods](#bipartitemaximummatching-methods) · [Source](../matching.py#L845) · [AOJ · GRL_7_A](../../../test/aoj/GRL_7_A.test.py) · [Library Checker · bipartitematching.hopcroft](../../../test/library_checker/bipartitematching.hopcroft.test.py)
 
-Maximum bipartite matching solver using augmenting path algorithm with DFS.
-
-Finds the maximum cardinality matching in a bipartite graph. This implementation
-uses a specialized algorithm for bipartite graphs that is more efficient than
-using general maximum flow algorithms.
-
-The algorithm iteratively finds augmenting paths using depth-first search (DFS)
-from all unmatched left vertices simultaneously. It maintains a forest of
-alternating trees rooted at unmatched left vertices and expands them until
-augmenting paths are found.
+Maximum-cardinality bipartite matching using greedy initialization, DFS and Hopcroft-Karp.
 
 ```python
 BipartiteMaximumMatching(n1: int, n2: int)
@@ -437,11 +496,11 @@ m: Number of edges added with ``add_edge``.
 | Member | Purpose | Time |
 | --- | --- | --- |
 | [`add_edge`](#bipartitemaximummatchingadd_edge) | Add an edge from left vertex u to right vertex v. | O(1) amortized |
-| [`solve`](#bipartitemaximummatchingsolve) | Find the maximum bipartite matching using DFS-based augmenting paths. | O((min(n1, n2) + 1) * (n1 + n2 + m)) as an upper bound. |
+| [`solve`](#bipartitemaximummatchingsolve) | Compute a maximum matching from the currently registered edges. | O((n1 + n2 + m) sqrt(n1 + n2)) |
 
 ### `BipartiteMaximumMatching.add_edge`
 
-[BipartiteMaximumMatching methods](#bipartitemaximummatching-methods) · [Source](../matching.py#L702)
+[BipartiteMaximumMatching methods](#bipartitemaximummatching-methods) · [Source](../matching.py#L914)
 
 ```python
 add_edge(u: int, v: int) -> None
@@ -470,131 +529,142 @@ Add an edge from left vertex u to right vertex v.
 
 ### `BipartiteMaximumMatching.solve`
 
-[BipartiteMaximumMatching methods](#bipartitemaximummatching-methods) · [Source](../matching.py#L728)
+[BipartiteMaximumMatching methods](#bipartitemaximummatching-methods) · [Source](../matching.py#L1037)
 
 ```python
 solve() -> MatchingSuccess
 ```
 
-Find the maximum bipartite matching using DFS-based augmenting paths.
+Compute a maximum matching from the currently registered edges.
 
-**Returns**
-
-MatchingSuccess containing:
-- weight: Number of edges in the maximum matching
-- edges: List of ``(left_vertex, right_vertex)`` pairs in the
-  matching, with each side using its own index space
-- success: Always True (bipartite matching always has a valid result)
-
-**Algorithm**
-
-The implementation uses multi-source DFS:
-1. Build a forest of alternating trees from ALL unmatched left vertices
-2. Use DFS to explore these trees simultaneously
-3. When an unmatched right vertex is found, augment along the path
-4. Continue until all trees are exhausted, then repeat
-
-**Implementation Details**
-
-- pre[v]: Parent of left vertex v in the alternating tree
-- root[v]: Root of the tree containing left vertex v
-- match_l[u]: Right vertex matched to left vertex u (-1 if unmatched)
-- match_r[v]: Left vertex matched to right vertex v (-1 if unmatched)
-- Uses ~x to check if x != -1 (bitwise NOT of -1 is 0)
+**Returns** — The number of matched pairs and zero-based (left, right) pairs sorted by left vertex.
 
 **Notes**
 
-Each successful phase increases the matching size. There are at
-most min(n1, n2) such phases, followed by one unsuccessful phase.
-The search does not restrict augmenting paths to shortest ones.
+Start greedily, then try up to 32 rounds of multi-source DFS.
+Hopcroft-Karp completes the matching if more rounds are needed.
+Both searches are iterative.
 
-**Time** — O((min(n1, n2) + 1) * (n1 + n2 + m)) as an upper bound.
+**Time** — O((n1 + n2 + m) sqrt(n1 + n2))
+
+## `linear_sum_assignment`
+
+[Source](../matching.py#L1074) · [Library Checker · assignment](../../../test/library_checker/assignment.test.py)
+
+Find an optimal assignment for a complete rectangular integer matrix.
+
+Match every vertex on the smaller side. For graphs with missing edges,
+use ``BipartiteMinimumWeightMaximumMatching`` or ``BipartiteMaximumWeightMatching``.
+
+```python
+linear_sum_assignment(
+    matrix: Sequence[Sequence[int]],
+    *,
+    maximize: bool = False,
+) -> MatchingSuccess
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `matrix` | `Sequence[Sequence[int]]` | Rectangular matrix of signed weights. Rows and columns are the two partitions. |
+| `maximize` | `bool` | Maximize the sum if true, otherwise minimize it. |
+
+**Returns**
+
+The optimal weight and zero-based (row, column) pairs sorted by row.
+An empty dimension gives an empty matching of weight zero.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the rows have different lengths. |
+
+**Notes**
+
+Uses a Jonker–Volgenant style shortest augmenting path algorithm.
+The input matrix is never modified.
+
+**Examples**
+
+```python
+from cplib.graph import linear_sum_assignment
+
+a = [[4, 1, 4], [2, 0, 5]]
+result = linear_sum_assignment(a)
+result.weight, result.edges  # => (3, [(0, 1), (1, 0)])
+linear_sum_assignment(a, maximize=True).weight  # => 9
+```
+
+**Complexity Notation**
+
+r: Smaller dimension.
+c: Larger dimension.
+
+**Time** — O(r^2 c + c)
+
+**Space** — O(c) auxiliary for minimization with rows <= columns, O(r c + c) otherwise.
 
 ## `BipartiteMinimumWeightMaximumMatching`
 
-[Methods](#bipartiteminimumweightmaximummatching-methods) · [Source](../matching.py#L799) · [Library Checker · assignment](../../../test/library_checker/assignment.test.py)
+[Methods](#bipartiteminimumweightmaximummatching-methods) · [Source](../matching.py#L1205)
 
-Minimum weight maximum bipartite matching solver using the Hungarian algorithm.
+Minimize total weight among maximum-cardinality bipartite matchings.
 
-Finds a maximum cardinality matching in a bipartite graph that minimizes the total
-weight of matched edges. This implementation uses the Hungarian algorithm (also known
-as the Kuhn-Munkres algorithm) to solve the assignment problem optimally.
-
-The algorithm works by:
-1. Converting the bipartite graph to a square cost matrix
-2. Applying the Hungarian algorithm to find optimal assignment
-3. Extracting valid edges that form the minimum weight maximum matching
+Edges may have negative weights. For a complete matrix, use
+``linear_sum_assignment(matrix)`` to skip edge registration.
 
 ```python
 BipartiteMinimumWeightMaximumMatching(n1: int, n2: int)
 ```
 
-Initialize a minimum weight maximum matching solver.
+Initialize the two partitions without allocating a cost matrix.
+
+**Construction time** — O(min(n1, n2))
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `n1` | `int` | Number of vertices in the left partition (0-indexed: 0 to n1-1) |
-| `n2` | `int` | Number of vertices in the right partition (0-indexed: 0 to n2-1) |
+| `n1` | `int` | Number of vertices in the left partition. |
+| `n2` | `int` | Number of vertices in the right partition. |
 
 | Exception | Description |
 | --- | --- |
 | `ValueError` | If either partition size is negative. |
-
-**Construction time** — O(n1 * (n2 + 1))
-
-| Attribute | Description |
-| --- | --- |
-| `n1` | Number of vertices in the left partition |
-| `n2` | Number of vertices in the right partition |
-| `cost_matrix` | Adjacency matrix storing edge costs (inf for non-edges) |
-| `inf` | Positive infinity representing absence of an edge |
 
 **Examples**
 
 ```python
 from cplib.graph import BipartiteMinimumWeightMaximumMatching
 
-# Task assignment: assign workers to tasks minimizing total cost
 solver = BipartiteMinimumWeightMaximumMatching(3, 4)
-# Worker 0 can do task 0 (cost 5) or task 1 (cost 3)
 solver.add_edge(0, 0, 5)
 solver.add_edge(0, 1, 3)
-# Worker 1 can do task 1 (cost 2) or task 2 (cost 4)
 solver.add_edge(1, 1, 2)
 solver.add_edge(1, 2, 4)
-# Worker 2 can do task 2 (cost 1) or task 3 (cost 6)
 solver.add_edge(2, 2, 1)
 solver.add_edge(2, 3, 6)
 result = solver.solve()
 result.weight, len(result.edges)  # => (8, 3)
-
-# Handling negative weights
-solver2 = BipartiteMinimumWeightMaximumMatching(2, 2)
-solver2.add_edge(0, 0, -5)  # Profit of 5
-solver2.add_edge(0, 1, 3)
-solver2.add_edge(1, 0, 2)
-solver2.add_edge(1, 1, -2)  # Profit of 2
-result2 = solver2.solve()
-assert result2.weight == -7  # Total profit of 7
+solver.add_edge(2, 2, -1)
+solver.solve(method='sparse').weight  # => 6
 ```
 
 **Complexity Notation**
 
-n1: Number of vertices in the left partition.
-n2: Number of vertices in the right partition.
+r: Smaller partition size.
+c: Larger partition size.
+m: Number of distinct vertex pairs with an edge.
 
-**Space** — O(n1 n2)
+**Space** — O(r + m)
 
 ### `BipartiteMinimumWeightMaximumMatching` methods
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`add_edge`](#bipartiteminimumweightmaximummatchingadd_edge) | Add a weighted edge from left vertex u to right vertex v. | O(1) |
-| [`solve`](#bipartiteminimumweightmaximummatchingsolve) | Find the minimum weight maximum bipartite matching. | O(max(n1, n2)^3 + n1 n2) |
+| [`add_edge`](#bipartiteminimumweightmaximummatchingadd_edge) | Add a weighted edge from left vertex u to right vertex v. | O(1) amortized |
+| [`solve`](#bipartiteminimumweightmaximummatchingsolve) | Maximize cardinality, then minimize the total weight. | O(r^2 c + c) dense, O(c + r m log(m + 2)) sparse. |
 
 ### `BipartiteMinimumWeightMaximumMatching.add_edge`
 
-[BipartiteMinimumWeightMaximumMatching methods](#bipartiteminimumweightmaximummatching-methods) · [Source](../matching.py#L877)
+[BipartiteMinimumWeightMaximumMatching methods](#bipartiteminimumweightmaximummatching-methods) · [Source](../matching.py#L1255)
 
 ```python
 add_edge(u: int, v: int, w: int) -> None
@@ -606,135 +676,166 @@ Add a weighted edge from left vertex u to right vertex v.
 | --- | --- | --- |
 | `u` | `int` | Vertex in the left partition (0 ≤ u < n1) |
 | `v` | `int` | Vertex in the right partition (0 ≤ v < n2) |
-| `w` | `int` | Weight (cost) of the edge (can be negative) |
+| `w` | `int` | Integer weight, which can be negative. |
 
-**Returns** — None.
+**Returns** — None. Only the minimum weight for each vertex pair is kept.
 
 | Exception | Description |
 | --- | --- |
-| `IndexError` | If vertex indices are out of range |
+| `IndexError` | If either vertex is outside its partition. |
 
-**Notes**
-
-- If multiple edges are added between the same vertices,
-  the minimum weight is kept
-- Negative weights are supported and useful for profit maximization
-- The algorithm handles negative weights by applying an offset
-
-**Time** — O(1)
+**Time** — O(1) amortized
 
 ### `BipartiteMinimumWeightMaximumMatching.solve`
 
-[BipartiteMinimumWeightMaximumMatching methods](#bipartiteminimumweightmaximummatching-methods) · [Source](../matching.py#L959)
+[BipartiteMinimumWeightMaximumMatching methods](#bipartiteminimumweightmaximummatching-methods) · [Source](../matching.py#L1342)
 
 ```python
-solve() -> MatchingSuccess
+solve(*, method: Literal['auto', 'dense', 'sparse'] = 'auto') -> MatchingSuccess
 ```
 
-Find the minimum weight maximum bipartite matching.
+Maximize cardinality, then minimize the total weight.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `method` | `Literal['auto', 'dense', 'sparse']` | ``'auto'`` chooses by edge density. Use ``'dense'`` for a rectangular cost matrix or ``'sparse'`` for adjacency lists and a binary heap. |
 
 **Returns**
 
-MatchingSuccess containing:
-- weight: Total minimum weight of the maximum matching
-- edges: List of (left_vertex, right_vertex) pairs in the matching
-- success: Always True; an empty matching is a valid solution
+The optimal weight and zero-based (left, right) pairs sorted by left vertex.
+A graph without edges gives an empty matching of weight zero.
 
-**Algorithm**
-
-The Hungarian algorithm maintains dual variables and iteratively:
-1. Finds augmenting paths in the equality subgraph
-2. Updates dual variables to create new tight edges
-3. Continues until a perfect matching is found in the square matrix
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the method is unknown. |
 
 **Notes**
 
-- Returns maximum cardinality matching with minimum total weight
-- Handles negative weights by applying an offset
-- Graphs without edges return weight=0 and edges=[]
-- The algorithm always finds an optimal solution
+Solves from scratch, so more edges can be added between calls.
+Different methods may choose different optimal pairs.
 
-**Time** — O(max(n1, n2)^3 + n1 n2)
+**Time** — O(r^2 c + c) dense, O(c + r m log(m + 2)) sparse.
+
+**Space** — O(r c + c) dense, O(c + m) sparse.
+
+## `EdgeCoverResult`
+
+[Source](../matching.py#L1405)
+
+A minimum-weight edge cover.
+
+```python
+EdgeCoverResult(weight: int, edges: list[int])
+```
+
+| Attribute | Description |
+| --- | --- |
+| `weight` | Total weight of the selected edges. |
+| `edges` | Zero-based indices into the input edge sequence, in increasing order. |
+
+**Space** — O(m)
+
+## `minimum_weight_bipartite_edge_cover`
+
+[Source](../matching.py#L1420)
+
+Choose minimum-cost edges incident to every vertex of a bipartite graph.
+
+```python
+minimum_weight_bipartite_edge_cover(
+    n1: int,
+    n2: int,
+    edges: Sequence[tuple[int, int, int]],
+) -> EdgeCoverResult | None
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n1` | `int` | Number of vertices in the left partition. |
+| `n2` | `int` | Number of vertices in the right partition. |
+| `edges` | `Sequence[tuple[int, int, int]]` | Triples (left, right, cost) with each side numbered from zero. Parallel edges and negative costs are allowed. |
+
+**Returns** — An optimal edge cover, or None if there is an isolated vertex.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If either partition size is negative. |
+| `IndexError` | If an endpoint is outside its partition. |
+
+**Time**
+
+O(n + m + r (m + r) log(m + r + 2)) for n vertices, m edges
+and smaller partition size r.
+
+**Space** — O(n + m)
+
+**Examples**
+
+```python
+from cplib.graph import minimum_weight_bipartite_edge_cover
+
+edges = [(0, 0, 4), (0, 1, 1), (1, 0, 2)]
+minimum_weight_bipartite_edge_cover(2, 2, edges)  # => EdgeCoverResult(weight=3, edges=[1, 2])
+minimum_weight_bipartite_edge_cover(2, 3, edges) is None  # => True
+```
 
 ## `BipartiteMaximumWeightMatching`
 
-[Methods](#bipartitemaximumweightmatching-methods) · [Source](../matching.py#L1024)
+[Methods](#bipartitemaximumweightmatching-methods) · [Source](../matching.py#L1496)
 
-Maximum weight bipartite matching solver using Hungarian algorithm.
+Maximize total weight among maximum-cardinality bipartite matchings.
 
-Finds a maximum-cardinality matching in a bipartite graph, breaking ties by
-maximum total weight. This is achieved by reducing the problem to minimum
-weight maximum matching with transformed weights.
+Edge weights must be nonnegative. For a complete matrix, use
+``linear_sum_assignment(matrix, maximize=True)`` to skip edge registration.
 
 ```python
 BipartiteMaximumWeightMatching(n1: int, n2: int)
 ```
 
-Initialize a maximum weight bipartite matching solver.
+Initialize the two partitions without allocating a cost matrix.
+
+**Construction time** — O(min(n1, n2))
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `n1` | `int` | Number of vertices in the left partition (0-indexed: 0 to n1-1) |
-| `n2` | `int` | Number of vertices in the right partition (0-indexed: 0 to n2-1) |
+| `n1` | `int` | Number of vertices in the left partition. |
+| `n2` | `int` | Number of vertices in the right partition. |
 
 | Exception | Description |
 | --- | --- |
 | `ValueError` | If either partition size is negative. |
-
-**Construction time** — O(n1 * (n2 + 1))
-
-| Attribute | Description |
-| --- | --- |
-| `n1` | Number of vertices in the left partition |
-| `n2` | Number of vertices in the right partition |
-| `weight_matrix` | Adjacency matrix storing edge weights (-1 for non-edges) |
 
 **Examples**
 
 ```python
 from cplib.graph import BipartiteMaximumWeightMatching
 
-# Profit maximization: assign workers to projects for maximum profit
-solver = BipartiteMaximumWeightMatching(3, 4)
-# Worker 0 on project 0 (profit 10) or project 1 (profit 15)
+solver = BipartiteMaximumWeightMatching(2, 2)
 solver.add_edge(0, 0, 10)
-solver.add_edge(0, 1, 15)
-# Worker 1 on project 1 (profit 20) or project 2 (profit 5)
-solver.add_edge(1, 1, 20)
-solver.add_edge(1, 2, 5)
-# Worker 2 on project 2 (profit 8) or project 3 (profit 12)
-solver.add_edge(2, 2, 8)
-solver.add_edge(2, 3, 12)
+solver.add_edge(0, 1, 1)
+solver.add_edge(1, 0, 0)
 result = solver.solve()
-result.weight, len(result.edges)  # => (42, 3)
-
-# Handling zero weights
-solver2 = BipartiteMaximumWeightMatching(2, 2)
-solver2.add_edge(0, 0, 5)
-solver2.add_edge(0, 1, 0)
-solver2.add_edge(1, 0, 3)
-solver2.add_edge(1, 1, 0)   # Break-even
-result2 = solver2.solve()
-assert result2.weight == 5
+result.weight, result.edges  # => (1, [(0, 1), (1, 0)])
 ```
 
 **Complexity Notation**
 
-n1: Number of vertices in the left partition.
-n2: Number of vertices in the right partition.
+r: Smaller partition size.
+c: Larger partition size.
+m: Number of distinct vertex pairs with an edge.
 
-**Space** — O(n1 n2)
+**Space** — O(r + m)
 
 ### `BipartiteMaximumWeightMatching` methods
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`add_edge`](#bipartitemaximumweightmatchingadd_edge) | Add a weighted edge from left vertex u to right vertex v. | O(1) |
-| [`solve`](#bipartitemaximumweightmatchingsolve) | Find the maximum weight bipartite matching. | O(max(n1, n2)^3 + n1 n2) |
+| [`add_edge`](#bipartitemaximumweightmatchingadd_edge) | Add a weighted edge from left vertex u to right vertex v. | O(1) amortized |
+| [`solve`](#bipartitemaximumweightmatchingsolve) | Maximize cardinality, then maximize the total weight. | O(r^2 c + c) dense, O(c + r m log(m + 2)) sparse. |
 
 ### `BipartiteMaximumWeightMatching.add_edge`
 
-[BipartiteMaximumWeightMatching methods](#bipartitemaximumweightmatching-methods) · [Source](../matching.py#L1095)
+[BipartiteMaximumWeightMatching methods](#bipartitemaximumweightmatching-methods) · [Source](../matching.py#L1538)
 
 ```python
 add_edge(u: int, v: int, w: int) -> None
@@ -746,51 +847,45 @@ Add a weighted edge from left vertex u to right vertex v.
 | --- | --- | --- |
 | `u` | `int` | Vertex in the left partition (0 ≤ u < n1) |
 | `v` | `int` | Vertex in the right partition (0 ≤ v < n2) |
-| `w` | `int` | Non-negative weight (profit/value) of the edge. |
+| `w` | `int` | Nonnegative integer weight. |
 
-**Returns** — None.
+**Returns** — None. Only the maximum weight for each vertex pair is kept.
 
 | Exception | Description |
 | --- | --- |
-| `IndexError` | If vertex indices are out of range. |
+| `IndexError` | If either vertex is outside its partition. |
 | `ValueError` | If w is negative. |
 
-**Notes**
-
-- If multiple edges are added between the same vertices,
-  the maximum weight is kept
-- Zero weights are treated as valid edges
-
-**Time** — O(1)
+**Time** — O(1) amortized
 
 ### `BipartiteMaximumWeightMatching.solve`
 
-[BipartiteMaximumWeightMatching methods](#bipartitemaximumweightmatching-methods) · [Source](../matching.py#L1125)
+[BipartiteMaximumWeightMatching methods](#bipartitemaximumweightmatching-methods) · [Source](../matching.py#L1563)
 
 ```python
-solve() -> MatchingSuccess
+solve(*, method: Literal['auto', 'dense', 'sparse'] = 'auto') -> MatchingSuccess
 ```
 
-Find the maximum weight bipartite matching.
+Maximize cardinality, then maximize the total weight.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `method` | `Literal['auto', 'dense', 'sparse']` | ``'auto'`` chooses by edge density. Use ``'dense'`` for a rectangular cost matrix or ``'sparse'`` for adjacency lists and a binary heap. |
 
 **Returns**
 
-MatchingSuccess containing:
-- weight: Total maximum weight of the matching
-- edges: List of (left_vertex, right_vertex) pairs in the matching
-- success: Always True; an empty matching is a valid solution
+The optimal weight and zero-based (left, right) pairs sorted by left vertex.
+A graph without edges gives an empty matching of weight zero.
 
-**Algorithm**
-
-Reduces maximum weight matching to minimum weight matching by:
-1. Transforming weights: w' = max_weight + 1 - w
-2. Solving minimum weight maximum matching on transformed weights
-3. Converting back to get maximum weight solution
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the method is unknown. |
 
 **Notes**
 
-- The matching has maximum cardinality and then maximum total weight
-- Graphs without edges return weight=0 and edges=[]
-- Uses BipartiteMinimumWeightMaximumMatching internally
+Solves from scratch, so more edges can be added between calls.
+Different methods may choose different optimal pairs.
 
-**Time** — O(max(n1, n2)^3 + n1 n2)
+**Time** — O(r^2 c + c) dense, O(c + r m log(m + 2)) sparse.
+
+**Space** — O(r c + c) dense, O(c + m) sparse.

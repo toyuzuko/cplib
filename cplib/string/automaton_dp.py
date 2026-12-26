@@ -3,14 +3,12 @@
 """Path counting on finite automata with grouped transitions."""
 
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 
 from cplib.mathematics.matrix import MatrixMod
+from cplib.mathematics.polynomial import FormalPowerSeriesMod
+from cplib.mathematics.recurrence import extrapolate_linear_recurrence
 from cplib.string.automaton import AhoCorasick
-
-
-class _TransitionMatrix(MatrixMod):
-    """Isolate the modulus from matrices owned by the caller."""
 
 
 class AutomatonDP:
@@ -31,6 +29,9 @@ class AutomatonDP:
         >>> dp.counts(4)
         [5, 3]
     """
+
+    class _TransitionMatrix(MatrixMod):
+        """Isolate the modulus from matrices owned by the caller."""
 
     def __init__(self, transitions: Sequence[Iterable[int]]) -> None:
         self.n = len(transitions)
@@ -82,18 +83,52 @@ class AutomatonDP:
         self._validate(length, mod, start)
         dp = [0] * self.n
         dp[start] = 1 % mod
-        if power:
-            _TransitionMatrix.set_mod(mod)
-            matrix = _TransitionMatrix(self.n, self.n, self.transition_matrix())
-            return (matrix ** length).matvec(dp)
+        if power and length > self.n:
+            AutomatonDP._TransitionMatrix.set_mod(mod)
+            matrix = AutomatonDP._TransitionMatrix(self.n, self.n, self.transition_matrix())
+            return matrix.pow_vec(length, dp)
         for _ in range(length):
-            nxt = [0] * self.n
-            for v, ways in enumerate(dp):
-                if ways:
-                    for dest, count in self.edges[v]:
-                        nxt[dest] += ways * count
-            dp = [ways % mod for ways in nxt]
+            dp = self._advance(dp, mod)
         return dp
+
+    def _advance(self, dp: list[int], mod: int) -> list[int]:
+        nxt = [0] * self.n
+        for v, ways in enumerate(dp):
+            if ways:
+                for dest, count in self.edges[v]:
+                    nxt[dest] += ways * count
+        return [ways % mod for ways in nxt]
+
+    def count_total(self, length: int, mod: int = 998244353, *, start: int = 0, power: bool = False) -> int:
+        """Count walks to all states combined.
+
+        With power=True, long walks can use a bounded recurrence when
+        mod matches the current prime FPS modulus. Other moduli use counts.
+        Neither the FPS nor the public matrix modulus is changed.
+
+        Time Complexity:
+            O(V(V + E) + M(V) log(length+2)) with a recurrence, otherwise as for counts.
+
+        Examples:
+            >>> AutomatonDP([[0, 1], [0, -1]]).count_total(4, power=True)
+            8
+        """
+        self._validate(length, mod, start)
+        if power and length > 2*self.n and mod == FormalPowerSeriesMod.get_mod():
+            try:
+                FormalPowerSeriesMod.get_prime_mod()
+            except ValueError:
+                pass
+            else:
+                def totals() -> Iterator[int]:
+                    dp = [0] * self.n
+                    dp[start] = 1
+                    while True:
+                        yield sum(dp) % mod
+                        dp = self._advance(dp, mod)
+
+                return extrapolate_linear_recurrence(totals(), length, order_bound=self.n)
+        return sum(self.counts(length, mod, start=start, power=power)) % mod
 
     def count_covering(self, length: int, masks: Sequence[int], bits: int,
                        mod: int = 998244353, *, start: int = 0) -> int:
@@ -177,4 +212,4 @@ def count_avoiding(length: int, patterns: Iterable[str], alphabet: str, mod: int
                 order.append(v)
             row.append(ids[v])
         rows.append(row)
-    return sum(AutomatonDP(rows).counts(length, mod, power=power)) % mod
+    return AutomatonDP(rows).count_total(length, mod, power=power)

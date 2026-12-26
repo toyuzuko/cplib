@@ -17,6 +17,7 @@
 | 条件を初めて満たす更新回数をクエリごとに求める | [`ParallelBinarySearch`](docs/bisearch.ja.md#parallelbinarysearch) | 一度成立した条件は、その後の更新でも成立し続ける必要があります。 |
 | 区間クエリをオフラインで並べ替える | [`Mo`](docs/mo.ja.md#mo) または [`RollbackMo`](docs/mo.ja.md#rollbackmo) | 任意の要素を削除するより直前の変更を取り消す方が簡単な場合は `RollbackMo` が適しています。 |
 | 列をソートする、複数の列を結合する | [`sort`](docs/sort.ja.md) | 入力が書き換わるか、事前にソートが必要かを確認してください。 |
+| 閉路のないゲームを解く | [ゲーム木探索](docs/game.ja.md) | 手番によって合法手が変わる場合は手番も状態に含めます。 |
 
 ## クイックスタート
 
@@ -41,6 +42,26 @@ assert minimum_coin_count(coins, 6) == 2
 
 LIS、LCS、スライディングウィンドウは [`sequence`](../sequence/README.ja.md) を参照してください。以前のインポートパスからも使えるソルバーの詳細は [`knapsack`](../optimization/docs/knapsack.ja.md) と [`sat`](../optimization/docs/sat.ja.md) で説明しています。
 
+## ゲーム木探索
+
+特定のプレイヤーから見た得点を扱うには `minimax` を使います。手番が交互に移る場合、`negamax` はその手で得る点数から相手の評価値を引きます。どちらにも操作と遷移先の組を渡し、第 3 要素としてその手の得点を追加できます。次の例では両端のいずれかから数を 1 個ずつ取り、各自が自分の得点から相手の得点を引いた差を最大化します。
+
+```python
+from cplib.algorithm import negamax
+
+numbers = (10, 80, 90, 30)
+
+def moves(interval):
+    l, r = interval
+    yield 'left', (l + 1, r), numbers[l]
+    yield 'right', (l, r - 1), numbers[r - 1]
+
+result = negamax((0, 4), moves, lambda interval: 0 if interval[0] == interval[1] else None)
+assert (result.value, result.move) == (10, 'right')
+```
+
+終局時にだけ得点が決まる場合、[AlphaBetaSearch](docs/game.ja.md#alphabetasearch) は枝刈りを行い、評価値の上下界を再利用します。[ProofNumberSearch](docs/game.ja.md#proofnumbersearch) は AND/OR 木で命題の真偽を判定します。通常ルールの不偏ゲームの 1 局面には [grundy_number](docs/game.ja.md#grundy_number) が使えます。局面の反復で対局が続きうる場合は[後退解析](../graph/docs/game.ja.md#retrograde_analysis)を参照してください。
+
 ## API リファレンス
 
 ### [`bisearch.py`](docs/bisearch.ja.md)
@@ -61,6 +82,18 @@ LIS、LCS、スライディングウィンドウは [`sequence`](../sequence/REA
 | [`minimum_coin_count`](docs/dp.ja.md#minimum_coin_count) | function | 各種類の硬貨を何枚でも使えるとき、金額 ``amount`` を作るのに必要な最小枚数を返します。 |
 | [`matrix_chain_multiplication_cost`](docs/dp.ja.md#matrix_chain_multiplication_cost) | function | 連鎖行列積に必要なスカラー乗算の最小回数を返します。 |
 | [`optimal_binary_search_tree_cost`](docs/dp.ja.md#optimal_binary_search_tree_cost) | function | 最適な二分探索木における最小期待検索コストを返します。 |
+
+### [`game.py`](docs/game.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`grundy_number`](docs/game.ja.md#grundy_number) | function | メモ化した帰りがけ順の探索で、動けない側が負けるゲームの Grundy 数を求めます。 |
+| [`GameSearchResult`](docs/game.ja.md#gamesearchresult) | class | 最適な評価値と、列挙順で最初の最善手です。 |
+| [`minimax`](docs/game.ja.md#minimax) | function | 閉路のないゲームを特定のプレイヤーの視点で解きます。 |
+| [`negamax`](docs/game.ja.md#negamax) | function | 交互手番のゲームで、その手の得点から相手の評価値を引いた値を最大化します。 |
+| [`AlphaBetaSearch`](docs/game.ja.md#alphabetasearch) | class | Negamax による αβ 枝刈りと上下界の再利用で終局まで探索します。 |
+| [`ProofResult`](docs/game.ja.md#proofresult) | class | 命題の真偽と、該当する場合は根での証明に使える手です。 |
+| [`ProofNumberSearch`](docs/game.ja.md#proofnumbersearch) | class | 証明数または反証数に基づいて葉を選び、命題を証明または反証します。 |
 
 ### [`greedy.py`](docs/greedy.ja.md)
 

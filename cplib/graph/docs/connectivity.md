@@ -224,7 +224,7 @@ Rollback to a previous snapshot.
 
 | Exception | Description |
 | --- | --- |
-| `ValueError` | If snapshot number is invalid. |
+| `ValueError` | If the snapshot number is odd or outside the current history range. |
 
 **Time** — ``O(|history| - snap)``
 
@@ -410,7 +410,7 @@ dsu.same(0, 1), dsu.vertex_get(1)  # => (False, 5)
 
 ### `UndoableDSUWithLazyAggregate.leader`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L416)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L417)
 
 ```python
 leader(a: int) -> int
@@ -432,7 +432,7 @@ Find the leader (root) of element a.
 
 ### `UndoableDSUWithLazyAggregate.same`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L438)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L439)
 
 ```python
 same(a: int, b: int) -> bool
@@ -455,7 +455,7 @@ Return whether a and b are in the same component.
 
 ### `UndoableDSUWithLazyAggregate.size`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L459)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L460)
 
 ```python
 size(a: int) -> int
@@ -477,7 +477,7 @@ Return the size of the component containing a.
 
 ### `UndoableDSUWithLazyAggregate.merge`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L478)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L479)
 
 ```python
 merge(a: int, b: int) -> bool
@@ -500,7 +500,7 @@ Merge components containing a and b.
 
 ### `UndoableDSUWithLazyAggregate.undo`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L515)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L518)
 
 ```python
 undo() -> None
@@ -518,7 +518,7 @@ Undo the last merge operation.
 
 ### `UndoableDSUWithLazyAggregate.snapshot`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L541)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L546)
 
 ```python
 snapshot() -> int
@@ -532,7 +532,7 @@ Take a snapshot of current state.
 
 ### `UndoableDSUWithLazyAggregate.rollback`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L553)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L558)
 
 ```python
 rollback(snap: int) -> None
@@ -554,7 +554,7 @@ Rollback to a previous snapshot.
 
 ### `UndoableDSUWithLazyAggregate.vertex_apply`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L574)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L579)
 
 ```python
 vertex_apply(a: int, f: ActionT) -> None
@@ -577,7 +577,7 @@ Apply a lazy action to a single vertex.
 
 ### `UndoableDSUWithLazyAggregate.component_apply`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L610)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L622)
 
 ```python
 component_apply(a: int, f: ActionT) -> None
@@ -600,7 +600,7 @@ Apply a lazy action to the whole component containing a.
 
 ### `UndoableDSUWithLazyAggregate.vertex_get`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L632)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L644)
 
 ```python
 vertex_get(a: int) -> VertexValueT
@@ -622,7 +622,7 @@ Return the current value of vertex a.
 
 ### `UndoableDSUWithLazyAggregate.component_aggregate`
 
-[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L656)
+[UndoableDSUWithLazyAggregate methods](#undoabledsuwithlazyaggregate-methods) · [Source](../connectivity.py#L668)
 
 ```python
 component_aggregate(a: int) -> AggregateT
@@ -644,13 +644,15 @@ Return the aggregate of the component containing a.
 
 ## `OfflineDynamicConnectivity`
 
-[Methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L676) · [Library Checker · dynamic_graph_vertex_add_component_sum](../../../test/library_checker/dynamic_graph_vertex_add_component_sum.test.py) · [Library Checker · dynamic_tree_subtree_add_subtree_sum.offline_dc](../../../test/library_checker/dynamic_tree_subtree_add_subtree_sum.offline_dc.test.py) · [Library Checker · dynamic_tree_vertex_add_subtree_sum](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.test.py)
+[Methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L688) · [Library Checker · dynamic_graph_vertex_add_component_sum](../../../test/library_checker/dynamic_graph_vertex_add_component_sum.test.py) · [Library Checker · dynamic_tree_subtree_add_subtree_sum.offline_dc](../../../test/library_checker/dynamic_tree_subtree_add_subtree_sum.offline_dc.test.py) · [Library Checker · dynamic_tree_vertex_add_subtree_sum](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.test.py)
 
 Offline dynamic connectivity with queries.
 
 Handles edge insertions/deletions and connectivity queries offline.
 Supports vertex and component updates together with connectivity queries.
-Uses segment tree of time intervals with undoable DSU.
+The time segment tree covers only timestamps with queries, including
+updates. The default integer mode uses additive tags and component sums.
+Custom operations use the generic undoable DSU.
 
 ```python
 OfflineDynamicConnectivity(
@@ -705,7 +707,7 @@ that DSU.
 | `n` | Number of vertices. |
 | `time_max` | Number of allowed timestamps (constructor limit plus one). |
 | `dsu` | Undoable DSU structure. |
-| `seg` | Segment tree for time intervals. |
+| `seg` | Compressed time segment tree built by the last ``run()``. Empty nodes are ``None``. |
 | `queries` | List of queries at each time. |
 
 **Examples**
@@ -721,7 +723,7 @@ dc.set_query_is_same(0, 1, 3)
 dc.run()  # => [1, 0]
 ```
 
-**Space** — O(n + time_max + q + k log time_max), where ``q`` is the number of stored point queries and ``k`` is the number of edge-active intervals
+**Space** — O(n + time_max + q + k log(p + 2)), where ``q`` queries use ``p`` distinct timestamps and ``k`` counts edge-active intervals.
 
 ### `OfflineDynamicConnectivity` methods
 
@@ -738,11 +740,11 @@ dc.run()  # => [1, 0]
 | [`set_query_component_aggregate`](#offlinedynamicconnectivityset_query_component_aggregate) | Query the aggregate of the component containing v at time t. | O(1) |
 | [`set_query_component_sum`](#offlinedynamicconnectivityset_query_component_sum) | Alias of set_query_component_aggregate for the add-sum instance. | O(1) |
 | [`set_query_is_same`](#offlinedynamicconnectivityset_query_is_same) | Query if two vertices are connected at time t. | O(1) |
-| [`run`](#offlinedynamicconnectivityrun) | Execute all queries and return results. | ``O(n + time_max + (k log time_max + q) log n + k log time_max)``, where ``k`` is the number of edge-active intervals and ``q`` is the number of submitted queries |
+| [`run`](#offlinedynamicconnectivityrun) | Execute all queries and return results. | ``O(n + time_max + (k log(p + 2) + q) log(n + 2))``, where ``q`` queries use ``p`` distinct timestamps and ``k`` counts edge-active intervals. |
 
 ### `OfflineDynamicConnectivity.insert_edge`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L822)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L835)
 
 ```python
 insert_edge(u: int, v: int, t: int) -> None
@@ -767,7 +769,7 @@ Insert an edge at time t.
 
 ### `OfflineDynamicConnectivity.erase_edge`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L855)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L868)
 
 ```python
 erase_edge(u: int, v: int, t: int) -> None
@@ -794,7 +796,7 @@ Erase an edge at time t.
 
 ### `OfflineDynamicConnectivity.set_query_vertex_apply`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L890)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L903)
 
 ```python
 set_query_vertex_apply(v: int, f: ActionT, t: int) -> None
@@ -818,7 +820,7 @@ Apply a lazy action to vertex v at time t.
 
 ### `OfflineDynamicConnectivity.set_query_vertex_add`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L912)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L925)
 
 ```python
 set_query_vertex_add(v: int, x: ActionT, t: int) -> None
@@ -838,7 +840,7 @@ Add value to vertex at time t.
 
 ### `OfflineDynamicConnectivity.set_query_vertex_set`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L929)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L942)
 
 ```python
 set_query_vertex_set(v: int, x: VertexValueT, t: int) -> None
@@ -862,7 +864,7 @@ Set the value of vertex v to x at time t.
 
 ### `OfflineDynamicConnectivity.set_query_vertex_get`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L951)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L964)
 
 ```python
 set_query_vertex_get(v: int, t: int) -> None
@@ -885,7 +887,7 @@ Query the current value of vertex v at time t.
 
 ### `OfflineDynamicConnectivity.set_query_component_apply`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L972)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L985)
 
 ```python
 set_query_component_apply(v: int, f: ActionT, t: int) -> None
@@ -909,7 +911,7 @@ Apply a lazy action to the whole component of v at time t.
 
 ### `OfflineDynamicConnectivity.set_query_component_add`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L994)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1007)
 
 ```python
 set_query_component_add(v: int, x: ActionT, t: int) -> None
@@ -929,7 +931,7 @@ Add x to every vertex in the component of v at time t.
 
 ### `OfflineDynamicConnectivity.set_query_component_aggregate`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1011)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1024)
 
 ```python
 set_query_component_aggregate(v: int, t: int) -> None
@@ -954,7 +956,7 @@ Query the aggregate of the component containing v at time t.
 
 ### `OfflineDynamicConnectivity.set_query_component_sum`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1035)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1048)
 
 ```python
 set_query_component_sum(v: int, t: int) -> None
@@ -973,7 +975,7 @@ Alias of set_query_component_aggregate for the add-sum instance.
 
 ### `OfflineDynamicConnectivity.set_query_is_same`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1051)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1064)
 
 ```python
 set_query_is_same(u: int, v: int, t: int) -> None
@@ -999,7 +1001,7 @@ Query if two vertices are connected at time t.
 
 ### `OfflineDynamicConnectivity.run`
 
-[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1077)
+[OfflineDynamicConnectivity methods](#offlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1090)
 
 ```python
 run() -> list[VertexValueT | AggregateT | int]
@@ -1022,18 +1024,18 @@ between calls. Edge intervals include the insertion timestamp and
 exclude the erasure timestamp; connectivity at each timestamp is
 determined before processing that timestamp's queries.
 
-**Time** — ``O(n + time_max + (k log time_max + q) log n + k log time_max)``, where ``k`` is the number of edge-active intervals and ``q`` is the number of submitted queries
+**Time** — ``O(n + time_max + (k log(p + 2) + q) log(n + 2))``, where ``q`` queries use ``p`` distinct timestamps and ``k`` counts edge-active intervals.
 
 ## `SimpleOnlineDynamicConnectivity`
 
-[Methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1157)
+[Methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1289)
 
 Simple online dynamic connectivity with component aggregates.
 
 This structure maintains one spanning forest with `EulerTourTree`
-and keeps every non-tree edge in ordinary adjacency sets. When a tree edge
-is deleted, it scans the smaller side of the cut to find one replacement
-non-tree edge.
+and keeps every non-tree edge in ordinary adjacency sets. After a tree
+edge is deleted, it skips the replacement search if no non-tree edges
+remain. Otherwise it scans the smaller side of the cut.
 
 The implementation is online and simple, but it is not the Holm-de
 Lichtenberg-Thorup polylogarithmic structure. Insertions and queries are
@@ -1089,7 +1091,7 @@ graph.component_aggregate(0), graph.same(0, 2)  # => (3, False)
 | Member | Purpose | Time |
 | --- | --- | --- |
 | [`insert_edge`](#simpleonlinedynamicconnectivityinsert_edge) | Insert edge ``(u, v)``. | ``O(log n)`` expected. |
-| [`erase_edge`](#simpleonlinedynamicconnectivityerase_edge) | Erase edge ``(u, v)``. | Non-tree edge deletion is ``O(1)``. Tree edge deletion is ``O(log n + k + b)``, where ``k`` is the size of the smaller side of the cut and ``b`` is the number of non-tree incidences scanned there. |
+| [`erase_edge`](#simpleonlinedynamicconnectivityerase_edge) | Erase edge ``(u, v)``. | Non-tree edge deletion takes ``O(1)`` expected time. Tree edge deletion takes ``O(log n)`` expected time in a forest and ``O(log n + k + b)`` expected time in general. |
 | [`same`](#simpleonlinedynamicconnectivitysame) | Return whether ``u`` and ``v`` are connected. | ``O(log n)`` expected. |
 | [`set`](#simpleonlinedynamicconnectivityset) | Overwrite the payload of vertex ``v``. | ``O(log n)`` expected. |
 | [`get`](#simpleonlinedynamicconnectivityget) | Return the payload of vertex ``v``. | ``O(1)``. |
@@ -1098,7 +1100,7 @@ graph.component_aggregate(0), graph.same(0, 2)  # => (3, False)
 
 ### `SimpleOnlineDynamicConnectivity.insert_edge`
 
-[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1254)
+[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1386)
 
 ```python
 insert_edge(u: int, v: int) -> bool
@@ -1121,7 +1123,7 @@ Insert edge ``(u, v)``.
 
 ### `SimpleOnlineDynamicConnectivity.erase_edge`
 
-[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1284)
+[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1416)
 
 ```python
 erase_edge(u: int, v: int) -> bool
@@ -1140,11 +1142,11 @@ Erase edge ``(u, v)``.
 | --- | --- |
 | `ValueError` | If the edge does not exist or is a self-loop. |
 
-**Time** — Non-tree edge deletion is ``O(1)``. Tree edge deletion is ``O(log n + k + b)``, where ``k`` is the size of the smaller side of the cut and ``b`` is the number of non-tree incidences scanned there.
+**Time** — Non-tree edge deletion takes ``O(1)`` expected time. Tree edge deletion takes ``O(log n)`` expected time in a forest and ``O(log n + k + b)`` expected time in general.
 
 ### `SimpleOnlineDynamicConnectivity.same`
 
-[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1313)
+[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1446)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1167,7 +1169,7 @@ Return whether ``u`` and ``v`` are connected.
 
 ### `SimpleOnlineDynamicConnectivity.set`
 
-[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1337)
+[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1470)
 
 ```python
 set(v: int, value: ValueT) -> None
@@ -1190,7 +1192,7 @@ Overwrite the payload of vertex ``v``.
 
 ### `SimpleOnlineDynamicConnectivity.get`
 
-[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1359)
+[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1492)
 
 ```python
 get(v: int) -> ValueT
@@ -1212,7 +1214,7 @@ Return the payload of vertex ``v``.
 
 ### `SimpleOnlineDynamicConnectivity.component_aggregate`
 
-[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1380)
+[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1513)
 
 ```python
 component_aggregate(v: int) -> ValueT
@@ -1234,7 +1236,7 @@ Return the aggregate of the component containing ``v``.
 
 ### `SimpleOnlineDynamicConnectivity.component_size`
 
-[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1401)
+[SimpleOnlineDynamicConnectivity methods](#simpleonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1534)
 
 ```python
 component_size(v: int) -> int
@@ -1256,16 +1258,17 @@ Return the size of the component containing ``v``.
 
 ## `HDLTOnlineDynamicConnectivity`
 
-[Methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1423) · [Library Checker · dynamic_graph_vertex_add_component_sum.hdlt_online_dc](../../../test/library_checker/dynamic_graph_vertex_add_component_sum.hdlt_online_dc.test.py)
+[Methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1556) · [Library Checker · dynamic_graph_vertex_add_component_sum.hdlt_online_dc](../../../test/library_checker/dynamic_graph_vertex_add_component_sum.hdlt_online_dc.test.py)
 
 HDLT-style online dynamic connectivity with component aggregates.
 
-This implementation keeps exact edge levels and a forest for every level.
-It follows the standard Holm-de Lichtenberg-Thorup replacement strategy:
-when a tree edge of level ``i`` is deleted, it scans the smaller side in
-each forest ``F_i, F_{i-1}, ..., F_0``; internal level-``i`` edges are
-promoted to ``i + 1`` and the first crossing non-tree edge becomes the
-replacement tree edge.
+Forest ``F_i`` contains tree edges at levels ``i`` and above. Each edge
+has searchable incidences only at its own level. After cutting a tree
+edge, the smaller side promotes its tree edges before promoting any
+internal non-tree edges. A crossing edge reconnects the two sides.
+
+Only the base forest maintains vertex values. Upper forests are
+allocated on demand.
 
 ```python
 HDLTOnlineDynamicConnectivity(
@@ -1289,14 +1292,15 @@ Initialize the HDLT connectivity structure.
 | --- | --- |
 | `ValueError` | If ``values`` does not have length ``n``. |
 
-**Construction time** — ``O(n log n)``
+**Construction time** — ``O(n)``
 
 **Complexity Notation**
 
 n: Number of vertices.
-m: Number of edge records ever inserted and still retained internally.
+m: Maximum number of simultaneously active edges.
+L: Number of allocated levels, at most ``1 + floor(log n)`` for positive ``n``.
 
-**Space** — O((n + m) log n)
+**Space** — O(n L + m)
 
 **Examples**
 
@@ -1316,17 +1320,17 @@ Inherits methods from [`SimpleOnlineDynamicConnectivity`](#simpleonlinedynamicco
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`insert_edge`](#hdltonlinedynamicconnectivityinsert_edge) | Insert edge ``(u, v)``. | ``O(log^2 n)`` amortized expected. |
-| [`erase_edge`](#hdltonlinedynamicconnectivityerase_edge) | Erase edge ``(u, v)``. | ``O(log^2 n)`` amortized expected. |
+| [`insert_edge`](#hdltonlinedynamicconnectivityinsert_edge) | Insert edge ``(u, v)``. | ``O(log n)`` expected. |
+| [`erase_edge`](#hdltonlinedynamicconnectivityerase_edge) | Erase edge ``(u, v)``. | ``O(log^2 n)`` amortized expected time, plus a one-time ``O(n)`` allocation per new forest. |
 | [`same`](#hdltonlinedynamicconnectivitysame) | Return whether ``u`` and ``v`` are connected. | ``O(log n)`` expected. |
-| [`set`](#hdltonlinedynamicconnectivityset) | Overwrite the payload of vertex ``v``. | ``O(log^2 n)`` expected. |
+| [`set`](#hdltonlinedynamicconnectivityset) | Overwrite the payload of vertex ``v``. | ``O(log n)`` expected. |
 | [`get`](#hdltonlinedynamicconnectivityget) | Return the payload of vertex ``v``. | ``O(1)``. |
 | [`component_aggregate`](#hdltonlinedynamicconnectivitycomponent_aggregate) | Return the aggregate of the component containing ``v``. | ``O(log n)`` expected. |
 | [`component_size`](#hdltonlinedynamicconnectivitycomponent_size) | Return the size of the component containing ``v``. | ``O(log n)`` expected. |
 
 ### `HDLTOnlineDynamicConnectivity.insert_edge`
 
-[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1602)
+[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1729)
 
 ```python
 insert_edge(u: int, v: int) -> bool
@@ -1345,11 +1349,11 @@ Insert edge ``(u, v)``.
 | --- | --- |
 | `ValueError` | If the edge already exists or is a self-loop. |
 
-**Time** — ``O(log^2 n)`` amortized expected.
+**Time** — ``O(log n)`` expected.
 
 ### `HDLTOnlineDynamicConnectivity.erase_edge`
 
-[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1639)
+[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1757)
 
 ```python
 erase_edge(u: int, v: int) -> bool
@@ -1368,11 +1372,11 @@ Erase edge ``(u, v)``.
 | --- | --- |
 | `ValueError` | If the edge does not exist or is a self-loop. |
 
-**Time** — ``O(log^2 n)`` amortized expected.
+**Time** — ``O(log^2 n)`` amortized expected time, plus a one-time ``O(n)`` allocation per new forest.
 
 ### `HDLTOnlineDynamicConnectivity.same`
 
-[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1674)
+[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1790)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1395,7 +1399,7 @@ Return whether ``u`` and ``v`` are connected.
 
 ### `HDLTOnlineDynamicConnectivity.set`
 
-[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1698)
+[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1814)
 
 ```python
 set(v: int, value: ValueT) -> None
@@ -1414,11 +1418,11 @@ Overwrite the payload of vertex ``v``.
 | --- | --- |
 | `ValueError` | If ``v`` is out of range. |
 
-**Time** — ``O(log^2 n)`` expected.
+**Time** — ``O(log n)`` expected.
 
 ### `HDLTOnlineDynamicConnectivity.get`
 
-[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1721)
+[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1836)
 
 ```python
 get(v: int) -> ValueT
@@ -1440,7 +1444,7 @@ Return the payload of vertex ``v``.
 
 ### `HDLTOnlineDynamicConnectivity.component_aggregate`
 
-[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1742)
+[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1857)
 
 ```python
 component_aggregate(v: int) -> ValueT
@@ -1462,7 +1466,7 @@ Return the aggregate of the component containing ``v``.
 
 ### `HDLTOnlineDynamicConnectivity.component_size`
 
-[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1763)
+[HDLTOnlineDynamicConnectivity methods](#hdltonlinedynamicconnectivity-methods) · [Source](../connectivity.py#L1878)
 
 ```python
 component_size(v: int) -> int

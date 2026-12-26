@@ -10,7 +10,7 @@
 
 ## `FunctionalGraph`
 
-[メソッド](#functionalgraph-メソッド) · [ソース](../families.py#L189)
+[メソッド](#functionalgraph-メソッド) · [ソース](../families.py#L138)
 
 閉路に分解でき、オプションで歩道上の値を集約できる関数グラフ。
 
@@ -95,7 +95,7 @@ fg.prod(1, 2)  # => 50
 
 ### `FunctionalGraph.from_vertex_values`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L273)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L222)
 
 ```python
 FunctionalGraph.from_vertex_values(
@@ -130,7 +130,7 @@ fg.prod(0, 3)  # => 6
 
 ### `FunctionalGraph.from_edge_values`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L298)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L247)
 
 ```python
 FunctionalGraph.from_edge_values(
@@ -165,7 +165,7 @@ fg.prod(0, 2)  # => 9
 
 ### `FunctionalGraph.jump`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L399)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L348)
 
 ```python
 jump(v: int, k: int) -> int
@@ -198,7 +198,7 @@ fg.jump(0, 5)  # => 2
 
 ### `FunctionalGraph.get`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L434)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L383)
 
 ```python
 get(v: int, k: int) -> int
@@ -231,7 +231,7 @@ fg.get(1, 3)  # => 1
 
 ### `FunctionalGraph.prod`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L459)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L408)
 
 ```python
 prod(v: int, k: int) -> ValueT
@@ -264,7 +264,7 @@ fg.prod(2, 2)  # => 10
 
 ### `FunctionalGraph.cycle_id`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L502)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L451)
 
 ```python
 cycle_id(v: int) -> int
@@ -295,7 +295,7 @@ fg.cycle_id(3)  # => 0
 
 ### `FunctionalGraph.cycle_length`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L526)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L475)
 
 ```python
 cycle_length(v: int) -> int
@@ -326,7 +326,7 @@ fg.cycle_length(3)  # => 3
 
 ### `FunctionalGraph.hops_to_cycle`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L550)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L499)
 
 ```python
 hops_to_cycle(v: int) -> int
@@ -357,7 +357,7 @@ fg.hops_to_cycle(3)  # => 1
 
 ### `FunctionalGraph.is_on_cycle`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L574)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L523)
 
 ```python
 is_on_cycle(v: int) -> bool
@@ -388,7 +388,7 @@ fg.is_on_cycle(3)  # => False
 
 ### `FunctionalGraph.cycle_entry`
 
-[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L598)
+[FunctionalGraph のメソッド](#functionalgraph-メソッド) · [ソース](../families.py#L547)
 
 ```python
 cycle_entry(v: int) -> int
@@ -419,7 +419,7 @@ fg.cycle_entry(4)  # => 2
 
 ## `Namori`
 
-[メソッド](#namori-メソッド) · [ソース](../families.py#L623)
+[メソッド](#namori-メソッド) · [ソース](../families.py#L572)
 
 単純閉路をちょうど 1 つ持つ連結無向グラフ。
 
@@ -520,7 +520,7 @@ namori.cycle_root(4)  # => 1
 
 ### `Namori.is_on_cycle`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L831)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L780)
 
 ```python
 is_on_cycle(v: int) -> bool
@@ -555,7 +555,7 @@ Namori(g).is_on_cycle(3)  # => False
 
 ### `Namori.cycle_hops`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L859)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L808)
 
 ```python
 cycle_hops(u: int, v: int) -> int
@@ -593,7 +593,7 @@ Namori(g).cycle_hops(0, 2)  # => 2
 
 ### `Namori.cycle_dist`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L894)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L843)
 
 ```python
 cycle_dist(u: int, v: int) -> int
@@ -630,7 +630,7 @@ Namori(g).cycle_dist(0, 2)  # => 5
 
 ### `Namori.cycle_root`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L933)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L882)
 
 ```python
 cycle_root(v: int) -> int
@@ -665,7 +665,7 @@ Namori(g).cycle_root(3)  # => 1
 
 ### `Namori.hops_to_cycle`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L961)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L910)
 
 ```python
 hops_to_cycle(v: int) -> int
@@ -700,7 +700,7 @@ Namori(g).hops_to_cycle(3)  # => 1
 
 ### `Namori.same_branch`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L989)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L938)
 
 ```python
 same_branch(u: int, v: int) -> bool
@@ -739,7 +739,7 @@ Namori(g).same_branch(3, 4)  # => True
 
 ### `Namori.is_ancestor_in_branch`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1022)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L971)
 
 ```python
 is_ancestor_in_branch(ancestor: int, v: int) -> bool
@@ -777,7 +777,7 @@ namori.is_ancestor_in_branch(1, 4)  # => True
 
 ### `Namori.subtree_range`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1054)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1003)
 
 ```python
 subtree_range(v: int) -> tuple[int, int]
@@ -815,7 +815,7 @@ sorted(namori.branch_order[l:r])  # => [3, 4]
 
 ### `Namori.branch_path_ranges`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1085)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1034)
 
 ```python
 branch_path_ranges(u: int, v: int, edge_query: bool = False) -> list[tuple[int, int]] | None
@@ -855,7 +855,7 @@ Namori(g).branch_path_ranges(1, 4)  # => [(1, 4)]
 
 ### `Namori.branch_lca`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1118)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1067)
 
 ```python
 branch_lca(u: int, v: int) -> int | None
@@ -894,7 +894,7 @@ Namori(g).branch_lca(3, 4)  # => 3
 
 ### `Namori.hops`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1150)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1099)
 
 ```python
 hops(u: int, v: int) -> int
@@ -931,7 +931,7 @@ Namori(g).hops(4, 2)  # => 3
 
 ### `Namori.dist`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1185)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1134)
 
 ```python
 dist(u: int, v: int) -> int
@@ -968,7 +968,7 @@ Namori(g).dist(4, 2)  # => 12
 
 ### `Namori.path_length`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1220)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1169)
 
 ```python
 path_length(u: int, v: int) -> tuple[int, int]
@@ -1007,7 +1007,7 @@ Namori(g).path_length(4, 3)  # => (3, 3)
 
 ### `Namori.weighted_path_length`
 
-[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1262)
+[Namori のメソッド](#namori-メソッド) · [ソース](../families.py#L1211)
 
 ```python
 weighted_path_length(u: int, v: int) -> tuple[int, int]
@@ -1044,7 +1044,7 @@ Namori(g).weighted_path_length(4, 2)  # => (12, 21)
 
 ## `Pseudoforest`
 
-[メソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1309)
+[メソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1258)
 
 各連結成分が高々 1 つの閉路を持つ無向グラフ。
 
@@ -1149,7 +1149,7 @@ pf.has_cycle(4)  # => False
 
 ### `Pseudoforest.component_of`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1509)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1508)
 
 ```python
 component_of(v: int) -> int
@@ -1181,7 +1181,7 @@ pf.component_of(1)  # => 1
 
 ### `Pseudoforest.same_component`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1534)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1533)
 
 ```python
 same_component(u: int, v: int) -> bool
@@ -1215,7 +1215,7 @@ pf.same_component(0, 2)  # => False
 
 ### `Pseudoforest.has_cycle`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1562)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1561)
 
 ```python
 has_cycle(v: int) -> bool
@@ -1250,7 +1250,7 @@ pf.has_cycle(1)  # => True
 
 ### `Pseudoforest.component_cycle`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1590)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1589)
 
 ```python
 component_cycle(v: int) -> list[int]
@@ -1284,7 +1284,7 @@ Pseudoforest(g).component_cycle(0)  # => [0, 1, 2]
 
 ### `Pseudoforest.is_on_cycle`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1617)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1616)
 
 ```python
 is_on_cycle(v: int) -> bool
@@ -1319,7 +1319,7 @@ Pseudoforest(g).is_on_cycle(3)  # => False
 
 ### `Pseudoforest.cycle_root`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1645)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1644)
 
 ```python
 cycle_root(v: int) -> int
@@ -1355,7 +1355,7 @@ Pseudoforest(g).cycle_root(3)  # => 1
 
 ### `Pseudoforest.hops_to_cycle`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1678)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1677)
 
 ```python
 hops_to_cycle(v: int) -> int
@@ -1391,7 +1391,7 @@ Pseudoforest(g).hops_to_cycle(3)  # => 1
 
 ### `Pseudoforest.same_branch`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1711)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1710)
 
 ```python
 same_branch(u: int, v: int) -> bool
@@ -1430,7 +1430,7 @@ Pseudoforest(g).same_branch(3, 4)  # => True
 
 ### `Pseudoforest.is_ancestor_in_branch`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1744)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1743)
 
 ```python
 is_ancestor_in_branch(ancestor: int, v: int) -> bool
@@ -1465,7 +1465,7 @@ pf.is_ancestor_in_branch(0, 2)  # => True
 
 ### `Pseudoforest.subtree_range`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1773)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1772)
 
 ```python
 subtree_range(v: int) -> tuple[int, int]
@@ -1499,7 +1499,7 @@ pf.subtree_range(1)  # => (1, 3)
 
 ### `Pseudoforest.branch_path_ranges`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1800)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1799)
 
 ```python
 branch_path_ranges(u: int, v: int, edge_query: bool = False) -> list[tuple[int, int]] | None
@@ -1537,7 +1537,7 @@ pf.branch_path_ranges(0, 2)  # => [(0, 3)]
 
 ### `Pseudoforest.branch_lca`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1831)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1830)
 
 ```python
 branch_lca(u: int, v: int) -> int | None
@@ -1571,7 +1571,7 @@ Pseudoforest(g).branch_lca(1, 2)  # => 1
 
 ### `Pseudoforest.cycle_hops`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1859)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1858)
 
 ```python
 cycle_hops(u: int, v: int) -> int
@@ -1608,7 +1608,7 @@ Pseudoforest(g).cycle_hops(0, 2)  # => 2
 
 ### `Pseudoforest.cycle_dist`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1894)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1893)
 
 ```python
 cycle_dist(u: int, v: int) -> int
@@ -1645,7 +1645,7 @@ Pseudoforest(g).cycle_dist(0, 2)  # => 5
 
 ### `Pseudoforest.hops`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1929)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1928)
 
 ```python
 hops(u: int, v: int) -> int
@@ -1680,7 +1680,7 @@ Pseudoforest(g).hops(0, 2)  # => 2
 
 ### `Pseudoforest.dist`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1967)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L1966)
 
 ```python
 dist(u: int, v: int) -> int
@@ -1715,7 +1715,7 @@ Pseudoforest(g).dist(0, 2)  # => 7
 
 ### `Pseudoforest.path_length`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L2005)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L2004)
 
 ```python
 path_length(u: int, v: int) -> tuple[int, int]
@@ -1753,7 +1753,7 @@ Pseudoforest(g).path_length(4, 3)  # => (3, 3)
 
 ### `Pseudoforest.weighted_path_length`
 
-[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L2045)
+[Pseudoforest のメソッド](#pseudoforest-メソッド) · [ソース](../families.py#L2044)
 
 ```python
 weighted_path_length(u: int, v: int) -> tuple[int, int]
@@ -1791,7 +1791,7 @@ Pseudoforest(g).weighted_path_length(4, 2)  # => (12, 21)
 
 ## `CactusGraph`
 
-[メソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2086)
+[メソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2085)
 
 無向カクタスグラフの分解。
 
@@ -1878,7 +1878,7 @@ sum(cactus.is_cycle_block(i) for i in range(len(cactus.block_cycle)))  # => 1
 
 ### `CactusGraph.blocks_of`
 
-[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2286)
+[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2285)
 
 ```python
 blocks_of(v: int) -> list[int]
@@ -1913,7 +1913,7 @@ CactusGraph(g).blocks_of(1)  # => [0, 1]
 
 ### `CactusGraph.block_of_edge`
 
-[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2314)
+[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2313)
 
 ```python
 block_of_edge(edge: int) -> int
@@ -1947,7 +1947,7 @@ CactusGraph(g).block_of_edge(0)  # => 0
 
 ### `CactusGraph.is_articulation`
 
-[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2341)
+[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2340)
 
 ```python
 is_articulation(v: int) -> bool
@@ -1982,7 +1982,7 @@ CactusGraph(g).is_articulation(1)  # => True
 
 ### `CactusGraph.is_on_cycle`
 
-[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2369)
+[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2368)
 
 ```python
 is_on_cycle(v: int) -> bool
@@ -2017,7 +2017,7 @@ CactusGraph(g).is_on_cycle(3)  # => False
 
 ### `CactusGraph.is_cycle_block`
 
-[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2397)
+[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2396)
 
 ```python
 is_cycle_block(block: int) -> bool
@@ -2049,7 +2049,7 @@ CactusGraph(g).is_cycle_block(0)  # => False
 
 ### `CactusGraph.cycle_of_block`
 
-[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2422)
+[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2421)
 
 ```python
 cycle_of_block(block: int) -> list[int]
@@ -2085,7 +2085,7 @@ sorted(CactusGraph(g).cycle_of_block(0))  # => [0, 1, 2]
 
 ### `CactusGraph.same_block`
 
-[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2452)
+[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2451)
 
 ```python
 same_block(u: int, v: int) -> bool
@@ -2121,7 +2121,7 @@ CactusGraph(g).same_block(0, 2)  # => True
 
 ### `CactusGraph.cycle_hops`
 
-[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2486)
+[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2485)
 
 ```python
 cycle_hops(block: int, u: int, v: int) -> int
@@ -2159,7 +2159,7 @@ CactusGraph(g).cycle_hops(0, 0, 2)  # => 2
 
 ### `CactusGraph.cycle_dist`
 
-[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2528)
+[CactusGraph のメソッド](#cactusgraph-メソッド) · [ソース](../families.py#L2527)
 
 ```python
 cycle_dist(block: int, u: int, v: int) -> int

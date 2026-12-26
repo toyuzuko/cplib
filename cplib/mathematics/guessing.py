@@ -10,55 +10,55 @@ from cplib.mathematics.polynomial import FormalPowerSeriesMod, polynomial_trim
 class _RelationMatrix(LinearAlgebraFp):
     """Isolate the FPS modulus from the public matrix classes."""
 
+    @classmethod
+    def solve(
+        cls, columns: list[list[int]], degree: int, *, series: bool = False, require_last: bool = False
+    ) -> list[list[int]] | None:
+        """Solve one homogeneous system, requiring at least one surplus equation."""
+        mod = FormalPowerSeriesMod.get_prime_mod()
+        size = len(columns[0])
+        width = degree + 1
+        unknowns = len(columns) * width
+        if size < unknowns:
+            return None
 
-def _relation(
-    columns: list[list[int]], degree: int, *, series: bool = False, require_last: bool = False
-) -> list[list[int]] | None:
-    """Solve one homogeneous system, requiring at least one surplus equation."""
-    mod = FormalPowerSeriesMod.get_prime_mod()
-    size = len(columns[0])
-    width = degree + 1
-    unknowns = len(columns) * width
-    if size < unknowns:
+        def row(n: int) -> list[int]:
+            if series:
+                # [x^n] x^j F(x)^i
+                return [col[n - j] if j <= n else 0 for col in columns for j in range(width)]
+            powers = [1]
+            for _ in range(degree):
+                powers.append(powers[-1] * n % mod)
+            return [col[n] * power % mod for col in columns for power in powers]
+
+        # Additional rows can only shrink the kernel. Usually the first square
+        # system already rules out a fit or leaves one candidate to check.
+        cls.set_mod(mod, primality_check=False)
+        rows = [row(n) for n in range(unknowns)]
+        basis = cls(unknowns, unknowns, rows).null_space()
+        if size > unknowns and len(basis) > 1:
+            rows.extend(row(n) for n in range(unknowns, size))
+            basis = cls(size, unknowns, rows).null_space()
+        for vector in basis:
+            if require_last and not any(vector[-width:]):
+                continue
+            if series:
+                # A factor x can hide an error in the last coefficient. For a
+                # nonconstant F, a factor y-F(0) can similarly hide several.
+                # Neither can occur in a minimal relation over formal series.
+                if not any(vector[::width]):
+                    continue
+                if len(columns) > 2 and not any(
+                    sum(c * col[0] for c, col in zip(vector[j::width], columns)) % mod
+                    for j in range(width)
+                ):
+                    continue
+            if any(sum(x * y for x, y in zip(row(n), vector)) % mod for n in range(len(rows), size)):
+                continue
+            scale = pow(next(x for x in reversed(vector) if x), -1, mod)
+            return [polynomial_trim([x * scale for x in vector[i:i + width]], mod)
+                    for i in range(0, unknowns, width)]
         return None
-
-    def row(n: int) -> list[int]:
-        if series:
-            # [x^n] x^j F(x)^i
-            return [col[n - j] if j <= n else 0 for col in columns for j in range(width)]
-        powers = [1]
-        for _ in range(degree):
-            powers.append(powers[-1] * n % mod)
-        return [col[n] * power % mod for col in columns for power in powers]
-
-    # Additional rows can only shrink the kernel. Usually the first square
-    # system already rules out a fit or leaves one candidate to check.
-    _RelationMatrix.set_mod(mod, primality_check=False)
-    rows = [row(n) for n in range(unknowns)]
-    basis = _RelationMatrix(unknowns, unknowns, rows).linear_equations([0] * unknowns).basis_vectors
-    if size > unknowns and len(basis) > 1:
-        rows.extend(row(n) for n in range(unknowns, size))
-        basis = _RelationMatrix(size, unknowns, rows).linear_equations([0] * size).basis_vectors
-    for vector in basis:
-        if require_last and not any(vector[-width:]):
-            continue
-        if series:
-            # A factor x can hide an error in the last coefficient. For a
-            # nonconstant F, a factor y-F(0) can similarly hide several.
-            # Neither can occur in a minimal relation over formal series.
-            if not any(vector[::width]):
-                continue
-            if len(columns) > 2 and not any(
-                sum(c * col[0] for c, col in zip(vector[j::width], columns)) % mod
-                for j in range(width)
-            ):
-                continue
-        if any(sum(x * y for x, y in zip(row(n), vector)) % mod for n in range(len(rows), size)):
-            continue
-        scale = pow(next(x for x in reversed(vector) if x), -1, mod)
-        return [polynomial_trim([x * scale for x in vector[i:i + width]], mod)
-                for i in range(0, unknowns, width)]
-    return None
 
 
 def find_sequence_relation(
@@ -95,7 +95,7 @@ def find_sequence_relation(
         raise ValueError('require 0 <= max_degree < modulus')
     columns = [[x % mod for x in s] for s in sequences]
     for degree in range(min(max_degree + 1, len(columns[0]) // len(columns))):
-        fit = _relation(columns, degree)
+        fit = _RelationMatrix.solve(columns, degree)
         if fit is not None:
             return fit
     return None
@@ -144,7 +144,7 @@ def find_polynomial_recurrence(
         size = len(values) - d
         columns = [values[i:i + size] for i in range(d + 1)]
         for degree in range(min(max_degree + 1, size // (d + 1))):
-            fit = _relation(columns, degree, require_last=True)
+            fit = _RelationMatrix.solve(columns, degree, require_last=True)
             if fit is not None:
                 return fit
     return None
@@ -196,7 +196,7 @@ def find_algebraic_generating_function(
             power = (power * f).resize(size)
         columns.append(power.coef)
         for degree in range(min(max_degree + 1, size // (d + 1))):
-            fit = _relation(columns, degree, series=True, require_last=True)
+            fit = _RelationMatrix.solve(columns, degree, series=True, require_last=True)
             if fit is not None:
                 return fit
     return None

@@ -1,7 +1,9 @@
 from collections import deque
+from itertools import groupby
 import random
 import unittest
 
+from cplib.datastructure import IntervalMap
 from cplib.datastructure.cumulative import Cumulative, CumulativeSum2D, Imos1D, Imos2D
 from cplib.datastructure.intervalset import IntervalSet
 from cplib.datastructure.queue import (
@@ -341,6 +343,76 @@ class QueuesAndRangesTest(unittest.TestCase):
         for ctor, args in ((Imos1D, (-1,)), (Imos2D, (-1, 2)), (Imos2D, (2, -1)), (CumulativeSum2D, (-1, 2)), (CumulativeSum2D, (2, -1))):
             with self.assertRaises(ValueError):
                 ctor(*args)
+
+
+class IntervalMapTest(unittest.TestCase):
+    def test_against_array(self) -> None:
+        rng = random.Random(255)
+        for n in (0, 1, 2, 17, 60):
+            left = -20
+            a = IntervalMap(left, left + n, 0)
+            arr = [rng.randrange(8) for _ in range(n)]
+            a.build(arr)
+
+            def runs(l: int, r: int) -> list[tuple[int, int, int]]:
+                expected: list[tuple[int, int, int]] = []
+                p = l + left
+                for x, group in groupby(arr[l:r]):
+                    end = p + len(list(group))
+                    expected.append((p, end, x))
+                    p = end
+                return expected
+
+            for _ in range(480):
+                l, r = sorted((rng.randrange(n + 1), rng.randrange(n + 1)))
+                old = runs(l, r)
+                self.assertEqual(a.intervals(left + l, left + r), old)
+                x = rng.randrange(8)
+                if rng.randrange(2):
+                    self.assertEqual(a.assign(left + l, left + r, x), old)
+                    arr[l:r] = [x] * (r - l)
+                else:
+                    seen: list[int] = []
+
+                    def update(v: int) -> int:
+                        seen.append(v)
+                        return v // 2 + x
+
+                    self.assertEqual(a.apply(left + l, left + r, update), old)
+                    self.assertEqual(seen, [v for _, _, v in old])
+                    arr[l:r] = [v // 2 + x for v in arr[l:r]]
+                expected = runs(0, n)
+                self.assertEqual(a.intervals(left, left + n), expected)
+                self.assertEqual(len(a), len(expected))
+                if n:
+                    i = rng.randrange(n)
+                    self.assertEqual(a.get(i + left), arr[i])
+
+    def test_sparse_and_unhashable(self) -> None:
+        m = 10**30
+        a = IntervalMap(-m, m, [0])
+        self.assertEqual(a.assign(-1, 1, [1]), [(-1, 1, [0])])
+        self.assertEqual(a.assign(0, m, [1]), [(0, 1, [1]), (1, m, [0])])
+        self.assertEqual(a.intervals(-m, m), [(-m, -1, [0]), (-1, m, [1])])
+        a.assign(-1, m, [0])
+        self.assertEqual(len(a), 1)
+
+    def test_errors_leave_map_unchanged(self) -> None:
+        with self.assertRaises(ValueError):
+            IntervalMap(4, 2, 1)
+        a = IntervalMap(0, 3, 0)
+        a.build([1, 0, 1])
+        for p in (-1, 3):
+            with self.assertRaises(IndexError):
+                a.get(p)
+        for l, r in ((3, 1), (-1, 2), (0, 4), (4, 4)):
+            with self.assertRaises(ValueError):
+                a.assign(l, r, 1)
+        with self.assertRaises(ValueError):
+            a.build([1])
+        with self.assertRaises(ZeroDivisionError):
+            a.apply(0, 3, lambda x: 2 // x)
+        self.assertEqual(a.intervals(0, 3), [(0, 1, 1), (1, 2, 0), (2, 3, 1)])
 
 
 if __name__ == '__main__':

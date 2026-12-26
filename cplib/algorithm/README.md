@@ -15,6 +15,7 @@ See the [API reference](#api-reference) for signatures, examples and operation c
 | Find the earliest prefix satisfying each query | [`ParallelBinarySearch`](docs/bisearch.md#parallelbinarysearch) | Each predicate must stay true as the prefix grows. |
 | Reorder offline range queries | [`Mo`](docs/mo.md#mo) or [`RollbackMo`](docs/mo.md#rollbackmo) | Use rollback when it is easier to undo recent changes than to delete arbitrary elements. |
 | Sort or combine sequences | [Sorting and set operations](docs/sort.md) | Check whether the operation changes the input and whether it requires sorted sequences. |
+| Solve an acyclic game | [Game search](docs/game.md) | Include the turn in the state if it changes which moves are available. |
 
 ## Quick start
 
@@ -44,6 +45,34 @@ For LIS, LCS and sliding windows, see [sequence](../sequence/README.md).
 The [knapsack](../optimization/docs/knapsack.md) and [SAT](../optimization/docs/sat.md)
 pages document the solvers available through older import paths.
 
+## Game search
+
+Use `minimax` for scores from one fixed player's perspective. With alternating
+turns, `negamax` subtracts the opponent's value from each move's immediate
+score. Both accept pairs of an action and a child, with an optional third
+element for the immediate score. Here the players take one number from
+either end, and each wants to maximize their score minus the other's.
+
+```python
+from cplib.algorithm import negamax
+
+numbers = (10, 80, 90, 30)
+
+def moves(interval):
+    l, r = interval
+    yield 'left', (l + 1, r), numbers[l]
+    yield 'right', (l, r - 1), numbers[r - 1]
+
+result = negamax((0, 4), moves, lambda interval: 0 if interval[0] == interval[1] else None)
+assert (result.value, result.move) == (10, 'right')
+```
+
+For terminal scores alone, [AlphaBetaSearch](docs/game.md#alphabetasearch)
+prunes branches and caches bounds. [ProofNumberSearch](docs/game.md#proofnumbersearch)
+answers a Boolean question on an AND/OR tree. Use [grundy_number](docs/game.md#grundy_number)
+for one impartial normal-play position. For repeated positions that can
+lead to infinite play, see [retrograde analysis](../graph/docs/game.md#retrograde_analysis).
+
 <!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
      python3 scripts/generate_readmes.py --package algorithm
      Append --check to check for outdated files without writing. -->
@@ -69,6 +98,18 @@ pages document the solvers available through older import paths.
 | [`minimum_coin_count`](docs/dp.md#minimum_coin_count) | function | Return the minimum number of unlimited coins needed to make ``amount``. |
 | [`matrix_chain_multiplication_cost`](docs/dp.md#matrix_chain_multiplication_cost) | function | Return the minimum scalar multiplication count for a matrix chain. |
 | [`optimal_binary_search_tree_cost`](docs/dp.md#optimal_binary_search_tree_cost) | function | Return the minimum expected search cost of an optimal binary search tree. |
+
+### [`game.py`](docs/game.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`grundy_number`](docs/game.md#grundy_number) | function | Compute a normal-play Grundy number by memoized postorder traversal. |
+| [`GameSearchResult`](docs/game.md#gamesearchresult) | class | Optimal value and first optimal move in generator order. |
+| [`minimax`](docs/game.md#minimax) | function | Solve an acyclic game from a fixed player's perspective. |
+| [`negamax`](docs/game.md#negamax) | function | Maximize immediate score minus the opponent's value on alternating turns. |
+| [`AlphaBetaSearch`](docs/game.md#alphabetasearch) | class | Search to termination with negamax alpha-beta pruning and reusable bounds. |
+| [`ProofResult`](docs/game.md#proofresult) | class | Truth of a game proposition and a witnessing root action if applicable. |
+| [`ProofNumberSearch`](docs/game.md#proofnumbersearch) | class | Prove or disprove a proposition by expanding the most proving leaf. |
 
 ### [`greedy.py`](docs/greedy.md)
 

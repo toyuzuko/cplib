@@ -85,35 +85,6 @@ _RATIOS = {
 }
 
 
-def _reference(name: str, n: int, mod: int) -> int:
-    if name == 'fibonacci':
-        return evaluate_linear_recurrence([1, 1], [0, 1], n)
-    if name not in _RATIOS:
-        raise ValueError(f'unknown reference sequence: {name}')
-    a, b = _RATIOS[name]
-    if len(a) == len(b) == 1:
-        return pow(a[0], n, mod)
-    return evaluate_polynomial_recurrence([[-x for x in a], b], [1], n)
-
-
-def _prefix(name: str, length: int, mod: int) -> list[int] | None:
-    if name == 'fibonacci':
-        values = [0, 1]
-        while len(values) < length:
-            values.append((values[-2] + values[-1]) % mod)
-        return values[:length]
-    if name not in _RATIOS:
-        raise ValueError(f'unknown reference sequence: {name}')
-    a, b = _RATIOS[name]
-    values = [1]
-    for n in range(length - 1):
-        den = _value(b, n, mod)
-        if not den:
-            return None
-        values.append(values[-1] * _value(a, n, mod) * pow(den, -1, mod) % mod)
-    return values[:length]
-
-
 class KnownSequenceRelation(NamedTuple):
     """A rational multiplier P(n)/Q(n) applied to a named reference sequence in the active FPS field.
 
@@ -125,13 +96,24 @@ class KnownSequenceRelation(NamedTuple):
     numerator: list[int]
     denominator: list[int]
 
+    def _reference(self, n: int, mod: int) -> int:
+        name = self.name
+        if name == 'fibonacci':
+            return evaluate_linear_recurrence([1, 1], [0, 1], n)
+        if name not in _RATIOS:
+            raise ValueError(f'unknown reference sequence: {name}')
+        a, b = _RATIOS[name]
+        if len(a) == len(b) == 1:
+            return pow(a[0], n, mod)
+        return evaluate_polynomial_recurrence([[-x for x in a], b], [1], n)
+
     def evaluate(self, n: int) -> int:
         """Evaluate at n >= 0, raising ValueError for a singular denominator or reference."""
         if n < 0:
             raise ValueError('negative index')
         mod = FormalPowerSeriesMod.get_prime_mod()
         inv = pow(_value(self.denominator, n, mod), -1, mod)
-        return _reference(self.name, n, mod) * _value(self.numerator, n, mod) * inv % mod
+        return self._reference(n, mod) * _value(self.numerator, n, mod) * inv % mod
 
     def first_singularity(self) -> int | None:
         """Return the first undefined index for this formula, or None."""
@@ -162,10 +144,28 @@ def find_known_sequence_relation(
     Space Complexity:
         O(L (h+1)).
     """
+
+    def reference_prefix(name: str, length: int, mod: int) -> list[int] | None:
+        if name == 'fibonacci':
+            values = [0, 1]
+            while len(values) < length:
+                values.append((values[-2] + values[-1]) % mod)
+            return values[:length]
+        if name not in _RATIOS:
+            raise ValueError(f'unknown reference sequence: {name}')
+        a, b = _RATIOS[name]
+        values = [1]
+        for n in range(length - 1):
+            den = _value(b, n, mod)
+            if not den:
+                return None
+            values.append(values[-1] * _value(a, n, mod) * pow(den, -1, mod) % mod)
+        return values[:length]
+
     mod = FormalPowerSeriesMod.get_prime_mod()
     if not 0 <= max_degree < mod:
         raise ValueError('invalid degree bound')
-    ref = _prefix(name, len(sequence), mod)
+    ref = reference_prefix(name, len(sequence), mod)
     if ref is None:
         return None
     fit = find_sequence_relation([ref, sequence], max_degree)

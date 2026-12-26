@@ -89,7 +89,7 @@ analyze_lowlink(graph).articulation  # => [False, True, False]
 
 ## `analyze_lowlink`
 
-[Source](../lowlink.py#L101)
+[Source](../lowlink.py#L75)
 
 Run lowlink analysis, including vertex-biconnected components.
 
@@ -130,7 +130,7 @@ analyze_lowlink(graph).bridges  # => [0]
 
 ## `lowlink`
 
-[Source](../lowlink.py#L197) · [AOJ · GRL_3_A](../../../test/aoj/GRL_3_A.test.py) · [AOJ · GRL_3_B](../../../test/aoj/GRL_3_B.test.py)
+[Source](../lowlink.py#L191) · [AOJ · GRL_3_A](../../../test/aoj/GRL_3_A.test.py) · [AOJ · GRL_3_B](../../../test/aoj/GRL_3_B.test.py)
 
 Compute lowlink information for an undirected graph.
 
@@ -168,7 +168,7 @@ result = lowlink(graph)
 
 ## `BlockCutTreeResult`
 
-[Source](../lowlink.py#L234)
+[Source](../lowlink.py#L228)
 
 Result of block-cut forest construction.
 
@@ -208,7 +208,7 @@ result.articulation_points, len(result.components)  # => ([1], 2)
 
 ## `BridgeTreeResult`
 
-[Source](../lowlink.py#L270)
+[Source](../lowlink.py#L264)
 
 Result of bridge-forest construction.
 
@@ -251,7 +251,7 @@ result.bridges, len(result.components)  # => ([], 1)
 
 ## `biconnected_components`
 
-[Source](../lowlink.py#L305) · [Library Checker · biconnected_components](../../../test/library_checker/biconnected_components.test.py)
+[Source](../lowlink.py#L299) · [Library Checker · biconnected_components](../../../test/library_checker/biconnected_components.test.py)
 
 Enumerate biconnected components as vertex sets.
 
@@ -289,7 +289,7 @@ biconnected_components(g)  # => [[1, 2], [0, 1]]
 
 ## `block_cut_tree`
 
-[Source](../lowlink.py#L335) · [Library Checker · biconnected_components.block_cut](../../../test/library_checker/biconnected_components.block_cut.test.py)
+[Source](../lowlink.py#L329) · [Library Checker · biconnected_components.block_cut](../../../test/library_checker/biconnected_components.block_cut.test.py)
 
 Build the block-cut forest of an undirected graph.
 
@@ -329,7 +329,7 @@ len(result.components)  # => 2
 
 ## `two_edge_connected_components`
 
-[Source](../lowlink.py#L396) · [Library Checker · two_edge_connected_components](../../../test/library_checker/two_edge_connected_components.test.py)
+[Source](../lowlink.py#L390) · [Library Checker · two_edge_connected_components](../../../test/library_checker/two_edge_connected_components.test.py)
 
 Enumerate two-edge-connected components.
 
@@ -368,7 +368,7 @@ two_edge_connected_components(g)  # => [[0, 2, 1], [3]]
 
 ## `bridge_tree`
 
-[Source](../lowlink.py#L449) · [Library Checker · two_edge_connected_components.bridge_tree](../../../test/library_checker/two_edge_connected_components.bridge_tree.test.py)
+[Source](../lowlink.py#L443) · [Library Checker · two_edge_connected_components.bridge_tree](../../../test/library_checker/two_edge_connected_components.bridge_tree.test.py)
 
 Build the bridge forest of an undirected graph.
 

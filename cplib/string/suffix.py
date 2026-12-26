@@ -17,142 +17,116 @@ from cplib.string.suffixautomaton import (
 
 
 def _suffix_order(values: list[int]) -> list[int]:
-    def sa_naive(s: list[int]) -> list[int]:
-        """Sort suffix copies; used only for fewer than ten characters."""
-        n = len(s)
-        sa = list(range(n))
-        sa.sort(key=lambda x: s[x:])
-        return sa
-
-    def sa_doubling(s: list[int]) -> list[int]:
-        """Rank doubling with O(n log^2 n) time and O(n) space."""
-        n = len(s)
-        sa = list(range(n))
-        rnk = s
-        tmp = [0] * n
-        k = 1
-        while k < n:
-            sa.sort(key=lambda x: (rnk[x], rnk[x + k]) if x + k < n else (rnk[x], -1))
-            tmp[sa[0]] = 0
-            for i in range(1, n):
-                tmp[sa[i]] = tmp[sa[i - 1]]
-                x = (rnk[sa[i - 1]], rnk[sa[i - 1] + k]) if sa[i - 1] + k < n else (rnk[sa[i - 1]], -1)
-                y = (rnk[sa[i]], rnk[sa[i] + k]) if sa[i] + k < n else (rnk[sa[i]], -1)
-                if x < y: tmp[sa[i]] += 1
-            k *= 2
-            tmp, rnk = rnk, tmp
-        return sa
-
     def sa_is(s: list[int], upper: int) -> list[int]:
-        """Induced sorting in O(n + upper) time and space."""
         n = len(s)
-        if n == 0: return []
-        if n == 1: return [0]
-        if n == 2:
-            if s[0] < s[1]: return [0, 1]
-            else: return [1, 0]
-        if n < 10:
-            return sa_naive(s)
-        if n < 100:
-            return sa_doubling(s)
-        ls = [0] * n
-        for i in range(n - 1)[::-1]:
-            ls[i] = ls[i + 1] if s[i] == s[i + 1] else s[i] < s[i + 1]
-        sum_l = [0] * (upper + 1)
-        sum_s = [0] * (upper + 1)
-        for i in range(n):
-            if ls[i]:
-                sum_l[s[i] + 1] += 1
-            else:
-                sum_s[s[i]] += 1
-        for i in range(upper):
-            sum_s[i] += sum_l[i]
-            if i < upper:
-                sum_l[i + 1] += sum_s[i]
-        lms_map = [-1] * (n + 1)
-        m = 0
-        for i in range(1, n):
-            if not ls[i - 1] and ls[i]:
-                lms_map[i] = m
-                m += 1
+        if n < 32:
+            return sorted(range(n), key=lambda i: s[i:])
+
+        # Classify suffixes and count bucket sizes in one backward pass.
+        # L = 0, S = 1. At an L-to-S transition, store the LMS position's
+        # negative index in text order. It still tests true as an S suffix.
+        kind = [0] * n
         lms: list[int] = []
-        for i in range(1, n):
-            if not ls[i - 1] and ls[i]:
-                lms.append(i)
-        sa = [-1] * n
-        buf = sum_s.copy()
-        for d in lms:
-            if d == n: continue
-            sa[buf[s[d]]] = d
-            buf[s[d]] += 1
-        buf = sum_l.copy()
-        sa[buf[s[n - 1]]] = n - 1
-        buf[s[n - 1]] += 1
-        for i in range(n):
-            v = sa[i]
-            if v >= 1 and not ls[v - 1]:
-                sa[buf[s[v - 1]]] = v - 1
-                buf[s[v - 1]] += 1
-        buf = sum_l.copy()
-        for i in range(n)[::-1]:
-            v = sa[i]
-            if v >= 1 and ls[v - 1]:
-                buf[s[v - 1] + 1] -= 1
-                sa[buf[s[v - 1] + 1]] = v - 1
-        if m == 0: return sa
-        sorted_lms: list[int] = []
-        for v in sa:
-            if lms_map[v] != -1: sorted_lms.append(v)
-        rec_s = [0] * m
-        rec_upper = 0
-        rec_s[lms_map[sorted_lms[0]]] = 0
-        for i in range(1, m):
-            l = sorted_lms[i - 1]
-            r = sorted_lms[i]
-            end_l = lms[lms_map[l] + 1] if lms_map[l] + 1 < m else n
-            end_r = lms[lms_map[r] + 1] if lms_map[r] + 1 < m else n
-            same = True
-            if end_l - l != end_r - r:
-                same = False
+        starts = [0] * (upper + 1)
+        last = s[-1]
+        starts[last] = 1
+        for i in range(n - 2, -1, -1):
+            c = s[i]
+            starts[c] += 1
+            if c < last:
+                kind[i] = 1
+            elif c == last:
+                kind[i] = kind[i + 1]
+            elif kind[i + 1]:
+                lms.append(i + 1)
+                kind[i + 1] = -len(lms)
+            last = c
+
+        if not lms and not kind[0]:
+            # All suffixes are L, so the input is nonincreasing.
+            return list(range(n - 1, -1, -1))
+        ends = [0] * (upper + 1)
+        total = 0
+        for c, count in enumerate(starts):
+            starts[c] = total
+            total += count
+            ends[c] = total
+
+        def induce(seeds: list[int]) -> list[int]:
+            # Fill bucket tails backwards to preserve the order of the seeds.
+            # Zero works for vacant slots since suffix 0 has no predecessor.
+            sa = [0] * n
+            tail = ends.copy()
+            for pos in reversed(seeds):
+                c = s[pos]
+                tail[c] -= 1
+                sa[tail[c]] = pos
+
+            # Each scan also visits suffixes inserted ahead of the cursor.
+            head = starts.copy()
+            c = s[-1]
+            sa[head[c]] = n - 1
+            head[c] += 1
+            for v in sa:
+                pos = v - 1
+                if pos >= 0 and not kind[pos]:
+                    c = s[pos]
+                    sa[head[c]] = pos
+                    head[c] += 1
+            tail = ends.copy()
+            for v in reversed(sa):
+                pos = v - 1
+                if pos >= 0 and kind[pos]:
+                    c = s[pos]
+                    tail[c] -= 1
+                    sa[tail[c]] = pos
+            return sa
+
+        lms.reverse()
+        sa = induce(lms)
+        m = len(lms)
+        if m < 2:
+            return sa
+
+        # Name LMS substrings in induced order, including the next LMS symbol.
+        # Appending n shifts negative indices so lms[idx] gives the next
+        # boundary, while reduced[idx] still refers to the current substring.
+        lms.append(n)
+        reduced = [0] * m
+        rank = -1
+        prev, end = 0, -1
+        for pos in sa:
+            idx = kind[pos]
+            if idx >= 0:
+                continue
+            stop = lms[idx]
+            if stop - pos != end - prev or stop == n or end == n or s[prev] != s[pos]:
+                rank += 1
             else:
-                while l < end_l:
-                    if s[l] != s[r]:
+                a, b = prev + 1, pos + 1
+                while a <= end:
+                    if s[a] != s[b]:
+                        rank += 1
                         break
-                    l += 1
-                    r += 1
-                if l == n or s[l] != s[r]:
-                    same = False
-            if not same:
-                rec_upper += 1
-            rec_s[lms_map[sorted_lms[i]]] = rec_upper
-        rec_sa = sa_is(rec_s, rec_upper) #recursive call
-        for i in range(m):
-            sorted_lms[i] = lms[rec_sa[i]]
-        sa = [-1] * n
-        buf = sum_s.copy()
-        for d in sorted_lms:
-            if d == n: continue
-            sa[buf[s[d]]] = d
-            buf[s[d]] += 1
-        buf = sum_l.copy()
-        sa[buf[s[n - 1]]] = n - 1
-        buf[s[n - 1]] += 1
-        for i in range(n):
-            v = sa[i]
-            if v >= 1 and not ls[v - 1]:
-                sa[buf[s[v - 1]]] = v - 1
-                buf[s[v - 1]] += 1
-        buf = sum_l.copy()
-        for i in range(n)[::-1]:
-            v = sa[i]
-            if v >= 1 and ls[v - 1]:
-                buf[s[v - 1] + 1] -= 1
-                sa[buf[s[v - 1] + 1]] = v - 1
-        return sa
+                    a += 1
+                    b += 1
+            reduced[idx] = rank
+            prev, end = pos, stop
+        del sa
+
+        # Distinct names already give the final order of the LMS suffixes.
+        if rank + 1 == m:
+            seeds = [0] * m
+            for i, name in enumerate(reduced):
+                seeds[name] = lms[i]
+        else:
+            order = sa_is(reduced, rank)
+            seeds = [lms[i] for i in order]
+        return induce(seeds)
 
     upper = max(values, default=0)
     if upper <= max(255, len(values)):
-        return sa_is(values.copy(), upper)
+        return sa_is(values, upper)
     alphabet = sorted(set(values))
     rank = {value: i for i, value in enumerate(alphabet)}
     return sa_is([rank[value] for value in values], len(alphabet) - 1)
@@ -161,21 +135,18 @@ def _suffix_order(values: list[int]) -> list[int]:
 def _adjacent_lcp(values: list[int], arr: list[int]) -> tuple[list[int], list[int]]:
     n = len(arr)
     rnk = [0] * n
-    for i in range(n):
-        rnk[arr[i]] = i
+    for rank, pos in enumerate(arr):
+        rnk[pos] = rank
     lcp = [0] * (n - 1)
     h = 0
-    for i in range(n):
-        if h > 0:
+    for i, rank in enumerate(rnk):
+        if h:
             h -= 1
-        if rnk[i] == 0:
-            continue
-        j = arr[rnk[i] - 1]
-        while j + h < n and i + h < n:
-            if values[j + h] != values[i + h]:
-                break
-            h += 1
-        lcp[rnk[i] - 1] = h
+        if rank:
+            j = arr[rank - 1]
+            while i + h < n and j + h < n and values[i + h] == values[j + h]:
+                h += 1
+            lcp[rank - 1] = h
     return lcp, rnk
 
 
@@ -231,19 +202,13 @@ class SuffixArray:
     def build_sa(self) -> list[int]:
         """
         Build suffix array using SA-IS algorithm.
-        Implementation includes three methods:
-        - sa_naive: Simple O(n^2 log n) implementation for small strings
-        - sa_doubling: O(n (log n)^2) implementation for medium strings
-        - sa_is: O(n) implementation for large strings
 
         Returns:
             list[int]: Suffix array of the string
 
         Notes:
-            This method automatically chooses the best algorithm based on string length:
-            - n < 10: sa_naive
-            - n < 100: sa_doubling
-            - n >= 100: sa_is
+            Inputs shorter than 32 symbols are sorted directly. SA-IS skips
+            recursion when all LMS substrings are distinct.
 
         Time Complexity:
             O(n) for byte-range characters; O(n + sigma log sigma) otherwise.

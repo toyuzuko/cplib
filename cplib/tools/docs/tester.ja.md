@@ -10,7 +10,7 @@
 
 ## `Result`
 
-[ソース](../tester.py#L81)
+[ソース](../tester.py#L74)
 
 ``Tester`` によって実行された 1 つのテストケースの結果。
 
@@ -32,7 +32,7 @@ Result.TLE.name  # => 'TLE'
 
 ## `OutputType`
 
-[ソース](../tester.py#L108)
+[ソース](../tester.py#L101)
 
 テストケース実行時に捕捉されたログ断片の種類。
 
@@ -55,7 +55,7 @@ entry.type is OutputType.error  # => True
 
 ## `Output`
 
-[ソース](../tester.py#L133)
+[ソース](../tester.py#L126)
 
 テストケースの実行中に収集された、種別付きのログ断片 1 件。
 
@@ -83,7 +83,7 @@ entry.type.name, entry.value  # => ('output', '42')
 
 ## `CaseData`
 
-[ソース](../tester.py#L158)
+[ソース](../tester.py#L151)
 
 非対話型テストケースの入力と、必要に応じて指定する期待出力。
 
@@ -111,7 +111,7 @@ case.expected  # => '5'
 
 ## `MainRun`
 
-[ソース](../tester.py#L182)
+[ソース](../tester.py#L175)
 
 解答プロセスを 1 回実行した結果です。
 
@@ -148,7 +148,7 @@ run.res is Result.AC and run.out.strip() == '5'  # => True
 
 ## `CaseResult`
 
-[メソッド](#caseresult-メソッド) · [ソース](../tester.py#L214)
+[メソッド](#caseresult-メソッド) · [ソース](../tester.py#L207)
 
 1 ケースの判定結果、入出力、任意の計測値です。
 
@@ -190,7 +190,7 @@ CaseResult(
 
 ### `CaseResult.passed`
 
-[CaseResult のメソッド](#caseresult-メソッド) · [ソース](../tester.py#L247)
+[CaseResult のメソッド](#caseresult-メソッド) · [ソース](../tester.py#L240)
 
 ```python
 passed: bool
@@ -202,7 +202,7 @@ passed: bool
 
 ## `RunReport`
 
-[メソッド](#runreport-メソッド) · [ソース](../tester.py#L257)
+[メソッド](#runreport-メソッド) · [ソース](../tester.py#L250)
 
 集計結果と、実行順に保持したケースです。
 
@@ -239,7 +239,7 @@ RunReport(
 
 ### `RunReport.failures`
 
-[RunReport のメソッド](#runreport-メソッド) · [ソース](../tester.py#L282)
+[RunReport のメソッド](#runreport-メソッド) · [ソース](../tester.py#L275)
 
 ```python
 failures: list[CaseResult]
@@ -251,7 +251,7 @@ failures: list[CaseResult]
 
 ### `RunReport.passed`
 
-[RunReport のメソッド](#runreport-メソッド) · [ソース](../tester.py#L291)
+[RunReport のメソッド](#runreport-メソッド) · [ソース](../tester.py#L284)
 
 ```python
 passed: bool
@@ -263,7 +263,7 @@ Tester.run() と同じ成功判定を返します。
 
 ### `RunReport.add`
 
-[RunReport のメソッド](#runreport-メソッド) · [ソース](../tester.py#L302)
+[RunReport のメソッド](#runreport-メソッド) · [ソース](../tester.py#L295)
 
 ```python
 add(case: CaseResult, retain: str) -> None
@@ -275,7 +275,7 @@ add(case: CaseResult, retain: str) -> None
 
 ## `TesterError`
 
-[ソース](../tester.py#L324)
+[ソース](../tester.py#L317)
 
 補助処理の失敗を表す例外です。判定、発生箇所、時間超過の有無を保持します。
 
@@ -287,7 +287,7 @@ TesterError(verdict: Result, stage: str, cause: BaseException)
 
 ## `Tester`
 
-[メソッド](#tester-メソッド) · [ソース](../tester.py#L378)
+[メソッド](#tester-メソッド) · [ソース](../tester.py#L349)
 
 自動生成したケース、固定ケース、対話型ケースをローカルで実行します。
 
@@ -388,7 +388,7 @@ main.py、judge.py、および cases/*.in ファイルが含まれるディレ�
 
 ### `Tester.run`
 
-[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L507)
+[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L478)
 
 ```python
 run() -> bool
@@ -400,7 +400,7 @@ run() -> bool
 
 ### `Tester.run_report`
 
-[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L525)
+[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L496)
 
 ```python
 run_report(
@@ -428,7 +428,7 @@ run_report(
 
 ### `Tester.run_case`
 
-[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L578)
+[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L549)
 
 ```python
 run_case(case_id: int = 0, *, case_seed: int | None = None) -> CaseResult
@@ -445,7 +445,7 @@ run_case(case_id: int = 0, *, case_seed: int | None = None) -> CaseResult
 
 ### `Tester.run_input`
 
-[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L599)
+[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L570)
 
 ```python
 run_input(input_data: str, *, expected_output: str | None = None) -> CaseResult
@@ -462,7 +462,7 @@ run_input(input_data: str, *, expected_output: str | None = None) -> CaseResult
 
 ### `Tester.run_reference`
 
-[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L614)
+[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L585)
 
 ```python
 run_reference(input_data: str) -> str
@@ -474,7 +474,7 @@ run_reference(input_data: str) -> str
 
 ### `Tester.validate_input`
 
-[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L623)
+[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L594)
 
 ```python
 validate_input(input_data: str) -> bool | None
@@ -486,7 +486,7 @@ generator.is_valid_input を呼び、未定義なら None を返します。
 
 ### `Tester.check_output`
 
-[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L632)
+[Tester のメソッド](#tester-メソッド) · [ソース](../tester.py#L603)
 
 ```python
 check_output(input_data: str, output: str, expected_output: str | None = None) -> bool | None
@@ -498,7 +498,7 @@ check_output(input_data: str, output: str, expected_output: str | None = None) -
 
 ## `run_tester`
 
-[ソース](../tester.py#L645)
+[ソース](../tester.py#L711)
 
 キーワード引数を指定して `Tester` を実行します。
 
@@ -527,7 +527,7 @@ main.py、generator.py、naive.py、judge.py があるディレクトリで実�
 
 ## `record_cases`
 
-[ソース](../tester.py#L669)
+[ソース](../tester.py#L735)
 
 ``cases`` モードで使用する固定入力/出力ファイルを作成します。
 

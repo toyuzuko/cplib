@@ -2,9 +2,13 @@
 
 from bisect import bisect_left, bisect_right
 from collections import Counter
-from math import comb
+from collections.abc import Iterable, Iterator, Sequence
+from operator import index
+from math import comb, factorial
 
 from cplib.mathematics.convolution import set_convolution_mod
+from cplib.mathematics.factorization import PrimeFactor
+from cplib.mathematics.rational import Rational
 from cplib.mathematics.polynomial import FormalPowerSeriesMod, polynomial_shift
 
 
@@ -803,3 +807,151 @@ def count_all_subset_sums(arr: list[int], target: int) -> list[int]:
     f = f.exp()
     multiplier = pow(2, cnt[0], mod)
     return [value * multiplier % mod for value in f.coef]
+
+
+def necklace_count(n: int, colors: int, *, mod: int | None = None) -> int:
+    """Count length n colorings up to rotation, allowing any positive modulus.
+
+    Time Complexity:
+        Divisor enumeration plus a totient and one power per divisor.
+
+    Examples:
+        >>> necklace_count(6, 2)
+        14
+    """
+    n, colors = index(n), index(colors)
+    if n < 1 or colors < 0 or (mod is not None and index(mod) < 1):
+        raise ValueError('expected positive length and modulus and nonnegative colors')
+    # Lift before dividing to handle noninvertible group sizes.
+    lifted = None if mod is None else n*mod
+    total = sum(PrimeFactor.totient(d)*pow(colors, n//d, lifted) for d in PrimeFactor.divisors(n))
+    return total//n if mod is None else total//n % mod
+
+
+def bracelet_count(n: int, colors: int, *, mod: int | None = None) -> int:
+    """Count length n colorings up to rotation and reflection.
+
+    Time Complexity:
+        One necklace_count query plus at most two powers.
+
+    Examples:
+        >>> bracelet_count(6, 2)
+        13
+    """
+    if mod is not None and index(mod) < 1:
+        raise ValueError('expected positive modulus')
+    lifted = None if mod is None else 4*mod
+    rotations = necklace_count(n, colors, mod=lifted)
+    if n % 2:
+        count = (rotations+pow(colors, n//2+1, lifted))//2
+    else:
+        count = (2*rotations+pow(colors, n//2, lifted)+pow(colors, n//2+1, lifted))//4
+    return count if mod is None else count % mod
+
+
+def enumerate_cycle_types(n: int) -> Iterator[tuple[tuple[int, ...], int]]:
+    """Yield each sorted cycle type of permutations of n elements and its exact count.
+
+    A fixed point contributes a cycle of length one. Counts sum to n!.
+    Only integer partitions of n are enumerated.
+
+    Raises:
+        ValueError: If n is negative.
+
+    Time Complexity:
+        O((n + 1) p(n)) arithmetic operations for p(n) partitions.
+
+    Space Complexity:
+        O(n + 1) integers.
+
+    Examples:
+        >>> list(enumerate_cycle_types(3))
+        [((1, 1, 1), 1), ((1, 2), 3), ((3,), 2)]
+    """
+    if n < 0:
+        raise ValueError('n must be non-negative')
+    if n == 0:
+        yield (), 1
+        return
+    total = factorial(n)
+    parts = [n]
+    while parts:
+        # Increase the last part of the prefix, then greedily split the
+        # remaining sum into the lexicographically smallest valid suffix.
+        remaining = parts.pop()
+        smallest = parts.pop() + 1 if parts else 1
+        remaining += smallest - 1
+        while remaining >= 2 * smallest:
+            parts.append(smallest)
+            remaining -= smallest
+        parts.append(remaining)
+        # Divide out rotations of each cycle and permutations of equal cycles.
+        divisor = previous = 1
+        multiplicity = 0
+        for length in parts:
+            multiplicity = multiplicity + 1 if length == previous else 1
+            divisor *= length * multiplicity
+            previous = length
+        yield tuple(parts), total // divisor
+        if len(parts) == 1:
+            break
+
+
+def cycle_index(permutations: Iterable[Sequence[int]]) -> dict[tuple[int, ...], Rational]:
+    """Average cycle types over a supplied permutation group, without checking closure.
+
+    Keys are sorted cycle lengths including fixed points. Supply every group
+    element once as a zero-based permutation. Coefficients sum to one.
+
+    Time Complexity:
+        O(g n log(n + 2)) for g permutations of length n.
+
+    Examples:
+        >>> cycle_index([[0, 1], [1, 0]])
+        {(1, 1): Rational(1, 2), (2,): Rational(1, 2)}
+    """
+    counts: Counter[tuple[int, ...]] = Counter()
+    n = -1
+    for perm in permutations:
+        if n == -1:
+            n = len(perm)
+        if len(perm) != n or sorted(perm) != list(range(n)):
+            raise ValueError('expected permutations of the same degree')
+        seen = bytearray(n)
+        lengths: list[int] = []
+        for i in range(n):
+            if not seen[i]:
+                length = 0
+                while not seen[i]:
+                    seen[i] = 1
+                    i = perm[i]
+                    length += 1
+                lengths.append(length)
+        counts[tuple(sorted(lengths))] += 1
+    size = sum(counts.values())
+    if not size:
+        raise ValueError('empty group')
+    return {key: Rational(count, size) for key, count in counts.items()}
+
+
+def restricted_partition(n: int, parts: Iterable[int], *, mod: int | None = None) -> int:
+    """Count unordered partitions of n using a set of positive parts with unlimited repetitions.
+
+    Time Complexity:
+        O(n times the number of distinct parts plus input length).
+
+    Examples:
+        >>> restricted_partition(10, [2, 3, 5])
+        4
+    """
+    if index(n) < 0 or (mod is not None and index(mod) < 1):
+        raise ValueError('expected nonnegative n and positive modulus')
+    dp = [1]+[0]*n
+    for x in set(map(index, parts)):
+        if x <= 0:
+            raise ValueError('expected positive parts')
+        for i in range(x, n+1):
+            dp[i] += dp[i-x]
+            if mod is not None:
+                dp[i] %= mod
+    return dp[n] if mod is None else dp[n] % mod

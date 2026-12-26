@@ -1,10 +1,37 @@
 import random
 import unittest
+from operator import add, neg
 
 from cplib.graph.linkcut import DynamicTreeAddTreeSum, LazySubtreeLinkCutTree, RerootingLinkCutTree
 
 
 class DynamicTreeAggregatesTest(unittest.TestCase):
+    def test_subtree_actions_skip_ancestors_with_pending_tags(self) -> None:
+        # Affine maps with slope 1 or -1 are invertible and need not commute.
+        def compose(f: tuple[int, int], g: tuple[int, int]) -> tuple[int, int]:
+            return f[0] * g[0], f[0] * g[1] + f[1]
+
+        tree = LazySubtreeLinkCutTree(
+            6, 0, add, neg, lambda f, total, n: f[0] * total + f[1] * n,
+            compose, lambda f, g: compose(f, (g[0], -g[0] * g[1])), (1, 0),
+        )
+        tree.build([1, 2, 3, 4, 5, 6])
+        for child, parent in enumerate([0, 1, 2, 2, 0], 1):
+            tree.link(child, parent)
+
+        tree.tree_apply(2, (1, 10))
+        tree.subtree_apply(2, (-1, 7))
+        self.assertEqual(tree.subtree_aggregate(2), -21)
+        tree.subtree_apply(1, (1, 4), root=3)
+        tree.subtree_apply(2, (-1, 2))
+        self.assertEqual(tree.tree_aggregate(3), -34)
+        self.assertEqual(tree.subtree_aggregate(2), -27)
+        self.assertEqual(tree.root(0), 3)
+        tree.cut(1, 2)
+        tree.link(0, 4)
+        self.assertEqual(tree.subtree_aggregate(0, root=3), -45)
+        self.assertEqual([tree.get(v) for v in range(6)], [-13, -14, 8, -7, 10, -18])
+
     def test_whole_tree_after_point_access(self) -> None:
         tree = DynamicTreeAddTreeSum(3)
         tree.build([1, 2, 3])

@@ -46,7 +46,7 @@ result.distance, sorted((result.start, result.end))  # => (5, [0, 2])
 
 ## `tree_diameter`
 
-[ソース](../tree.py#L78) · [AOJ · GRL_5_A](../../../test/aoj/GRL_5_A.test.py) · [AOJ · GRL_5_B](../../../test/aoj/GRL_5_B.test.py) · [Library Checker · tree_diameter](../../../test/library_checker/tree_diameter.test.py)
+[ソース](../tree.py#L50) · [AOJ · GRL_5_A](../../../test/aoj/GRL_5_A.test.py) · [AOJ · GRL_5_B](../../../test/aoj/GRL_5_B.test.py) · [Library Checker · tree_diameter](../../../test/library_checker/tree_diameter.test.py)
 
 辺の重みが非負の木の直径を求めます。
 
@@ -90,6 +90,8 @@ tree_diameter(tree).distance  # => 5
 
 重みのない木で、順序を区別しない頂点対を距離ごとに数えます。
 
+各重心で、子成分ごとに深さ別の頂点数を求め、配列の短い順に統合します。各配列の積から異なる子成分に属する頂点対を数え、統合後の配列から重心自身を含む頂点対を数えます。
+
 ```python
 tree_distance_frequency_table(tree: Tree) -> list[int]
 ```
@@ -108,7 +110,7 @@ tree_distance_frequency_table(tree: Tree) -> list[int]
 
 **時間計算量** — ``O(n log^2 n)``。重心分解中の畳み込みが支配的です。
 
-**空間計算量** — 重心分解と変換バッファを含めて ``O(n log n)``。
+**空間計算量** — 重心分解、深さ別の頂点数の配列、変換バッファを含めて ``O(n)``。
 
 **使用例**
 
@@ -124,7 +126,7 @@ tree_distance_frequency_table(tree)  # => [0, 2, 1]
 
 ## `TreeHashContext`
 
-[メソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L215) · [Library Checker · rooted_tree_isomorphism_classification](../../../test/library_checker/rooted_tree_isomorphism_classification.test.py)
+[メソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L259) · [Library Checker · rooted_tree_isomorphism_classification](../../../test/library_checker/rooted_tree_isomorphism_classification.test.py)
 
 根付き・根なしのラベルなし木に対する、衝突のない正準 ID。
 
@@ -170,7 +172,7 @@ context.are_unrooted_isomorphic(first, second)  # => True
 
 ### `TreeHashContext.rooted_subtree_ids`
 
-[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L306)
+[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L350)
 
 ```python
 rooted_subtree_ids(tree: Tree, root: Node = Node(0)) -> list[int]
@@ -199,7 +201,7 @@ rooted_subtree_ids(tree: Tree, root: Node = Node(0)) -> list[int]
 
 ### `TreeHashContext.rooted_tree_id`
 
-[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L345)
+[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L389)
 
 ```python
 rooted_tree_id(tree: Tree, root: Node = Node(0)) -> int
@@ -220,7 +222,7 @@ rooted_tree_id(tree: Tree, root: Node = Node(0)) -> int
 
 ### `TreeHashContext.unrooted_tree_id`
 
-[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L388)
+[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L432)
 
 ```python
 unrooted_tree_id(tree: Tree) -> int
@@ -246,7 +248,7 @@ unrooted_tree_id(tree: Tree) -> int
 
 ### `TreeHashContext.are_rooted_isomorphic`
 
-[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L425)
+[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L469)
 
 ```python
 are_rooted_isomorphic(tree1: Tree, root1: Node, tree2: Tree, root2: Node) -> bool
@@ -269,7 +271,7 @@ are_rooted_isomorphic(tree1: Tree, root1: Node, tree2: Tree, root2: Node) -> boo
 
 ### `TreeHashContext.are_unrooted_isomorphic`
 
-[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L448)
+[TreeHashContext のメソッド](#treehashcontext-メソッド) · [ソース](../tree.py#L492)
 
 ```python
 are_unrooted_isomorphic(tree1: Tree, tree2: Tree) -> bool
@@ -290,7 +292,7 @@ are_unrooted_isomorphic(tree1: Tree, tree2: Tree) -> bool
 
 ## `BinaryTreeInfo`
 
-[ソース](../tree.py#L470)
+[ソース](../tree.py#L514)
 
 子配列で表現した二分木のメタデータ。
 
@@ -327,7 +329,7 @@ info = binary_tree_info([1, -1], [-1, -1])
 
 ## `BinaryTreeTraversal`
 
-[ソース](../tree.py#L499)
+[ソース](../tree.py#L543)
 
 二分木の探索順序。
 
@@ -354,7 +356,7 @@ result = binary_tree_traversals([1, -1], [-1, -1])
 
 ## `binary_tree_info`
 
-[ソース](../tree.py#L522) · [AOJ · ALDS1_7_B](../../../test/aoj/ALDS1_7_B.test.py)
+[ソース](../tree.py#L566) · [AOJ · ALDS1_7_B](../../../test/aoj/ALDS1_7_B.test.py)
 
 子配列で表した二分木のメタデータを求めます。
 
@@ -387,7 +389,7 @@ binary_tree_info([1, -1], [-1, -1]).height  # => [1, 0]
 
 ## `binary_tree_traversals`
 
-[ソース](../tree.py#L600) · [AOJ · ALDS1_7_C](../../../test/aoj/ALDS1_7_C.test.py)
+[ソース](../tree.py#L644) · [AOJ · ALDS1_7_C](../../../test/aoj/ALDS1_7_C.test.py)
 
 二分木の行きがけ順、通りがけ順、帰りがけ順の走査結果を返します。
 
@@ -425,7 +427,7 @@ binary_tree_traversals([1, -1], [-1, -1]).postorder  # => [1, 0]
 
 ## `reconstruct_postorder_from_preorder_inorder`
 
-[ソース](../tree.py#L670) · [AOJ · ALDS1_7_D](../../../test/aoj/ALDS1_7_D.test.py)
+[ソース](../tree.py#L714) · [AOJ · ALDS1_7_D](../../../test/aoj/ALDS1_7_D.test.py)
 
 行きがけ順と通りがけ順から帰りがけ順を復元します。
 

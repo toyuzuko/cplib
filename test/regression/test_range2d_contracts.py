@@ -1,6 +1,7 @@
 import random
 import unittest
 
+from cplib.datastructure import CompressedFenwickMax2D
 from cplib.datastructure.range2d import CompressedFenwickTree2D, KDTree2D, LazyKDTree2D, PointAddRectangleSum, RectangleAddPointGet, static_rectangle_add_rectangle_sum, static_rectangle_union_area
 
 
@@ -136,6 +137,38 @@ class Range2DContractTests(unittest.TestCase):
         for mod in [0, -1]:
             with self.assertRaises(ValueError):
                 static_rectangle_add_rectangle_sum([], [], mod)
+
+
+class CompressedFenwickMaxTest(unittest.TestCase):
+    def test_empty_and_unregistered(self) -> None:
+        empty = CompressedFenwickMax2D([])
+        self.assertIsNone(empty.prefix_max_leq(0, 0))
+        with self.assertRaises(ValueError):
+            empty.chmax(0, 0, 2)
+        tree = CompressedFenwickMax2D([(1, 2), (2, 1)])
+        self.assertIsNone(tree.prefix_max_lt(10, 10))
+        tree.chmax(1, 2, -(1 << 120))
+        with self.assertRaises(ValueError):
+            tree.chmax(2, 2, 4)
+        self.assertEqual(tree.prefix_max_leq(2, 2), -(1 << 120))
+        self.assertIsNone(tree.prefix_max_lt(2, 2))
+
+    def test_against_point_scan(self) -> None:
+        rng = random.Random(266)
+        points = [(rng.randrange(-7, 7), rng.randrange(-6, 8)) for _ in range(70)]
+        points.append((1 << 100, -(1 << 100)))
+        tree = CompressedFenwickMax2D(iter(points * 2))
+        values: dict[tuple[int, int], int] = {}
+        for _ in range(1000):
+            x, y = rng.choice(points)
+            value = rng.randrange(-100, 101)
+            tree.chmax(x, y, value)
+            values[x, y] = max(value, values.get((x, y), value))
+            for a, b in ((x, y), (rng.randrange(-10, 10), rng.randrange(-10, 10))):
+                self.assertEqual(tree.prefix_max_leq(a, b), max(
+                    (w for (u, v), w in values.items() if u <= a and v <= b), default=None))
+                self.assertEqual(tree.prefix_max_lt(a, b), max(
+                    (w for (u, v), w in values.items() if u < a and v < b), default=None))
 
 
 if __name__ == '__main__':

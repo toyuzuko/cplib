@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../recurrence.py)
 
-[`evaluate_linear_recurrence`](#evaluate_linear_recurrence) · [`enumerate_linear_recurrence`](#enumerate_linear_recurrence) · [`berlekamp_massey`](#berlekamp_massey) · [`extrapolate_linear_recurrence`](#extrapolate_linear_recurrence) · [`find_linear_recurrence`](#find_linear_recurrence)
+[`evaluate_linear_recurrence`](#evaluate_linear_recurrence) · [`enumerate_linear_recurrence`](#enumerate_linear_recurrence) · [`berlekamp_massey`](#berlekamp_massey) · [`extrapolate_linear_recurrence`](#extrapolate_linear_recurrence) · [`find_linear_recurrence`](#find_linear_recurrence) · [`berlekamp_massey_binary`](#berlekamp_massey_binary) · [`evaluate_linear_recurrence_binary`](#evaluate_linear_recurrence_binary) · [`extrapolate_linear_recurrence_binary`](#extrapolate_linear_recurrence_binary)
 
 ## `evaluate_linear_recurrence`
 
-[ソース](../recurrence.py#L8) · [Library Checker · kth_term_of_linearly_recurrent_sequence](../../../test/library_checker/kth_term_of_linearly_recurrent_sequence.test.py)
+[ソース](../recurrence.py#L9) · [Library Checker · kth_term_of_linearly_recurrent_sequence](../../../test/library_checker/kth_term_of_linearly_recurrent_sequence.test.py)
 
 形式的冪級数を使う Bostan–Mori 法で、線形漸化式の添字 k の項を求めます。
 
@@ -58,7 +58,7 @@ evaluate_linear_recurrence(coef, init, 4)  # => 61
 
 ## `enumerate_linear_recurrence`
 
-[ソース](../recurrence.py#L63) · [Library Checker · consecutive_terms_of_linear_recurrent_sequence](../../../test/library_checker/consecutive_terms_of_linear_recurrent_sequence.test.py)
+[ソース](../recurrence.py#L64) · [Library Checker · consecutive_terms_of_linear_recurrent_sequence](../../../test/library_checker/consecutive_terms_of_linear_recurrent_sequence.test.py)
 
 線形漸化式の連続する項を列挙します。
 
@@ -107,7 +107,7 @@ enumerate_linear_recurrence([1, 1], [0, 1], 3, 5)  # => [2, 3, 5, 8, 13]
 
 ## `berlekamp_massey`
 
-[ソース](../recurrence.py#L152)
+[ソース](../recurrence.py#L153)
 
 Berlekamp–Massey 法で、与えられた整数列が満たす線形漸化式のうち、階数が最小のものの係数を求めます。`FormalPowerSeriesMod._mod`（既定値は 998244353）を法とする有限体上で計算します。
 
@@ -152,7 +152,7 @@ print(coeffs)  # => [1, 998244351, 998244350]
 
 ## `extrapolate_linear_recurrence`
 
-[ソース](../recurrence.py#L236)
+[ソース](../recurrence.py#L237)
 
 与えた先頭の項や、DP の結果を順に生成するジェネレータから、添字 k の項を求めます。
 
@@ -196,7 +196,7 @@ extrapolate_linear_recurrence((i*i for i in range(100)), 1000, order_bound=3)  #
 
 ## `find_linear_recurrence`
 
-[ソース](../recurrence.py#L287) · [Library Checker · find_linear_recurrence](../../../test/library_checker/find_linear_recurrence.test.py)
+[ソース](../recurrence.py#L288) · [Library Checker · find_linear_recurrence](../../../test/library_checker/find_linear_recurrence.test.py)
 
 与えられた数列から、線形漸化式を直接評価する係数を求めます。
 
@@ -239,3 +239,87 @@ find_linear_recurrence(seq)  # => [2, 3]
 **空間計算量** — ``O(n)``
 
 **計算量の記号** — ``n = len(sequence)``.
+
+## `berlekamp_massey_binary`
+
+[ソース](../recurrence.py#L333)
+
+2 元体の拡大体上で最短の線形漸化式を求め、[1, c1, ..., cd] を返します。
+
+各項は、j 項前の値に cj を掛けたものの XOR です。初期部分だけに影響する項を表現できるように、末尾の係数が 0 でも保持します。
+
+```python
+berlekamp_massey_binary(
+    sequence: Iterable[int],
+    *,
+    field: BinaryField = BinaryField64,
+) -> list[int]
+```
+
+**時間計算量** — 入力 n 項に対して体演算 O(n²) 回。
+
+**空間計算量** — O(n)
+
+**使用例**
+
+```python
+from cplib.mathematics import berlekamp_massey_binary
+
+berlekamp_massey_binary([1, 2, 5, 8, 21, 34])  # => [1, 2, 1]
+```
+
+## `evaluate_linear_recurrence_binary`
+
+[ソース](../recurrence.py#L374)
+
+直前の項から順に並べた係数と初期値を使って第 k 項を返します。
+
+`berlekamp_massey_binary` の戻り値から先頭の 1 を除いた係数列を渡します。空の漸化式はすべての項が 0 の数列を表します。
+
+```python
+evaluate_linear_recurrence_binary(
+    coef: Sequence[int],
+    init: Sequence[int],
+    k: int,
+    *,
+    field: BinaryField = BinaryField64,
+) -> int
+```
+
+**時間計算量** — 次数 d、乗算の計算量 M に対して O(M(d) log(k+2))。
+
+**使用例**
+
+```python
+from cplib.mathematics import evaluate_linear_recurrence_binary
+
+evaluate_linear_recurrence_binary([2, 1], [1, 2], 5)  # => 34
+```
+
+## `extrapolate_linear_recurrence_binary`
+
+[ソース](../recurrence.py#L401)
+
+2 元体の拡大体上の数列の先頭部分から第 k 項を予測します。
+
+次数の上限 D が既知なら、イテレータからは高々 2D 項を読みます。添字で参照できる列を外挿するときは列全体を検査します。上限を指定しない場合は有限の入力が必要で、与えた範囲を超える予測は保証されません。
+
+```python
+extrapolate_linear_recurrence_binary(
+    sequence: Iterable[int],
+    k: int,
+    *,
+    order_bound: int | None = None,
+    field: BinaryField = BinaryField64,
+) -> int
+```
+
+**時間計算量** — 読み取った項数 n、推定した次数 d に対して O(n² + M(d) log(k+2))。
+
+**使用例**
+
+```python
+from cplib.mathematics import extrapolate_linear_recurrence_binary
+
+extrapolate_linear_recurrence_binary([1, 2, 5, 8], 5, order_bound=2)  # => 34
+```

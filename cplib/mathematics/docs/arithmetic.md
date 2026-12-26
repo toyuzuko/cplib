@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../arithmetic.py)
 
-[`GaussianInteger`](#gaussianinteger) · [`NimProduct64`](#nimproduct64) · [`two_square_sum`](#two_square_sum) · [`linear_indeterminate_equation`](#linear_indeterminate_equation) · [`linear_indeterminate_equation_min_abs_sum`](#linear_indeterminate_equation_min_abs_sum) · [`linear_indeterminate_equation_with_limits`](#linear_indeterminate_equation_with_limits) · [`linear_congruence`](#linear_congruence) · [`GcdConvolution`](#gcdconvolution) · [`LcmConvolution`](#lcmconvolution)
+[`GaussianInteger`](#gaussianinteger) · [`NimProduct64`](#nimproduct64) · [`two_square_sum`](#two_square_sum) · [`linear_indeterminate_equation`](#linear_indeterminate_equation) · [`linear_indeterminate_equation_min_abs_sum`](#linear_indeterminate_equation_min_abs_sum) · [`linear_indeterminate_equation_with_limits`](#linear_indeterminate_equation_with_limits) · [`linear_congruence`](#linear_congruence) · [`DivisibilityTable`](#divisibilitytable) · [`divisor_sum`](#divisor_sum) · [`multiple_sum`](#multiple_sum) · [`divisor_max`](#divisor_max) · [`multiple_max`](#multiple_max) · [`coprime_candidates`](#coprime_candidates) · [`GcdConvolution`](#gcdconvolution) · [`LcmConvolution`](#lcmconvolution) · [`QuadraticInteger`](#quadraticinteger) · [`PellEquation`](#pellequation) · [`PlaneConic`](#planeconic) · [`BinaryQuadraticForm`](#binaryquadraticform) · [`pythagorean_triples`](#pythagorean_triples) · [`DivisorLattice`](#divisorlattice) · [`EisensteinInteger`](#eisensteininteger) · [`NumericalSemigroup`](#numericalsemigroup) · [`reduced_forms`](#reduced_forms) · [`linear_lattice_sums`](#linear_lattice_sums) · [`ramanujan_sum`](#ramanujan_sum) · [`DirichletCharacter`](#dirichletcharacter)
 
 ## `GaussianInteger`
 
-[Methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L21) · [Library Checker · gcd_of_gaussian_integers](../../../test/library_checker/gcd_of_gaussian_integers.test.py)
+[Methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L27) · [Library Checker · gcd_of_gaussian_integers](../../../test/library_checker/gcd_of_gaussian_integers.test.py)
 
 Gaussian integer ``real + imag * i``.
 
@@ -52,7 +52,7 @@ from cplib.mathematics import GaussianInteger
 
 ### `GaussianInteger.norm`
 
-[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L55)
+[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L61)
 
 ```python
 norm() -> int
@@ -68,7 +68,7 @@ Return ``real^2 + imag^2``.
 
 ### `GaussianInteger.conjugate`
 
-[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L70)
+[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L76)
 
 ```python
 conjugate() -> 'GaussianInteger'
@@ -84,7 +84,7 @@ Return the complex conjugate.
 
 ### `GaussianInteger.rotate_first_quadrant`
 
-[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L85)
+[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L91)
 
 ```python
 rotate_first_quadrant() -> 'GaussianInteger'
@@ -100,7 +100,7 @@ Multiply by a unit until both coordinates are non-negative.
 
 ### `GaussianInteger.to_tuple`
 
-[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L103)
+[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L109)
 
 ```python
 to_tuple() -> tuple[int, int]
@@ -116,7 +116,7 @@ Convert to ``(real, imag)``.
 
 ### `GaussianInteger.divmod`
 
-[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L165)
+[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L171)
 
 ```python
 GaussianInteger.divmod(
@@ -144,7 +144,7 @@ Divide ``a`` by ``b`` with nearest Gaussian integer quotient.
 
 ### `GaussianInteger.gcd`
 
-[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L193)
+[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L199)
 
 ```python
 GaussianInteger.gcd(a: 'GaussianInteger', b: 'GaussianInteger') -> 'GaussianInteger'
@@ -165,7 +165,7 @@ Compute a greatest common divisor in ``Z[i]``.
 
 ### `GaussianInteger.__mul__`
 
-[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L118)
+[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L124)
 
 ```python
 __mul__(other: 'GaussianInteger') -> 'GaussianInteger'
@@ -183,7 +183,7 @@ Multiply two Gaussian integers.
 
 ### `GaussianInteger.__pow__`
 
-[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L132)
+[GaussianInteger methods](#gaussianinteger-methods) · [Source](../arithmetic.py#L138)
 
 ```python
 __pow__(n: int) -> 'GaussianInteger'
@@ -205,7 +205,7 @@ Raise this Gaussian integer to a nonnegative integer power.
 
 ## `NimProduct64`
 
-[Methods](#nimproduct64-methods) · [Source](../arithmetic.py#L216) · [Library Checker · nim_product_64](../../../test/library_checker/nim_product_64.test.py)
+[Methods](#nimproduct64-methods) · [Source](../arithmetic.py#L222) · [Library Checker · nim_product_64](../../../test/library_checker/nim_product_64.test.py)
 
 Nim product for unsigned 64-bit integers.
 
@@ -233,7 +233,7 @@ NimProduct64.multiply(2, 3)  # => 1
 
 ### `NimProduct64.multiply`
 
-[NimProduct64 methods](#nimproduct64-methods) · [Source](../arithmetic.py#L292)
+[NimProduct64 methods](#nimproduct64-methods) · [Source](../arithmetic.py#L298)
 
 ```python
 NimProduct64.multiply(a: int, b: int) -> int
@@ -258,7 +258,7 @@ Return the nim product ``a ⊗ b``.
 
 ## `two_square_sum`
 
-[Source](../arithmetic.py#L335) · [Library Checker · two_square_sum](../../../test/library_checker/two_square_sum.test.py)
+[Source](../arithmetic.py#L330) · [Library Checker · two_square_sum](../../../test/library_checker/two_square_sum.test.py)
 
 Enumerate representations of ``n`` as a sum of two squares.
 
@@ -290,7 +290,7 @@ two_square_sum(5)  # => [(1, 2), (2, 1)]
 
 ## `linear_indeterminate_equation`
 
-[Source](../arithmetic.py#L399)
+[Source](../arithmetic.py#L405)
 
 Solve the linear Diophantine equation ax + by = c.
 
@@ -331,7 +331,7 @@ found and 2*x + 3*y == 7  # => True
 
 ## `linear_indeterminate_equation_min_abs_sum`
 
-[Source](../arithmetic.py#L446) · [AOJ · NTL_1_E](../../../test/aoj/NTL_1_E.test.py)
+[Source](../arithmetic.py#L452) · [AOJ · NTL_1_E](../../../test/aoj/NTL_1_E.test.py)
 
 Solve ``a * x + b * y = c`` while minimizing ``abs(x) + abs(y)``.
 
@@ -366,7 +366,7 @@ linear_indeterminate_equation_min_abs_sum(2, 3, 7)  # => (True, 2, 1)
 
 ## `linear_indeterminate_equation_with_limits`
 
-[Source](../arithmetic.py#L529)
+[Source](../arithmetic.py#L535)
 
 Solve the linear Diophantine equation ax + by = c with constraints on the solution.
 
@@ -424,7 +424,7 @@ linear_indeterminate_equation_with_limits(2, 3, 7, 0, 5, 0, 5)  # => (True, 2, 1
 
 ## `linear_congruence`
 
-[Source](../arithmetic.py#L599)
+[Source](../arithmetic.py#L605)
 
 Solve the linear congruence equation a * x ≡ b (mod m).
 
@@ -468,9 +468,172 @@ from cplib.mathematics import linear_congruence
 linear_congruence(4, 2, 6)  # => (True, 2)
 ```
 
+## `DivisibilityTable`
+
+[Methods](#divisibilitytable-methods) · [Source](../arithmetic.py#L647)
+
+Frequencies of positive integers through limit, defaulting to the maximum.
+
+Vectors are indexed from 1 with an unused zero. Equal entries at distinct
+positions are separate choices. LCM results above the limit are omitted.
+
+```python
+DivisibilityTable(values: Sequence[int], limit: int | None = None)
+```
+
+**Space** — O(N + M) for N values and limit M.
+
+**Examples**
+
+```python
+from cplib.mathematics import DivisibilityTable
+
+t = DivisibilityTable([2, 3, 6])
+t.gcd_pair_counts()  # => [0, 1, 1, 1, 0, 0, 0]
+t.max_gcd_with(2)  # => [0, 1, 2, 3, 2, 1, 3]
+```
+
+### `DivisibilityTable` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`transform`](#divisibilitytabletransform) | Transform a vector over divisors or multiples by sum, inverse sum or maximum. | O(N log log(N + 3)). |
+| [`max_gcd_with`](#divisibilitytablemax_gcd_with) | For each x, maximize gcd(x, k selected entries including x) when x occurs. | O(M log log(M + 3)). |
+| [`gcd_pair_counts`](#divisibilitytablegcd_pair_counts) | Count unordered index pairs i < j by exact gcd. | O(M log log(M + 3)). |
+| [`gcd_subset_counts`](#divisibilitytablegcd_subset_counts) | Count nonempty index subsets by exact gcd, optionally of size k. | O(M log log(M + 3)) plus M binomial coefficients or powers. |
+| [`lcm_subset_counts`](#divisibilitytablelcm_subset_counts) | Count nonempty index subsets by exact lcm up to limit, optionally of size k. | O(M log log(M + 3)) plus M binomial coefficients or powers. |
+
+### `DivisibilityTable.transform`
+
+[DivisibilityTable methods](#divisibilitytable-methods) · [Source](../arithmetic.py#L676)
+
+```python
+DivisibilityTable.transform(
+    values: Sequence[int],
+    multiples: bool,
+    inverse: bool = False,
+    maximum: bool = False,
+    mod: int | None = None,
+) -> list[int]
+```
+
+Transform a vector over divisors or multiples by sum, inverse sum or maximum.
+
+**Time** — O(N log log(N + 3)).
+
+### `DivisibilityTable.max_gcd_with`
+
+[DivisibilityTable methods](#divisibilitytable-methods) · [Source](../arithmetic.py#L704)
+
+```python
+max_gcd_with(k: int) -> list[int]
+```
+
+For each x, maximize gcd(x, k selected entries including x) when x occurs.
+
+For every index x the result is its largest divisor dividing at least k entries.
+
+**Time** — O(M log log(M + 3)).
+
+### `DivisibilityTable.gcd_pair_counts`
+
+[DivisibilityTable methods](#divisibilitytable-methods) · [Source](../arithmetic.py#L717)
+
+```python
+gcd_pair_counts(*, mod: int | None = None) -> list[int]
+```
+
+Count unordered index pairs i < j by exact gcd.
+
+**Time** — O(M log log(M + 3)).
+
+### `DivisibilityTable.gcd_subset_counts`
+
+[DivisibilityTable methods](#divisibilitytable-methods) · [Source](../arithmetic.py#L737)
+
+```python
+gcd_subset_counts(k: int | None = None, *, mod: int | None = None) -> list[int]
+```
+
+Count nonempty index subsets by exact gcd, optionally of size k.
+
+**Time** — O(M log log(M + 3)) plus M binomial coefficients or powers.
+
+### `DivisibilityTable.lcm_subset_counts`
+
+[DivisibilityTable methods](#divisibilitytable-methods) · [Source](../arithmetic.py#L745)
+
+```python
+lcm_subset_counts(k: int | None = None, *, mod: int | None = None) -> list[int]
+```
+
+Count nonempty index subsets by exact lcm up to limit, optionally of size k.
+
+**Time** — O(M log log(M + 3)) plus M binomial coefficients or powers.
+
+## `divisor_sum`
+
+[Source](../arithmetic.py#L754)
+
+Sum the entries at divisors of each positive index, preserving slot zero.
+
+```python
+divisor_sum(values: Sequence[int], *, mod: int | None = None) -> list[int]
+```
+
+**Time** — O(N log log(N + 3)).
+
+## `multiple_sum`
+
+[Source](../arithmetic.py#L763)
+
+Sum the entries at multiples of each positive index, preserving slot zero.
+
+```python
+multiple_sum(values: Sequence[int], *, mod: int | None = None) -> list[int]
+```
+
+**Time** — O(N log log(N + 3)).
+
+## `divisor_max`
+
+[Source](../arithmetic.py#L772)
+
+Maximize over divisors of each positive index, preserving slot zero.
+
+```python
+divisor_max(values: Sequence[int]) -> list[int]
+```
+
+**Time** — O(N log log(N + 3)).
+
+## `multiple_max`
+
+[Source](../arithmetic.py#L781)
+
+Maximize over multiples of each positive index, preserving slot zero.
+
+```python
+multiple_max(values: Sequence[int]) -> list[int]
+```
+
+**Time** — O(N log log(N + 3)).
+
+## `coprime_candidates`
+
+[Source](../arithmetic.py#L790)
+
+List positive integers through limit coprime to every input.
+
+```python
+coprime_candidates(values: Sequence[int], limit: int) -> list[int]
+```
+
+**Time** — Factorizations plus O(limit log log(limit + 3)).
+
 ## `GcdConvolution`
 
-[Methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L641)
+[Methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L809)
 
 A class for computing convolutions based on Greatest Common Divisor (GCD).
 
@@ -532,7 +695,7 @@ GcdConvolution.convolution(a, b)  # => [0, 3, 1]
 
 ### `GcdConvolution.set_mod`
 
-[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L682)
+[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L850)
 
 ```python
 GcdConvolution.set_mod(mod: int) -> None
@@ -554,7 +717,7 @@ Set the modulus for this convolution class.
 
 ### `GcdConvolution.get_mod`
 
-[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L703)
+[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L871)
 
 ```python
 GcdConvolution.get_mod() -> int
@@ -568,7 +731,7 @@ Get current modulus.
 
 ### `GcdConvolution.zeta`
 
-[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L716)
+[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L884)
 
 ```python
 GcdConvolution.zeta(arr: list[int]) -> list[int]
@@ -592,7 +755,7 @@ where the sum is over multiples m of n within the input length.
 
 ### `GcdConvolution.mobius`
 
-[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L746)
+[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L908)
 
 ```python
 GcdConvolution.mobius(arr: list[int]) -> list[int]
@@ -616,7 +779,7 @@ where g is the zeta transform of f and μ is the Möbius function.
 
 ### `GcdConvolution.convolution`
 
-[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L776)
+[GcdConvolution methods](#gcdconvolution-methods) · [Source](../arithmetic.py#L932)
 
 ```python
 GcdConvolution.convolution(a: list[int], b: list[int]) -> list[int]
@@ -658,7 +821,7 @@ GcdConvolution.convolution(a, b)  # => [0, 3, 1]
 
 ## `LcmConvolution`
 
-[Methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L819)
+[Methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L975)
 
 A class for computing convolutions based on Least Common Multiple (LCM).
 
@@ -720,7 +883,7 @@ LcmConvolution.convolution(a, b)  # => [0, 1, 3]
 
 ### `LcmConvolution.set_mod`
 
-[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L860)
+[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L1016)
 
 ```python
 LcmConvolution.set_mod(mod: int) -> None
@@ -742,7 +905,7 @@ Set the modulus for this convolution class.
 
 ### `LcmConvolution.get_mod`
 
-[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L881)
+[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L1037)
 
 ```python
 LcmConvolution.get_mod() -> int
@@ -756,7 +919,7 @@ Get current modulus.
 
 ### `LcmConvolution.zeta`
 
-[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L894)
+[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L1050)
 
 ```python
 LcmConvolution.zeta(arr: list[int]) -> list[int]
@@ -780,7 +943,7 @@ where the sum is over positive divisors d of n.
 
 ### `LcmConvolution.mobius`
 
-[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L924)
+[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L1074)
 
 ```python
 LcmConvolution.mobius(arr: list[int]) -> list[int]
@@ -804,7 +967,7 @@ where g is the zeta transform of f and μ is the Möbius function.
 
 ### `LcmConvolution.convolution`
 
-[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L954)
+[LcmConvolution methods](#lcmconvolution-methods) · [Source](../arithmetic.py#L1098)
 
 ```python
 LcmConvolution.convolution(a: list[int], b: list[int]) -> list[int]
@@ -843,3 +1006,1075 @@ LcmConvolution.convolution(a, b)  # => [0, 1, 3]
 **Time** — O(N log log N)
 
 **Space** — O(N)
+
+## `QuadraticInteger`
+
+[Methods](#quadraticinteger-methods) · [Source](../arithmetic.py#L1142)
+
+An element a + b sqrt(D) of the order Z[sqrt(D)], also for negative D.
+
+```python
+QuadraticInteger(a: int, b: int, D: int)
+```
+
+**Space** — O(1) integers.
+
+**Examples**
+
+```python
+from cplib.mathematics import QuadraticInteger
+
+u = QuadraticInteger(3, 2, D=2)
+(u**2).to_tuple(), u.norm()  # => ((17, 12), 1)
+```
+
+### `QuadraticInteger` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`to_tuple`](#quadraticintegerto_tuple) | Return the two coefficients. | O(1). |
+| [`norm`](#quadraticintegernorm) | Return a² - D b². | O(1). |
+| [`conjugate`](#quadraticintegerconjugate) | Negate the square-root coefficient. | O(1). |
+| [`__add__`](#quadraticinteger__add__) | Add two values. | O(1) integer operations. |
+| [`__sub__`](#quadraticinteger__sub__) | Subtract two values. | O(1) integer operations. |
+| [`__mul__`](#quadraticinteger__mul__) | Multiply two values. | O(1) integer operations. |
+| [`__pow__`](#quadraticinteger__pow__) | Raise to a nonnegative power, optionally reducing both coefficients modulo mod. | O(log(abs(n) + 2)) integer operations. |
+
+### `QuadraticInteger.to_tuple`
+
+[QuadraticInteger methods](#quadraticinteger-methods) · [Source](../arithmetic.py#L1168)
+
+```python
+to_tuple() -> tuple[int, int]
+```
+
+Return the two coefficients.
+
+**Time** — O(1).
+
+### `QuadraticInteger.norm`
+
+[QuadraticInteger methods](#quadraticinteger-methods) · [Source](../arithmetic.py#L1176)
+
+```python
+norm() -> int
+```
+
+Return a² - D b².
+
+**Time** — O(1).
+
+### `QuadraticInteger.conjugate`
+
+[QuadraticInteger methods](#quadraticinteger-methods) · [Source](../arithmetic.py#L1184)
+
+```python
+conjugate() -> QuadraticInteger
+```
+
+Negate the square-root coefficient.
+
+**Time** — O(1).
+
+### `QuadraticInteger.__add__`
+
+[QuadraticInteger methods](#quadraticinteger-methods) · [Source](../arithmetic.py#L1196)
+
+```python
+__add__(other: QuadraticInteger) -> QuadraticInteger
+```
+
+Add two values.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticInteger.__sub__`
+
+[QuadraticInteger methods](#quadraticinteger-methods) · [Source](../arithmetic.py#L1205)
+
+```python
+__sub__(other: QuadraticInteger) -> QuadraticInteger
+```
+
+Subtract two values.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticInteger.__mul__`
+
+[QuadraticInteger methods](#quadraticinteger-methods) · [Source](../arithmetic.py#L1214)
+
+```python
+__mul__(other: QuadraticInteger) -> QuadraticInteger
+```
+
+Multiply two values.
+
+**Time** — O(1) integer operations.
+
+### `QuadraticInteger.__pow__`
+
+[QuadraticInteger methods](#quadraticinteger-methods) · [Source](../arithmetic.py#L1224)
+
+```python
+__pow__(n: int, mod: int | None = None) -> QuadraticInteger
+```
+
+Raise to a nonnegative power, optionally reducing both coefficients modulo mod.
+
+**Time** — O(log(abs(n) + 2)) integer operations.
+
+## `PellEquation`
+
+[Methods](#pellequation-methods) · [Source](../arithmetic.py#L1249)
+
+Positive solutions of x² - D y² = ±1 for positive nonsquare D.
+
+The period of sqrt(D) determines both minimal solutions. Integer
+operations exclude the cost of storing and multiplying large terms.
+
+```python
+PellEquation(D: int)
+```
+
+**Time** — O(L) for period length L.
+
+**Space** — O(L) integers.
+
+**Examples**
+
+```python
+from cplib.mathematics import PellEquation
+
+p = PellEquation(2)
+p.fundamental_solution(), p.negative_solution(), p.nth_solution(3)  # => ((3, 2), (1, 1), (99, 70))
+p.nth_solution(3, mod=11)  # => (0, 4)
+```
+
+### `PellEquation` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`continued_fraction`](#pellequationcontinued_fraction) | Return the integer part and a copy of the period of sqrt(D). | O(L). |
+| [`fundamental_solution`](#pellequationfundamental_solution) | Return the least positive solution of norm one. | O(1). |
+| [`negative_solution`](#pellequationnegative_solution) | Return the least positive solution of norm minus one, or None if impossible. | O(1). |
+| [`nth_solution`](#pellequationnth_solution) | Return the n-th positive norm-one solution, optionally reduced modulo mod. | O(log(n + 2)) integer operations. |
+| [`solutions`](#pellequationsolutions) | Yield positive solutions of norm one or minus one in increasing x order. | O(1) integer operations per solution. |
+| [`solutions_below`](#pellequationsolutions_below) | Yield positive solutions of x² - D y² = norm with x strictly below limit. | O(1) per solution for ±1, otherwise O(1 + sqrt(max(0, limit² - norm) / D)). |
+
+### `PellEquation.continued_fraction`
+
+[PellEquation methods](#pellequation-methods) · [Source](../arithmetic.py#L1284)
+
+```python
+continued_fraction() -> tuple[int, list[int]]
+```
+
+Return the integer part and a copy of the period of sqrt(D).
+
+**Time** — O(L).
+
+### `PellEquation.fundamental_solution`
+
+[PellEquation methods](#pellequation-methods) · [Source](../arithmetic.py#L1292)
+
+```python
+fundamental_solution() -> tuple[int, int]
+```
+
+Return the least positive solution of norm one.
+
+**Time** — O(1).
+
+### `PellEquation.negative_solution`
+
+[PellEquation methods](#pellequation-methods) · [Source](../arithmetic.py#L1300)
+
+```python
+negative_solution() -> tuple[int, int] | None
+```
+
+Return the least positive solution of norm minus one, or None if impossible.
+
+**Time** — O(1).
+
+### `PellEquation.nth_solution`
+
+[PellEquation methods](#pellequation-methods) · [Source](../arithmetic.py#L1308)
+
+```python
+nth_solution(n: int, *, mod: int | None = None) -> tuple[int, int]
+```
+
+Return the n-th positive norm-one solution, optionally reduced modulo mod.
+
+Index zero denotes the identity (1, 0).
+
+**Time** — O(log(n + 2)) integer operations.
+
+### `PellEquation.solutions`
+
+[PellEquation methods](#pellequation-methods) · [Source](../arithmetic.py#L1318)
+
+```python
+solutions(*, negative: bool = False) -> Iterator[tuple[int, int]]
+```
+
+Yield positive solutions of norm one or minus one in increasing x order.
+
+**Time** — O(1) integer operations per solution.
+
+### `PellEquation.solutions_below`
+
+[PellEquation methods](#pellequation-methods) · [Source](../arithmetic.py#L1331)
+
+```python
+solutions_below(limit: int, *, norm: int = 1) -> Iterator[tuple[int, int]]
+```
+
+Yield positive solutions of x² - D y² = norm with x strictly below limit.
+
+General norms use a finite search in y. For ±1 only solutions are visited.
+
+**Time** — O(1) per solution for ±1, otherwise O(1 + sqrt(max(0, limit² - norm) / D)).
+
+## `PlaneConic`
+
+[Methods](#planeconic-methods) · [Source](../arithmetic.py#L1357)
+
+The conic ax² + bxy + cy² + dx + ey + f = 0 with integral coefficients.
+
+Rational points are primitive triples (X,Y,Z) with affine coordinates
+(X/Z,Y/Z), or Z = 0 at infinity.
+
+```python
+PlaneConic(a: int, b: int, c: int, d: int = 0, e: int = 0, f: int = 0)
+```
+
+**Space** — O(1) integers.
+
+**Examples**
+
+```python
+from cplib.mathematics import PlaneConic
+
+circle = PlaneConic(1, 0, 1, f=-1)
+circle.parametrize((-1, 0), 2, 1)  # => (3, 4, 5)
+```
+
+### `PlaneConic` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`evaluate`](#planeconicevaluate) | Evaluate the homogeneous quadratic at (x,y,z). | O(1). |
+| [`point`](#planeconicpoint) | Validate and normalize a point, preferring positive Z. | O(1) integer operations including gcd. |
+| [`parametrize`](#planeconicparametrize) | Return the second intersection of a line through base with the conic. | O(1) integer operations including gcd. |
+| [`integer_points`](#planeconicinteger_points) | Yield integer points in increasing (x,y) order for lo <= x <= hi. | O(1) integer operations per x plus output size, including isqrt. |
+| [`integer_slices`](#planeconicinteger_slices) | Yield nonempty inclusive (x, low_y, high_y) slices of F <= 0 or F < 0. | O(1 + horizontal span) integer operations including isqrt. |
+| [`count_integer_points_inside`](#planeconiccount_integer_points_inside) | Count points in integer_slices, including the boundary by default. | O(1 + horizontal span) integer operations including isqrt. |
+| [`rational_points`](#planeconicrational_points) | Yield primitive triples of maximum absolute coordinate at most bound. | O(bound²) integer operations including gcd and isqrt. |
+
+### `PlaneConic.evaluate`
+
+[PlaneConic methods](#planeconic-methods) · [Source](../arithmetic.py#L1378)
+
+```python
+evaluate(x: int, y: int, z: int = 1) -> int
+```
+
+Evaluate the homogeneous quadratic at (x,y,z).
+
+**Time** — O(1).
+
+### `PlaneConic.point`
+
+[PlaneConic methods](#planeconic-methods) · [Source](../arithmetic.py#L1387)
+
+```python
+point(x: int, y: int, z: int = 1) -> tuple[int, int, int]
+```
+
+Validate and normalize a point, preferring positive Z.
+
+**Time** — O(1) integer operations including gcd.
+
+### `PlaneConic.parametrize`
+
+[PlaneConic methods](#planeconic-methods) · [Source](../arithmetic.py#L1399)
+
+```python
+parametrize(
+    base: tuple[int, int] | tuple[int, int, int],
+    u: int,
+    v: int,
+) -> tuple[int, int, int]
+```
+
+Return the second intersection of a line through base with the conic.
+
+Use direction (u,v,0) for a finite base. At infinity replace the
+first nonzero coordinate of the base by zero and fill the two other
+slots of the direction with u and v. A tangent returns base. A line
+contained in the conic or a zero direction raises ValueError.
+
+**Time** — O(1) integer operations including gcd.
+
+### `PlaneConic.integer_points`
+
+[PlaneConic methods](#planeconic-methods) · [Source](../arithmetic.py#L1441)
+
+```python
+integer_points(lo: int, hi: int, *, y_bound: int | None = None) -> Iterator[tuple[int, int]]
+```
+
+Yield integer points in increasing (x,y) order for lo <= x <= hi.
+
+Vertical line components raise ValueError unless y_bound limits abs(y).
+
+**Time** — O(1) integer operations per x plus output size, including isqrt.
+
+### `PlaneConic.integer_slices`
+
+[PlaneConic methods](#planeconic-methods) · [Source](../arithmetic.py#L1456)
+
+```python
+integer_slices(
+    *,
+    strict: bool = False,
+    x_min: int | None = None,
+    x_max: int | None = None,
+    y_min: int | None = None,
+    y_max: int | None = None,
+) -> Iterator[tuple[int, int, int]]
+```
+
+Yield nonempty inclusive (x, low_y, high_y) slices of F <= 0 or F < 0.
+
+The quadratic part must be positive definite. Optional coordinate limits
+are inclusive. Strict inequalities use F <= -1 on the integer lattice.
+
+**Time** — O(1 + horizontal span) integer operations including isqrt.
+
+### `PlaneConic.count_integer_points_inside`
+
+[PlaneConic methods](#planeconic-methods) · [Source](../arithmetic.py#L1492)
+
+```python
+count_integer_points_inside(
+    *,
+    strict: bool = False,
+    x_min: int | None = None,
+    x_max: int | None = None,
+    y_min: int | None = None,
+    y_max: int | None = None,
+) -> int
+```
+
+Count points in integer_slices, including the boundary by default.
+
+**Time** — O(1 + horizontal span) integer operations including isqrt.
+
+**Examples**
+
+```python
+from cplib.mathematics import PlaneConic
+
+disk = PlaneConic(1, 0, 1, f=-25)
+disk.count_integer_points_inside(), disk.count_integer_points_inside(strict=True)  # => (81, 69)
+```
+
+### `PlaneConic.rational_points`
+
+[PlaneConic methods](#planeconic-methods) · [Source](../arithmetic.py#L1508)
+
+```python
+rational_points(bound: int, *, include_infinity: bool = True) -> Iterator[tuple[int, int, int]]
+```
+
+Yield primitive triples of maximum absolute coordinate at most bound.
+
+**Time** — O(bound²) integer operations including gcd and isqrt.
+
+## `BinaryQuadraticForm`
+
+[Methods](#binaryquadraticform-methods) · [Source](../arithmetic.py#L1526)
+
+The integral form ax² + bxy + cy² with discriminant b² - 4ac.
+
+Representations count signs and order separately. For negative discriminant
+all representations can be enumerated. For positive discriminant no bound
+is needed when the discriminant is a square and n is nonzero, or when
+the discriminant is nonsquare and n is zero. Otherwise specify a bound.
+
+```python
+BinaryQuadraticForm(a: int, b: int, c: int)
+```
+
+**Space** — O(1) integers before enumeration.
+
+**Examples**
+
+```python
+from cplib.mathematics import BinaryQuadraticForm
+
+q = BinaryQuadraticForm(1, 1, 1)
+q.evaluate(2, 3), q.discriminant, q.representation_count(19)  # => (19, -3, 12)
+```
+
+### `BinaryQuadraticForm` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`evaluate`](#binaryquadraticformevaluate) | Evaluate the form at integer coordinates. | O(1). |
+| [`count_below`](#binaryquadraticformcount_below) | Count integer pairs with positive definite form value at most n or strictly below n. | O(1 + horizontal span) integer operations including isqrt. |
+| [`reduced`](#binaryquadraticformreduced) | Return the Gauss reduced representative of a positive definite form. | O(log(2 + a + c)) integer operations. |
+| [`representations`](#binaryquadraticformrepresentations) | Yield all representations, bounding both absolute coordinates if requested. | O(bound) when bounded, O(1 + sqrt(abs(4cn / discriminant))) for definite forms, or divisor enumeration for split forms. |
+| [`representation_count`](#binaryquadraticformrepresentation_count) | Count representations under the same rules as representations. | Same as representations. |
+| [`is_representable`](#binaryquadraticformis_representable) | Test for a representation, stopping at the first match. | Same worst case as representations. |
+
+### `BinaryQuadraticForm.evaluate`
+
+[BinaryQuadraticForm methods](#binaryquadraticform-methods) · [Source](../arithmetic.py#L1549)
+
+```python
+evaluate(x: int, y: int) -> int
+```
+
+Evaluate the form at integer coordinates.
+
+**Time** — O(1).
+
+### `BinaryQuadraticForm.count_below`
+
+[BinaryQuadraticForm methods](#binaryquadraticform-methods) · [Source](../arithmetic.py#L1558)
+
+```python
+count_below(n: int, *, strict: bool = False) -> int
+```
+
+Count integer pairs with positive definite form value at most n or strictly below n.
+
+**Time** — O(1 + horizontal span) integer operations including isqrt.
+
+### `BinaryQuadraticForm.reduced`
+
+[BinaryQuadraticForm methods](#binaryquadraticform-methods) · [Source](../arithmetic.py#L1566)
+
+```python
+reduced() -> BinaryQuadraticForm
+```
+
+Return the Gauss reduced representative of a positive definite form.
+
+**Time** — O(log(2 + a + c)) integer operations.
+
+### `BinaryQuadraticForm.representations`
+
+[BinaryQuadraticForm methods](#binaryquadraticform-methods) · [Source](../arithmetic.py#L1583)
+
+```python
+representations(n: int, *, bound: int | None = None) -> Iterator[tuple[int, int]]
+```
+
+Yield all representations, bounding both absolute coordinates if requested.
+
+**Time**
+
+O(bound) when bounded, O(1 + sqrt(abs(4cn / discriminant))) for
+definite forms, or divisor enumeration for split forms.
+
+### `BinaryQuadraticForm.representation_count`
+
+[BinaryQuadraticForm methods](#binaryquadraticform-methods) · [Source](../arithmetic.py#L1624)
+
+```python
+representation_count(n: int, *, bound: int | None = None) -> int
+```
+
+Count representations under the same rules as representations.
+
+**Time** — Same as representations.
+
+### `BinaryQuadraticForm.is_representable`
+
+[BinaryQuadraticForm methods](#binaryquadraticform-methods) · [Source](../arithmetic.py#L1632)
+
+```python
+is_representable(n: int, *, bound: int | None = None) -> bool
+```
+
+Test for a representation, stopping at the first match.
+
+**Time** — Same worst case as representations.
+
+## `pythagorean_triples`
+
+[Source](../arithmetic.py#L1641)
+
+Yield positive Pythagorean triples a < b < c <= limit, optionally including multiples.
+
+```python
+pythagorean_triples(limit: int, *, primitive: bool = True) -> Iterator[tuple[int, int, int]]
+```
+
+**Time** — O(limit + output size) integer operations including gcd.
+
+**Examples**
+
+```python
+from cplib.mathematics import pythagorean_triples
+
+sorted(pythagorean_triples(15, primitive=False))  # => [(3, 4, 5), (5, 12, 13), (6, 8, 10), (9, 12, 15)]
+```
+
+## `DivisorLattice`
+
+[Methods](#divisorlattice-methods) · [Source](../arithmetic.py#L1663)
+
+Zeta and Möbius transforms on the positive divisors of a fixed integer.
+
+All vectors follow ascending divisor order. By default zeta sums over
+divisors. Use multiples=True for sums over multiples dividing n.
+All operations are exact unless a positive modulus is supplied.
+
+```python
+DivisorLattice(n: int)
+```
+
+**Space** — O(t) for t divisors.
+
+**Examples**
+
+```python
+from cplib.mathematics import DivisorLattice
+
+lattice = DivisorLattice(12)
+lattice.divisors()  # => [1, 2, 3, 4, 6, 12]
+lattice.zeta([1]*6)  # => [1, 2, 2, 3, 4, 6]
+```
+
+### `DivisorLattice` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`divisors`](#divisorlatticedivisors) | Return a copy of the sorted positive divisors. | O(t). |
+| [`index`](#divisorlatticeindex) | Return the zero-based position of a divisor, raising KeyError otherwise. | O(1) expected. |
+| [`zeta`](#divisorlatticezeta) | Sum entries over divisors or multiples in the lattice. | O(t (1 + ω(n))) for ω(n) distinct primes. |
+| [`mobius`](#divisorlatticemobius) | Invert the corresponding zeta transform. | O(t (1 + ω(n))) for ω(n) distinct primes. |
+| [`gcd_convolution`](#divisorlatticegcd_convolution) | Sum pair products by the gcd of their divisor labels. | O(t (1 + ω(n))) for ω(n) distinct primes. |
+| [`lcm_convolution`](#divisorlatticelcm_convolution) | Sum pair products by the lcm of their divisor labels. | O(t (1 + ω(n))) for ω(n) distinct primes. |
+
+### `DivisorLattice.divisors`
+
+[DivisorLattice methods](#divisorlattice-methods) · [Source](../arithmetic.py#L1696)
+
+```python
+divisors() -> list[int]
+```
+
+Return a copy of the sorted positive divisors.
+
+**Time** — O(t).
+
+### `DivisorLattice.index`
+
+[DivisorLattice methods](#divisorlattice-methods) · [Source](../arithmetic.py#L1704)
+
+```python
+index(divisor: int) -> int
+```
+
+Return the zero-based position of a divisor, raising KeyError otherwise.
+
+**Time** — O(1) expected.
+
+### `DivisorLattice.zeta`
+
+[DivisorLattice methods](#divisorlattice-methods) · [Source](../arithmetic.py#L1733)
+
+```python
+zeta(values: Sequence[int], *, multiples: bool = False, mod: int | None = None) -> list[int]
+```
+
+Sum entries over divisors or multiples in the lattice.
+
+**Time** — O(t (1 + ω(n))) for ω(n) distinct primes.
+
+### `DivisorLattice.mobius`
+
+[DivisorLattice methods](#divisorlattice-methods) · [Source](../arithmetic.py#L1741)
+
+```python
+mobius(values: Sequence[int], *, multiples: bool = False, mod: int | None = None) -> list[int]
+```
+
+Invert the corresponding zeta transform.
+
+**Time** — O(t (1 + ω(n))) for ω(n) distinct primes.
+
+### `DivisorLattice.gcd_convolution`
+
+[DivisorLattice methods](#divisorlattice-methods) · [Source](../arithmetic.py#L1754)
+
+```python
+gcd_convolution(a: Sequence[int], b: Sequence[int], *, mod: int | None = None) -> list[int]
+```
+
+Sum pair products by the gcd of their divisor labels.
+
+**Time** — O(t (1 + ω(n))) for ω(n) distinct primes.
+
+### `DivisorLattice.lcm_convolution`
+
+[DivisorLattice methods](#divisorlattice-methods) · [Source](../arithmetic.py#L1762)
+
+```python
+lcm_convolution(a: Sequence[int], b: Sequence[int], *, mod: int | None = None) -> list[int]
+```
+
+Sum pair products by the lcm of their divisor labels.
+
+**Time** — O(t (1 + ω(n))) for ω(n) distinct primes.
+
+## `EisensteinInteger`
+
+[Methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1772)
+
+An integer a + bω with ω² + ω + 1 = 0.
+
+```python
+EisensteinInteger(a: int, b: int)
+```
+
+**Space** — O(1) integers.
+
+**Examples**
+
+```python
+from cplib.mathematics import EisensteinInteger
+
+w = EisensteinInteger(0, 1)
+w**3  # => EisensteinInteger(a=1, b=0)
+EisensteinInteger(3, 1).norm()  # => 7
+```
+
+### `EisensteinInteger` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`to_tuple`](#eisensteinintegerto_tuple) | Return the two coefficients. | O(1). |
+| [`conjugate`](#eisensteinintegerconjugate) | Replace ω by ω². | O(1). |
+| [`norm`](#eisensteinintegernorm) | Return a² - ab + b². | O(1). |
+| [`divmod`](#eisensteinintegerdivmod) | Return a quotient and a remainder of strictly smaller norm. | O(1) integer operations. |
+| [`gcd`](#eisensteinintegergcd) | Return the gcd normalized to a > b >= 0, or zero for two zeros. | O(log(2 + norm(other))) integer operations. |
+| [`__add__`](#eisensteininteger__add__) | Add two values. | O(1) integer operations. |
+| [`__sub__`](#eisensteininteger__sub__) | Subtract two values. | O(1) integer operations. |
+| [`__mul__`](#eisensteininteger__mul__) | Multiply two values. | O(1) integer operations. |
+| [`__pow__`](#eisensteininteger__pow__) | Raise to a nonnegative integer power. | O(log(abs(n) + 2)) integer operations. |
+
+### `EisensteinInteger.to_tuple`
+
+[EisensteinInteger methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1797)
+
+```python
+to_tuple() -> tuple[int, int]
+```
+
+Return the two coefficients.
+
+**Time** — O(1).
+
+### `EisensteinInteger.conjugate`
+
+[EisensteinInteger methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1805)
+
+```python
+conjugate() -> EisensteinInteger
+```
+
+Replace ω by ω².
+
+**Time** — O(1).
+
+### `EisensteinInteger.norm`
+
+[EisensteinInteger methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1813)
+
+```python
+norm() -> int
+```
+
+Return a² - ab + b².
+
+**Time** — O(1).
+
+### `EisensteinInteger.divmod`
+
+[EisensteinInteger methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1865)
+
+```python
+divmod(other: EisensteinInteger) -> tuple[EisensteinInteger, EisensteinInteger]
+```
+
+Return a quotient and a remainder of strictly smaller norm.
+
+**Time** — O(1) integer operations.
+
+### `EisensteinInteger.gcd`
+
+[EisensteinInteger methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1881)
+
+```python
+gcd(other: EisensteinInteger) -> EisensteinInteger
+```
+
+Return the gcd normalized to a > b >= 0, or zero for two zeros.
+
+**Time** — O(log(2 + norm(other))) integer operations.
+
+### `EisensteinInteger.__add__`
+
+[EisensteinInteger methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1821)
+
+```python
+__add__(other: EisensteinInteger) -> EisensteinInteger
+```
+
+Add two values.
+
+**Time** — O(1) integer operations.
+
+### `EisensteinInteger.__sub__`
+
+[EisensteinInteger methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1829)
+
+```python
+__sub__(other: EisensteinInteger) -> EisensteinInteger
+```
+
+Subtract two values.
+
+**Time** — O(1) integer operations.
+
+### `EisensteinInteger.__mul__`
+
+[EisensteinInteger methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1837)
+
+```python
+__mul__(other: EisensteinInteger) -> EisensteinInteger
+```
+
+Multiply two values.
+
+**Time** — O(1) integer operations.
+
+### `EisensteinInteger.__pow__`
+
+[EisensteinInteger methods](#eisensteininteger-methods) · [Source](../arithmetic.py#L1846)
+
+```python
+__pow__(n: int) -> EisensteinInteger
+```
+
+Raise to a nonnegative integer power.
+
+**Time** — O(log(abs(n) + 2)) integer operations.
+
+## `NumericalSemigroup`
+
+[Methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L1896)
+
+Nonnegative sums of positive generators, including zero.
+
+The Apéry table is built lazily after scaling by the common gcd g.
+Here m is the smallest generator divided by g and t the number of generators.
+The first table query runs Dijkstra on residues in O(mt log(mt + 2)) time.
+
+```python
+NumericalSemigroup(generators: Sequence[int])
+```
+
+**Space** — O(m + t) retained, with up to O(mt) temporary heap entries.
+
+**Examples**
+
+```python
+from cplib.mathematics import NumericalSemigroup
+
+s = NumericalSemigroup([6, 9, 20])
+s.apery_set(), s.frobenius_number(), s.conductor()  # => ([0, 49, 20, 9, 40, 29], 43, 44)
+s.contains(43), s.contains(44)  # => (False, True)
+```
+
+### `NumericalSemigroup` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`apery_set`](#numericalsemigroupapery_set) | Return the least original sum for each residue after dividing by g. | O(m) after preprocessing. |
+| [`contains`](#numericalsemigroupcontains) | Test membership, including zero. | O(1) after preprocessing. |
+| [`representation`](#numericalsemigrouprepresentation) | Return generator counts in input order, or None when impossible. | O(m + t) after preprocessing. |
+| [`frobenius_number`](#numericalsemigroupfrobenius_number) | Return the largest gap, -1 for no gaps, or None for infinitely many. | O(m) after preprocessing. |
+| [`conductor`](#numericalsemigroupconductor) | Return the first integer from which all sums occur, or None. | O(m) after preprocessing. |
+| [`genus`](#numericalsemigroupgenus) | Return the number of positive gaps, or None for infinitely many. | O(m) after preprocessing. |
+| [`gaps`](#numericalsemigroupgaps) | Yield all positive gaps in increasing order, requiring gcd one. | O(m + genus) after preprocessing. |
+| [`count`](#numericalsemigroupcount) | Count distinct positive sums through n, optionally including zero. | O(m) after preprocessing. |
+| [`positive_sums`](#numericalsemigrouppositive_sums) | Merge translated copies of the sequence, yielding distinct positive sums. | O(kt log(t + 1)) through k outputs without an Apéry table. |
+| [`kth`](#numericalsemigroupkth) | Return the k-th distinct positive sum, indexed from one. | Uses positive_sums for k < m without a table, else O(m log(k*m + 1)) after preprocessing. |
+
+### `NumericalSemigroup.apery_set`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L1948)
+
+```python
+apery_set() -> list[int]
+```
+
+Return the least original sum for each residue after dividing by g.
+
+**Time** — O(m) after preprocessing.
+
+### `NumericalSemigroup.contains`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L1956)
+
+```python
+contains(n: int) -> bool
+```
+
+Test membership, including zero.
+
+**Time** — O(1) after preprocessing.
+
+### `NumericalSemigroup.representation`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L1965)
+
+```python
+representation(n: int) -> list[int] | None
+```
+
+Return generator counts in input order, or None when impossible.
+
+**Time** — O(m + t) after preprocessing.
+
+### `NumericalSemigroup.frobenius_number`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L1983)
+
+```python
+frobenius_number() -> int | None
+```
+
+Return the largest gap, -1 for no gaps, or None for infinitely many.
+
+**Time** — O(m) after preprocessing.
+
+### `NumericalSemigroup.conductor`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L1991)
+
+```python
+conductor() -> int | None
+```
+
+Return the first integer from which all sums occur, or None.
+
+**Time** — O(m) after preprocessing.
+
+### `NumericalSemigroup.genus`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L2000)
+
+```python
+genus() -> int | None
+```
+
+Return the number of positive gaps, or None for infinitely many.
+
+**Time** — O(m) after preprocessing.
+
+### `NumericalSemigroup.gaps`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L2008)
+
+```python
+gaps() -> Iterator[int]
+```
+
+Yield all positive gaps in increasing order, requiring gcd one.
+
+**Time** — O(m + genus) after preprocessing.
+
+### `NumericalSemigroup.count`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L2021)
+
+```python
+count(n: int, *, include_zero: bool = False) -> int
+```
+
+Count distinct positive sums through n, optionally including zero.
+
+**Time** — O(m) after preprocessing.
+
+### `NumericalSemigroup.positive_sums`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L2032)
+
+```python
+positive_sums() -> Iterator[int]
+```
+
+Merge translated copies of the sequence, yielding distinct positive sums.
+
+**Time** — O(kt log(t + 1)) through k outputs without an Apéry table.
+
+### `NumericalSemigroup.kth`
+
+[NumericalSemigroup methods](#numericalsemigroup-methods) · [Source](../arithmetic.py#L2051)
+
+```python
+kth(k: int) -> int
+```
+
+Return the k-th distinct positive sum, indexed from one.
+
+**Time** — Uses positive_sums for k < m without a table, else O(m log(k*m + 1)) after preprocessing.
+
+## `reduced_forms`
+
+[Source](../arithmetic.py#L2074)
+
+Yield reduced positive definite forms of the given negative discriminant.
+
+Require |b| <= a <= c and b >= 0 on ties. By default gcd(a,b,c) must be one.
+
+```python
+reduced_forms(discriminant: int, *, primitive: bool = True) -> Iterator[BinaryQuadraticForm]
+```
+
+**Time** — O(abs(discriminant)) integer operations including gcd.
+
+**Examples**
+
+```python
+from cplib.mathematics import reduced_forms
+
+[(q.a, q.b, q.c) for q in reduced_forms(-23)]  # => [(1, 1, 6), (2, -1, 3), (2, 1, 3)]
+```
+
+## `linear_lattice_sums`
+
+[Source](../arithmetic.py#L2098)
+
+Return count, sum of x and sum of y for x,y >= 0 and ax+by <= c with a,b positive.
+
+```python
+linear_lattice_sums(a: int, b: int, c: int) -> tuple[int, int, int]
+```
+
+**Time** — O(log(b + 1)) integer operations.
+
+## `ramanujan_sum`
+
+[Source](../arithmetic.py#L2114)
+
+Evaluate the integer Ramanujan sum c_q(n) over reduced residues modulo q.
+
+```python
+ramanujan_sum(q: int, n: int) -> int
+```
+
+**Time** — Factorizations of q and q/gcd(q,n).
+
+**Examples**
+
+```python
+from cplib.mathematics import ramanujan_sum
+
+[ramanujan_sum(4, i) for i in range(4)]  # => [2, 0, -2, 0]
+```
+
+## `DirichletCharacter`
+
+[Methods](#dirichletcharacter-methods) · [Source](../arithmetic.py#L2131)
+
+An exact periodic multiplicative character given by a complete residue table.
+
+Pass real values in {0,1,-1} or use from_exponents for roots of unity.
+Nonreal values are pairs (a,b) representing exp(2πi a/b) in lowest terms.
+
+```python
+DirichletCharacter(values: Sequence[int])
+```
+
+**Time** — O(q log(q + 1)) integer operations for period q.
+
+**Space** — O(q).
+
+**Examples**
+
+```python
+from cplib.mathematics import DirichletCharacter
+
+chi = DirichletCharacter([0, 1, 0, -1])
+chi(7), chi(8), chi(9)  # => (-1, 0, 1)
+DirichletCharacter.from_exponents([None, 0, 1, 3, 2], 4)(2)  # => (1, 4)
+```
+
+### `DirichletCharacter` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`from_exponents`](#dirichletcharacterfrom_exponents) | Use None for zeros and integer exponents of exp(2πi/order) on units. | O(q log(q + 1)) integer operations for period q. |
+| [`principal`](#dirichletcharacterprincipal) | Return the indicator of residues coprime to modulus. | O(q log(q + 1)) integer operations for period q. |
+| [`conjugate`](#dirichletcharacterconjugate) | Return the character with negated phases. | O(q log(q + 1)) integer operations for period q. |
+| [`__call__`](#dirichletcharacter__call__) | Evaluate at an integer, returning 0, ±1 or a reduced phase pair. | O(1) integer operations including gcd. |
+
+### `DirichletCharacter.from_exponents`
+
+[DirichletCharacter methods](#dirichletcharacter-methods) · [Source](../arithmetic.py#L2182)
+
+```python
+DirichletCharacter.from_exponents(exponents: Sequence[int | None], order: int) -> DirichletCharacter
+```
+
+Use None for zeros and integer exponents of exp(2πi/order) on units.
+
+**Time** — O(q log(q + 1)) integer operations for period q.
+
+### `DirichletCharacter.principal`
+
+[DirichletCharacter methods](#dirichletcharacter-methods) · [Source](../arithmetic.py#L2193)
+
+```python
+DirichletCharacter.principal(modulus: int) -> DirichletCharacter
+```
+
+Return the indicator of residues coprime to modulus.
+
+**Time** — O(q log(q + 1)) integer operations for period q.
+
+### `DirichletCharacter.conjugate`
+
+[DirichletCharacter methods](#dirichletcharacter-methods) · [Source](../arithmetic.py#L2217)
+
+```python
+conjugate() -> DirichletCharacter
+```
+
+Return the character with negated phases.
+
+**Time** — O(q log(q + 1)) integer operations for period q.
+
+### `DirichletCharacter.__call__`
+
+[DirichletCharacter methods](#dirichletcharacter-methods) · [Source](../arithmetic.py#L2201)
+
+```python
+__call__(n: int) -> int | tuple[int, int]
+```
+
+Evaluate at an integer, returning 0, ±1 or a reduced phase pair.
+
+**Time** — O(1) integer operations including gcd.

@@ -1,8 +1,10 @@
 from cplib.string.automaton import AhoCorasick, KMPAutomaton, SubsequenceAutomaton, prefix_function
 from cplib.string.automaton_dp import AutomatonDP, count_avoiding
 from cplib.string.hashing import (
+    DynamicRollingHashBinaryField64,
     DynamicRollingHashMersenneMod,
     EditableRollingHash,
+    RollingHashBinaryField64,
     RollingHashMersenneMod,
     find_2d_pattern,
 )
@@ -52,6 +54,7 @@ __all__ = [
     'AhoCorasick',
     'AutomatonDP',
     'CompactSuffixAutomaton',
+    'DynamicRollingHashBinaryField64',
     'DynamicRollingHashMersenneMod',
     'EditableRollingHash',
     'GeneralizedSuffixArray',
@@ -59,6 +62,7 @@ __all__ = [
     'LCPIntervalTree',
     'PalindromeQuery',
     'PalindromicTree',
+    'RollingHashBinaryField64',
     'RollingHashMersenneMod',
     'SubsequenceAutomaton',
     'SuffixArray',

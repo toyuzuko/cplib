@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from cplib.mathematics.convolution import ConvolutionLargeIntegers, ConvolutionMod, set_convolution_mod
+from cplib.mathematics.finite_field import BinaryField, BinaryField64
+from cplib.mathematics.convolution import AdditiveFFT, ConvolutionBinaryField64, ConvolutionLargeIntegers, ConvolutionMod, set_convolution_mod
 from cplib.mathematics.factorization import PrimeFactor
 from cplib.mathematics.modular import batch_inverse_mod, sqrt_mod
 from cplib.mathematics.utility import xorshift64
@@ -322,6 +323,261 @@ def polynomial_is_zero(coeffs: PolynomialLike, mod: int | None = None) -> bool:
         raise ValueError('mod must be positive')
     coeffs = _polynomial_coefficients(coeffs)
     return all(c % mod == 0 for c in coeffs)
+
+
+class FormalPowerSeriesBinaryField:
+    """Polynomials and truncated series over a binary field, low coefficient first.
+
+    The default field is BinaryField64. Products retain their full length.
+    Polynomial division, gcd and interpolation trim trailing zeros and use
+    the empty list for zero. M(n) denotes the cost of a length-n product.
+
+    Space Complexity:
+        O(n) for n coefficients.
+
+    Examples:
+        >>> f = FormalPowerSeriesBinaryField([1, 2])
+        >>> (f * f).coef
+        [1, 0, 4]
+        >>> (f * f.inv(5)).coef[:5]
+        [1, 0, 0, 0, 0]
+    """
+
+    def __init__(self, coef: Iterable[int], *, field: BinaryField = BinaryField64) -> None:
+        self.field = field
+        self.coef = [x & field.mask for x in coef]
+
+    def __len__(self) -> int:
+        return len(self.coef)
+
+    def __getitem__(self, i: int) -> int:
+        return self.coef[i]
+
+    def _new(self, values: Iterable[int]) -> FormalPowerSeriesBinaryField:
+        return FormalPowerSeriesBinaryField(values, field=self.field)
+
+    def _check(self, other: FormalPowerSeriesBinaryField) -> None:
+        if self.field.modulus != other.field.modulus:
+            raise ValueError('incompatible binary fields')
+
+    def _trim(self) -> FormalPowerSeriesBinaryField:
+        while self.coef and self.coef[-1] == 0:
+            self.coef.pop()
+        return self
+
+    def __add__(self, other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField:
+        self._check(other)
+        return self._new(x ^ y for x, y in zip_longest(self.coef, other.coef, fillvalue=0))
+
+    __sub__ = __add__
+
+    def __mul__(self, other: int | FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField:
+        f = self.field
+        if isinstance(other, int):
+            return self._new(f.multiply(x, other) for x in self.coef)
+        self._check(other)
+        a, b = self.coef, other.coef
+        if not a or not b:
+            return self._new([])
+        if f is BinaryField64 or isinstance(f, BinaryField64):
+            return self._new(ConvolutionBinaryField64.convolution(a, b))
+        size = len(a)+len(b)-1
+        if a == b:
+            out = [0] * size
+            out[::2] = [f.square(x) for x in a]
+            return self._new(out)
+        if min(len(a), len(b)) >= 64 and size <= f.mask+1:
+            plan = AdditiveFFT(1 << (size-1).bit_length(), field=f)
+            return self._new(plan.convolution(a, b))
+        out = [0] * size
+        mul = f.multiply
+        for i, x in enumerate(a):
+            if x:
+                for j, y in enumerate(b):
+                    out[i+j] ^= mul(x, y)
+        return self._new(out)
+
+    __rmul__ = __mul__
+
+    def __pow__(self, k: int) -> FormalPowerSeriesBinaryField:
+        """Return the full polynomial raised to a nonnegative power.
+
+        Time Complexity:
+            O(log(k+2)) polynomial products.
+        """
+        if k < 0:
+            raise ValueError('negative exponent')
+        result = self._new([1])
+        base = self
+        while k:
+            if k & 1:
+                result = result * base
+            k >>= 1
+            if k:
+                base = base * base
+        return result
+
+    def inv(self, size: int | None = None) -> FormalPowerSeriesBinaryField:
+        """Invert modulo X**size, defaulting to the input length.
+
+        A positive precision requires a nonzero constant term.
+
+        Time Complexity:
+            O(M(n)) for precision n with regular multiplication costs.
+        """
+        n = len(self) if size is None else size
+        if n < 0:
+            raise ValueError('negative precision')
+        if not n:
+            return self._new([])
+        if not self.coef or not self.coef[0]:
+            raise ZeroDivisionError('zero constant coefficient')
+        result = self._new([self.field.inv(self.coef[0])])
+        while len(result) < n:
+            # If f*g = 1 + O(X^k), then f*(f*g^2) = 1 + O(X^(2k)).
+            m = min(2*len(result), n)
+            result = self._new(self.coef[:m]) * (result * result)
+            result.coef[m:] = []
+            result.coef.extend([0]*(m-len(result)))
+        return result
+
+    def divmod_poly(self, other: FormalPowerSeriesBinaryField
+                    ) -> tuple[FormalPowerSeriesBinaryField, FormalPowerSeriesBinaryField]:
+        """Return quotient and remainder. A zero divisor raises ZeroDivisionError.
+
+        Time Complexity:
+            O(M(n)) for input lengths at most n.
+        """
+        self._check(other)
+        a = self._new(self.coef)._trim()
+        b = self._new(other.coef)._trim()
+        if not b.coef:
+            raise ZeroDivisionError('zero polynomial')
+        if len(a) < len(b):
+            return self._new([]), a
+        m = len(a)-len(b)+1
+        if min(m, len(b)) <= 24:
+            q = [0]*m
+            mul = self.field.multiply
+            scale = self.field.inv(b.coef[-1])
+            for i in range(m-1, -1, -1):
+                c = mul(a.coef[i+len(b)-1], scale)
+                q[i] = c
+                if c:
+                    for j, x in enumerate(b.coef):
+                        a.coef[i+j] ^= mul(c, x)
+            return self._new(q), a._trim()
+        rev = self._new(a.coef[-m:][::-1]) * self._new(reversed(b.coef)).inv(m)
+        quotient = self._new(reversed(rev.coef[:m]))
+        return quotient, (a + quotient*b)._trim()
+
+    def __divmod__(self, other: FormalPowerSeriesBinaryField
+                   ) -> tuple[FormalPowerSeriesBinaryField, FormalPowerSeriesBinaryField]:
+        return self.divmod_poly(other)
+
+    def __floordiv__(self, other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField:
+        return self.divmod_poly(other)[0]
+
+    def __mod__(self, other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField:
+        return self.divmod_poly(other)[1]
+
+    def gcd(self, other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField:
+        """Return the monic polynomial gcd, or zero for two zero inputs.
+
+        Time Complexity:
+            O(n²) field operations with classical division.
+        """
+        self._check(other)
+        a, b = self._new(self.coef)._trim(), self._new(other.coef)._trim()
+        while b.coef:
+            a, b = b, a % b
+        return a * self.field.inv(a.coef[-1]) if a.coef else a
+
+    def evaluate(self, x: int) -> int:
+        """Evaluate at one point by Horner's rule.
+
+        Time Complexity:
+            O(n) field operations.
+        """
+        result = 0
+        for y in reversed(self.coef):
+            result = self.field.multiply(result, x) ^ y
+        return result
+
+    def _product_tree(self, xs: Sequence[int]) -> list[FormalPowerSeriesBinaryField]:
+        n = len(xs)
+        tree = [self._new([1]) for _ in range(n)] + [self._new([x, 1]) for x in xs]
+        for i in range(n-1, 0, -1):
+            tree[i] = tree[2*i] * tree[2*i+1]
+        return tree
+
+    def _remainders(self, tree: list[FormalPowerSeriesBinaryField]) -> list[int]:
+        n = len(tree)//2
+        work = [self._new([]), self % tree[1]]
+        for i in range(2, 2*n):
+            work.append(work[i//2] % tree[i])
+        return [p.coef[0] if p.coef else 0 for p in work[n:]]
+
+    def multipoint_evaluation(self, xs: Sequence[int]) -> list[int]:
+        """Evaluate at arbitrary points in order, allowing repetitions.
+
+        Time Complexity:
+            O(M(n+m) log(m+2)) for n coefficients and m points.
+        """
+        if min(len(xs), len(self)) <= 16:
+            return [self.evaluate(x) for x in xs]
+        return self._remainders(self._product_tree(xs))
+
+    @classmethod
+    def interpolate(cls, xs: Sequence[int], ys: Sequence[int], *,
+                    field: BinaryField = BinaryField64) -> FormalPowerSeriesBinaryField:
+        """Interpolate the unique polynomial of degree below the number of distinct points.
+
+        Equal points after masking or unequal input lengths raise ValueError.
+
+        Time Complexity:
+            O(M(n) log(n+2)) for n points.
+
+        Examples:
+            >>> FormalPowerSeriesBinaryField.interpolate([2, 3], [17, 26]).coef
+            [7, 11]
+        """
+        n = len(xs)
+        if n != len(ys) or len({x & field.mask for x in xs}) != n:
+            raise ValueError('expected distinct points and matching values')
+        p = cls([], field=field)
+        if not n:
+            return p
+        tree = p._product_tree(xs)
+        # P'(x_i) = product of x_i+x_j for j != i. Even powers vanish.
+        derivative = p._new(x if i % 2 else 0 for i, x in enumerate(tree[1].coef) if i)
+        denom = derivative._remainders(tree)
+        work = [p]*n + [p._new([field.divide(y, d)]) for y, d in zip(ys, denom)]
+        for i in range(n-1, 0, -1):
+            work[i] = work[2*i]*tree[2*i+1] + work[2*i+1]*tree[2*i]
+        return work[1]._trim()
+
+    def rational_coefficient(self, denominator: FormalPowerSeriesBinaryField, k: int) -> int:
+        """Extract coefficient k of self / denominator using Bostan–Mori.
+
+        Time Complexity:
+            O(M(n) log(k+2)) for polynomials of length at most n.
+        """
+        self._check(denominator)
+        if k < 0:
+            raise ValueError('negative index')
+        if not denominator.coef or not denominator[0]:
+            raise ZeroDivisionError('zero constant coefficient')
+        p, q = self, denominator
+        while k and p.coef:
+            # In characteristic two Q(-X)=Q(X), and Q(X)^2 only has even powers.
+            p = self._new((p*q).coef[k & 1::2])
+            q = self._new(self.field.square(x) for x in q.coef)
+            k >>= 1
+        return self.field.divide(p[0], q[0]) if p.coef else 0
+
+
+FormalPowerSeriesBinaryField64: TypeAlias = FormalPowerSeriesBinaryField
 
 
 class FormalPowerSeriesMod:
@@ -1834,25 +2090,26 @@ def polynomial_product(polys: list[FPS]) -> FPS:
     return polys[i1]
 
 
-def coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int) -> int:
+def coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int, *, free_bits: int = 0) -> int:
     """
-    Find k-th coefficient of rational function P(x)/Q(x).
+    Find a coefficient of P(x)/Q(x) or sum coefficients over optional bits.
 
     Args:
         numer: Numerator polynomial P(x)
         denom: Denominator polynomial Q(x) with invertible constant term.
-        k: Non-negative index of coefficient to find
+        k: Largest nonnegative index to include.
+        free_bits: Submask of k. Each marked bit may independently be cleared.
 
     Returns:
-        int: Coefficient of x^k in P(x)/Q(x), reduced modulo
-        FormalPowerSeriesMod.get_mod().
+        Sum modulo FormalPowerSeriesMod.get_mod(). By default only index k
+        contributes. With ``free_bits=k``, every submask of k contributes.
 
     Raises:
-        ValueError: If k is negative or Q(0) is not invertible modulo the modulus.
+        ValueError: If k is negative, free_bits is not a submask of k or Q(0) is not invertible.
 
     Notes:
         - Uses Bostan-Mori algorithm for efficient computation
-        - Does not compute the full power series, only the k-th coefficient
+        - Each optional bit adds the even and odd subsequences in one step.
         - Requires Q(0) to be invertible; it need not equal one.
         - Uses the configured prime modulus; polynomial products fall back to
           quadratic multiplication if NTT capacity is insufficient.
@@ -1867,9 +2124,12 @@ def coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int) -> int:
     Examples:
         >>> coefficient_of_rational_polynomial(FormalPowerSeriesMod([1]), FormalPowerSeriesMod([1, -1]), 4)
         1
+        >>> # 1/(1-x)^2 has coefficient i+1. The submasks of 5 are 0, 1, 4, 5.
+        >>> coefficient_of_rational_polynomial(FormalPowerSeriesMod([1]), FormalPowerSeriesMod([1, -2, 1]), 5, free_bits=5)
+        14
     """
-    if k < 0:
-        raise ValueError('k must be non-negative')
+    if k < 0 or free_bits & ~k:
+        raise ValueError('expected k >= 0 and a submask of k')
     mod = FormalPowerSeriesMod.get_mod()
     constant = denom[0] % mod
     inverse = 1 if constant == 1 else pow(constant, -1, mod)
@@ -1883,9 +2143,14 @@ def coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int) -> int:
         r = FormalPowerSeriesMod([-q if i & 1 else q for i, q in enumerate(q.coef)])
         p *= r
         q *= r
-        p = p[(k & 1)::2]
+        if free_bits & 1:
+            p = FormalPowerSeriesMod([(a + b) % mod for a, b in
+                                     zip_longest(p.coef[::2], p.coef[1::2], fillvalue=0)])
+        else:
+            p = p[(k & 1)::2]
         q = q[::2]
         k >>= 1
+        free_bits >>= 1
     return p[0] % FormalPowerSeriesMod.get_mod()
 
 
@@ -2039,6 +2304,42 @@ def polynomial_shift_sampling(n: int, m: int, ys: list[int], c: int) -> list[int
         [5, 10]
 
     """
+
+    def shift_sampling_block(ys: list[int], c: int, m: int, mod: int) -> list[int]:
+        """Evaluate one block with len(ys) <= c < c+m <= mod."""
+        n = len(ys)
+        inv = [1] * n
+        factorial = 1
+        for i in range(1, n):
+            factorial = factorial * i % mod
+        inv[-1] = pow(factorial, -1, mod)
+        for i in range(n - 1, 0, -1):
+            inv[i - 1] = inv[i] * i % mod
+        weights = [0] * n
+        for i in range(n):
+            value = inv[i] * inv[n - 1 - i] % mod * ys[i] % mod
+            weights[i] = value if (n - i) & 1 else -value % mod
+        inverses = batch_inverse_mod(list(range(c - n + 1, c + m)), mod)
+        # Avoid quadratic shifts in polynomial matrix products for primes
+        # such as 10**9+7 with very small native NTT capacity.
+        capacity = (mod - 1) & -(mod - 1)
+        product = None
+        if n >= 256 and n + len(inverses) - 1 > capacity:
+            try:
+                product = ConvolutionLargeIntegers.convolution(weights, inverses, mod)
+            except ValueError:  # The auxiliary primes have finite capacity too.
+                pass
+        if product is None:
+            product = (FormalPowerSeriesMod(weights) * FormalPowerSeriesMod(inverses)).coef
+        result = [0] * m
+        falling = 1
+        for i in range(n):
+            falling = falling * (c - i) % mod
+        for i in range(m):
+            result[i] = falling * product[n - 1 + i] % mod
+            falling = falling * (c + i + 1) % mod * inverses[i] % mod
+        return result
+
     mod = FormalPowerSeriesMod.get_prime_mod()
     if n < 0 or n > mod or len(ys) != n or m < 0:
         raise ValueError('require 0 <= n <= mod, len(ys) == n, and m >= 0')
@@ -2057,167 +2358,15 @@ def polynomial_shift_sampling(n: int, m: int, ys: list[int], c: int) -> list[int
             result.extend(value % mod for value in ys[c:c + count])
         else:
             count = min(mod - c, length - len(result))
-            result.extend(_shift_sampling_block(ys, c, count, mod))
+            result.extend(shift_sampling_block(ys, c, count, mod))
         c = (c + count) % mod
     if m > length:
         return result * (m // length) + result[:m % length]
     return result
 
 
-def _shift_sampling_block(ys: list[int], c: int, m: int, mod: int) -> list[int]:
-    """Evaluate one block with len(ys) <= c < c+m <= mod."""
-    n = len(ys)
-    inv = [1] * n
-    factorial = 1
-    for i in range(1, n):
-        factorial = factorial * i % mod
-    inv[-1] = pow(factorial, -1, mod)
-    for i in range(n - 1, 0, -1):
-        inv[i - 1] = inv[i] * i % mod
-    weights = [0] * n
-    for i in range(n):
-        value = inv[i] * inv[n - 1 - i] % mod * ys[i] % mod
-        weights[i] = value if (n - i) & 1 else -value % mod
-    inverses = batch_inverse_mod(list(range(c - n + 1, c + m)), mod)
-    # Avoid quadratic shifts in polynomial matrix products for primes
-    # such as 10**9+7 with very small native NTT capacity.
-    capacity = (mod - 1) & -(mod - 1)
-    product = None
-    if n >= 256 and n + len(inverses) - 1 > capacity:
-        try:
-            product = ConvolutionLargeIntegers.convolution(weights, inverses, mod)
-        except ValueError:  # The auxiliary primes have finite capacity too.
-            pass
-    if product is None:
-        product = (FormalPowerSeriesMod(weights) * FormalPowerSeriesMod(inverses)).coef
-    result = [0] * m
-    falling = 1
-    for i in range(n):
-        falling = falling * (c - i) % mod
-    for i in range(m):
-        result[i] = falling * product[n - 1 + i] % mod
-        falling = falling * (c + i + 1) % mod * inverses[i] % mod
-    return result
-
-
 _mod_inverses = [0, 1]
 _mod_inverses_mod = 998244353
-
-
-def _ensure_inverses(n: int) -> list[int]:
-    global _mod_inverses_mod
-    mod = FormalPowerSeriesMod.get_mod()
-    if _mod_inverses_mod != mod:
-        _mod_inverses[:] = [0, 1]
-        _mod_inverses_mod = mod
-    if len(_mod_inverses) <= n:
-        start = len(_mod_inverses)
-        _mod_inverses.extend([0] * (n + 1 - start))
-        for i in range(max(2, start), n + 1):
-            _mod_inverses[i] = mod - mod // i * _mod_inverses[mod % i] % mod
-    return _mod_inverses
-
-
-def _sum_of_exponential_times_polynomial_samples(r: int, ys: list[int], n: int | None = None) -> int:
-    mod = FormalPowerSeriesMod.get_mod()
-    r %= mod
-    values = [y % mod for y in ys]
-    if not values:
-        return 0
-    if n is None:
-        if r == 1:
-            raise ValueError('infinite sum requires r != 1')
-        if len(values) == 1:
-            return values[0] * pow((1 - r) % mod, -1, mod) % mod
-        d = len(values) - 1
-        prefix = values[:]
-        rp = 1
-        for i in range(1, len(prefix)):
-            rp = rp * r % mod
-            prefix[i] = (prefix[i] * rp + prefix[i - 1]) % mod
-        inv = _ensure_inverses(d + 1)
-        ret = 0
-        comb = 1
-        rp = 1
-        neg_r = (-r) % mod
-        for i in range(d + 1):
-            ret = (ret + prefix[d - i] * comb % mod * rp) % mod
-            rp = rp * neg_r % mod
-            comb = comb * (d + 1 - i) % mod * inv[i + 1] % mod
-        return ret * pow((1 - r) % mod, -(d + 1), mod) % mod
-
-    if n <= 0:
-        return 0
-    if len(values) == 1:
-        if r == 1:
-            return values[0] * (n % mod) % mod
-        return values[0] * (1 - pow(r, n, mod)) % mod * pow((1 - r) % mod, -1, mod) % mod
-    if r == 0:
-        return values[0]
-    d = len(values) - 1
-    if n <= d + 1:
-        ret = 0
-        rp = 1
-        for i in range(n):
-            ret = (ret + rp * values[i]) % mod
-            rp = rp * r % mod
-        return ret
-
-    inv = _ensure_inverses(d + 1)
-    c1 = [0] * (d + 2)
-    c1[d] = 1
-    for i in range(d - 1, -1, -1):
-        c1[i] = c1[i + 1] * ((n - 1 - i) % mod) % mod * inv[d - i] % mod
-
-    c0 = 1
-    if r == 1:
-        for i in range(1, d + 1):
-            c0 = c0 * ((n + 1 - i) % mod) % mod * inv[i] % mod
-        b = c0 * ((n - d) % mod) % mod * inv[d + 1] % mod
-    else:
-        rinv = pow(r, -1, mod)
-        a1 = pow(r, n, mod)
-        b = 1
-        for i in range(d + 1):
-            term = c0 * c1[i] % mod * a1 % mod
-            if (d - i) & 1:
-                b = (b + term) % mod
-            else:
-                b = (b - term) % mod
-            c0 = c0 * ((n - i) % mod) % mod * inv[i + 1] % mod
-            a1 = a1 * rinv % mod
-        b = b * pow((1 - r) % mod, -(d + 1), mod) % mod
-
-    ret = 0
-    prefix = 0
-    c0 = n % mod
-    choose = (d + 1) % mod
-    rp = 1
-    if r == 1:
-        rinv = -1 # not used
-        desc = 1
-        a1 = 1
-    else:
-        rinv = pow(r, -1, mod)
-        desc = pow(r, d, mod)
-        a1 = pow(r, n - 1, mod)
-    for i in range(1, d + 2):
-        prefix = (prefix + rp * values[i - 1]) % mod
-        first = b * choose % mod * desc % mod
-        if (d + 1 - i) & 1:
-            first = (-first) % mod
-        second = c0 * c1[i] % mod * a1 % mod
-        if (d - i) & 1:
-            second = (-second) % mod
-        ret = (ret + (first + second) * prefix) % mod
-        rp = rp * r % mod
-        if i <= d:
-            c0 = c0 * ((n - i) % mod) % mod * inv[i + 1] % mod
-            choose = choose * (d + 1 - i) % mod * inv[i + 1] % mod
-        if r != 1:
-            desc = desc * rinv % mod
-            a1 = a1 * rinv % mod
-    return ret
 
 
 def sum_of_exponential_times_polynomial(r: int, d: int, n: int | None = None) -> int:
@@ -2261,6 +2410,121 @@ def sum_of_exponential_times_polynomial(r: int, d: int, n: int | None = None) ->
         >>> sum_of_exponential_times_polynomial(r=2, d=1, n=4)  # 0 + 2 + 8 + 24
         34
     """
+
+    def ensure_inverses(n: int) -> list[int]:
+        global _mod_inverses_mod
+        mod = FormalPowerSeriesMod.get_mod()
+        if _mod_inverses_mod != mod:
+            _mod_inverses[:] = [0, 1]
+            _mod_inverses_mod = mod
+        if len(_mod_inverses) <= n:
+            start = len(_mod_inverses)
+            _mod_inverses.extend([0] * (n + 1 - start))
+            for i in range(max(2, start), n + 1):
+                _mod_inverses[i] = mod - mod // i * _mod_inverses[mod % i] % mod
+        return _mod_inverses
+
+    def sum_samples(r: int, ys: list[int], n: int | None = None) -> int:
+        mod = FormalPowerSeriesMod.get_mod()
+        r %= mod
+        values = [y % mod for y in ys]
+        if not values:
+            return 0
+        if n is None:
+            if r == 1:
+                raise ValueError('infinite sum requires r != 1')
+            if len(values) == 1:
+                return values[0] * pow((1 - r) % mod, -1, mod) % mod
+            d = len(values) - 1
+            prefix = values[:]
+            rp = 1
+            for i in range(1, len(prefix)):
+                rp = rp * r % mod
+                prefix[i] = (prefix[i] * rp + prefix[i - 1]) % mod
+            inv = ensure_inverses(d + 1)
+            ret = 0
+            comb = 1
+            rp = 1
+            neg_r = (-r) % mod
+            for i in range(d + 1):
+                ret = (ret + prefix[d - i] * comb % mod * rp) % mod
+                rp = rp * neg_r % mod
+                comb = comb * (d + 1 - i) % mod * inv[i + 1] % mod
+            return ret * pow((1 - r) % mod, -(d + 1), mod) % mod
+
+        if n <= 0:
+            return 0
+        if len(values) == 1:
+            if r == 1:
+                return values[0] * (n % mod) % mod
+            return values[0] * (1 - pow(r, n, mod)) % mod * pow((1 - r) % mod, -1, mod) % mod
+        if r == 0:
+            return values[0]
+        d = len(values) - 1
+        if n <= d + 1:
+            ret = 0
+            rp = 1
+            for i in range(n):
+                ret = (ret + rp * values[i]) % mod
+                rp = rp * r % mod
+            return ret
+
+        inv = ensure_inverses(d + 1)
+        c1 = [0] * (d + 2)
+        c1[d] = 1
+        for i in range(d - 1, -1, -1):
+            c1[i] = c1[i + 1] * ((n - 1 - i) % mod) % mod * inv[d - i] % mod
+
+        c0 = 1
+        if r == 1:
+            for i in range(1, d + 1):
+                c0 = c0 * ((n + 1 - i) % mod) % mod * inv[i] % mod
+            b = c0 * ((n - d) % mod) % mod * inv[d + 1] % mod
+        else:
+            rinv = pow(r, -1, mod)
+            a1 = pow(r, n, mod)
+            b = 1
+            for i in range(d + 1):
+                term = c0 * c1[i] % mod * a1 % mod
+                if (d - i) & 1:
+                    b = (b + term) % mod
+                else:
+                    b = (b - term) % mod
+                c0 = c0 * ((n - i) % mod) % mod * inv[i + 1] % mod
+                a1 = a1 * rinv % mod
+            b = b * pow((1 - r) % mod, -(d + 1), mod) % mod
+
+        ret = 0
+        prefix = 0
+        c0 = n % mod
+        choose = (d + 1) % mod
+        rp = 1
+        if r == 1:
+            rinv = -1 # not used
+            desc = 1
+            a1 = 1
+        else:
+            rinv = pow(r, -1, mod)
+            desc = pow(r, d, mod)
+            a1 = pow(r, n - 1, mod)
+        for i in range(1, d + 2):
+            prefix = (prefix + rp * values[i - 1]) % mod
+            first = b * choose % mod * desc % mod
+            if (d + 1 - i) & 1:
+                first = (-first) % mod
+            second = c0 * c1[i] % mod * a1 % mod
+            if (d - i) & 1:
+                second = (-second) % mod
+            ret = (ret + (first + second) * prefix) % mod
+            rp = rp * r % mod
+            if i <= d:
+                c0 = c0 * ((n - i) % mod) % mod * inv[i + 1] % mod
+                choose = choose * (d + 1 - i) % mod * inv[i + 1] % mod
+            if r != 1:
+                desc = desc * rinv % mod
+                a1 = a1 * rinv % mod
+        return ret
+
     if d < 0:
         raise ValueError('d must be non-negative')
     if n is not None and n < 0:
@@ -2281,7 +2545,7 @@ def sum_of_exponential_times_polynomial(r: int, d: int, n: int | None = None) ->
             return (n - multiples) % mod
         return (pow(r, multiples, mod) - pow(r, n, mod)) * pow(1 - r, -1, mod) % mod
     samples = [pow(i, d, mod) for i in range(d + 1)]
-    return _sum_of_exponential_times_polynomial_samples(r, samples, n)
+    return sum_samples(r, samples, n)
 
 
 def polynomial_shift(poly: FPS, c: int) -> FPS:

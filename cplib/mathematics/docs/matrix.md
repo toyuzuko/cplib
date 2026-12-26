@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../matrix.py)
 
-[`LinearEquationResult`](#linearequationresult) · [`DiagonalizationResult`](#diagonalizationresult) · [`FrobeniusCyclicForm`](#frobeniuscyclicform) · [`FrobeniusForm`](#frobeniusform) · [`KrylovBlockForm`](#krylovblockform) · [`MatrixMod`](#matrixmod) · [`LinearAlgebraFp`](#linearalgebrafp) · [`SparseMatrixMod`](#sparsematrixmod) · [`BitSet`](#bitset) · [`MatrixBit`](#matrixbit) · [`integer_outer_products`](#integer_outer_products)
+[`LinearEquationResult`](#linearequationresult) · [`DiagonalizationResult`](#diagonalizationresult) · [`FrobeniusCyclicForm`](#frobeniuscyclicform) · [`FrobeniusForm`](#frobeniusform) · [`KrylovBlockForm`](#krylovblockform) · [`MatrixMod`](#matrixmod) · [`LinearAlgebraFp`](#linearalgebrafp) · [`LUFactorization`](#lufactorization) · [`SparseMatrixMod`](#sparsematrixmod) · [`BitSet`](#bitset) · [`MatrixBinaryField`](#matrixbinaryfield) · [`MatrixBit`](#matrixbit) · [`score_product`](#score_product) · [`score_power`](#score_power) · [`integer_outer_products`](#integer_outer_products)
 
 ## `LinearEquationResult`
 
-[Source](../matrix.py#L19)
+[Source](../matrix.py#L22)
 
 Solution description for a linear system.
 
@@ -32,7 +32,7 @@ Any solution can be written as ``particular_solution`` plus a linear
 combination of ``basis_vectors``.
 When no solution exists, callers should rely on the enclosing API contract.
 
-**Space** — ``O(nm)`` for the stored solution vectors.
+**Space** — O(1 + m(d + 1)) for m variables and solution dimension d.
 
 **Examples**
 
@@ -46,7 +46,7 @@ result.dimension, result.particular_solution, result.basis_vectors  # => (1, [2,
 
 ## `DiagonalizationResult`
 
-[Source](../matrix.py#L47)
+[Source](../matrix.py#L50)
 
 Diagonalization over the current modular field.
 
@@ -77,7 +77,7 @@ sorted(matrix.diagonalize().eigenvalues)  # => [2, 3]
 
 ## `FrobeniusCyclicForm`
 
-[Source](../matrix.py#L70)
+[Source](../matrix.py#L73)
 
 One-block Frobenius normal form of a cyclic matrix.
 
@@ -108,7 +108,7 @@ matrix.cyclic_frobenius_form().characteristic_polynomial  # => [0, 0, 1]
 
 ## `FrobeniusForm`
 
-[Source](../matrix.py#L93)
+[Source](../matrix.py#L96)
 
 Frobenius form represented by companion blocks.
 
@@ -139,7 +139,7 @@ matrix.frobenius_form().polynomials  # => [[0, 1], [0, 1]]
 
 ## `KrylovBlockForm`
 
-[Source](../matrix.py#L117)
+[Source](../matrix.py#L120)
 
 Krylov block decomposition of a matrix.
 
@@ -170,7 +170,7 @@ matrix.krylov_block_decomposition(max_retry=0).block_ranges  # => [(0, 2)]
 
 ## `MatrixMod`
 
-[Methods](#matrixmod-methods) · [Source](../matrix.py#L139) · [Library Checker · matrix_det](../../../test/library_checker/matrix_det.test.py) · [Library Checker · matrix_det_arbitrary_mod](../../../test/library_checker/matrix_det_arbitrary_mod.test.py) · [Library Checker · matrix_product](../../../test/library_checker/matrix_product.test.py) · [Library Checker · pow_of_matrix](../../../test/library_checker/pow_of_matrix.test.py)
+[Methods](#matrixmod-methods) · [Source](../matrix.py#L142) · [Library Checker · matrix_det](../../../test/library_checker/matrix_det.test.py) · [Library Checker · matrix_det_arbitrary_mod](../../../test/library_checker/matrix_det_arbitrary_mod.test.py) · [Library Checker · matrix_product](../../../test/library_checker/matrix_product.test.py) · [Library Checker · pow_of_matrix](../../../test/library_checker/pow_of_matrix.test.py)
 
 Matrix class with modular arithmetic.
 
@@ -245,10 +245,19 @@ interpret them modulo the current modulus.
 | [`set_mod`](#matrixmodset_mod) | Set the modulus shared by instances of this class. | Cost of PrimeFactor.is_prime when checking, otherwise O(1). The prime helper may initialize its sieve on first use. |
 | [`get_mod`](#matrixmodget_mod) | Return the current modulus. | O(1) |
 | [`identity`](#matrixmodidentity) | Create n×n identity matrix. | ``O(n^2)`` |
+| [`shape`](#matrixmodshape) | Return the row and column counts. | O(1) |
 | [`is_square`](#matrixmodis_square) | Return whether the matrix is square. | O(1) |
 | [`matvec`](#matrixmodmatvec) | Multiply this matrix by a column vector. | ``O(nm)`` |
+| [`then`](#matrixmodthen) | Compose column-vector transitions in chronological order for SegmentTree. | Same as matrix multiplication. |
+| [`transpose_matvec`](#matrixmodtranspose_matvec) | Multiply the transpose by a column vector of length n. | O(nm + n + m) |
+| [`trace`](#matrixmodtrace) | Sum the diagonal of a square matrix modulo the current modulus. | O(n) |
 | [`times`](#matrixmodtimes) | Multiply matrix by scalar. | ``O(nm)`` |
-| [`determinant`](#matrixmoddeterminant) | Compute determinant of square matrix. | ``O(n^3)`` for prime moduli and ``O(n^3 log mod)`` for the division-free non-prime case. |
+| [`pow_vec`](#matrixmodpow_vec) | Apply the nonnegative power A**k to a column vector. | O(n + k n²) for k <= n, otherwise O((n³+1) log(k+1)). |
+| [`pow_vec_many`](#matrixmodpow_vec_many) | Apply several nonnegative powers to the same vector in input order. | O((n³ + Q(n²+1)) log(K+2)) for Q exponents with maximum K. |
+| [`sum_vec_many`](#matrixmodsum_vec_many) | Sum A**t times the same vector for t in [0, k) for each input length k. | O((n³ + Q(n²+1)) log(K+2)) for Q lengths with maximum K. |
+| [`power_sum`](#matrixmodpower_sum) | Return A**k and the sum of powers with exponents in [0, k). | O(n³ log(k+1) + n²) |
+| [`permanent`](#matrixmodpermanent) | Sum the products over all permutations of a square matrix. | O(n 2ⁿ) |
+| [`determinant`](#matrixmoddeterminant) | Compute determinant of square matrix. | ``O(n^3)`` for prime moduli and ``O(n^3 + n^2 log(mod + 1))`` for the division-free non-prime case. |
 | [`transpose`](#matrixmodtranspose) | Compute matrix transpose. | ``O(nm)`` |
 | [`__str__`](#matrixmod__str__) | Return the matrix as newline-separated rows. | — |
 | [`__getitem__`](#matrixmod__getitem__) | Get matrix element at given indices. | — |
@@ -257,12 +266,13 @@ interpret them modulo the current modulus.
 | [`__pos__`](#matrixmod__pos__) | Return positive copy of matrix (unary + operator). | O(nm). |
 | [`__neg__`](#matrixmod__neg__) | — | — |
 | [`__sub__`](#matrixmod__sub__) | — | — |
-| [`__mul__`](#matrixmod__mul__) | — | — |
+| [`__mul__`](#matrixmod__mul__) | Multiply matrices modulo the current modulus. | O(n p m + n(p + m + 1)) |
 | [`__pow__`](#matrixmod__pow__) | Compute matrix power using fast exponentiation. | O(n**3 log(k + 1) + n**2) |
+| [`__invert__`](#matrixmod__invert__) | Compute the inverse of a square matrix with ~A. | O(n³ + n² log(mod + 1)) |
 
 ### `MatrixMod.set_mod`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L215)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L218)
 
 ```python
 MatrixMod.set_mod(mod: int, primality_check: bool = True) -> None
@@ -293,7 +303,7 @@ The prime helper may initialize its sieve on first use.
 
 ### `MatrixMod.get_mod`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L243)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L246)
 
 ```python
 get_mod() -> int
@@ -307,7 +317,7 @@ Return the current modulus.
 
 ### `MatrixMod.identity`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L256)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L259)
 
 ```python
 MatrixMod.identity(n: int) -> _MatrixModT
@@ -323,9 +333,21 @@ Create n×n identity matrix.
 
 **Time** — ``O(n^2)``
 
+### `MatrixMod.shape`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L278)
+
+```python
+shape: tuple[int, int]
+```
+
+Return the row and column counts.
+
+**Time** — O(1)
+
 ### `MatrixMod.is_square`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L274)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L286)
 
 ```python
 is_square() -> bool
@@ -339,7 +361,7 @@ Return whether the matrix is square.
 
 ### `MatrixMod.matvec`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L372)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L412)
 
 ```python
 matvec(vector: Sequence[int]) -> list[int]
@@ -359,9 +381,48 @@ Multiply this matrix by a column vector.
 
 **Time** — ``O(nm)``
 
+### `MatrixMod.then`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L443)
+
+```python
+then(following: _MatrixModT) -> _MatrixModT
+```
+
+Compose column-vector transitions in chronological order for SegmentTree.
+
+Returns following * self. Use matrices with the same modulus and
+keep that modulus fixed while using the tree.
+
+**Time** — Same as matrix multiplication.
+
+### `MatrixMod.transpose_matvec`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L456)
+
+```python
+transpose_matvec(vector: Sequence[int]) -> list[int]
+```
+
+Multiply the transpose by a column vector of length n.
+
+**Time** — O(nm + n + m)
+
+### `MatrixMod.trace`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L472)
+
+```python
+trace() -> int
+```
+
+Sum the diagonal of a square matrix modulo the current modulus.
+
+**Time** — O(n)
+
 ### `MatrixMod.times`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L399)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L482)
 
 ```python
 times(k: int) -> _MatrixModT
@@ -377,9 +438,131 @@ Multiply matrix by scalar.
 
 **Time** — ``O(nm)``
 
+### `MatrixMod.pow_vec`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L532)
+
+```python
+pow_vec(k: int, vector: Sequence[int]) -> list[int]
+```
+
+Apply the nonnegative power A**k to a column vector.
+
+A must be square. Exponent zero returns a normalized copy.
+Works with any positive modulus.
+
+**Time** — O(n + k n²) for k <= n, otherwise O((n³+1) log(k+1)).
+
+**Examples**
+
+```python
+from cplib.mathematics import MatrixMod
+
+MatrixMod(2, 2, [[1, 1], [1, 0]]).pow_vec(5, [1, 0])  # => [8, 5]
+```
+
+### `MatrixMod.pow_vec_many`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L561)
+
+```python
+pow_vec_many(exponents: Iterable[int], vector: Sequence[int]) -> list[list[int]]
+```
+
+Apply several nonnegative powers to the same vector in input order.
+
+Matrix squares are shared across all queries. No powers are cached
+after the call. Any positive modulus is supported.
+
+**Time** — O((n³ + Q(n²+1)) log(K+2)) for Q exponents with maximum K.
+
+**Space** — O(n² + Q(n+1)) including results.
+
+**Examples**
+
+```python
+from cplib.mathematics import MatrixMod
+
+MatrixMod(1, 1, [[2]]).pow_vec_many([4, 0, 1], [3])  # => [[48], [3], [6]]
+```
+
+### `MatrixMod.sum_vec_many`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L579)
+
+```python
+sum_vec_many(lengths: Iterable[int], vector: Sequence[int]) -> list[list[int]]
+```
+
+Sum A**t times the same vector for t in [0, k) for each input length k.
+
+Lengths must be nonnegative. Results preserve order and duplicates.
+Each doubling needs one matrix square and one matrix-vector product.
+
+**Time** — O((n³ + Q(n²+1)) log(K+2)) for Q lengths with maximum K.
+
+**Space** — O(n² + Q(n+1)) including results.
+
+**Examples**
+
+```python
+from cplib.mathematics import MatrixMod
+
+MatrixMod(1, 1, [[2]]).sum_vec_many([4, 0, 1], [3])  # => [[45], [0], [3]]
+```
+
+### `MatrixMod.power_sum`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L626)
+
+```python
+power_sum(k: int) -> tuple[_MatrixModT, _MatrixModT]
+```
+
+Return A**k and the sum of powers with exponents in [0, k).
+
+A must be square and k nonnegative. The empty sum is the zero
+matrix. No division is needed, even for composite moduli.
+
+**Time** — O(n³ log(k+1) + n²)
+
+**Examples**
+
+```python
+from cplib.mathematics import MatrixMod
+
+p, s = MatrixMod(1, 1, [[2]]).power_sum(4)
+p[0, 0], s[0, 0]  # => (16, 15)
+```
+
+### `MatrixMod.permanent`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L654)
+
+```python
+permanent() -> int
+```
+
+Sum the products over all permutations of a square matrix.
+
+Counts weighted perfect matchings of a bipartite graph.
+The empty permanent is one modulo the current modulus.
+
+**Time** — O(n 2ⁿ)
+
+**Space** — O(n)
+
+**Examples**
+
+```python
+from cplib.mathematics import MatrixMod
+
+MatrixMod(2, 2, [[1, 2], [3, 4]]).permanent()  # => 10
+```
+
 ### `MatrixMod.determinant`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L450)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L739)
 
 ```python
 determinant() -> int
@@ -403,15 +586,15 @@ division-free algorithm for non-prime moduli.
 
 **Time**
 
-``O(n^3)`` for prime moduli and ``O(n^3 log mod)`` for the
+``O(n^3)`` for prime moduli and ``O(n^3 + n^2 log(mod + 1))`` for the
 division-free non-prime case.
 
 ### `MatrixMod.transpose`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L516)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L914)
 
 ```python
-transpose() -> MatrixMod
+transpose() -> _MatrixModT
 ```
 
 Compute matrix transpose.
@@ -422,7 +605,7 @@ Compute matrix transpose.
 
 ### `MatrixMod.__str__`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L286)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L298)
 
 ```python
 __str__() -> str
@@ -432,7 +615,7 @@ Return the matrix as newline-separated rows.
 
 ### `MatrixMod.__getitem__`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L290)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L302)
 
 ```python
 __getitem__(idxs: tuple[int, int]) -> int
@@ -448,7 +631,7 @@ Get matrix element at given indices.
 
 ### `MatrixMod.__setitem__`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L302)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L314)
 
 ```python
 __setitem__(idxs: tuple[int, int], value: int) -> None
@@ -463,7 +646,7 @@ Set matrix element at given indices.
 
 ### `MatrixMod.__add__`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L312)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L324)
 
 ```python
 __add__(other: 'MatrixMod') -> _MatrixModT
@@ -471,7 +654,7 @@ __add__(other: 'MatrixMod') -> _MatrixModT
 
 ### `MatrixMod.__pos__`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L324)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L336)
 
 ```python
 __pos__() -> _MatrixModT
@@ -485,7 +668,7 @@ Return positive copy of matrix (unary + operator).
 
 ### `MatrixMod.__neg__`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L336)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L348)
 
 ```python
 __neg__() -> _MatrixModT
@@ -493,7 +676,7 @@ __neg__() -> _MatrixModT
 
 ### `MatrixMod.__sub__`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L345)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L357)
 
 ```python
 __sub__(other: 'MatrixMod') -> _MatrixModT
@@ -501,15 +684,19 @@ __sub__(other: 'MatrixMod') -> _MatrixModT
 
 ### `MatrixMod.__mul__`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L357)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L369)
 
 ```python
 __mul__(other: 'MatrixMod') -> _MatrixModT
 ```
 
+Multiply matrices modulo the current modulus.
+
+**Time** — O(n p m + n(p + m + 1))
+
 ### `MatrixMod.__pow__`
 
-[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L420)
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L503)
 
 ```python
 __pow__(k: int) -> _MatrixModT
@@ -532,26 +719,46 @@ returns the identity modulo the current modulus; self is unchanged.
 
 **Time** — O(n**3 log(k + 1) + n**2)
 
+### `MatrixMod.__invert__`
+
+[MatrixMod methods](#matrixmod-methods) · [Source](../matrix.py#L809)
+
+```python
+__invert__() -> _MatrixModT
+```
+
+Compute the inverse of a square matrix with ~A.
+
+Works for any positive modulus. The determinant must be coprime
+to the modulus. For modulus one, the inverse is the zero matrix.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If matrix is not square or not invertible |
+
+**Time** — O(n³ + n² log(mod + 1))
+
 ## `LinearAlgebraFp`
 
-[Methods](#linearalgebrafp-methods) · [Source](../matrix.py#L533)
+[Methods](#linearalgebrafp-methods) · [Source](../matrix.py#L931)
 
 Dense matrix over a prime finite field.
 
 This class extends `MatrixMod` with algorithms that require division
-in the coefficient ring, such as rank, inverse, linear equations,
+in the coefficient ring, such as rank, linear equations,
 characteristic polynomials, and diagonalization.
 
 ```python
 LinearAlgebraFp(n: int, m: int, from_array: list[list[int]] | None = None)
 ```
 
-<details><summary>Judge solutions (8)</summary>
+<details><summary>Judge solutions (9)</summary>
 
 - [Library Checker · adjugate_matrix](../../../test/library_checker/adjugate_matrix.test.py)
 - [Library Checker · characteristic_polynomial](../../../test/library_checker/characteristic_polynomial.test.py)
 - [Library Checker · hafnian_of_matrix](../../../test/library_checker/hafnian_of_matrix.test.py)
 - [Library Checker · inverse_matrix](../../../test/library_checker/inverse_matrix.test.py)
+- [Library Checker · matrix_rank](../../../test/library_checker/matrix_rank.test.py)
 - [Library Checker · pfaffian_of_matrix](../../../test/library_checker/pfaffian_of_matrix.test.py)
 - [Library Checker · pow_of_matrix.diagonalize](../../../test/library_checker/pow_of_matrix.diagonalize.test.py)
 - [Library Checker · pow_of_matrix.frobenius](../../../test/library_checker/pow_of_matrix.frobenius.test.py)
@@ -576,11 +783,15 @@ Inherits methods from [`MatrixMod`](#matrixmod).
 
 | Member | Purpose | Time |
 | --- | --- | --- |
-| [`transpose`](#linearalgebrafptranspose) | Compute matrix transpose. | ``O(nm)`` |
 | [`rank`](#linearalgebrafprank) | Compute rank of matrix. | ``O(nm * min(n, m))`` |
+| [`factorize`](#linearalgebrafpfactorize) | Factor a nonsingular square matrix for repeated solves. | O(n³) |
+| [`rref`](#linearalgebrafprref) | Return the reduced row echelon form and increasing pivot column indices. | O(nm min(n,m) + n + m) |
+| [`null_space`](#linearalgebrafpnull_space) | Return a right kernel basis in increasing free column order. | O(nm min(n,m) + n + m²) |
+| [`solve_one`](#linearalgebrafpsolve_one) | Solve A x = b with free variables set to zero, without building a basis. | O(nm min(n,m) + n + m) |
 | [`is_skew_symmetric`](#linearalgebrafpis_skew_symmetric) | Check if matrix is skew-symmetric (A^T = -A). | ``O(n^2)`` |
+| [`lgv`](#linearalgebrafplgv) | Sum the determinants of all choices of n columns in increasing order. | O(n² m + n³) modular operations for n rows and m columns. |
 | [`pfaffian`](#linearalgebrafppfaffian) | Compute the Pfaffian of an alternating matrix. | ``O(n^3)`` |
-| [`linear_equations`](#linearalgebrafplinear_equations) | Solve system of linear equations Ax = b. | ``O(nm * min(n, m))`` |
+| [`linear_equations`](#linearalgebrafplinear_equations) | Solve system of linear equations Ax = b. | O(nm min(n,m) + n + m²) |
 | [`hessenberg_decomposition`](#linearalgebrafphessenberg_decomposition) | Return an upper Hessenberg matrix similar to this matrix. | ``O(n^3)`` |
 | [`characteristic_polynomial`](#linearalgebrafpcharacteristic_polynomial) | Compute characteristic polynomial of matrix. | ``O(n^3)`` |
 | [`diagonalize`](#linearalgebrafpdiagonalize) | Diagonalize the matrix over the current modular field if possible. | Expected ``O(n^3 + R(n))``, where ``R(n)`` is the cost of root finding for the characteristic polynomial. |
@@ -593,31 +804,20 @@ Inherits methods from [`MatrixMod`](#matrixmod).
 | [`pow_by_frobenius`](#linearalgebrafppow_by_frobenius) | Compute matrix power through a Frobenius form. | Cost of frobenius_form, then O(n**3 + sum(M(deg(f_i)) log(k + 1))) for block powers and reconstruction. |
 | [`frobenius_form`](#linearalgebrafpfrobenius_form) | Compute a Frobenius decomposition with invariant factors. | Starts with two cyclic-vector trials, each O(n**3). Otherwise tries at most 6 + R + n leading-vector/basis-order combinations for n <= 64, or 6 + R for larger n. Each attempt includes O(n**3) for Krylov construction plus polynomial Smith elimination and generator reconstruction; their cost depends on intermediate polynomial degrees. |
 | [`krylov_block_decomposition`](#linearalgebrafpkrylov_block_decomposition) | Decompose the space into Krylov-generated blocks. | O(n**3 + R n**2) in the worst case. Stops once a complete basis is found, without generating or reducing the remaining seeds. |
+| [`vector_minimum_polynomial`](#linearalgebrafpvector_minimum_polynomial) | Return the monic polynomial of least degree annihilating the vector. | O(n + d n²) for degree d. |
+| [`minimum_polynomial`](#linearalgebrafpminimum_polynomial) | Return the largest invariant factor in ascending degree order. | Same as frobenius_form. |
+| [`pow_vec`](#linearalgebrafppow_vec) | Apply A**k to a vector, using a Krylov basis for large prime-field powers. | O(n + d n² + M(d) log(k+1)) on the Krylov path of degree d, otherwise as for MatrixMod.pow_vec. |
+| [`bilinear_power`](#linearalgebrafpbilinear_power) | Compute leftᵀ A**k right by a bounded linear recurrence. | O(n³ + M(n) log(k+2)) for polynomial multiplication cost M. |
 | [`pow_by_frobenius_form`](#linearalgebrafppow_by_frobenius_form) | Compute matrix power from a supplied Frobenius form. | O(n**3 + sum(M(deg(f_i)) log(k + 1))). |
 | [`submatrix`](#linearalgebrafpsubmatrix) | Extract submatrix by removing row i and column j. | ``O(nm)`` |
 | [`minor`](#linearalgebrafpminor) | Compute minor determinant by removing row i and column j. | ``O(n^3)`` |
 | [`cofactor`](#linearalgebrafpcofactor) | Compute cofactor C_ij = (-1)^(i+j) * M_ij. | ``O(n^3)`` |
 | [`adjugate`](#linearalgebrafpadjugate) | Compute adjugate (classical adjoint) matrix. | ``O(n^3)`` |
 | [`hafnian`](#linearalgebrafphafnian) | Compute the weighted sum over perfect matchings of a symmetric matrix. | ``O((n / 2)^4 2^{n/2})`` in the worst case |
-| [`__invert__`](#linearalgebrafp__invert__) | Compute matrix inverse. | O(n^3) |
-
-### `LinearAlgebraFp.transpose`
-
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L550)
-
-```python
-transpose() -> 'LinearAlgebraFp'
-```
-
-Compute matrix transpose.
-
-**Returns** — Transposed matrix over the same prime field.
-
-**Time** — ``O(nm)``
 
 ### `LinearAlgebraFp.rank`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L566)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L948)
 
 ```python
 rank() -> int
@@ -633,9 +833,66 @@ Compute rank of matrix.
 
 **Time** — ``O(nm * min(n, m))``
 
+### `LinearAlgebraFp.factorize`
+
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L963)
+
+```python
+factorize() -> LUFactorization
+```
+
+Factor a nonsingular square matrix for repeated solves.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the matrix is singular or nonsquare. |
+| `NotImplementedError` | If modulus is not prime |
+
+**Time** — O(n³)
+
+### `LinearAlgebraFp.rref`
+
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1012)
+
+```python
+rref() -> tuple[LinearAlgebraFp, list[int]]
+```
+
+Return the reduced row echelon form and increasing pivot column indices.
+
+**Time** — O(nm min(n,m) + n + m)
+
+### `LinearAlgebraFp.null_space`
+
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1021)
+
+```python
+null_space() -> list[list[int]]
+```
+
+Return a right kernel basis in increasing free column order.
+
+**Time** — O(nm min(n,m) + n + m²)
+
+### `LinearAlgebraFp.solve_one`
+
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1029)
+
+```python
+solve_one(b: Sequence[int]) -> list[int]
+```
+
+Solve A x = b with free variables set to zero, without building a basis.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If no solution exists or dimensions are incompatible. |
+
+**Time** — O(nm min(n,m) + n + m)
+
 ### `LinearAlgebraFp.is_skew_symmetric`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L606)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1044)
 
 ```python
 is_skew_symmetric() -> bool
@@ -652,9 +909,42 @@ Only square matrices can be skew-symmetric.
 
 **Time** — ``O(n^2)``
 
+### `LinearAlgebraFp.lgv`
+
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1066)
+
+```python
+lgv() -> int
+```
+
+Sum the determinants of all choices of n columns in increasing order.
+
+For the Lindström–Gessel–Viennot formula, entry (i, j) counts paths
+from source i to candidate sink j in a DAG. The result counts
+vertex-disjoint families with permutation signs. It is an unsigned
+count if disjoint paths can only match the endpoints in order.
+The caller must check this condition. A square matrix fixes all sinks.
+
+| Exception | Description |
+| --- | --- |
+| `NotImplementedError` | If there are more columns than rows and the modulus is not prime. |
+
+**Time** — O(n² m + n³) modular operations for n rows and m columns.
+
+**Space** — O(n² + m)
+
+**Examples**
+
+```python
+from cplib.mathematics import LinearAlgebraFp
+
+LinearAlgebraFp(2, 2, [[1, 1], [0, 1]]).lgv()  # => 1
+LinearAlgebraFp(2, 3, [[1, 1, 0], [0, 1, 1]]).lgv()  # => 3
+```
+
 ### `LinearAlgebraFp.pfaffian`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L628)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1118)
 
 ```python
 pfaffian() -> int
@@ -679,7 +969,7 @@ alternating matrix has Pfaffian 0; the empty matrix has Pfaffian 1.
 
 ### `LinearAlgebraFp.linear_equations`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L729)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1173)
 
 ```python
 linear_equations(b: list[int]) -> LinearEquationResult
@@ -703,11 +993,11 @@ LinearEquationResult: Contains dimension of solution space,
 
 **Notes** — General solution is x = particular + sum(c_i * basis[i])
 
-**Time** — ``O(nm * min(n, m))``
+**Time** — O(nm min(n,m) + n + m²)
 
 ### `LinearAlgebraFp.hessenberg_decomposition`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L821)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1237)
 
 ```python
 hessenberg_decomposition() -> tuple['LinearAlgebraFp', 'LinearAlgebraFp']
@@ -729,7 +1019,7 @@ upper Hessenberg, meaning ``H[i][j] = 0`` for ``i > j + 1``.
 
 ### `LinearAlgebraFp.characteristic_polynomial`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L869)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1295)
 
 ```python
 characteristic_polynomial() -> list[int]
@@ -753,7 +1043,7 @@ Eigenvalues are roots of this polynomial.
 
 ### `LinearAlgebraFp.diagonalize`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L972)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1397)
 
 ```python
 diagonalize() -> DiagonalizationResult | None
@@ -787,7 +1077,7 @@ finding for the characteristic polynomial.
 
 ### `LinearAlgebraFp.pow_by_diagonalization`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1032)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1457)
 
 ```python
 pow_by_diagonalization(k: int) -> 'LinearAlgebraFp | None'
@@ -816,7 +1106,7 @@ root finding for the characteristic polynomial.
 
 ### `LinearAlgebraFp.companion_matrix`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1065)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1490)
 
 ```python
 LinearAlgebraFp.companion_matrix(polynomial: Sequence[int]) -> 'LinearAlgebraFp'
@@ -843,7 +1133,7 @@ Companion matrix ``C`` satisfying ``C e_i = e_{i+1}`` for
 
 ### `LinearAlgebraFp.companion_power`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1098)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1523)
 
 ```python
 LinearAlgebraFp.companion_power(characteristic_polynomial: Sequence[int], k: int) -> 'LinearAlgebraFp'
@@ -876,7 +1166,7 @@ cost, up to O(n**2) when the modulus has insufficient NTT capacity.
 
 ### `LinearAlgebraFp.block_companion_matrix`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1156)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1581)
 
 ```python
 LinearAlgebraFp.block_companion_matrix(polynomials: Sequence[Sequence[int]]) -> 'LinearAlgebraFp'
@@ -903,7 +1193,7 @@ degree. Constant blocks contribute no rows or columns.
 
 ### `LinearAlgebraFp.block_companion_power`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1194)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1619)
 
 ```python
 LinearAlgebraFp.block_companion_power(polynomials: Sequence[Sequence[int]], k: int) -> 'LinearAlgebraFp'
@@ -932,7 +1222,7 @@ of the dense n by n result; b is the number of blocks.
 
 ### `LinearAlgebraFp.cyclic_frobenius_form`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1237)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1662)
 
 ```python
 cyclic_frobenius_form(*, max_retry: int = 8) -> FrobeniusCyclicForm | None
@@ -964,7 +1254,7 @@ a cyclic vector is found. None does not prove that A is non-cyclic.
 
 ### `LinearAlgebraFp.pow_by_frobenius`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1293)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1710)
 
 ```python
 pow_by_frobenius(k: int, *, max_retry: int = 0) -> 'LinearAlgebraFp'
@@ -992,7 +1282,7 @@ for block powers and reconstruction.
 
 ### `LinearAlgebraFp.frobenius_form`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1320)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1737)
 
 ```python
 frobenius_form(*, max_retry: int = 0) -> FrobeniusForm
@@ -1033,7 +1323,7 @@ before being returned. No input entries are modified.
 
 ### `LinearAlgebraFp.krylov_block_decomposition`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1679)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2096)
 
 ```python
 krylov_block_decomposition(
@@ -1075,9 +1365,74 @@ found, without generating or reducing the remaining seeds.
 
 **Space** — O(n**2).
 
+### `LinearAlgebraFp.vector_minimum_polynomial`
+
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2211)
+
+```python
+vector_minimum_polynomial(vector: Sequence[int]) -> list[int]
+```
+
+Return the monic polynomial of least degree annihilating the vector.
+
+Coefficients are in ascending degree order. The zero vector gives [1].
+Requires a square matrix over a prime field and a matching vector.
+
+**Time** — O(n + d n²) for degree d.
+
+**Space** — O(n(d+1))
+
+### `LinearAlgebraFp.minimum_polynomial`
+
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2229)
+
+```python
+minimum_polynomial(*, max_retry: int = 0) -> list[int]
+```
+
+Return the largest invariant factor in ascending degree order.
+
+The empty matrix gives [1]. Uses the same validation and retry
+policy as frobenius_form.
+
+**Time** — Same as frobenius_form.
+
+### `LinearAlgebraFp.pow_vec`
+
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2240)
+
+```python
+pow_vec(k: int, vector: Sequence[int]) -> list[int]
+```
+
+Apply A**k to a vector, using a Krylov basis for large prime-field powers.
+
+As for MatrixMod.pow_vec, k must be nonnegative and A square.
+The Krylov path aligns the shared FPS modulus with the matrix.
+
+**Time**
+
+O(n + d n² + M(d) log(k+1)) on the Krylov path of degree d,
+otherwise as for MatrixMod.pow_vec.
+
+### `LinearAlgebraFp.bilinear_power`
+
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2266)
+
+```python
+bilinear_power(k: int, left: Sequence[int], right: Sequence[int]) -> int
+```
+
+Compute leftᵀ A**k right by a bounded linear recurrence.
+
+Requires a square prime-field matrix, matching vectors and k >= 0.
+Aligns the shared FPS modulus with the matrix for nonempty inputs.
+
+**Time** — O(n³ + M(n) log(k+2)) for polynomial multiplication cost M.
+
 ### `LinearAlgebraFp.pow_by_frobenius_form`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1813)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2296)
 
 ```python
 pow_by_frobenius_form(form: FrobeniusForm, k: int) -> 'LinearAlgebraFp'
@@ -1101,7 +1456,7 @@ Compute matrix power from a supplied Frobenius form.
 
 ### `LinearAlgebraFp.submatrix`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1850)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2333)
 
 ```python
 submatrix(i: int, j: int) -> 'LinearAlgebraFp'
@@ -1124,7 +1479,7 @@ Extract submatrix by removing row i and column j.
 
 ### `LinearAlgebraFp.minor`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1872)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2355)
 
 ```python
 minor(i: int, j: int) -> int
@@ -1152,7 +1507,7 @@ by deleting row i and column j.
 
 ### `LinearAlgebraFp.cofactor`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1895)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2378)
 
 ```python
 cofactor(i: int, j: int) -> int
@@ -1180,7 +1535,7 @@ where M_ij is the minor determinant.
 
 ### `LinearAlgebraFp.adjugate`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1919)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2402)
 
 ```python
 adjugate() -> 'LinearAlgebraFp'
@@ -1201,7 +1556,7 @@ Compute adjugate (classical adjoint) matrix.
 
 ### `LinearAlgebraFp.hafnian`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L1961)
+[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L2425)
 
 ```python
 hafnian() -> int
@@ -1231,30 +1586,86 @@ This division-free method also works for composite moduli. It uses Bjorklund's a
 lower-triangular representation. The traversal is implemented with
 an explicit stack to avoid recursive calls on PyPy.
 
-### `LinearAlgebraFp.__invert__`
+## `LUFactorization`
 
-[LinearAlgebraFp methods](#linearalgebrafp-methods) · [Source](../matrix.py#L677)
+[Methods](#lufactorization-methods) · [Source](../matrix.py#L2552)
+
+Row-pivoted LU decomposition of a nonsingular prime-field matrix.
+
+The factors and modulus are snapshots. Later edits to the input
+do not affect any solve.
 
 ```python
-__invert__() -> 'LinearAlgebraFp'
+LUFactorization(lu: list[list[int]], order: list[int], determinant: int, mod: int)
 ```
 
-Compute matrix inverse.
+Take ownership of packed factors, row order, determinant and prime modulus.
 
-**Returns** — Inverse matrix such that A * A^(-1) = I
+Use LinearAlgebraFp.factorize() to construct valid factors.
 
-| Exception | Description |
-| --- | --- |
-| `ValueError` | If matrix is not square or not invertible |
-| `NotImplementedError` | If modulus is not prime |
+**Construction time** — O(n log mod)
 
-**Notes** — Can be called with ~A syntax.
+**Space** — O(n²)
 
-**Time** — O(n^3)
+**Examples**
+
+```python
+from cplib.mathematics import LinearAlgebraFp
+
+lu = LinearAlgebraFp(2, 2, [[0, 1], [1, 2]]).factorize()
+lu.solve([3, 7])  # => [1, 3]
+```
+
+### `LUFactorization` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`determinant`](#lufactorizationdeterminant) | Return the determinant including the permutation sign. | O(1) |
+| [`solve`](#lufactorizationsolve) | Solve A x = b for a vector of length n under the original modulus. | O(n²) |
+| [`solve_many`](#lufactorizationsolve_many) | Solve A X = B for the columns of an n by t matrix B. | O(n² t + n + t) |
+
+### `LUFactorization.determinant`
+
+[LUFactorization methods](#lufactorization-methods) · [Source](../matrix.py#L2581)
+
+```python
+determinant() -> int
+```
+
+Return the determinant including the permutation sign.
+
+**Time** — O(1)
+
+### `LUFactorization.solve`
+
+[LUFactorization methods](#lufactorization-methods) · [Source](../matrix.py#L2589)
+
+```python
+solve(b: Sequence[int]) -> list[int]
+```
+
+Solve A x = b for a vector of length n under the original modulus.
+
+**Time** — O(n²)
+
+### `LUFactorization.solve_many`
+
+[LUFactorization methods](#lufactorization-methods) · [Source](../matrix.py#L2609)
+
+```python
+solve_many(b: _MatrixModT) -> _MatrixModT
+```
+
+Solve A X = B for the columns of an n by t matrix B.
+
+B must use the factorization modulus. The result has the same
+concrete type as B.
+
+**Time** — O(n² t + n + t)
 
 ## `SparseMatrixMod`
 
-[Methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2088) · [Library Checker · sparse_matrix_det](../../../test/library_checker/sparse_matrix_det.test.py)
+[Methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2629) · [Library Checker · sparse_matrix_det](../../../test/library_checker/sparse_matrix_det.test.py)
 
 Sparse matrix with modular arithmetic.
 
@@ -1317,22 +1728,25 @@ matrix.matvec([1, 2])  # => [14, 0]
 | [`from_edges`](#sparsematrixmodfrom_edges) | Construct a sparse matrix from coordinate entries. | ``O(n + e log e)``, where ``e = len(entries)``. |
 | [`set_mod`](#sparsematrixmodset_mod) | Set the prime modulus shared by all instances of this class. | Primality testing plus FPS modulus initialization when it differs. Primality is deterministic below 2**64 and probabilistic above it. |
 | [`get_mod`](#sparsematrixmodget_mod) | Return the current modulus. | O(1) |
+| [`shape`](#sparsematrixmodshape) | Return the row and column counts. | O(1) |
 | [`is_square`](#sparsematrixmodis_square) | Return whether the sparse matrix is square. | O(1) |
 | [`nnz`](#sparsematrixmodnnz) | Return the number of non-zero entries currently stored. | O(1) |
 | [`to_dense`](#sparsematrixmodto_dense) | Convert the sparse matrix into a dense ``MatrixMod`` instance. | ``O(nm + nnz)`` |
 | [`matvec`](#sparsematrixmodmatvec) | Compute the matrix-vector product ``A @ vector``. | ``O(nnz + n)`` |
 | [`transpose_matvec`](#sparsematrixmodtranspose_matvec) | Compute the transposed matrix-vector product ``A^T @ vector``. | ``O(nnz + n + m)`` |
 | [`scalar_sequence`](#sparsematrixmodscalar_sequence) | Enumerate the scalar Krylov sequence ``left^T (B^i) right``. | O(length * (nnz + n + 1) + 1). |
+| [`bilinear_power`](#sparsematrixmodbilinear_power) | Compute leftᵀ A**k right by a bounded linear recurrence. | O(n(nnz + n) + M(n) log(k+2)) for polynomial multiplication cost M. |
+| [`solve`](#sparsematrixmodsolve) | Solve A x = b for a nonsingular sparse square matrix. | Cost of vector_minimum_polynomial plus O(n(nnz + n)). |
 | [`annihilating_polynomial`](#sparsematrixmodannihilating_polynomial) | Compute a monic polynomial that annihilates the Krylov orbit of ``vector``. | O(R n (nnz + n) + R M(n) log(n + 1)) in the worst case, with earlier termination on success. M(n) is polynomial multiplication cost. |
 | [`vector_minimum_polynomial`](#sparsematrixmodvector_minimum_polynomial) | Compute the minimum polynomial of the Krylov sequence generated by ``vector``. | Same as `annihilating_polynomial`. |
 | [`minimum_polynomial`](#sparsematrixmodminimum_polynomial) | Compute the minimum polynomial of the whole matrix. | O(R n (nnz + n) + R M(n) log(n + 1)) for candidate generation, where M(n) is polynomial multiplication cost. For candidate degree 1 < d < n, certification adds O(n d (nnz + n)); for d = 1 it adds O(nnz + n). No extra certification is needed for d = n. |
-| [`apply_polynomial_to_vector`](#sparsematrixmodapply_polynomial_to_vector) | Compute ``f(A) @ vector`` for a polynomial ``f``. | With a supplied relation of degree d and L input coefficients, O(M(max(L, d)) + d (nnz + n)), including validation. Without a supplied relation, add vector_minimum_polynomial's cost; constant polynomials need no relation and use O(n) time. |
-| [`pow_vec`](#sparsematrixmodpow_vec) | Compute ``A^k @ vector`` without materializing dense matrix powers. | With a supplied relation of degree d and k > 0, O(M(d) log(k + 1) + d (nnz + n)), including validation. Otherwise add annihilating_polynomial's cost. Exponent zero is O(n). |
+| [`apply_polynomial_to_vector`](#sparsematrixmodapply_polynomial_to_vector) | Compute ``f(A) @ vector`` for a polynomial ``f``. | With a supplied relation of degree d and L input coefficients, O(M(max(L, d)) + d (nnz + n)), including validation. Without a supplied relation, use O(L(nnz+n) + n) for L <= 2n+1, otherwise add the cost of vector_minimum_polynomial. |
+| [`pow_vec`](#sparsematrixmodpow_vec) | Compute ``A^k @ vector`` without materializing dense matrix powers. | With a supplied relation of degree d and k > 0, O(M(d) log(k + 1) + d (nnz + n)), including validation. Without a relation, k <= 2n takes O(n + k(nnz + n)) directly. For larger k add the cost of annihilating_polynomial. Exponent zero is O(n). |
 | [`determinant`](#sparsematrixmoddeterminant) | Compute the determinant of a sparse square matrix. | ``O(R n (nnz + n))`` |
 
 ### `SparseMatrixMod.from_edges`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2169)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2710)
 
 ```python
 SparseMatrixMod.from_edges(n: int, m: int, entries: Sequence[tuple[int, int, int]]) -> SparseMatrixMod
@@ -1355,7 +1769,7 @@ current modulus, and entries that become zero are omitted.
 
 ### `SparseMatrixMod.set_mod`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2188)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2729)
 
 ```python
 SparseMatrixMod.set_mod(mod: int, primality_check: bool = True) -> None
@@ -1381,7 +1795,7 @@ Primality is deterministic below 2**64 and probabilistic above it.
 
 ### `SparseMatrixMod.get_mod`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2214)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2755)
 
 ```python
 get_mod() -> int
@@ -1393,9 +1807,21 @@ Return the current modulus.
 
 **Time** — O(1)
 
+### `SparseMatrixMod.shape`
+
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2768)
+
+```python
+shape: tuple[int, int]
+```
+
+Return the row and column counts.
+
+**Time** — O(1)
+
 ### `SparseMatrixMod.is_square`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2226)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2776)
 
 ```python
 is_square() -> bool
@@ -1409,7 +1835,7 @@ Return whether the sparse matrix is square.
 
 ### `SparseMatrixMod.nnz`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2238)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2788)
 
 ```python
 nnz() -> int
@@ -1423,7 +1849,7 @@ Return the number of non-zero entries currently stored.
 
 ### `SparseMatrixMod.to_dense`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2250)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2800)
 
 ```python
 to_dense() -> MatrixMod
@@ -1442,7 +1868,7 @@ MatrixMod instances as for MatrixMod.set_mod().
 
 ### `SparseMatrixMod.matvec`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2272)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2822)
 
 ```python
 matvec(vector: Sequence[int], row_scale: Sequence[int] | None = None) -> list[int]
@@ -1461,7 +1887,7 @@ Compute the matrix-vector product ``A @ vector``.
 
 ### `SparseMatrixMod.transpose_matvec`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2301)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2851)
 
 ```python
 transpose_matvec(vector: Sequence[int]) -> list[int]
@@ -1483,7 +1909,7 @@ Lanczos-style solvers.
 
 ### `SparseMatrixMod.scalar_sequence`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2334)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2884)
 
 ```python
 scalar_sequence(
@@ -1519,9 +1945,41 @@ The sequence
 
 **Space** — O(length + n).
 
+### `SparseMatrixMod.bilinear_power`
+
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2946)
+
+```python
+bilinear_power(k: int, left: Sequence[int], right: Sequence[int]) -> int
+```
+
+Compute leftᵀ A**k right by a bounded linear recurrence.
+
+Requires a square prime-field matrix, matching vectors and k >= 0.
+Aligns the shared FPS modulus with the matrix for nonempty inputs.
+
+**Time** — O(n(nnz + n) + M(n) log(k+2)) for polynomial multiplication cost M.
+
+### `SparseMatrixMod.solve`
+
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2964)
+
+```python
+solve(b: Sequence[int], *, max_retry: int = 8) -> list[int]
+```
+
+Solve A x = b for a nonsingular sparse square matrix.
+
+Uses the vector minimum polynomial and checks the result.
+A singular input can still yield a solution, without any guarantee
+of uniqueness. ValueError indicates invalid input, unsuccessful
+projections or a relation with zero constant coefficient.
+
+**Time** — Cost of vector_minimum_polynomial plus O(n(nnz + n)).
+
 ### `SparseMatrixMod.annihilating_polynomial`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2399)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L3004)
 
 ```python
 annihilating_polynomial(vector: Sequence[int], *, max_retry: int = 8) -> list[int]
@@ -1572,7 +2030,7 @@ termination on success. M(n) is polynomial multiplication cost.
 
 ### `SparseMatrixMod.vector_minimum_polynomial`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2497)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L3102)
 
 ```python
 vector_minimum_polynomial(vector: Sequence[int], *, max_retry: int = 8) -> list[int]
@@ -1604,7 +2062,7 @@ For example, ``[0, 1]`` means ``m(x) = x``.
 
 ### `SparseMatrixMod.minimum_polynomial`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2530)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L3135)
 
 ```python
 minimum_polynomial(*, max_retry: int = 8) -> list[int]
@@ -1650,7 +2108,7 @@ O(nnz + n). No extra certification is needed for d = n.
 
 ### `SparseMatrixMod.apply_polynomial_to_vector`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2622)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L3227)
 
 ```python
 apply_polynomial_to_vector(
@@ -1673,9 +2131,8 @@ Compute ``f(A) @ vector`` for a polynomial ``f``.
 
 **Notes**
 
-The polynomial is first reduced modulo the minimum polynomial of
-``vector``. This keeps the computation in the Krylov subspace
-spanned by ``vector, A vector, A^2 vector, ...``.
+Without a supplied relation, degrees up to 2n use Horner's rule.
+Higher degrees are reduced modulo a vector relation.
 
 | Exception | Description |
 | --- | --- |
@@ -1685,14 +2142,14 @@ spanned by ``vector, A vector, A^2 vector, ...``.
 
 With a supplied relation of degree d and L input coefficients,
 O(M(max(L, d)) + d (nnz + n)), including validation. Without a
-supplied relation, add vector_minimum_polynomial's cost; constant
-polynomials need no relation and use O(n) time.
+supplied relation, use O(L(nnz+n) + n) for L <= 2n+1,
+otherwise add the cost of vector_minimum_polynomial.
 
 **Space** — O(n + L + d) with a supplied relation. No Krylov basis is stored.
 
 ### `SparseMatrixMod.pow_vec`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2689)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L3295)
 
 ```python
 pow_vec(
@@ -1705,7 +2162,7 @@ pow_vec(
 
 Compute ``A^k @ vector`` without materializing dense matrix powers.
 
-The method first finds a polynomial relation among
+For large powers the method finds a polynomial relation among
 ``vector, A vector, A^2 vector, ...`` and then reduces ``x^k`` modulo
 that relation. This is much faster than repeated multiplication when
 ``k`` is large.
@@ -1726,13 +2183,14 @@ that relation. This is much faster than repeated multiplication when
 
 With a supplied relation of degree d and k > 0,
 O(M(d) log(k + 1) + d (nnz + n)), including validation.
-Otherwise add annihilating_polynomial's cost. Exponent zero is O(n).
+Without a relation, k <= 2n takes O(n + k(nnz + n)) directly.
+For larger k add the cost of annihilating_polynomial. Exponent zero is O(n).
 
 **Space** — O(n + d) with a supplied relation. No Krylov basis is stored.
 
 ### `SparseMatrixMod.determinant`
 
-[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L2749)
+[SparseMatrixMod methods](#sparsematrixmod-methods) · [Source](../matrix.py#L3363)
 
 ```python
 determinant(*, max_retry: int = 8) -> int
@@ -1761,7 +2219,7 @@ scaling.
 
 ## `BitSet`
 
-[Methods](#bitset-methods) · [Source](../matrix.py#L2807) · [Library Checker · matrix_rank_mod_2](../../../test/library_checker/matrix_rank_mod_2.test.py)
+[Methods](#bitset-methods) · [Source](../matrix.py#L3421) · [Library Checker · matrix_rank_mod_2](../../../test/library_checker/matrix_rank_mod_2.test.py)
 
 Bitset backed by packed machine words.
 
@@ -1818,6 +2276,7 @@ bits.add(3)
 | --- | --- | --- |
 | [`add`](#bitsetadd) | Set bit ``x``. | O(1) |
 | [`discard`](#bitsetdiscard) | Clear bit ``x``. | O(1) |
+| [`repacked`](#bitsetrepacked) | Return an independent copy using the specified positive block width. | O(ceil(n / bit_size) + ceil(n / self.bit_size) + 1) block operations. |
 | [`__setitem__`](#bitset__setitem__) | Assign a bit by index. | O(1) for fixed block width. |
 | [`__copy__`](#bitset__copy__) | Return an independent copy with the same logical length and block width. | O(ceil(n / bit_size) + 1). |
 | [`__contains__`](#bitset__contains__) | Check membership in the set of bit indices. | O(1) for fixed block width. |
@@ -1829,7 +2288,7 @@ bits.add(3)
 
 ### `BitSet.add`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L2859)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3473)
 
 ```python
 add(x: int) -> None
@@ -1851,7 +2310,7 @@ Set bit ``x``.
 
 ### `BitSet.discard`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L2879)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3493)
 
 ```python
 discard(x: int) -> None
@@ -1867,9 +2326,21 @@ Clear bit ``x``.
 
 **Time** — O(1)
 
+### `BitSet.repacked`
+
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3645)
+
+```python
+repacked(bit_size: int) -> BitSet
+```
+
+Return an independent copy using the specified positive block width.
+
+**Time** — O(ceil(n / bit_size) + ceil(n / self.bit_size) + 1) block operations.
+
 ### `BitSet.__setitem__`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L2895)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3509)
 
 ```python
 __setitem__(x: int, v: bool) -> None
@@ -1892,7 +2363,7 @@ Assign a bit by index.
 
 ### `BitSet.__copy__`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L2918)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3532)
 
 ```python
 __copy__() -> 'BitSet'
@@ -1906,7 +2377,7 @@ Return an independent copy with the same logical length and block width.
 
 ### `BitSet.__contains__`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L2931)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3545)
 
 ```python
 __contains__(x: int) -> bool
@@ -1924,7 +2395,7 @@ Check membership in the set of bit indices.
 
 ### `BitSet.__getitem__`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L2945)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3559)
 
 ```python
 __getitem__(x: int) -> bool
@@ -1946,7 +2417,7 @@ Read a bit by index.
 
 ### `BitSet.__len__`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L2964)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3578)
 
 ```python
 __len__() -> int
@@ -1970,7 +2441,7 @@ len(bits)  # => 1
 
 ### `BitSet.__xor__`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L2981)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3595)
 
 ```python
 __xor__(other: 'BitSet') -> 'BitSet'
@@ -1992,7 +2463,7 @@ Return the symmetric difference of two bitsets.
 
 ### `BitSet.__and__`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3004)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3618)
 
 ```python
 __and__(other: 'BitSet') -> 'BitSet'
@@ -2014,7 +2485,7 @@ Return the intersection of two bitsets.
 
 ### `BitSet.__str__`
 
-[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3027)
+[BitSet methods](#bitset-methods) · [Source](../matrix.py#L3641)
 
 ```python
 __str__() -> str
@@ -2022,9 +2493,246 @@ __str__() -> str
 
 Return the bitset as a ``0``/``1`` string.
 
+## `MatrixBinaryField`
+
+[Methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3670)
+
+Dense matrix over a binary extension field, defaulting to BinaryField64.
+
+All arithmetic uses the instance's field. Indices are zero-based.
+Row operations never change the input matrix.
+
+```python
+MatrixBinaryField(
+    n: int,
+    m: int,
+    from_array: Sequence[Sequence[int]] | None = None,
+    *,
+    field: BinaryField = BinaryField64,
+)
+```
+
+**Space** — O(n(m+1)) for n rows and m columns.
+
+**Examples**
+
+```python
+from cplib.mathematics import MatrixBinaryField
+
+a = MatrixBinaryField(2, 2, [[0, 1], [1, 2]])
+a.pow_vec(4, [1, 2])  # => [21, 34]
+(~a).matvec(a.matvec([3, 7]))  # => [3, 7]
+```
+
+### `MatrixBinaryField` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`shape`](#matrixbinaryfieldshape) | Return the row and column counts. | O(1) |
+| [`identity`](#matrixbinaryfieldidentity) | Build an identity matrix. | O(n²) |
+| [`matvec`](#matrixbinaryfieldmatvec) | Multiply by a column vector. | O(n(m+1)) |
+| [`pow_vec`](#matrixbinaryfieldpow_vec) | Apply the nonnegative power A**k to a column vector. | O(n³ log(k+2)) |
+| [`bilinear_power`](#matrixbinaryfieldbilinear_power) | Compute u^T A^k v using at most 2n terms and Berlekamp–Massey. | O(n³ + M(n) log(k+2)) for polynomial multiplication cost M. |
+| [`rref`](#matrixbinaryfieldrref) | Return reduced row echelon form and increasing pivot columns. | O(nm min(n,m) + n + m) |
+| [`rank`](#matrixbinaryfieldrank) | Return the rank over this field. | O(nm min(n,m) + n + m) |
+| [`determinant`](#matrixbinaryfielddeterminant) | Return the determinant of a square matrix. | O(n³) |
+| [`linear_equations`](#matrixbinaryfieldlinear_equations) | Solve Ax=b and give a kernel basis. | O(nm min(n,m) + n + m²) |
+| [`solve_one`](#matrixbinaryfieldsolve_one) | Solve Ax=b with all free variables zero. | O(nm min(n,m) + n + m) |
+| [`null_space`](#matrixbinaryfieldnull_space) | Return a right kernel basis in increasing free column order. | O(nm min(n,m) + n + m²) |
+| [`__getitem__`](#matrixbinaryfield__getitem__) | — | — |
+| [`__setitem__`](#matrixbinaryfield__setitem__) | — | — |
+| [`__add__`](#matrixbinaryfield__add__) | — | — |
+| [`__mul__`](#matrixbinaryfield__mul__) | — | — |
+| [`__pow__`](#matrixbinaryfield__pow__) | — | — |
+| [`__invert__`](#matrixbinaryfield__invert__) | Invert a square matrix. | O(n³) |
+
+### `MatrixBinaryField.shape`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3701)
+
+```python
+shape: tuple[int, int]
+```
+
+Return the row and column counts.
+
+**Time** — O(1)
+
+### `MatrixBinaryField.identity`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3716)
+
+```python
+MatrixBinaryField.identity(n: int, *, field: BinaryField = BinaryField64) -> MatrixBinaryField
+```
+
+Build an identity matrix.
+
+**Time** — O(n²)
+
+### `MatrixBinaryField.matvec`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3752)
+
+```python
+matvec(vector: Sequence[int]) -> list[int]
+```
+
+Multiply by a column vector.
+
+**Time** — O(n(m+1))
+
+### `MatrixBinaryField.pow_vec`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3782)
+
+```python
+pow_vec(k: int, vector: Sequence[int]) -> list[int]
+```
+
+Apply the nonnegative power A**k to a column vector.
+
+**Time** — O(n³ log(k+2))
+
+### `MatrixBinaryField.bilinear_power`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3800)
+
+```python
+bilinear_power(u: Sequence[int], v: Sequence[int], k: int) -> int
+```
+
+Compute u^T A^k v using at most 2n terms and Berlekamp–Massey.
+
+**Time** — O(n³ + M(n) log(k+2)) for polynomial multiplication cost M.
+
+### `MatrixBinaryField.rref`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3855)
+
+```python
+rref() -> tuple[MatrixBinaryField, list[int]]
+```
+
+Return reduced row echelon form and increasing pivot columns.
+
+**Time** — O(nm min(n,m) + n + m)
+
+### `MatrixBinaryField.rank`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3864)
+
+```python
+rank() -> int
+```
+
+Return the rank over this field.
+
+**Time** — O(nm min(n,m) + n + m)
+
+### `MatrixBinaryField.determinant`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3872)
+
+```python
+determinant() -> int
+```
+
+Return the determinant of a square matrix.
+
+**Time** — O(n³)
+
+### `MatrixBinaryField.linear_equations`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3912)
+
+```python
+linear_equations(b: Sequence[int]) -> LinearEquationResult
+```
+
+Solve Ax=b and give a kernel basis. Inconsistency raises ValueError.
+
+**Time** — O(nm min(n,m) + n + m²)
+
+### `MatrixBinaryField.solve_one`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3920)
+
+```python
+solve_one(b: Sequence[int]) -> list[int]
+```
+
+Solve Ax=b with all free variables zero. Inconsistency raises ValueError.
+
+**Time** — O(nm min(n,m) + n + m)
+
+### `MatrixBinaryField.null_space`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3928)
+
+```python
+null_space() -> list[list[int]]
+```
+
+Return a right kernel basis in increasing free column order.
+
+**Time** — O(nm min(n,m) + n + m²)
+
+### `MatrixBinaryField.__getitem__`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3709)
+
+```python
+__getitem__(idxs: tuple[int, int]) -> int
+```
+
+### `MatrixBinaryField.__setitem__`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3712)
+
+```python
+__setitem__(idxs: tuple[int, int], value: int) -> None
+```
+
+### `MatrixBinaryField.__add__`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3732)
+
+```python
+__add__(other: MatrixBinaryField) -> MatrixBinaryField
+```
+
+### `MatrixBinaryField.__mul__`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3740)
+
+```python
+__mul__(other: MatrixBinaryField) -> MatrixBinaryField
+```
+
+### `MatrixBinaryField.__pow__`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3769)
+
+```python
+__pow__(k: int) -> MatrixBinaryField
+```
+
+### `MatrixBinaryField.__invert__`
+
+[MatrixBinaryField methods](#matrixbinaryfield-methods) · [Source](../matrix.py#L3881)
+
+```python
+__invert__() -> MatrixBinaryField
+```
+
+Invert a square matrix. Singular matrices raise ValueError.
+
+**Time** — O(n³)
+
 ## `MatrixBit`
 
-[Methods](#matrixbit-methods) · [Source](../matrix.py#L3053)
+[Methods](#matrixbit-methods) · [Source](../matrix.py#L3940)
 
 Matrix class for Mod 2 operations using bit manipulation.
 
@@ -2107,19 +2815,28 @@ multiplication, ``p`` is the shared dimension.
 | --- | --- | --- |
 | [`from_bitset`](#matrixbitfrom_bitset) | Create MatrixBit from a list of BitSet rows. | O(n + sum(ceil(m / row.bit_size)) + n * ceil(m / 63)) block operations. |
 | [`transpose`](#matrixbittranspose) | Compute matrix transpose. | ``O(nm)`` |
+| [`shape`](#matrixbitshape) | Return the row and column counts. | O(1) |
 | [`is_square`](#matrixbitis_square) | Check if the matrix is square (n = m). | O(1) |
+| [`identity`](#matrixbitidentity) | Return the n by n identity over GF(2). | O(n(ceil(n/63)+1)) |
+| [`matvec`](#matrixbitmatvec) | Multiply by a column vector of length m over GF(2). | O(m + n(ceil(m/63)+1)) |
+| [`boolean_product`](#matrixbitboolean_product) | Compute the Boolean OR-AND product of compatible bit matrices. | O(n(p+1)(ceil(m/63)+1)) |
+| [`boolean_power`](#matrixbitboolean_power) | Return reachability in exactly k steps for a square adjacency matrix. | O(n(n+1)(ceil(n/63)+1) log(k+2)) |
+| [`rref`](#matrixbitrref) | Return the reduced row echelon form and increasing pivot column indices. | O(nm + n + r n ceil(m/63)) for rank r. |
+| [`null_space`](#matrixbitnull_space) | Return a right kernel basis in increasing free column order. | O(nm + n + r n ceil(m/63) + m²) for rank r. |
+| [`solve_one`](#matrixbitsolve_one) | Solve A x = b with free variables set to zero, without building a basis. | O(nm + n + m + r n ceil(m/63)) for rank r. |
 | [`rank`](#matrixbitrank) | Compute rank of matrix in GF(2). | ``O(nm + r n ceil(m / word_size))``, where ``r`` is the rank. |
 | [`determinant`](#matrixbitdeterminant) | Compute determinant of square matrix in GF(2). | Same as `rank`. |
 | [`linear_equations`](#matrixbitlinear_equations) | Solve system of linear equations Ax = b in GF(2). | O(n * (m + 1) + r n ceil((m + 1) / word_size) + (m - r) * m), where r is the matrix rank. The final term accounts for the basis. |
 | [`__str__`](#matrixbit__str__) | String representation of the matrix. | — |
 | [`__getitem__`](#matrixbit__getitem__) | Get matrix element at given indices. | O(1). |
 | [`__setitem__`](#matrixbit__setitem__) | Set matrix element at given indices. | O(1). |
-| [`__mul__`](#matrixbit__mul__) | Matrix multiplication in GF(2). | O(n p (ceil(m / word_size) + 1) + n * (ceil(m / word_size) + 1)) for an ``n x p`` matrix multiplied by a ``p x m`` matrix. |
+| [`__mul__`](#matrixbit__mul__) | Multiply over GF(2) using XOR to combine selected rows. | O(n(p+1)(ceil(m/63)+1)) |
+| [`__pow__`](#matrixbit__pow__) | Raise a square matrix to a nonnegative power over GF(2). | O(n(n+1)(ceil(n/63)+1) log(k+2)) |
 | [`__invert__`](#matrixbit__invert__) | Compute matrix inverse in GF(2). | O(n**2 * (ceil(2 * n / word_size) + 1)). |
 
 ### `MatrixBit.from_bitset`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3134)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4021)
 
 ```python
 MatrixBit.from_bitset(n: int, m: int, bitsets: Sequence[BitSet]) -> 'MatrixBit'
@@ -2143,7 +2860,7 @@ Create MatrixBit from a list of BitSet rows.
 
 ### `MatrixBit.transpose`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3203)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4090)
 
 ```python
 transpose() -> 'MatrixBit'
@@ -2155,9 +2872,21 @@ Compute matrix transpose.
 
 **Time** — ``O(nm)``
 
+### `MatrixBit.shape`
+
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4107)
+
+```python
+shape: tuple[int, int]
+```
+
+Return the row and column counts.
+
+**Time** — O(1)
+
 ### `MatrixBit.is_square`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3219)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4115)
 
 ```python
 is_square() -> bool
@@ -2169,9 +2898,111 @@ Check if the matrix is square (n = m).
 
 **Time** — O(1)
 
+### `MatrixBit.identity`
+
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4128)
+
+```python
+MatrixBit.identity(n: int) -> MatrixBit
+```
+
+Return the n by n identity over GF(2).
+
+**Time** — O(n(ceil(n/63)+1))
+
+### `MatrixBit.matvec`
+
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4139)
+
+```python
+matvec(vector: Sequence[int]) -> list[int]
+```
+
+Multiply by a column vector of length m over GF(2).
+
+**Time** — O(m + n(ceil(m/63)+1))
+
+### `MatrixBit.boolean_product`
+
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4167)
+
+```python
+boolean_product(other: MatrixBit) -> MatrixBit
+```
+
+Compute the Boolean OR-AND product of compatible bit matrices.
+
+Multiple witnesses still yield one. Ordinary multiplication returns parity.
+
+**Time** — O(n(p+1)(ceil(m/63)+1))
+
+**Examples**
+
+```python
+from cplib.mathematics import MatrixBit
+
+a = MatrixBit(1, 2, [[1, 1]])
+b = a.transpose()
+(a * b)[0, 0], a.boolean_product(b)[0, 0]  # => (0, 1)
+```
+
+### `MatrixBit.boolean_power`
+
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4236)
+
+```python
+boolean_power(k: int) -> MatrixBit
+```
+
+Return reachability in exactly k steps for a square adjacency matrix.
+
+Uses Boolean products. Exponent zero returns the identity.
+
+**Time** — O(n(n+1)(ceil(n/63)+1) log(k+2))
+
+### `MatrixBit.rref`
+
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4299)
+
+```python
+rref() -> tuple[MatrixBit, list[int]]
+```
+
+Return the reduced row echelon form and increasing pivot column indices.
+
+**Time** — O(nm + n + r n ceil(m/63)) for rank r.
+
+### `MatrixBit.null_space`
+
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4311)
+
+```python
+null_space() -> list[list[int]]
+```
+
+Return a right kernel basis in increasing free column order.
+
+**Time** — O(nm + n + r n ceil(m/63) + m²) for rank r.
+
+### `MatrixBit.solve_one`
+
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4319)
+
+```python
+solve_one(b: Sequence[int]) -> list[int]
+```
+
+Solve A x = b with free variables set to zero, without building a basis.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If no solution exists or dimensions are incompatible. |
+
+**Time** — O(nm + n + m + r n ceil(m/63)) for rank r.
+
 ### `MatrixBit.rank`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3261)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4334)
 
 ```python
 rank() -> int
@@ -2185,7 +3016,7 @@ Compute rank of matrix in GF(2).
 
 ### `MatrixBit.determinant`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3294)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4346)
 
 ```python
 determinant() -> int
@@ -2203,7 +3034,7 @@ Compute determinant of square matrix in GF(2).
 
 ### `MatrixBit.linear_equations`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3368)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4388)
 
 ```python
 linear_equations(b: list[int]) -> LinearEquationResult
@@ -2237,7 +3068,7 @@ where r is the matrix rank. The final term accounts for the basis.
 
 ### `MatrixBit.__str__`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3158)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4045)
 
 ```python
 __str__() -> str
@@ -2247,7 +3078,7 @@ String representation of the matrix.
 
 ### `MatrixBit.__getitem__`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3162)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4049)
 
 ```python
 __getitem__(idxs: tuple[int, int]) -> int
@@ -2269,7 +3100,7 @@ Get matrix element at given indices.
 
 ### `MatrixBit.__setitem__`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3182)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4069)
 
 ```python
 __setitem__(idxs: tuple[int, int], value: int) -> None
@@ -2292,32 +3123,31 @@ Set matrix element at given indices.
 
 ### `MatrixBit.__mul__`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3231)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4159)
 
 ```python
-__mul__(other: 'MatrixBit') -> 'MatrixBit'
+__mul__(other: MatrixBit) -> MatrixBit
 ```
 
-Matrix multiplication in GF(2).
+Multiply over GF(2) using XOR to combine selected rows.
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `other` | `'MatrixBit'` | Right matrix for multiplication |
+**Time** — O(n(p+1)(ceil(m/63)+1))
 
-**Returns** — MatrixBit: Result of matrix multiplication in GF(2)
+### `MatrixBit.__pow__`
 
-| Exception | Description |
-| --- | --- |
-| `ValueError` | If dimensions are incompatible |
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4228)
 
-**Time**
+```python
+__pow__(k: int) -> MatrixBit
+```
 
-O(n p (ceil(m / word_size) + 1) + n * (ceil(m / word_size) + 1)) for an ``n x p`` matrix multiplied
-by a ``p x m`` matrix.
+Raise a square matrix to a nonnegative power over GF(2).
+
+**Time** — O(n(n+1)(ceil(n/63)+1) log(k+2))
 
 ### `MatrixBit.__invert__`
 
-[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L3313)
+[MatrixBit methods](#matrixbit-methods) · [Source](../matrix.py#L4365)
 
 ```python
 __invert__() -> 'MatrixBit'
@@ -2333,9 +3163,66 @@ Compute matrix inverse in GF(2).
 
 **Time** — O(n**2 * (ceil(2 * n / word_size) + 1)).
 
+## `score_product`
+
+[Source](../matrix.py#L4431)
+
+Compose integer min-plus or max-plus transitions.
+
+None means unreachable. Each entry minimizes the sum over intermediate
+states, or maximizes it with maximize=True. Rows are sources. Inputs
+must be compatible rectangular matrices. An empty input has shape (0, 0).
+
+```python
+score_product(
+    left: Sequence[Sequence[int | None]],
+    right: Sequence[Sequence[int | None]],
+    *,
+    maximize: bool = False,
+) -> list[list[int | None]]
+```
+
+**Time** — O(n p m + n(p + m + 1) + p) for n by p and p by m inputs.
+
+**Examples**
+
+```python
+from cplib.mathematics import score_product
+
+score_product([[2, None, -1]], [[3], [0], [4]])  # => [[3]]
+```
+
+## `score_power`
+
+[Source](../matrix.py#L4468)
+
+Find minimum or maximum costs of walks of exactly k steps.
+
+Use a square cost matrix with None for missing edges and k >= 0.
+Exponent zero gives zero on the diagonal and None elsewhere.
+
+```python
+score_power(
+    matrix: Sequence[Sequence[int | None]],
+    k: int,
+    *,
+    maximize: bool = False,
+) -> list[list[int | None]]
+```
+
+**Time** — O(n³ log(k+1) + n²)
+
+**Examples**
+
+```python
+from cplib.mathematics import score_power
+
+score_power([[None, 2], [-3, None]], 2)  # => [[-1, None], [None, -1]]
+```
+
 ## `integer_outer_products`
 
-[Source](../matrix.py#L3453)
+[Source](../matrix.py#L4496)
 
 Decompose an integer matrix into at most min(n,m) integer outer products.
 

@@ -104,6 +104,7 @@ assert sa.compare_substrings(1, 4, 3, 6) == 0
 from cplib.string import AhoCorasick, AutomatonDP, count_avoiding
 
 assert count_avoiding(4, ["aa"], "ab", power=True) == 8
+assert AutomatonDP([[0, 1], [0, -1]]).count_total(4, power=True) == 8
 ac = AhoCorasick()
 for word in ("ab", "ba"):
     ac.insert(word)
@@ -119,6 +120,11 @@ each state. For long walks and small state sets, `power=True` uses matrix
 exponentiation. `transition_matrix()` uses [destination][source] order.
 `count_covering` includes the starting mask and uses 2^bits entries per state.
 `count_avoiding` constructs only reachable safe states for the DP.
+
+Use `count_total(length, mod, power=True)` for the sum over all states.
+When the modulus matches the current prime FPS modulus, long walks use
+a recurrence of order at most the number of states. Other moduli use
+the same computation as `counts`.
 
 ## Multiple input strings
 
@@ -202,6 +208,37 @@ expected O(log n) time. In `move(l, r, dest)`, dest is a position in the
 shortened string after cutting [l, r). `str(rh)` extracts the current text
 in O(n). The hash convention matches the fixed-size classes.
 
+## Hashing sequences with XOR updates
+
+`RollingHashBinaryField64` uses Unicode code points or the low 64 bits of
+integers. For equal lengths and a common base, elementwise XOR of two
+sequences gives the XOR of their hashes. The default base is shared in one
+process. Pass a fixed `base` to reproduce results across runs. Compare
+lengths as well as hashes and allow for possible collisions.
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64, RollingHashBinaryField64
+
+h = DynamicRollingHashBinaryField64([3, 5, 8])
+mask = RollingHashBinaryField64([7, 7, 0])
+expected = h.get_hash(0, 3) ^ mask.get_hash(0, 3)
+h.range_xor(0, 2, 7)
+assert h.get_hash(0, 3) == expected
+h.set(2, 4)
+assert h.is_palindrome(0, 3)
+```
+
+Both versions support `concat`, reverse hashes, palindrome tests, `lcp` and
+`lcs`. Static range hashes take O(1). Dynamic range hashes, point assignment
+and range XOR take O(log n). The dynamic tree stores the sum of powers of
+the base for each length, so it can update a whole segment at once.
+
+[ABC150 F](../../test/atcoder/abc150f/xor_hash.py) updates a polynomial
+hash as the sequence rotates and computes the effect of a common XOR mask.
+[ABC331 F](../../test/atcoder/abc331f/binary_field_hash.py) combines
+`BinaryField64` with two XOR Fenwick trees for dynamic palindrome queries.
+Both examples use randomized hashes.
+
 <!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
      python3 scripts/generate_readmes.py --package string
      Append --check to check for outdated files without writing. -->
@@ -233,6 +270,8 @@ in O(n). The hash convention matches the fixed-size classes.
 | [`DynamicRollingHashMersenneMod`](docs/hashing.md#dynamicrollinghashmersennemod) | class | A class implementing dynamic rolling hash with Mersenne prime modulo (2^61 - 1). |
 | [`find_2d_pattern`](docs/hashing.md#find_2d_pattern) | function | Find all top-left positions where a 2D character pattern appears. |
 | [`EditableRollingHash`](docs/hashing.md#editablerollinghash) | class | Bidirectional hash of an editable string using an implicit treap. |
+| [`RollingHashBinaryField64`](docs/hashing.md#rollinghashbinaryfield64) | class | Bidirectional polynomial hashes of strings or integer sequences over GF(2^64). |
+| [`DynamicRollingHashBinaryField64`](docs/hashing.md#dynamicrollinghashbinaryfield64) | class | Bidirectional GF(2^64) hashes with point assignment and range XOR. |
 
 ### [`matching.py`](docs/matching.md)
 

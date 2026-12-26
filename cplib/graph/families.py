@@ -135,57 +135,6 @@ class _RootedForestData:
         return self.parent[u]
 
 
-class _ComponentNamoriAdapter:
-    """Global/local index adapter for embedding Namori inside Pseudoforest."""
-
-    def __init__(self, graph: Graph, vertices: list[int]) -> None:
-        self.global_to_local = {v: i for i, v in enumerate(vertices)}
-        self.local_to_global = vertices[:]
-        local_graph = Graph(len(vertices))
-        vertex_set = set(vertices)
-        edge_ids: set[int] = set()
-        for v in vertices:
-            for u, e in graph.graph[v]:
-                if u in vertex_set:
-                    edge_ids.add(int(e))
-        local_to_global_edge: list[int] = []
-        for e in sorted(edge_ids):
-            u, v = graph.edges[e]
-            local_graph.add_edge(Node(self.global_to_local[int(u)]), Node(self.global_to_local[int(v)]), graph.wt[e])
-            local_to_global_edge.append(e)
-        self.namori = Namori(local_graph)
-        self.cycle = [self.local_to_global[v] for v in self.namori.cycle]
-        self.cycle_edges = [local_to_global_edge[e] for e in self.namori.cycle_edges]
-        self.cycle_prefix_weight = self.namori.cycle_prefix_weight[:]
-
-    def _local(self, v: int) -> int:
-        return self.global_to_local[v]
-
-    def cycle_root(self, v: int) -> int:
-        return self.local_to_global[self.namori.cycle_root(self._local(v))]
-
-    def hops_to_cycle(self, v: int) -> int:
-        return self.namori.hops_to_cycle(self._local(v))
-
-    def cycle_hops(self, u: int, v: int) -> int:
-        return self.namori.cycle_hops(self._local(u), self._local(v))
-
-    def cycle_dist(self, u: int, v: int) -> int:
-        return self.namori.cycle_dist(self._local(u), self._local(v))
-
-    def hops(self, u: int, v: int) -> int:
-        return self.namori.hops(self._local(u), self._local(v))
-
-    def dist(self, u: int, v: int) -> int:
-        return self.namori.dist(self._local(u), self._local(v))
-
-    def path_length(self, u: int, v: int) -> tuple[int, int]:
-        return self.namori.path_length(self._local(u), self._local(v))
-
-    def weighted_path_length(self, u: int, v: int) -> tuple[int, int]:
-        return self.namori.weighted_path_length(self._local(u), self._local(v))
-
-
 class FunctionalGraph(Generic[ValueT]):
     """
     Functional graph with cycle decomposition and optional walk aggregation.
@@ -1354,6 +1303,56 @@ class Pseudoforest:
         False
     """
 
+    class _ComponentNamoriAdapter:
+        """Global/local index adapter for embedding Namori inside Pseudoforest."""
+
+        def __init__(self, graph: Graph, vertices: list[int]) -> None:
+            self.global_to_local = {v: i for i, v in enumerate(vertices)}
+            self.local_to_global = vertices[:]
+            local_graph = Graph(len(vertices))
+            vertex_set = set(vertices)
+            edge_ids: set[int] = set()
+            for v in vertices:
+                for u, e in graph.graph[v]:
+                    if u in vertex_set:
+                        edge_ids.add(int(e))
+            local_to_global_edge: list[int] = []
+            for e in sorted(edge_ids):
+                u, v = graph.edges[e]
+                local_graph.add_edge(Node(self.global_to_local[int(u)]), Node(self.global_to_local[int(v)]), graph.wt[e])
+                local_to_global_edge.append(e)
+            self.namori = Namori(local_graph)
+            self.cycle = [self.local_to_global[v] for v in self.namori.cycle]
+            self.cycle_edges = [local_to_global_edge[e] for e in self.namori.cycle_edges]
+            self.cycle_prefix_weight = self.namori.cycle_prefix_weight[:]
+
+        def _local(self, v: int) -> int:
+            return self.global_to_local[v]
+
+        def cycle_root(self, v: int) -> int:
+            return self.local_to_global[self.namori.cycle_root(self._local(v))]
+
+        def hops_to_cycle(self, v: int) -> int:
+            return self.namori.hops_to_cycle(self._local(v))
+
+        def cycle_hops(self, u: int, v: int) -> int:
+            return self.namori.cycle_hops(self._local(u), self._local(v))
+
+        def cycle_dist(self, u: int, v: int) -> int:
+            return self.namori.cycle_dist(self._local(u), self._local(v))
+
+        def hops(self, u: int, v: int) -> int:
+            return self.namori.hops(self._local(u), self._local(v))
+
+        def dist(self, u: int, v: int) -> int:
+            return self.namori.dist(self._local(u), self._local(v))
+
+        def path_length(self, u: int, v: int) -> tuple[int, int]:
+            return self.namori.path_length(self._local(u), self._local(v))
+
+        def weighted_path_length(self, u: int, v: int) -> tuple[int, int]:
+            return self.namori.weighted_path_length(self._local(u), self._local(v))
+
     def __init__(self, graph: Graph) -> None:
         """
         Build a pseudoforest decomposition from an undirected graph.
@@ -1393,7 +1392,7 @@ class Pseudoforest:
         self.component_cycle_vertices: list[list[int]] = []
         self.component_cycle_edges: list[list[int]] = []
         self._component_cycle_prefix_weight: list[list[int]] = []
-        self._component_namori: list[_ComponentNamoriAdapter | None] = []
+        self._component_namori: list[Pseudoforest._ComponentNamoriAdapter | None] = []
         self._build_components()
 
         deg = [len(adj) for adj in graph.graph]
@@ -1418,7 +1417,7 @@ class Pseudoforest:
             has_cycle = len(cyc) > 0
             self.component_has_cycle.append(has_cycle)
             if has_cycle:
-                adapter = _ComponentNamoriAdapter(graph, vertices)
+                adapter = Pseudoforest._ComponentNamoriAdapter(graph, vertices)
                 self._component_namori.append(adapter)
                 self.component_cycle_vertices.append(adapter.cycle)
                 self.component_cycle_edges.append(adapter.cycle_edges)

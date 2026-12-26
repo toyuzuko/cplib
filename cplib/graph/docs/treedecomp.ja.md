@@ -92,12 +92,14 @@ list(hld.path_ranges(Node(0), Node(0), edge_query=True))  # => [(3, 3)]
 | [`subtree_range`](#heavylightdecompositionsubtree_range) | 根付き部分木に対応する半開区間を返します。 | O(1) |
 | [`dist`](#heavylightdecompositiondist) | 2 頂点間の重み付き距離を返します。 | O(log n) |
 | [`hops`](#heavylightdecompositionhops) | 2 頂点間の経路に含まれる辺数を返します。 | O(log n) |
+| [`kth_ancestor`](#heavylightdecompositionkth_ancestor) | v から根に向かって辺を k 本進んだ頂点を返します。根を越える場合は -1 を返します。 | O(log n) |
+| [`jump`](#heavylightdecompositionjump) | u から v に向かって辺を k 本進んだ頂点を返します。v を越える場合は -1 を返します。 | O(log n) |
 | [`convert_array`](#heavylightdecompositionconvert_array) | 頂点番号順の配列を HLD 順に並べ替えます。 | O(n) |
 | [`get_vertex`](#heavylightdecompositionget_vertex) | HLD 順で指定した位置にある頂点の元の頂点番号を返します。 | O(1) |
 
 ### `HeavyLightDecomposition.lca`
 
-[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L125)
+[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L130)
 
 ```python
 lca(u: Node, v: Node) -> Node
@@ -116,7 +118,7 @@ lca(u: Node, v: Node) -> Node
 
 ### `HeavyLightDecomposition.path_ranges`
 
-[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L146)
+[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L151)
 
 ```python
 path_ranges(u: Node, v: Node, edge_query: bool = False) -> Iterator[tuple[int, int]]
@@ -142,7 +144,7 @@ path_ranges(u: Node, v: Node, edge_query: bool = False) -> Iterator[tuple[int, i
 
 ### `HeavyLightDecomposition.subtree_range`
 
-[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L185)
+[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L190)
 
 ```python
 subtree_range(v: Node) -> tuple[int, int]
@@ -162,7 +164,7 @@ tuple[int, int]: HLD 順で ``v`` の部分木にちょうど対応する半開�
 
 ### `HeavyLightDecomposition.dist`
 
-[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L204)
+[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L209)
 
 ```python
 dist(u: Node, v: Node) -> int
@@ -181,7 +183,7 @@ dist(u: Node, v: Node) -> int
 
 ### `HeavyLightDecomposition.hops`
 
-[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L220)
+[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L225)
 
 ```python
 hops(u: Node, v: Node) -> int
@@ -198,9 +200,73 @@ hops(u: Node, v: Node) -> int
 
 **時間計算量** — O(log n)
 
+### `HeavyLightDecomposition.kth_ancestor`
+
+[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L241)
+
+```python
+kth_ancestor(v: Node, k: int) -> Node
+```
+
+v から根に向かって辺を k 本進んだ頂点を返します。根を越える場合は -1 を返します。
+
+辺の重みは無視します。k = 0 のときは v を返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | 頂点が範囲外の場合。 |
+| `ValueError` | k が負の場合。 |
+
+**時間計算量** — O(log n)
+
+**使用例**
+
+```python
+from cplib.graph import HeavyLightDecomposition, Tree
+
+tree = Tree(3)
+tree.add_edge(0, 1, 8)
+tree.add_edge(1, 2, 5)
+tree.build()
+hld = HeavyLightDecomposition(tree)
+[hld.kth_ancestor(2, k) for k in range(4)]  # => [2, 1, 0, -1]
+```
+
+### `HeavyLightDecomposition.jump`
+
+[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L273)
+
+```python
+jump(u: Node, v: Node, k: int) -> Node
+```
+
+u から v に向かって辺を k 本進んだ頂点を返します。v を越える場合は -1 を返します。
+
+辺の重みは無視します。k = 0 のときは u を返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | 頂点が範囲外の場合。 |
+| `ValueError` | k が負の場合。 |
+
+**時間計算量** — O(log n)
+
+**使用例**
+
+```python
+from cplib.graph import HeavyLightDecomposition, Tree
+
+tree = Tree(3)
+tree.add_edge(0, 1)
+tree.add_edge(0, 2)
+tree.build()
+hld = HeavyLightDecomposition(tree)
+[hld.jump(1, 2, k) for k in range(4)]  # => [1, 0, 2, -1]
+```
+
 ### `HeavyLightDecomposition.convert_array`
 
-[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L236)
+[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L304)
 
 ```python
 convert_array(arr: list[T]) -> list[T]
@@ -218,7 +284,7 @@ convert_array(arr: list[T]) -> list[T]
 
 ### `HeavyLightDecomposition.get_vertex`
 
-[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L251)
+[HeavyLightDecomposition のメソッド](#heavylightdecomposition-メソッド) · [ソース](../treedecomp.py#L319)
 
 ```python
 get_vertex(i: int) -> Node
@@ -236,7 +302,7 @@ HLD 順で指定した位置にある頂点の元の頂点番号を返します�
 
 ## `CentroidDecomposition`
 
-[メソッド](#centroiddecomposition-メソッド) · [ソース](../treedecomp.py#L267)
+[メソッド](#centroiddecomposition-メソッド) · [ソース](../treedecomp.py#L335)
 
 静的な木の重心分解。
 
@@ -258,6 +324,7 @@ CentroidDecomposition(tree: Tree)
 | --- | --- |
 | `tree` | 元の木。 |
 | `n` | 頂点数。 |
+| `root` | 最初に選んだ重心。重心木の根にあたります。 |
 | `cdpar` | 重心木上の各頂点の親。重心木の根では ``-1``。 |
 | `used` | 頂点がすでに重心に選ばれているかどうか。 |
 | `size` | 現在分解中の連結成分における一時的な部分木サイズ。 |
@@ -273,13 +340,16 @@ CentroidDecomposition(tree: Tree)
 **使用例**
 
 ```python
-from cplib.graph import CentroidDecomposition, Tree
+from cplib.graph import CentroidDecomposition, Node, Tree
 
 tree = Tree(3)
 tree.add_edge(0, 1)
 tree.add_edge(1, 2)
 tree.build()
-CentroidDecomposition(tree).cdpar  # => [1, -1, 1]
+cd = CentroidDecomposition(tree)
+cd.cdpar  # => [1, -1, 1]
+cd.root, list(cd.ancestors(Node(2)))  # => (1, [2, 1])
+cd.centroid_lca(Node(0), Node(2))  # => 1
 ```
 
 ### `CentroidDecomposition` メソッド
@@ -287,40 +357,95 @@ CentroidDecomposition(tree).cdpar  # => [1, -1, 1]
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
 | [`build_with_callbacks`](#centroiddecompositionbuild_with_callbacks) | コールバックを呼び出しながら重心分解を構築します。 | ``O(n log n)`` に加え、コールバック呼び出しの合計コスト。 |
+| [`ancestors`](#centroiddecompositionancestors) | 重心木で ``v`` から ``root`` までのパスをたどり、両端を含むすべての頂点を順に列挙します。 | O(log n) |
+| [`centroid_lca`](#centroiddecompositioncentroid_lca) | 重心木上で 2 頂点の最小共通祖先を返します。 | O(log n) |
 
 ### `CentroidDecomposition.build_with_callbacks`
 
-[CentroidDecomposition のメソッド](#centroiddecomposition-メソッド) · [ソース](../treedecomp.py#L379)
+[CentroidDecomposition のメソッド](#centroiddecomposition-メソッド) · [ソース](../treedecomp.py#L478)
 
 ```python
 CentroidDecomposition.build_with_callbacks(
     tree: Tree,
-    process_centroid: Callable[['CentroidDecomposition', Node], None],
-    process_child: Callable[['CentroidDecomposition', Node, Node, int, int], None],
+    process_centroid: Callable[['CentroidDecomposition', Node], None] | None = None,
+    process_child: Callable[['CentroidDecomposition', Node, Node, int, int], None] | None = None,
 ) -> 'CentroidDecomposition'
 ```
 
 コールバックを呼び出しながら重心分解を構築します。
 
-分解途中の連結成分を前処理する必要がある、重心分解を使ったデータ構造向けの別のコンストラクタです。
+どちらのコールバックも省略できます。各重心ではまず ``process_centroid`` を呼びます。``cd.subtree_idx`` で隣り合う境界を l, r とすると、``cd.dfs_order`` の区間 ``[l, r)`` が子成分に対応し、その根は ``cd.dfs_order[l]`` です。
+
+区間順に ``process_child`` を呼び、呼び出しのたびにその子成分の重心の親を記録してから次の区間に進みます。探索用の配列は現在処理中の成分を表し、分解が進むと上書きされます。
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
 | `tree` | `Tree` | 分解対象の構築済み根付き木。 |
-| `process_centroid` | `Callable[['CentroidDecomposition', Node], None]` | 現在の連結成分を走査した後、選んだ重心ごとに 1 回呼び出すコールバック。構築途中の分解オブジェクトと重心の頂点が引数として渡されます。 |
-| `process_child` | `Callable[['CentroidDecomposition', Node, Node, int, int], None]` | 現在の重心を取り除いてできる連結成分ごとに 1 回呼び出されるコールバック。引数は順に、(1) 分解オブジェクト、(2) 現在の重心、(3) 今回の DFS でその成分の根となる頂点、(4) ``cd.dfs_order`` でその成分が始まる位置、(5) その成分の最後の要素の次の位置です。``cd.dfs_order``、``cd.subtree_idx``、``cd.dep``、``cd.par``、``cd.size`` などの一時配列は、現在分解している連結成分だけを表し、以降の分解で上書きされます。 |
+| `process_centroid` | `Callable[['CentroidDecomposition', Node], None] \| None` | 現在の連結成分を走査した後、選んだ重心ごとに 1 回呼び出すコールバック。構築途中の分解オブジェクトと重心の頂点が引数として渡されます。 |
+| `process_child` | `Callable[['CentroidDecomposition', Node, Node, int, int], None] \| None` | 子成分の区間ごとに ``process_child(cd, centroid, child_root, l, r)`` の形で呼ぶ関数。 |
 
 **戻り値** — CentroidDecomposition：構築済みの分解オブジェクト。
 
 **時間計算量** — ``O(n log n)`` に加え、コールバック呼び出しの合計コスト。
 
+### `CentroidDecomposition.ancestors`
+
+[CentroidDecomposition のメソッド](#centroiddecomposition-メソッド) · [ソース](../treedecomp.py#L516)
+
+```python
+ancestors(v: Node) -> Iterator[Node]
+```
+
+重心木で ``v`` から ``root`` までのパスをたどり、両端を含むすべての頂点を順に列挙します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `v` | `Node` | 始点。 |
+
+**生成する値** — パス上の頂点を根に向かう順に返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | ``v`` が ``[0, n)`` の範囲外の場合。 |
+
+**時間計算量** — O(log n)
+
+**空間計算量** — 補助領域は O(1) です。
+
+### `CentroidDecomposition.centroid_lca`
+
+[CentroidDecomposition のメソッド](#centroiddecomposition-メソッド) · [ソース](../treedecomp.py#L540)
+
+```python
+centroid_lca(u: Node, v: Node) -> Node
+```
+
+重心木上で 2 頂点の最小共通祖先を返します。
+
+この重心は元の木で 2 頂点を結ぶパス上にあります。元の根付き木での最小共通祖先とは異なる場合があります。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `u` | `Node` | 1 つ目の頂点。 |
+| `v` | `Node` | 2 つ目の頂点。 |
+
+**戻り値** — 重心木で両頂点から根へ向かうパスが最初に合流する頂点。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | いずれかの頂点が ``[0, n)`` の範囲外の場合。 |
+
+**時間計算量** — O(log n)
+
+**空間計算量** — 補助領域は O(1) です。
+
 ## `SparseTableLCA`
 
-[メソッド](#sparsetablelca-メソッド) · [ソース](../treedecomp.py#L440) · [Library Checker · lca.sparse](../../../test/library_checker/lca.sparse.test.py)
+[メソッド](#sparsetablelca-メソッド) · [ソース](../treedecomp.py#L573) · [Library Checker · lca.sparse](../../../test/library_checker/lca.sparse.test.py)
 
-オイラーツアーとスパーステーブルによる最小共通祖先。
+DFS の行きがけ順とスパーステーブルによる最小共通祖先。
 
-構築済みの根付き木を 1 回オイラーツアーで巡回し、深さの区間最小値から最小共通祖先を ``O(1)`` で求めます。
+根以外の頂点を DFS の行きがけ順に並べ、各頂点の親の訪問番号をスパーステーブルに格納します。異なる 2 頂点のうち、先に訪れる頂点の次から後に訪れる頂点までの区間で、親の訪問番号の最小値が最小共通祖先の訪問番号になります。``first[v]`` はオイラーツアーで頂点 ``v`` が最初に現れる位置です。
 
 前処理は `HeavyLightDecomposition` の ``O(n)`` に対して ``O(n log n)`` かかりますが、各 LCA クエリは ``O(1)`` で処理できます。木が固定され、LCA クエリが多い場合は Python でも実用的です。
 
@@ -328,7 +453,7 @@ CentroidDecomposition.build_with_callbacks(
 SparseTableLCA(tree: Tree)
 ```
 
-根付き木 1 本のオイラーツアー LCA 構造を構築します。
+根付き木の各頂点の親の訪問番号からスパーステーブルを構築します。
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
@@ -373,7 +498,7 @@ query.lca(1, 2), query.dist(1, 2)  # => (0, 5)
 
 ### `SparseTableLCA.lca`
 
-[SparseTableLCA のメソッド](#sparsetablelca-メソッド) · [ソース](../treedecomp.py#L513)
+[SparseTableLCA のメソッド](#sparsetablelca-メソッド) · [ソース](../treedecomp.py#L650)
 
 ```python
 lca(u: Node, v: Node) -> int
@@ -392,7 +517,7 @@ lca(u: Node, v: Node) -> int
 
 ### `SparseTableLCA.dist`
 
-[SparseTableLCA のメソッド](#sparsetablelca-メソッド) · [ソース](../treedecomp.py#L533)
+[SparseTableLCA のメソッド](#sparsetablelca-メソッド) · [ソース](../treedecomp.py#L674)
 
 ```python
 dist(u: Node, v: Node) -> int
@@ -411,7 +536,7 @@ dist(u: Node, v: Node) -> int
 
 ### `SparseTableLCA.hops`
 
-[SparseTableLCA のメソッド](#sparsetablelca-メソッド) · [ソース](../treedecomp.py#L549)
+[SparseTableLCA のメソッド](#sparsetablelca-メソッド) · [ソース](../treedecomp.py#L690)
 
 ```python
 hops(u: Node, v: Node) -> int
@@ -430,7 +555,7 @@ hops(u: Node, v: Node) -> int
 
 ## `LinearTimeLCA`
 
-[メソッド](#lineartimelca-メソッド) · [ソース](../treedecomp.py#L566) · [Library Checker · lca.linear](../../../test/library_checker/lca.linear.test.py)
+[メソッド](#lineartimelca-メソッド) · [ソース](../treedecomp.py#L707) · [Library Checker · lca.linear](../../../test/library_checker/lca.linear.test.py)
 
 線形時間の前処理と ``±1`` RMQ で求める最小共通祖先。
 
@@ -487,7 +612,7 @@ query.lca(1, 2), query.hops(0, 2)  # => (1, 2)
 
 ### `LinearTimeLCA.lca`
 
-[LinearTimeLCA のメソッド](#lineartimelca-メソッド) · [ソース](../treedecomp.py#L717)
+[LinearTimeLCA のメソッド](#lineartimelca-メソッド) · [ソース](../treedecomp.py#L851)
 
 ```python
 lca(u: Node, v: Node) -> int
@@ -506,7 +631,7 @@ lca(u: Node, v: Node) -> int
 
 ### `LinearTimeLCA.dist`
 
-[LinearTimeLCA のメソッド](#lineartimelca-メソッド) · [ソース](../treedecomp.py#L737)
+[LinearTimeLCA のメソッド](#lineartimelca-メソッド) · [ソース](../treedecomp.py#L871)
 
 ```python
 dist(u: Node, v: Node) -> int
@@ -525,7 +650,7 @@ dist(u: Node, v: Node) -> int
 
 ### `LinearTimeLCA.hops`
 
-[LinearTimeLCA のメソッド](#lineartimelca-メソッド) · [ソース](../treedecomp.py#L753)
+[LinearTimeLCA のメソッド](#lineartimelca-メソッド) · [ソース](../treedecomp.py#L887)
 
 ```python
 hops(u: Node, v: Node) -> int

@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../polynomial.py)
 
-[`polynomial_trim`](#polynomial_trim) · [`polynomial_normalize_monic`](#polynomial_normalize_monic) · [`polynomial_add`](#polynomial_add) · [`polynomial_sub`](#polynomial_sub) · [`polynomial_mul_naive`](#polynomial_mul_naive) · [`polynomial_divmod_naive`](#polynomial_divmod_naive) · [`polynomial_is_zero`](#polynomial_is_zero) · [`FormalPowerSeriesMod`](#formalpowerseriesmod) · [`polynomial_product`](#polynomial_product) · [`coefficient_of_rational_polynomial`](#coefficient_of_rational_polynomial) · [`multipoint_evaluation`](#multipoint_evaluation) · [`polynomial_interpolation`](#polynomial_interpolation) · [`polynomial_shift_sampling`](#polynomial_shift_sampling) · [`sum_of_exponential_times_polynomial`](#sum_of_exponential_times_polynomial) · [`polynomial_shift`](#polynomial_shift) · [`polynomial_roots`](#polynomial_roots)
+[`polynomial_trim`](#polynomial_trim) · [`polynomial_normalize_monic`](#polynomial_normalize_monic) · [`polynomial_add`](#polynomial_add) · [`polynomial_sub`](#polynomial_sub) · [`polynomial_mul_naive`](#polynomial_mul_naive) · [`polynomial_divmod_naive`](#polynomial_divmod_naive) · [`polynomial_is_zero`](#polynomial_is_zero) · [`FormalPowerSeriesBinaryField`](#formalpowerseriesbinaryfield) · [`FormalPowerSeriesMod`](#formalpowerseriesmod) · [`polynomial_product`](#polynomial_product) · [`coefficient_of_rational_polynomial`](#coefficient_of_rational_polynomial) · [`multipoint_evaluation`](#multipoint_evaluation) · [`polynomial_interpolation`](#polynomial_interpolation) · [`polynomial_shift_sampling`](#polynomial_shift_sampling) · [`sum_of_exponential_times_polynomial`](#sum_of_exponential_times_polynomial) · [`polynomial_shift`](#polynomial_shift) · [`polynomial_roots`](#polynomial_roots)
 
 ## `polynomial_trim`
 
-[ソース](../polynomial.py#L26)
+[ソース](../polynomial.py#L27)
 
 低次から高次の多項式係数リストを正規化します。具体的には、``mod`` で剰余をとり、末尾のゼロを除去します。
 
@@ -43,7 +43,7 @@ polynomial_trim([1, 2, 0], 7)  # => [1, 2]
 
 ## `polynomial_normalize_monic`
 
-[ソース](../polynomial.py#L64)
+[ソース](../polynomial.py#L65)
 
 非零多項式を、最高次係数が 1 になるように正規化します。
 
@@ -78,7 +78,7 @@ polynomial_normalize_monic([2, 4], 7)  # => [4, 1]
 
 ## `polynomial_add`
 
-[ソース](../polynomial.py#L102)
+[ソース](../polynomial.py#L103)
 
 低次から高次の係数順で表した 2 つの多項式を加算します。
 
@@ -112,7 +112,7 @@ polynomial_add([1, 2], [3, 4], 7)  # => [4, 6]
 
 ## `polynomial_sub`
 
-[ソース](../polynomial.py#L148)
+[ソース](../polynomial.py#L149)
 
 低次から高次の係数順で表した 2 つの多項式を減算します。
 
@@ -146,7 +146,7 @@ polynomial_sub([1, 2], [3, 4], 7)  # => [5, 5]
 
 ## `polynomial_mul_naive`
 
-[ソース](../polynomial.py#L194)
+[ソース](../polynomial.py#L195)
 
 二次時間のアルゴリズムで、低次から高次の係数順の多項式を乗算します。
 
@@ -184,7 +184,7 @@ polynomial_mul_naive([1, 2], [3, 4], 7)  # => [3, 3, 1]
 
 ## `polynomial_divmod_naive`
 
-[ソース](../polynomial.py#L240)
+[ソース](../polynomial.py#L241)
 
 二次時間のアルゴリズムで、低次から高次の係数順の多項式を割ります。
 
@@ -223,7 +223,7 @@ polynomial_divmod_naive([1, 3, 2], [1, 1], 7)  # => ([1, 2], [0])
 
 ## `polynomial_is_zero`
 
-[ソース](../polynomial.py#L295)
+[ソース](../polynomial.py#L296)
 
 ``mod`` を法としてすべての係数が 0 であるかどうかを判定します。
 
@@ -254,9 +254,226 @@ from cplib.mathematics import polynomial_is_zero
 polynomial_is_zero([0, 7], 7)  # => True
 ```
 
+## `FormalPowerSeriesBinaryField`
+
+[メソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L328)
+
+2 元体の拡大体上の多項式と打ち切り形式的冪級数です。係数は低次から並べます。
+
+既定の体は BinaryField64 です。積の係数列は末尾の 0 も保持します。多項式の除算、最大公約多項式、補間では末尾の 0 を取り除き、零多項式を空リストで表します。M(n) は長さ n の係数列同士の乗算にかかる計算量です。
+
+```python
+FormalPowerSeriesBinaryField(coef: Iterable[int], *, field: BinaryField = BinaryField64)
+```
+
+**空間計算量** — 係数 n 個に対して O(n)。
+
+**使用例**
+
+```python
+from cplib.mathematics import FormalPowerSeriesBinaryField
+
+f = FormalPowerSeriesBinaryField([1, 2])
+(f * f).coef  # => [1, 0, 4]
+(f * f.inv(5)).coef[:5]  # => [1, 0, 0, 0, 0]
+```
+
+### `FormalPowerSeriesBinaryField` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`inv`](#formalpowerseriesbinaryfieldinv) | X**size を法とする逆数を求めます。既定の精度は入力の長さです。 | 乗算の計算量が通常の増加条件を満たすとき、精度 n で O(M(n))。 |
+| [`divmod_poly`](#formalpowerseriesbinaryfielddivmod_poly) | 商と余りを返します。 | 入力の長さがそれぞれ n 以下のとき O(M(n))。 |
+| [`gcd`](#formalpowerseriesbinaryfieldgcd) | 最高次の係数が 1 の最大公約多項式を返します。両方とも零多項式のときは零多項式を返します。 | 通常の多項式除算では体演算 O(n²) 回。 |
+| [`evaluate`](#formalpowerseriesbinaryfieldevaluate) | Horner 法で 1 点における値を求めます。 | 体演算 O(n) 回。 |
+| [`multipoint_evaluation`](#formalpowerseriesbinaryfieldmultipoint_evaluation) | 任意の点で順に評価します。同じ点を複数回指定できます。 | 係数 n 個、評価点 m 個に対して O(M(n+m) log(m+2))。 |
+| [`interpolate`](#formalpowerseriesbinaryfieldinterpolate) | 相異なる点の個数未満の次数を持ち、指定した値を通る多項式を一意に求めます。 | n 点に対して O(M(n) log(n+2))。 |
+| [`rational_coefficient`](#formalpowerseriesbinaryfieldrational_coefficient) | Bostan–Mori 法で self / denominator の k 次の係数を求めます。 | 各多項式の長さが n 以下のとき O(M(n) log(k+2))。 |
+| [`__len__`](#formalpowerseriesbinaryfield__len__) | — | — |
+| [`__getitem__`](#formalpowerseriesbinaryfield__getitem__) | — | — |
+| [`__add__`](#formalpowerseriesbinaryfield__add__) | — | — |
+| [`__mul__`](#formalpowerseriesbinaryfield__mul__) | — | — |
+| [`__pow__`](#formalpowerseriesbinaryfield__pow__) | 多項式の非負整数乗を打ち切らずに返します。 | 多項式の乗算 O(log(k+2)) 回。 |
+| [`__divmod__`](#formalpowerseriesbinaryfield__divmod__) | — | — |
+| [`__floordiv__`](#formalpowerseriesbinaryfield__floordiv__) | — | — |
+| [`__mod__`](#formalpowerseriesbinaryfield__mod__) | — | — |
+
+### `FormalPowerSeriesBinaryField.inv`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L420)
+
+```python
+inv(size: int | None = None) -> FormalPowerSeriesBinaryField
+```
+
+X**size を法とする逆数を求めます。既定の精度は入力の長さです。
+
+精度が正のときは定数項が 0 以外である必要があります。
+
+**時間計算量** — 乗算の計算量が通常の増加条件を満たすとき、精度 n で O(M(n))。
+
+### `FormalPowerSeriesBinaryField.divmod_poly`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L444)
+
+```python
+divmod_poly(
+    other: FormalPowerSeriesBinaryField,
+) -> tuple[FormalPowerSeriesBinaryField, FormalPowerSeriesBinaryField]
+```
+
+商と余りを返します。零多項式で割ると `ZeroDivisionError` が発生します。
+
+**時間計算量** — 入力の長さがそれぞれ n 以下のとき O(M(n))。
+
+### `FormalPowerSeriesBinaryField.gcd`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L484)
+
+```python
+gcd(other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
+最高次の係数が 1 の最大公約多項式を返します。両方とも零多項式のときは零多項式を返します。
+
+**時間計算量** — 通常の多項式除算では体演算 O(n²) 回。
+
+### `FormalPowerSeriesBinaryField.evaluate`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L496)
+
+```python
+evaluate(x: int) -> int
+```
+
+Horner 法で 1 点における値を求めます。
+
+**時間計算量** — 体演算 O(n) 回。
+
+### `FormalPowerSeriesBinaryField.multipoint_evaluation`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L521)
+
+```python
+multipoint_evaluation(xs: Sequence[int]) -> list[int]
+```
+
+任意の点で順に評価します。同じ点を複数回指定できます。
+
+**時間計算量** — 係数 n 個、評価点 m 個に対して O(M(n+m) log(m+2))。
+
+### `FormalPowerSeriesBinaryField.interpolate`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L532)
+
+```python
+FormalPowerSeriesBinaryField.interpolate(
+    xs: Sequence[int],
+    ys: Sequence[int],
+    *,
+    field: BinaryField = BinaryField64,
+) -> FormalPowerSeriesBinaryField
+```
+
+相異なる点の個数未満の次数を持ち、指定した値を通る多項式を一意に求めます。
+
+下位ビットを取り出した後に点が重複するか、入力の長さが異なる場合は `ValueError` が発生します。
+
+**時間計算量** — n 点に対して O(M(n) log(n+2))。
+
+**使用例**
+
+```python
+from cplib.mathematics import FormalPowerSeriesBinaryField
+
+FormalPowerSeriesBinaryField.interpolate([2, 3], [17, 26]).coef  # => [7, 11]
+```
+
+### `FormalPowerSeriesBinaryField.rational_coefficient`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L560)
+
+```python
+rational_coefficient(denominator: FormalPowerSeriesBinaryField, k: int) -> int
+```
+
+Bostan–Mori 法で self / denominator の k 次の係数を求めます。
+
+**時間計算量** — 各多項式の長さが n 以下のとき O(M(n) log(k+2))。
+
+### `FormalPowerSeriesBinaryField.__len__`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L350)
+
+```python
+__len__() -> int
+```
+
+### `FormalPowerSeriesBinaryField.__getitem__`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L353)
+
+```python
+__getitem__(i: int) -> int
+```
+
+### `FormalPowerSeriesBinaryField.__add__`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L368)
+
+```python
+__add__(other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
+### `FormalPowerSeriesBinaryField.__mul__`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L374)
+
+```python
+__mul__(other: int | FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
+### `FormalPowerSeriesBinaryField.__pow__`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L402)
+
+```python
+__pow__(k: int) -> FormalPowerSeriesBinaryField
+```
+
+多項式の非負整数乗を打ち切らずに返します。
+
+**時間計算量** — 多項式の乗算 O(log(k+2)) 回。
+
+### `FormalPowerSeriesBinaryField.__divmod__`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L474)
+
+```python
+__divmod__(
+    other: FormalPowerSeriesBinaryField,
+) -> tuple[FormalPowerSeriesBinaryField, FormalPowerSeriesBinaryField]
+```
+
+### `FormalPowerSeriesBinaryField.__floordiv__`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L478)
+
+```python
+__floordiv__(other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
+### `FormalPowerSeriesBinaryField.__mod__`
+
+[FormalPowerSeriesBinaryField のメソッド](#formalpowerseriesbinaryfield-メソッド) · [ソース](../polynomial.py#L481)
+
+```python
+__mod__(other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
 ## `FormalPowerSeriesMod`
 
-[メソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L327)
+[メソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L583)
 
 法演算を行う形式的冪級数。
 
@@ -387,7 +604,7 @@ f.inv().coef  # 1 / (1 - x) modulo x**4  => [1, 1, 1, 1]
 
 ### `FormalPowerSeriesMod.set_mod`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L404)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L660)
 
 ```python
 FormalPowerSeriesMod.set_mod(mod: int) -> None
@@ -415,7 +632,7 @@ FormalPowerSeriesMod.set_mod(mod: int) -> None
 
 ### `FormalPowerSeriesMod.get_mod`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L437)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L693)
 
 ```python
 FormalPowerSeriesMod.get_mod() -> int
@@ -429,7 +646,7 @@ FormalPowerSeriesMod.get_mod() -> int
 
 ### `FormalPowerSeriesMod.get_prime_mod`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L450)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L706)
 
 ```python
 FormalPowerSeriesMod.get_prime_mod() -> int
@@ -439,7 +656,7 @@ FormalPowerSeriesMod.get_prime_mod() -> int
 
 ### `FormalPowerSeriesMod.set_sparse_threshold`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L457)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L713)
 
 ```python
 FormalPowerSeriesMod.set_sparse_threshold(threshold: int | None) -> None
@@ -461,7 +678,7 @@ FormalPowerSeriesMod.set_sparse_threshold(threshold: int | None) -> None
 
 ### `FormalPowerSeriesMod.nzcount`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L503)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L759)
 
 ```python
 nzcount() -> int
@@ -475,7 +692,7 @@ nzcount() -> int
 
 ### `FormalPowerSeriesMod.shrink`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L515)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L771)
 
 ```python
 shrink() -> None
@@ -489,7 +706,7 @@ get_mod() を法として 0 となる末尾係数を、その場で削除しま�
 
 ### `FormalPowerSeriesMod.resize`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L528)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L784)
 
 ```python
 resize(n: int) -> FPS
@@ -513,7 +730,7 @@ resize(n: int) -> FPS
 
 ### `FormalPowerSeriesMod.is_sparse`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L575)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L831)
 
 ```python
 is_sparse() -> bool
@@ -531,7 +748,7 @@ is_sparse() -> bool
 
 ### `FormalPowerSeriesMod.inv`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L744)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1000)
 
 ```python
 inv() -> FPS
@@ -545,7 +762,7 @@ inv() -> FPS
 
 ### `FormalPowerSeriesMod.derivative`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L815)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1071)
 
 ```python
 derivative() -> FPS
@@ -567,7 +784,7 @@ FormalPowerSeriesMod: ``(x^n)' = n*x^(n-1)`` に従う導関数 f'(x)。
 
 ### `FormalPowerSeriesMod.integral`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L835)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1091)
 
 ```python
 integral() -> FPS
@@ -594,7 +811,7 @@ FormalPowerSeriesMod: ∫x^n dx = x^(n+1)/(n+1) による形式的積分 ∫f(x)
 
 ### `FormalPowerSeriesMod.log`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L866)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1122)
 
 ```python
 log() -> FPS
@@ -622,7 +839,7 @@ FormalPowerSeriesMod: 形式的冪級数 log(f(x))。
 
 ### `FormalPowerSeriesMod.exp`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L896)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1152)
 
 ```python
 exp() -> FPS
@@ -653,7 +870,7 @@ FormalPowerSeriesMod: 形式的冪級数 exp(f(x))。
 
 ### `FormalPowerSeriesMod.trimmed`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1171)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1427)
 
 ```python
 trimmed() -> FPS
@@ -667,7 +884,7 @@ trimmed() -> FPS
 
 ### `FormalPowerSeriesMod.degree`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1185)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1441)
 
 ```python
 degree() -> int
@@ -681,7 +898,7 @@ degree() -> int
 
 ### `FormalPowerSeriesMod.is_zero`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1200)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1456)
 
 ```python
 is_zero() -> bool
@@ -695,7 +912,7 @@ get_mod() で割った余りがすべてゼロかどうかを判定して返し�
 
 ### `FormalPowerSeriesMod.div_xk`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1212)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1468)
 
 ```python
 div_xk(k: int) -> FPS
@@ -717,7 +934,7 @@ x^k で割り、負の次数に当たる項は捨てます。
 
 ### `FormalPowerSeriesMod.divmod_poly`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1236)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1492)
 
 ```python
 divmod_poly(other: FPS) -> tuple[FPS, FPS]
@@ -742,7 +959,7 @@ divmod_poly(other: FPS) -> tuple[FPS, FPS]
 
 ### `FormalPowerSeriesMod.gcd_transform`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1305)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1561)
 
 ```python
 FormalPowerSeriesMod.gcd_transform(left: FPS, right: FPS) -> tuple[FPS, tuple[FPS, FPS, FPS, FPS]]
@@ -767,7 +984,7 @@ O(M(n) log(n + 1)) となります。ここで n = max(len(left), len(right)) �
 
 ### `FormalPowerSeriesMod.gcd`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1342)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1598)
 
 ```python
 gcd(other: FPS) -> FPS
@@ -791,7 +1008,7 @@ n = max(len(self), len(other))、多項式乗算の計算量を M(n) として O
 
 ### `FormalPowerSeriesMod.pow_mod`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1372)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1628)
 
 ```python
 pow_mod(exponent: int, mod_poly: FPS) -> FPS
@@ -821,7 +1038,7 @@ self ** exponent を mod_poly で割った正規化剰余。末尾のゼロは�
 
 ### `FormalPowerSeriesMod.inv_mod_poly`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1420)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1676)
 
 ```python
 inv_mod_poly(mod_poly: FPS) -> FPS | None
@@ -854,7 +1071,7 @@ n = max(len(self), len(mod_poly))、多項式乗算の計算量を M(n) とし�
 
 ### `FormalPowerSeriesMod.compose`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1610)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1866)
 
 ```python
 compose(other: FPS) -> FPS
@@ -882,7 +1099,7 @@ NTT が必要な変換長に対応していれば O(n log^2 n)。それ以外で
 
 ### `FormalPowerSeriesMod.compositional_inverse`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1646)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1902)
 
 ```python
 compositional_inverse() -> FPS
@@ -910,7 +1127,7 @@ NTT の対応長が十分で n <= mod なら O(n log^2 n)。それ以外はニ�
 
 ### `FormalPowerSeriesMod.sqrt`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1691)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1947)
 
 ```python
 sqrt() -> FPS
@@ -941,7 +1158,7 @@ NTT の対応長が十分なら O(n log n)、それ以外は O(n**2)。標数 2 
 
 ### `FormalPowerSeriesMod.__len__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L397)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L653)
 
 ```python
 __len__() -> int
@@ -949,7 +1166,7 @@ __len__() -> int
 
 ### `FormalPowerSeriesMod.__str__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L400)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L656)
 
 ```python
 __str__() -> str
@@ -957,7 +1174,7 @@ __str__() -> str
 
 ### `FormalPowerSeriesMod.__getitem__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L487)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L743)
 
 ```python
 __getitem__(key: int | slice) -> int | FPS
@@ -965,7 +1182,7 @@ __getitem__(key: int | slice) -> int | FPS
 
 ### `FormalPowerSeriesMod.__setitem__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L496)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L752)
 
 ```python
 __setitem__(key: int, value: int) -> None
@@ -973,7 +1190,7 @@ __setitem__(key: int, value: int) -> None
 
 ### `FormalPowerSeriesMod.__pos__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L553)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L809)
 
 ```python
 __pos__() -> FPS
@@ -981,7 +1198,7 @@ __pos__() -> FPS
 
 ### `FormalPowerSeriesMod.__neg__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L556)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L812)
 
 ```python
 __neg__() -> FPS
@@ -989,7 +1206,7 @@ __neg__() -> FPS
 
 ### `FormalPowerSeriesMod.__add__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L559)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L815)
 
 ```python
 __add__(other: int | FPS) -> FPS
@@ -997,7 +1214,7 @@ __add__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__radd__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L564)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L820)
 
 ```python
 __radd__(other: int | FPS) -> FPS
@@ -1005,7 +1222,7 @@ __radd__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__sub__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L567)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L823)
 
 ```python
 __sub__(other: int | FPS) -> FPS
@@ -1013,7 +1230,7 @@ __sub__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__rsub__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L572)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L828)
 
 ```python
 __rsub__(other: int | FPS) -> FPS
@@ -1021,7 +1238,7 @@ __rsub__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__mul__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L589)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L845)
 
 ```python
 __mul__(other: int | FPS) -> FPS
@@ -1055,7 +1272,7 @@ FormalPowerSeriesMod: self と other の積。
 
 ### `FormalPowerSeriesMod.__rmul__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L634)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L890)
 
 ```python
 __rmul__(other: int | FPS) -> FPS
@@ -1063,7 +1280,7 @@ __rmul__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__invert__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L647)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L903)
 
 ```python
 __invert__() -> FPS
@@ -1095,7 +1312,7 @@ FormalPowerSeriesMod: f * g ≡ 1 (mod x^n) を満たす逆元 g。
 
 ### `FormalPowerSeriesMod.__truediv__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L756)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1012)
 
 ```python
 __truediv__(other: int | FPS) -> FPS
@@ -1130,7 +1347,7 @@ FormalPowerSeriesMod: f/g の商。
 
 ### `FormalPowerSeriesMod.__rtruediv__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L807)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1063)
 
 ```python
 __rtruediv__(other: int | FPS) -> FPS
@@ -1138,7 +1355,7 @@ __rtruediv__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__pow__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L963)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1219)
 
 ```python
 __pow__(k: int) -> FPS
@@ -1175,7 +1392,7 @@ FormalPowerSeriesMod: 形式的冪級数 f(x)^k。
 
 ### `FormalPowerSeriesMod.__floordiv__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1073)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1329)
 
 ```python
 __floordiv__(other: int | FPS) -> FPS
@@ -1211,7 +1428,7 @@ FormalPowerSeriesMod: f = q*g + r かつ deg(r) < deg(g) を満たす商 q。
 
 ### `FormalPowerSeriesMod.__rfloordiv__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1136)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1392)
 
 ```python
 __rfloordiv__(other: int) -> FPS
@@ -1219,7 +1436,7 @@ __rfloordiv__(other: int) -> FPS
 
 ### `FormalPowerSeriesMod.__mod__`
 
-[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1139)
+[FormalPowerSeriesMod のメソッド](#formalpowerseriesmod-メソッド) · [ソース](../polynomial.py#L1395)
 
 ```python
 __mod__(other: int | FPS) -> FPS
@@ -1254,7 +1471,7 @@ FormalPowerSeriesMod: f = q*g + r かつ deg(r) < deg(g) を満たす剰余 r。
 
 ## `polynomial_product`
 
-[ソース](../polynomial.py#L1777) · [Library Checker · product_of_polynomial_sequence](../../../test/library_checker/product_of_polynomial_sequence.test.py)
+[ソース](../polynomial.py#L2033) · [Library Checker · product_of_polynomial_sequence](../../../test/library_checker/product_of_polynomial_sequence.test.py)
 
 複数の多項式の積を効率的に計算します。
 
@@ -1294,32 +1511,33 @@ polynomial_product([FormalPowerSeriesMod([1, 1]), FormalPowerSeriesMod([1, 1])])
 
 ## `coefficient_of_rational_polynomial`
 
-[ソース](../polynomial.py#L1837)
+[ソース](../polynomial.py#L2093)
 
-有理関数 P(x)/Q(x) の k 次係数を求めます。
+P(x)/Q(x) の係数を 1 個求めるか、指定したビットを変えて得られる添字の係数を合計します。
 
 ```python
-coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int) -> int
+coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int, *, free_bits: int = 0) -> int
 ```
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
 | `numer` | `FPS` | 分子多項式 P(x) |
 | `denom` | `FPS` | 定数項が可逆な分母多項式 Q(x)。 |
-| `k` | `int` | 求める係数の非負の添字 |
+| `k` | `int` | 対象とする非負の添字の最大値。 |
+| `free_bits` | `int` | k の部分マスク。指定した各ビットを独立に 0 にできます。 |
 
 **戻り値**
 
-int: P(x)/Q(x) の x^k の係数を FormalPowerSeriesMod.get_mod() で法剰余にした値。
+FormalPowerSeriesMod.get_mod() を法とした総和。既定では添字 k だけを使い、``free_bits=k`` では k のすべての部分マスクを使います。
 
 | 例外 | 説明 |
 | --- | --- |
-| `ValueError` | k が負、または Q(0) が法の下で可逆でない場合。 |
+| `ValueError` | k が負の場合、free_bits が k の部分マスクでない場合、または Q(0) が逆元を持たない場合。 |
 
 **注意点**
 
 - 効率的な計算にボストン・モリ法を使います。
-- 級数全体ではなく k 番目の係数だけを計算します。
+- 自由に選べるビットでは、偶数番目の部分列と奇数番目の部分列を 1 回の処理で足し合わせます。
 - Q(0) は可逆である必要がありますが、1 である必要はありません。
 - 設定された素数法を使います。NTT の対応長が足りない場合、多項式積は二次時間の乗算に切り替わります。
 
@@ -1335,11 +1553,13 @@ int: P(x)/Q(x) の x^k の係数を FormalPowerSeriesMod.get_mod() で法剰余�
 from cplib.mathematics import FormalPowerSeriesMod, coefficient_of_rational_polynomial
 
 coefficient_of_rational_polynomial(FormalPowerSeriesMod([1]), FormalPowerSeriesMod([1, -1]), 4)  # => 1
+# 1/(1-x)^2 has coefficient i+1. The submasks of 5 are 0, 1, 4, 5.
+coefficient_of_rational_polynomial(FormalPowerSeriesMod([1]), FormalPowerSeriesMod([1, -2, 1]), 5, free_bits=5)  # => 14
 ```
 
 ## `multipoint_evaluation`
 
-[ソース](../polynomial.py#L1892) · [Library Checker · multipoint_evaluation](../../../test/library_checker/multipoint_evaluation.test.py)
+[ソース](../polynomial.py#L2157) · [Library Checker · multipoint_evaluation](../../../test/library_checker/multipoint_evaluation.test.py)
 
 多項式を複数の点で評価します。
 
@@ -1376,7 +1596,7 @@ multipoint_evaluation(FormalPowerSeriesMod([1, 2]), [0, 1, 2])  # => [1, 3, 5]
 
 ## `polynomial_interpolation`
 
-[ソース](../polynomial.py#L1935) · [Library Checker · polynomial_interpolation](../../../test/library_checker/polynomial_interpolation.test.py)
+[ソース](../polynomial.py#L2200) · [Library Checker · polynomial_interpolation](../../../test/library_checker/polynomial_interpolation.test.py)
 
 与えられた点を通る多項式を求めます。
 
@@ -1418,7 +1638,7 @@ polynomial_interpolation([0, 1, 2], [1, 2, 5]).coef  # => [1, 0, 1]
 
 ## `polynomial_shift_sampling`
 
-[ソース](../polynomial.py#L1991) · [Library Checker · shift_of_sampling_points_of_polynomial](../../../test/library_checker/shift_of_sampling_points_of_polynomial.test.py)
+[ソース](../polynomial.py#L2256) · [Library Checker · shift_of_sampling_points_of_polynomial](../../../test/library_checker/shift_of_sampling_points_of_polynomial.test.py)
 
 与えたサンプルを使い、ずらした位置から連続する点で多項式を評価します。
 
@@ -1474,7 +1694,7 @@ polynomial_shift_sampling(5, 2, [1, 2, 5, 10, 17], 2)  # => [5, 10]
 
 ## `sum_of_exponential_times_polynomial`
 
-[ソース](../polynomial.py#L2223) · [Library Checker · sum_of_exponential_times_polynomial](../../../test/library_checker/sum_of_exponential_times_polynomial.test.py) · [Library Checker · sum_of_exponential_times_polynomial_limit](../../../test/library_checker/sum_of_exponential_times_polynomial_limit.test.py)
+[ソース](../polynomial.py#L2372) · [Library Checker · sum_of_exponential_times_polynomial](../../../test/library_checker/sum_of_exponential_times_polynomial.test.py) · [Library Checker · sum_of_exponential_times_polynomial_limit](../../../test/library_checker/sum_of_exponential_times_polynomial_limit.test.py)
 
 有限な指数多項式和、またはその母関数を計算します。
 
@@ -1520,7 +1740,7 @@ sum_of_exponential_times_polynomial(r=2, d=1, n=4)  # 0 + 2 + 8 + 24  => 34
 
 ## `polynomial_shift`
 
-[ソース](../polynomial.py#L2287) · [Library Checker · polynomial_taylor_shift](../../../test/library_checker/polynomial_taylor_shift.test.py)
+[ソース](../polynomial.py#L2551) · [Library Checker · polynomial_taylor_shift](../../../test/library_checker/polynomial_taylor_shift.test.py)
 
 テイラーシフト P(x+c) を計算します。
 
@@ -1561,7 +1781,7 @@ polynomial_shift(FormalPowerSeriesMod([1, 2]), 3).coef  # => [7, 2]
 
 ## `polynomial_roots`
 
-[ソース](../polynomial.py#L2349) · [Library Checker · polynomial_root_finding](../../../test/library_checker/polynomial_root_finding.test.py)
+[ソース](../polynomial.py#L2613) · [Library Checker · polynomial_root_finding](../../../test/library_checker/polynomial_root_finding.test.py)
 
 F_p 上の多項式の根をすべて求めます。
 

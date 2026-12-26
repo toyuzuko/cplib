@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../shortest.py)
 
-[`dijkstra_with_prev`](#dijkstra_with_prev) · [`radix_dijkstra_with_prev`](#radix_dijkstra_with_prev) · [`zero_one_bfs_with_prev`](#zero_one_bfs_with_prev) · [`zero_one_bfs`](#zero_one_bfs) · [`simplify_graph`](#simplify_graph) · [`dijkstra`](#dijkstra) · [`radix_dijkstra`](#radix_dijkstra) · [`bfs`](#bfs) · [`bellman_ford`](#bellman_ford) · [`ShortestPathResult`](#shortestpathresult) · [`shortest_path`](#shortest_path) · [`warshall_floyd`](#warshall_floyd) · [`report_and_run`](#report_and_run) · [`update_dist_matrix`](#update_dist_matrix)
+[`dijkstra_with_prev`](#dijkstra_with_prev) · [`multi_source_dijkstra`](#multi_source_dijkstra) · [`radix_dijkstra_with_prev`](#radix_dijkstra_with_prev) · [`zero_one_bfs_with_prev`](#zero_one_bfs_with_prev) · [`zero_one_bfs`](#zero_one_bfs) · [`simplify_graph`](#simplify_graph) · [`dijkstra`](#dijkstra) · [`radix_dijkstra`](#radix_dijkstra) · [`bfs`](#bfs) · [`bellman_ford`](#bellman_ford) · [`ShortestCycleResult`](#shortestcycleresult) · [`shortest_cycle_through`](#shortest_cycle_through) · [`ShortestPathResult`](#shortestpathresult) · [`shortest_path`](#shortest_path) · [`warshall_floyd`](#warshall_floyd) · [`report_and_run`](#report_and_run) · [`update_dist_matrix`](#update_dist_matrix)
 
 ## `dijkstra_with_prev`
 
-[ソース](../shortest.py#L22)
+[ソース](../shortest.py#L23)
 
 Dijkstra 法を実行し、直前頂点の情報も保持します。
 
@@ -49,13 +49,58 @@ distances, previous = dijkstra_with_prev(graph, 0)
 (distances, previous)  # => ([0, 4, 6], [-1, 0, 1])
 ```
 
+## `multi_source_dijkstra`
+
+[ソース](../shortest.py#L54)
+
+各頂点までの最短距離、最寄りの始点、経路上の直前の頂点を求めます。
+
+各始点では自分自身を最寄りの始点とします。ほかの頂点で最短経路が複数ある場合は、最初に見つけた経路を使います。始点の重複は無視します。始点が 1 つもなければ、すべての頂点を到達不能とします。
+
+```python
+multi_source_dijkstra(
+    graph: Graph | CSRGraph,
+    sources: Iterable[Node],
+) -> tuple[list[Weight], list[Node], list[Node]]
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `graph` | `Graph \| CSRGraph` | 辺の重みが非負の隣接リスト形式または CSR 形式のグラフ。 |
+| `sources` | `Iterable[Node]` | 距離 0 で出発する頂点の列。 |
+
+**戻り値**
+
+頂点番号順の 3 つのリスト。到達不能な頂点の距離は ``Graph.dst_inf``、最寄りの始点と直前の頂点はともに -1 です。始点の直前の頂点も -1 です。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | 始点が範囲外の場合。 |
+| `ValueError` | ``graph`` に負の重みの辺が含まれる場合。 |
+
+**時間計算量** — 指定した始点の個数を s として O(s + (n + m) log(n + m + 1))。
+
+**空間計算量** — O(n + m)
+
+**使用例**
+
+```python
+from cplib.graph import Graph, multi_source_dijkstra
+
+g = Graph(4)
+g.add_edge(0, 1, 2)
+g.add_edge(1, 2, 3)
+g.add_edge(2, 3, 1)
+multi_source_dijkstra(g, [0, 3])  # => ([0, 2, 1, 0], [0, 0, 3, 3], [-1, 0, 3, -1])
+```
+
 ## `radix_dijkstra_with_prev`
 
-[ソース](../shortest.py#L86) · [Library Checker · shortest_path.radix_heap](../../../test/library_checker/shortest_path.radix_heap.test.py)
+[ソース](../shortest.py#L138) · [Library Checker · shortest_path.radix_heap](../../../test/library_checker/shortest_path.radix_heap.test.py)
 
 基数ヒープを使って Dijkstra 法を実行します。
 
-辺の重みは非負の整数でなければなりません。二分ヒープ方式と比較すると、最短経路距離が実用的な整数範囲内に収まる場合、こちらの方が処理速度が向上する可能性があります。
+バケットには頂点番号を格納し、現在の暫定距離をキーとして使います。距離が等しい経路が複数ある場合、直前の頂点の選び方が変わることがあります。
 
 ```python
 radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]
@@ -72,7 +117,9 @@ radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list
 | --- | --- |
 | `ValueError` | ``graph`` に負の重みの辺が含まれる場合。 |
 
-**時間計算量** — 最短距離の最大値を ``C`` として、O((n + m) log C)。
+**時間計算量**
+
+キューに入った最大距離のビット長を B（最小 1）として、O(n + m B)。
 
 **空間計算量** — O(n + m)
 
@@ -88,7 +135,7 @@ radix_dijkstra_with_prev(graph, 0)  # => ([0, 3], [-1, 0])
 
 ## `zero_one_bfs_with_prev`
 
-[ソース](../shortest.py#L136)
+[ソース](../shortest.py#L217)
 
 辺の重みが 0 または 1 のグラフで最短距離と直前の頂点を求めます。
 
@@ -132,7 +179,7 @@ zero_one_bfs_with_prev(g, 0)  # => ([0, 0, 0], [-1, 2, 0])
 
 ## `zero_one_bfs`
 
-[ソース](../shortest.py#L195)
+[ソース](../shortest.py#L276)
 
 辺の重みが 0 または 1 のグラフで最短距離を求めます。
 
@@ -160,7 +207,7 @@ zero_one_bfs(graph: Graph, source: Node) -> list[Weight]
 
 ## `simplify_graph`
 
-[ソース](../shortest.py#L297)
+[ソース](../shortest.py#L416)
 
 自己ループを除き、平行辺は最小重みの辺にまとめます。
 
@@ -197,7 +244,7 @@ simplified.m, simplified.wt  # => (1, [2])
 
 ## `dijkstra`
 
-[ソース](../shortest.py#L342) · [AOJ · ALDS1_12_B](../../../test/aoj/ALDS1_12_B.test.py) · [AOJ · ALDS1_12_C](../../../test/aoj/ALDS1_12_C.test.py) · [AOJ · GRL_1_A](../../../test/aoj/GRL_1_A.test.py)
+[ソース](../shortest.py#L461) · [AOJ · ALDS1_12_B](../../../test/aoj/ALDS1_12_B.test.py) · [AOJ · ALDS1_12_C](../../../test/aoj/ALDS1_12_C.test.py) · [AOJ · GRL_1_A](../../../test/aoj/GRL_1_A.test.py)
 
 Dijkstra 法で ``source`` からの最短距離を返します。
 
@@ -232,7 +279,7 @@ dijkstra(graph, 0)  # => [0, 7]
 
 ## `radix_dijkstra`
 
-[ソース](../shortest.py#L372)
+[ソース](../shortest.py#L491)
 
 基数ヒープを使った Dijkstra 法で ``source`` からの最短距離を求めます。
 
@@ -251,7 +298,9 @@ radix_dijkstra(graph: Graph, source: Node) -> list[Weight]
 | --- | --- |
 | `ValueError` | ``graph`` に負の重みの辺が含まれる場合。 |
 
-**時間計算量** — 最短距離の最大値を ``C`` として、O((n + m) log C)。
+**時間計算量**
+
+キューに入った最大距離のビット長を B（最小 1）として、O(n + m B)。
 
 **空間計算量** — O(n + m)
 
@@ -267,19 +316,19 @@ radix_dijkstra(graph, 0)  # => [0, 7]
 
 ## `bfs`
 
-[ソース](../shortest.py#L401) · [AOJ · ALDS1_11_C](../../../test/aoj/ALDS1_11_C.test.py)
+[ソース](../shortest.py#L521) · [AOJ · ALDS1_11_C](../../../test/aoj/ALDS1_11_C.test.py)
 
 重みなしグラフで ``source`` からの最短距離を返します。
 
 すべての辺はコスト ``1`` として扱われます。保存されている辺の重みは無視されます。
 
 ```python
-bfs(graph: Graph, source: Node) -> list[Weight]
+bfs(graph: Graph | CSRGraph, source: Node) -> list[Weight]
 ```
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
-| `graph` | `Graph` | すべての辺のコストを 1 とみなすグラフ。 |
+| `graph` | `Graph \| CSRGraph` | すべての辺のコストを 1 とみなす隣接リスト形式または CSR 形式のグラフ。 |
 | `source` | `Node` | 始点。 |
 
 **戻り値** — list[Weight]：``source`` から各頂点への距離。
@@ -301,24 +350,24 @@ bfs(graph, 0)  # => [0, 1, 2]
 
 ## `bellman_ford`
 
-[ソース](../shortest.py#L431) · [AOJ · GRL_1_B](../../../test/aoj/GRL_1_B.test.py)
+[ソース](../shortest.py#L551) · [AOJ · GRL_1_B](../../../test/aoj/GRL_1_B.test.py)
 
 Bellman-Ford 法で ``source`` からの最短距離を返します。
 
 到達可能な負閉路の影響を受ける頂点には ``-Graph.dst_inf`` を設定します。
 
 ```python
-bellman_ford(graph: Graph, source: Node) -> list[Weight]
+bellman_ford(graph: Graph | CSRGraph, source: Node) -> list[Weight]
 ```
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |
-| `graph` | `Graph` | 入力グラフ。 |
+| `graph` | `Graph \| CSRGraph` | 負の重みの辺を含んでもよい、隣接リスト形式または CSR 形式のグラフ。 |
 | `source` | `Node` | 始点。 |
 
 **戻り値** — list[Weight]：``source`` から各頂点への距離。
 
-**時間計算量** — O(n m)
+**時間計算量** — O(n + n m)
 
 **空間計算量** — O(n)
 
@@ -333,9 +382,74 @@ graph.add_edge(1, 2, -1)
 bellman_ford(graph, 0)  # => [0, 2, 1]
 ```
 
+## `ShortestCycleResult`
+
+[ソース](../shortest.py#L581)
+
+指定頂点を通る閉路のうち、重みの合計が最小のものを 1 つ格納します。
+
+```python
+ShortestCycleResult(weight: Weight, nodes: list[Node], edges: list[EdgeNum])
+```
+
+| 属性 | 説明 |
+| --- | --- |
+| `weight` | 辺の重みの合計。 |
+| `nodes` | 指定頂点から出発してたどる順に並べた頂点列。 |
+| `edges` | 最後に始点へ戻る辺まで含めた、元のグラフでの辺 ID 列。 |
+
+**空間計算量** — O(n)
+
+## `shortest_cycle_through`
+
+[ソース](../shortest.py#L598)
+
+無向グラフで root を通る単純閉路のうち、重みの合計が最小のものを求めます。
+
+root の自己ループは 1 辺の閉路、同じ 2 頂点を結ぶ異なる 2 辺は 2 辺の閉路として扱います。出力の頂点列には同じ頂点を 2 回含めません。
+
+```python
+shortest_cycle_through(
+    graph: Graph,
+    root: Node,
+    *,
+    exclude_edge: EdgeNum | None = None,
+) -> ShortestCycleResult | None
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `graph` | `Graph` | 重みが非負の無向グラフ。 |
+| `root` | `Node` | 閉路が必ず通る頂点。 |
+| `exclude_edge` | `EdgeNum \| None` | グラフ自体を変更せずに除外する辺の ID。省略できます。 |
+
+**戻り値** — 最短閉路を 1 つ返します。条件を満たす閉路がなければ None です。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 有向グラフの場合、または負の重みの辺がある場合。 |
+| `IndexError` | 頂点または辺 ID が範囲外の場合。 |
+
+**時間計算量** — O(n + m log(m + 2))
+
+**空間計算量** — O(n + m)
+
+**使用例**
+
+```python
+from cplib.graph import Graph, shortest_cycle_through
+
+g = Graph(3)
+g.add_edge(0, 1, 2)
+g.add_edge(1, 2, 3)
+g.add_edge(0, 2, 4)
+shortest_cycle_through(g, 1).weight  # => 9
+shortest_cycle_through(g, 1, exclude_edge=0) is None  # => True
+```
+
 ## `ShortestPathResult`
 
-[ソース](../shortest.py#L461)
+[ソース](../shortest.py#L689)
 
 最短経路計算の結果。
 
@@ -369,11 +483,11 @@ result.distance, result.path  # => (5, [0, 1, 2])
 
 ## `shortest_path`
 
-[ソース](../shortest.py#L490) · [Library Checker · shortest_path.csr](../../../test/library_checker/shortest_path.csr.test.py) · [Library Checker · shortest_path](../../../test/library_checker/shortest_path.test.py)
+[ソース](../shortest.py#L718) · [Library Checker · shortest_path.csr](../../../test/library_checker/shortest_path.csr.test.py) · [Library Checker · shortest_path](../../../test/library_checker/shortest_path.test.py)
 
 ``source`` から ``target`` への最短経路を 1 つ返します。
 
-グラフのフラグに応じて BFS、Dijkstra 法、Bellman-Ford 法を自動選択します。BFS と Dijkstra 法は終点の距離が確定すると終了します。
+グラフのフラグに応じて BFS、ダイクストラ法、ベルマン–フォード法を自動で選びます。BFS は終点を発見した時点で、ダイクストラ法は終点までの最短距離が確定した時点で終了します。
 
 ```python
 shortest_path(graph: Graph | CSRGraph, source: Node, target: Node) -> ShortestPathResult
@@ -416,7 +530,7 @@ ValueError: No path exists from the source to the target
 
 ## `warshall_floyd`
 
-[ソース](../shortest.py#L549) · [AOJ · GRL_1_C](../../../test/aoj/GRL_1_C.test.py)
+[ソース](../shortest.py#L779) · [AOJ · GRL_1_C](../../../test/aoj/GRL_1_C.test.py)
 
 全頂点対間の最短距離を返します。
 
@@ -451,9 +565,11 @@ dist[0][2], dist[2][0] == Graph.dst_inf  # => (5, True)
 
 ## `report_and_run`
 
-[ソース](../shortest.py#L781) · [AOJ · GRL_1_C.report_and_run](../../../test/aoj/GRL_1_C.report_and_run.test.py)
+[ソース](../shortest.py#L849) · [AOJ · GRL_1_C.report_and_run](../../../test/aoj/GRL_1_C.report_and_run.test.py)
 
 ブロック化した Report-and-Run 法で全頂点対間の最短距離を返します。
+
+全辺の重みが 1 の場合は各始点から BFS を行います。有向非巡回グラフでは、負辺があってもトポロジカル順に辺を緩和できます。その他のグラフには必要に応じて重みを付け替え、ブロック化した Report-and-Run 法を使います。
 
 ```python
 report_and_run(graph: Graph) -> list[list[Weight]]
@@ -496,7 +612,7 @@ dist[0][2], dist[2][0] == Graph.dst_inf  # => (5, True)
 
 ## `update_dist_matrix`
 
-[ソース](../shortest.py#L865)
+[ソース](../shortest.py#L1138)
 
 辺を 1 本追加した後の全頂点対間距離行列を更新します。
 
@@ -516,7 +632,7 @@ update_dist_matrix(
 | `u` | `Node` | 新しい辺の始点。 |
 | `v` | `Node` | 新しい辺の終点。 |
 | `w` | `Weight` | 新しい辺の重み。``-Graph.dst_inf`` より大きく、``Graph.dst_inf`` より小さい値を指定します。 |
-| `is_directed` | `bool` | 追加する辺を有向辺として扱うかどうか。 |
+| `is_directed` | `bool` | 追加する辺を有向辺として扱うかどうか。どちらの場合も、元の距離行列は非対称でも構いません。 |
 
 **戻り値**
 
@@ -526,7 +642,9 @@ update_dist_matrix(
 | --- | --- |
 | `ValueError` | 行列がすでに負閉路の影響を含む場合、新しい辺によって負閉路が生じる場合、または ``w`` が対応範囲外の場合。いずれの場合も行列は変化しません。 |
 
-**時間計算量** — 処理する入力または格納しているデータの大きさを n とすると `O(n^2)`。
+**時間計算量**
+
+追加する各向きについて、その終点までの距離が短くなる行の延べ数を r とすると O(n + rn)。最悪時は O(n^2)。
 
 **空間計算量** — 渡した距離行列を直接更新するため、追加領域は O(1)。
 

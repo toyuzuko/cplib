@@ -1991,7 +1991,7 @@ closest_pair_distance(triangle)  # => 3.0
 
 ## `minimum_enclosing_circle`
 
-[Source](../floating.py#L1885) · [AOJ · CGL_5_B](../../../test/aoj/CGL_5_B.test.py)
+[Source](../floating.py#L1867) · [AOJ · CGL_5_B](../../../test/aoj/CGL_5_B.test.py)
 
 Return the minimum circle enclosing all points.
 
@@ -2027,7 +2027,7 @@ circle.center == Point(2, 0) and circle.on_circle(Point(4, 0))  # => True
 
 ## `circle_circle_intersection_area`
 
-[Source](../floating.py#L1919) · [AOJ · CGL_7_I](../../../test/aoj/CGL_7_I.test.py)
+[Source](../floating.py#L1917) · [AOJ · CGL_7_I](../../../test/aoj/CGL_7_I.test.py)
 
 Return the area common to two circles.
 
@@ -2061,7 +2061,7 @@ round(circle_circle_intersection_area(circle, Circle(Point(1, 0), 1)), 4)  # => 
 
 ## `circle_polygon_intersection_area`
 
-[Source](../floating.py#L1992) · [AOJ · CGL_7_H](../../../test/aoj/CGL_7_H.test.py)
+[Source](../floating.py#L1960) · [AOJ · CGL_7_H](../../../test/aoj/CGL_7_H.test.py)
 
 Return the area common to a circle and a simple polygon.
 
@@ -2096,7 +2096,7 @@ round(circle_polygon_intersection_area(circle, triangle), 4)  # Quarter disk  =>
 
 ## `koch_curve_points`
 
-[Source](../floating.py#L2029) · [AOJ · ALDS1_5_C](../../../test/aoj/ALDS1_5_C.test.py)
+[Source](../floating.py#L2027) · [AOJ · ALDS1_5_C](../../../test/aoj/ALDS1_5_C.test.py)
 
 Return points on a Koch curve segment.
 
@@ -2133,7 +2133,7 @@ len(koch_curve_points(Point(0, 0), Point(3, 0), depth=1))  # => 5
 
 ## `argsort`
 
-[Source](../floating.py#L2071)
+[Source](../floating.py#L2069)
 
 Sort stably by polar angle in (-pi, pi], giving the origin angle zero.
 
@@ -2154,7 +2154,7 @@ argsort([a, b, c]) == [c, a, b]  # => True
 
 ## `signed_angle`
 
-[Source](../floating.py#L2085)
+[Source](../floating.py#L2083)
 
 Return the signed rotation in radians from a to b, both nonzero.
 
@@ -2174,7 +2174,7 @@ round(signed_angle(Point(1, 0), Point(0, -1)), 4)  # => -1.5708
 
 ## `angle`
 
-[Source](../floating.py#L2100)
+[Source](../floating.py#L2098)
 
 Return the smaller angle between two nonzero vectors in radians.
 
@@ -2194,7 +2194,7 @@ round(angle(Point(1, 0), Point(0, -1)), 4)  # => 1.5708
 
 ## `segment_intersection`
 
-[Source](../floating.py#L2113)
+[Source](../floating.py#L2111)
 
 Return a single point, a closed overlap, or None, including endpoint contact.
 
@@ -2216,7 +2216,7 @@ segment_intersection(base, vertical) == Point(1, 0)  # => True
 
 ## `distance_ll`
 
-[Source](../floating.py#L2144)
+[Source](../floating.py#L2142)
 
 Return the distance between two nondegenerate infinite lines.
 
@@ -2237,7 +2237,7 @@ distance_ll(axis, Line(Point(0, 2), Point(1, 2)))  # => 2.0
 
 ## `distance_ls`
 
-[Source](../floating.py#L2160)
+[Source](../floating.py#L2158)
 
 Return the distance between an infinite line and a closed segment.
 
@@ -2258,7 +2258,7 @@ distance_ls(axis, Segment(Point(1, 2), Point(3, 4)))  # => 2.0
 
 ## `circle_segment_cross_points`
 
-[Source](../floating.py#L2177)
+[Source](../floating.py#L2175)
 
 Return zero, one or two circumference intersections in lexical order.
 
@@ -2280,7 +2280,7 @@ circle_segment_cross_points(circle, base)  # => [Point(1.0, 0.0)]
 
 ## `polygon_perimeter`
 
-[Source](../floating.py#L2200)
+[Source](../floating.py#L2198)
 
 Return the length of the closed walk along the polygon.
 
@@ -2301,7 +2301,7 @@ polygon_perimeter(triangle)  # => 12.0
 
 ## `polygon_centroid`
 
-[Source](../floating.py#L2214)
+[Source](../floating.py#L2212)
 
 Return the area centroid of a simple polygon of nonzero area.
 
@@ -2322,7 +2322,7 @@ polygon_centroid(points) == Point(1, 2)  # => True
 
 ## `minkowski_sum`
 
-[Source](../floating.py#L2240)
+[Source](../floating.py#L2238)
 
 Return the convex Minkowski sum in CCW order from its lexicographic minimum.
 
@@ -2349,7 +2349,7 @@ len(hull), Point(8, 0) in hull  # => (3, True)
 
 ## `convex_polygon_intersection`
 
-[Source](../floating.py#L2261)
+[Source](../floating.py#L2259)
 
 Intersect two closed convex polygons in linear time.
 
@@ -2376,7 +2376,7 @@ polygon_area(convex_polygon_intersection(triangle, inner))  # => 1.0
 
 ## `half_plane_intersection`
 
-[Source](../floating.py#L2287)
+[Source](../floating.py#L2285)
 
 Intersect closed left half-planes, returning floating vertices in CCW order.
 
@@ -2404,7 +2404,7 @@ len(region)  # => 3
 
 ## `convex_polygon_distance`
 
-[Source](../floating.py#L2313)
+[Source](../floating.py#L2311)
 
 Return the minimum distance between two closed convex polygons.
 
@@ -2431,7 +2431,7 @@ convex_polygon_distance(triangle, other)  # => 2.0
 
 ## `ConvexPolygon`
 
-[Methods](#convexpolygon-methods) · [Source](../floating.py#L2358)
+[Methods](#convexpolygon-methods) · [Source](../floating.py#L2343)
 
 Index a strict convex polygon for tangent and maximum dot product queries.
 
@@ -2465,7 +2465,7 @@ polygon.max_dot(Point(1, 1))  # => 4.0
 
 ### `ConvexPolygon.max_dot_index`
 
-[ConvexPolygon methods](#convexpolygon-methods) · [Source](../floating.py#L2380)
+[ConvexPolygon methods](#convexpolygon-methods) · [Source](../floating.py#L2378)
 
 ```python
 max_dot_index(direction: Point) -> int
@@ -2475,7 +2475,7 @@ Return one index maximizing the dot product with direction.
 
 ### `ConvexPolygon.max_dot`
 
-[ConvexPolygon methods](#convexpolygon-methods) · [Source](../floating.py#L2384)
+[ConvexPolygon methods](#convexpolygon-methods) · [Source](../floating.py#L2382)
 
 ```python
 max_dot(direction: Point) -> float
@@ -2485,7 +2485,7 @@ Return the maximum dot product with direction.
 
 ### `ConvexPolygon.line_intersection`
 
-[ConvexPolygon methods](#convexpolygon-methods) · [Source](../floating.py#L2388)
+[ConvexPolygon methods](#convexpolygon-methods) · [Source](../floating.py#L2386)
 
 ```python
 line_intersection(line: Line) -> list[Point]
@@ -2516,7 +2516,7 @@ Interior or boundary points raise ValueError.
 
 ## `convex_polygon_width`
 
-[Source](../floating.py#L2413)
+[Source](../floating.py#L2411)
 
 Return the minimum width of a nonempty convex polygon in cyclic order.
 
@@ -2539,7 +2539,7 @@ round(convex_polygon_width(triangle), 6)  # => 2.4
 
 ## `minimum_bounding_rectangle`
 
-[Source](../floating.py#L2434)
+[Source](../floating.py#L2432)
 
 Return the CCW corners of a minimum-area rectangle enclosing a convex polygon.
 
@@ -2565,7 +2565,7 @@ len(minimum_bounding_rectangle(triangle))  # => 4
 
 ## `circle_union_area`
 
-[Source](../floating.py#L2465) · [AOJ · CGL_7_I.union](../../../test/aoj/CGL_7_I.union.test.py)
+[Source](../floating.py#L2463) · [AOJ · CGL_7_I.union](../../../test/aoj/CGL_7_I.union.test.py)
 
 Return the union area of closed disks, ignoring duplicates and point disks.
 

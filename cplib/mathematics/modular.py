@@ -5,8 +5,10 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Sequence
 from math import gcd, isqrt
+from operator import index
 
 from cplib.mathematics.factorization import PrimeFactor
+from cplib.mathematics.utility import floor_sum
 
 
 def batch_inverse_mod(values: Sequence[int], mod: int) -> list[int]:
@@ -114,27 +116,6 @@ def discrete_logarithm(base: int, value: int, mod: int) -> int:
     return -1
 
 
-class _KthRootMemo:
-    def __init__(self, base: int, step_limit: int, period: int, mod: int) -> None:
-        self.mod = mod
-        self.period = period
-        self.size = 1 << (min(step_limit, period).bit_length() - 1)
-        self.table: dict[int, int] = {}
-        x = 1
-        for i in range(self.size):
-            self.table[x] = i
-            x = x * base % mod
-        self.gpow = x
-
-    def find(self, x: int) -> int:
-        cur = x
-        for t in range(0, self.period, self.size):
-            if cur in self.table:
-                return (self.table[cur] - t) % self.period
-            cur = cur * self.gpow % self.mod
-        raise AssertionError('discrete logarithm not found')
-
-
 def tonelli_shanks(square: int, mod: int) -> int:
     """
     Compute the square root modulo a prime using the Tonelli-Shanks algorithm.
@@ -212,104 +193,6 @@ def tonelli_shanks(square: int, mod: int) -> int:
         t = (t * c) % mod
         r = (r * x) % mod
     if r * r % mod != square: return -1
-    return r
-
-
-def _sqrt_mod_power_of_two(a: int, e: int) -> int:
-    """
-    Compute square root modulo 2^e.
-
-    Args:
-        a (int): The number to find the square root of.
-        e (int): The exponent (e >= 1).
-
-    Returns:
-        int: A square root of a modulo 2^e, or -1 if none exists.
-
-    Algorithm:
-        - For e = 1, 2: Direct computation.
-        - For e >= 3: Uses Hensel lifting starting from root modulo 8.
-    """
-    if e <= 0:
-        raise ValueError("e must be positive")
-
-    mod = 1 << e
-    a &= mod - 1
-    if a == 0:
-        return 0
-
-    if e == 1:
-        return a & 1
-    if e == 2:
-        return 1 if (a & 3) == 1 else -1
-
-    if (a & 7) != 1:
-        return -1
-
-    root = 1
-    cur_pow = 8
-    while cur_pow < mod:
-        next_pow = cur_pow << 1
-        if (root * root) & (next_pow - 1) != a & (next_pow - 1):
-            root += cur_pow >> 1
-        cur_pow = next_pow
-    return root & (mod - 1)
-
-
-def _sqrt_mod_prime_power(a: int, p: int, e: int) -> int:
-    """
-    Compute square root modulo p^e where p is prime.
-
-    Args:
-        a (int): The number to find the square root of.
-        p (int): The prime base.
-        e (int): The exponent (e >= 1).
-
-    Returns:
-        int: A square root of a modulo p^e, or -1 if none exists.
-
-    Algorithm:
-        Uses Hensel's lemma to lift solutions from mod p to mod p^e.
-        Special handling for p = 2.
-    """
-    if e <= 0:
-        raise ValueError("e must be positive")
-
-    mod: int = p**e
-    a %= mod
-    if a == 0:
-        return 0
-
-    v = 0
-    tmp = a
-    while tmp % p == 0:
-        tmp //= p
-        v += 1
-
-    if v & 1:
-        return -1
-
-    if v:
-        sub = _sqrt_mod_prime_power(a // (p**v), p, e - v)
-        if sub == -1:
-            return -1
-        result: int = (sub * pow(p, v // 2, mod)) % mod
-        return result
-
-    if p == 2:
-        return _sqrt_mod_power_of_two(a, e)
-
-    r = tonelli_shanks(a % p, p)
-    if r == -1:
-        return -1
-
-    cur_mod = p
-    for _ in range(1, e):
-        diff = ((a - r * r) // cur_mod) % p
-        inv = pow(2 * r, -1, p)
-        t = (diff * inv) % p
-        r = (r + t * cur_mod) % (cur_mod * p)
-        cur_mod *= p
     return r
 
 
@@ -467,6 +350,103 @@ def sqrt_mod(square: int, mod: int) -> int:
     Space Complexity:
         O(omega(mod))
     """
+
+    def sqrt_mod_power_of_two(a: int, e: int) -> int:
+        """
+        Compute square root modulo 2^e.
+
+        Args:
+            a (int): The number to find the square root of.
+            e (int): The exponent (e >= 1).
+
+        Returns:
+            int: A square root of a modulo 2^e, or -1 if none exists.
+
+        Algorithm:
+            - For e = 1, 2: Direct computation.
+            - For e >= 3: Uses Hensel lifting starting from root modulo 8.
+        """
+        if e <= 0:
+            raise ValueError("e must be positive")
+
+        mod = 1 << e
+        a &= mod - 1
+        if a == 0:
+            return 0
+
+        if e == 1:
+            return a & 1
+        if e == 2:
+            return 1 if (a & 3) == 1 else -1
+
+        if (a & 7) != 1:
+            return -1
+
+        root = 1
+        cur_pow = 8
+        while cur_pow < mod:
+            next_pow = cur_pow << 1
+            if (root * root) & (next_pow - 1) != a & (next_pow - 1):
+                root += cur_pow >> 1
+            cur_pow = next_pow
+        return root & (mod - 1)
+
+    def sqrt_mod_prime_power(a: int, p: int, e: int) -> int:
+        """
+        Compute square root modulo p^e where p is prime.
+
+        Args:
+            a (int): The number to find the square root of.
+            p (int): The prime base.
+            e (int): The exponent (e >= 1).
+
+        Returns:
+            int: A square root of a modulo p^e, or -1 if none exists.
+
+        Algorithm:
+            Uses Hensel's lemma to lift solutions from mod p to mod p^e.
+            Special handling for p = 2.
+        """
+        if e <= 0:
+            raise ValueError("e must be positive")
+
+        mod: int = p**e
+        a %= mod
+        if a == 0:
+            return 0
+
+        v = 0
+        tmp = a
+        while tmp % p == 0:
+            tmp //= p
+            v += 1
+
+        if v & 1:
+            return -1
+
+        if v:
+            sub = sqrt_mod_prime_power(a // (p**v), p, e - v)
+            if sub == -1:
+                return -1
+            result: int = (sub * pow(p, v // 2, mod)) % mod
+            return result
+
+        if p == 2:
+            return sqrt_mod_power_of_two(a, e)
+
+        r = tonelli_shanks(a % p, p)
+        if r == -1:
+            return -1
+
+        cur_mod = p
+        for _ in range(1, e):
+            diff = ((a - r * r) // cur_mod) % p
+            inv = pow(2 * r, -1, p)
+            t = (diff * inv) % p
+            r = (r + t * cur_mod) % (cur_mod * p)
+            cur_mod *= p
+        return r
+
     if mod <= 0:
         raise ValueError("mod must be positive")
 
@@ -483,7 +463,7 @@ def sqrt_mod(square: int, mod: int) -> int:
     mods: list[int] = []
     for p, e in counts.items():
         pe = p**e
-        r = _sqrt_mod_prime_power(square, p, e)
+        r = sqrt_mod_prime_power(square, p, e)
         if r == -1:
             return -1
         rems.append(r)
@@ -493,55 +473,6 @@ def sqrt_mod(square: int, mod: int) -> int:
     if prod == 0:
         return -1
     return root % mod
-
-
-def _prime_power_root_mod(c: int, q: int, e: int, mod: int) -> int:
-    s = mod - 1
-    t = 0
-    while s % q == 0:
-        s //= q
-        t += 1
-
-    qe = int(q ** e)
-    u = pow(-s, -1, qe)
-    z = pow(c, (s * u + 1) // qe, mod)
-    zqe = pow(c, s * u, mod)
-    if zqe == 1:
-        return z
-
-    qt1 = q ** (t - 1)
-    v = 2
-    while True:
-        vs = pow(v, s, mod)
-        if pow(vs, qt1, mod) != 1:
-            break
-        v += 1
-
-    vsqe = pow(vs, qe, mod)
-    vs_e = e
-    base = vsqe
-    for _ in range(t - e - 1):
-        base = pow(base, q, mod)
-    memo = _KthRootMemo(base, int((t - e) ** 0.5 * q ** 0.5) + 1, q, mod)
-
-    while zqe != 1:
-        tmp = zqe
-        td = 0
-        while tmp != 1:
-            td += 1
-            tmp = pow(tmp, q, mod)
-        need_e = t - td
-        while vs_e != need_e:
-            vs = pow(vs, q, mod)
-            vsqe = pow(vsqe, q, mod)
-            vs_e += 1
-
-        target = pow(pow(zqe, -1, mod), q ** (td - 1), mod)
-        bsgs = memo.find(target)
-        z = z * pow(vs, bsgs, mod) % mod
-        zqe = zqe * pow(vsqe, bsgs, mod) % mod
-
-    return z
 
 
 def kth_root_mod(k: int, y: int, mod: int) -> int:
@@ -574,6 +505,75 @@ def kth_root_mod(k: int, y: int, mod: int) -> int:
         >>> pow(root, 2, 7)
         4
     """
+
+    class KthRootMemo:
+        def __init__(self, base: int, step_limit: int, period: int, mod: int) -> None:
+            self.mod = mod
+            self.period = period
+            self.size = 1 << (min(step_limit, period).bit_length() - 1)
+            self.table: dict[int, int] = {}
+            x = 1
+            for i in range(self.size):
+                self.table[x] = i
+                x = x * base % mod
+            self.gpow = x
+
+        def find(self, x: int) -> int:
+            cur = x
+            for t in range(0, self.period, self.size):
+                if cur in self.table:
+                    return (self.table[cur] - t) % self.period
+                cur = cur * self.gpow % self.mod
+            raise AssertionError('discrete logarithm not found')
+
+    def prime_power_root_mod(c: int, q: int, e: int, mod: int) -> int:
+        s = mod - 1
+        t = 0
+        while s % q == 0:
+            s //= q
+            t += 1
+
+        qe = int(q ** e)
+        u = pow(-s, -1, qe)
+        z = pow(c, (s * u + 1) // qe, mod)
+        zqe = pow(c, s * u, mod)
+        if zqe == 1:
+            return z
+
+        qt1 = q ** (t - 1)
+        v = 2
+        while True:
+            vs = pow(v, s, mod)
+            if pow(vs, qt1, mod) != 1:
+                break
+            v += 1
+
+        vsqe = pow(vs, qe, mod)
+        vs_e = e
+        base = vsqe
+        for _ in range(t - e - 1):
+            base = pow(base, q, mod)
+        memo = KthRootMemo(base, int((t - e) ** 0.5 * q ** 0.5) + 1, q, mod)
+
+        while zqe != 1:
+            tmp = zqe
+            td = 0
+            while tmp != 1:
+                td += 1
+                tmp = pow(tmp, q, mod)
+            need_e = t - td
+            while vs_e != need_e:
+                vs = pow(vs, q, mod)
+                vsqe = pow(vsqe, q, mod)
+                vs_e += 1
+
+            target = pow(pow(zqe, -1, mod), q ** (td - 1), mod)
+            bsgs = memo.find(target)
+            z = z * pow(vs, bsgs, mod) % mod
+            zqe = zqe * pow(vsqe, bsgs, mod) % mod
+
+        return z
+
     if k < 0:
         raise ValueError('exponent must be nonnegative')
     if mod < 2:
@@ -592,5 +592,103 @@ def kth_root_mod(k: int, y: int, mod: int) -> int:
 
     a = pow(y, pow(k // g, -1, (mod - 1) // g), mod)
     for q, e in Counter(PrimeFactor.factorize(g)).items():
-        a = _prime_power_root_mod(a, q, e, mod)
+        a = prime_power_root_mod(a, q, e, mod)
     return a
+
+
+def min_mod_linear(n: int, m: int, a: int, b: int) -> int:
+    """Return the minimum of (a*i+b) mod m over 0 <= i < n.
+
+    Time Complexity:
+        O(log(m + 1)) integer operations.
+    """
+    n, m, a, b = map(index, (n, m, a, b))
+    if n <= 0 or m <= 0:
+        raise ValueError('n and m must be positive')
+    best = m
+    while True:
+        a, b = a % m, b % m
+        # Reverse the sequence if necessary to at least halve the next modulus.
+        if 2*a > m:
+            b, a = (a*(n-1)+b) % m, m-a
+        best = min(best, b)
+        wraps = (a*(n-1)+b)//m
+        if not wraps or not best:
+            return best
+        # Only the first term after each wrap can improve the minimum.
+        n, m, a, b = wraps, a, -m, b-m
+
+
+def argmin_mod_linear(n: int, m: int, a: int, b: int) -> int:
+    """Return the first index attaining min_mod_linear.
+
+    Time Complexity:
+        O(log(m + 1)) integer operations.
+    """
+    value = min_mod_linear(n, m, a, b)
+    g = gcd(a, m)
+    period = m//g
+    return ((value-b)//g)*pow(a//g, -1, period) % period
+
+
+def count_mod_less(n: int, m: int, a: int, b: int, c: int) -> int:
+    """Count indices 0 <= i < n with (a*i+b) mod m strictly below c.
+
+    Time Complexity:
+        O(log(m + 1)) integer operations.
+    """
+    n, m, a, b, c = map(index, (n, m, a, b, c))
+    if n < 0 or m <= 0:
+        raise ValueError('expected n >= 0 and m > 0')
+    if c <= 0 or c >= m:
+        return n if c >= m else 0
+    return floor_sum(n, m, a, b)-floor_sum(n, m, a, b-c)
+
+
+def kth_mod_linear(n: int, m: int, a: int, b: int, k: int) -> int:
+    """Return the zero-based k-th smallest residue with multiplicities.
+
+    Time Complexity:
+        O(log²(m + 1)) integer operations.
+
+    Examples:
+        >>> [kth_mod_linear(4, 6, 3, 1, k) for k in range(4)]
+        [1, 1, 4, 4]
+    """
+    n, m, a, b, k = map(index, (n, m, a, b, k))
+    if not 0 <= k < n or m <= 0:
+        raise ValueError('expected 0 <= k < n and m > 0')
+    lo, hi = 0, m
+    while hi-lo > 1:
+        mid = (lo+hi)//2
+        if count_mod_less(n, m, a, b, mid) <= k:
+            lo = mid
+        else:
+            hi = mid
+    return lo
+
+
+def count_mod_increases(n: int, m: int, start: int, steps: Sequence[int]) -> int:
+    """Count strict rises among n residues starting at start with cyclic increments.
+
+    Time Complexity:
+        O(len(steps)) integer operations.
+
+    Examples:
+        >>> count_mod_increases(5, 2, 3, [3, 1, 4])
+        1
+    """
+    n, m, start = index(n), index(m), index(start)
+    if n < 0 or m <= 0 or not steps:
+        raise ValueError('expected n >= 0, m > 0 and nonempty steps')
+    cycles, tail = divmod(max(n-1, 0), len(steps))
+    positive = 0
+    total = start % m
+    for i, step in enumerate(steps):
+        r = step % m
+        if r:
+            count = cycles + (i < tail)
+            positive += count
+            total += count*r
+    # Each wrap consumes one positive step without producing a rise.
+    return positive-total//m

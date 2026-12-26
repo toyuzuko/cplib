@@ -807,7 +807,7 @@ intersects(other: Segment) -> bool
 
 ## `orient`
 
-[ソース](../rational.py#L646)
+[ソース](../rational.py#L651)
 
 左方向の場合は+1、右方向の場合は-1、直線上の場合は 0 を返します。
 
@@ -827,7 +827,7 @@ orient(Point(0, 0), Point(2, 0), Point(0, 2))  # => 1
 
 ## `ccw`
 
-[ソース](../rational.py#L668)
+[ソース](../rational.py#L673)
 
 a から b に向かって左折か右折かを判定します。同一直線上の場合は a の手前、線分上、b の先のいずれかに分類します。
 
@@ -847,7 +847,7 @@ ccw(Point(0, 0), Point(2, 0), Point(3, 0)) == ONLINE_FRONT  # => True
 
 ## `is_parallel`
 
-[ソース](../rational.py#L687)
+[ソース](../rational.py#L692)
 
 方向ベクトルの外積がゼロかどうかをテストします。
 
@@ -868,7 +868,7 @@ is_parallel(axis, Line(Point(0, 2), Point(3, 2)))  # => True
 
 ## `is_orthogonal`
 
-[ソース](../rational.py#L701)
+[ソース](../rational.py#L706)
 
 方向ベクトルの内積がゼロかどうかを判定します。
 
@@ -889,7 +889,7 @@ is_orthogonal(axis, Line(Point(1, 0), Point(1, 2)))  # => True
 
 ## `is_convex_polygon`
 
-[ソース](../rational.py#L730)
+[ソース](../rational.py#L726)
 
 任意の向きで単純な閉多角形が凸多角形かどうかをテストします。
 
@@ -916,7 +916,7 @@ is_convex_polygon([Point(0, 0), Point(2, 0), Point(0, 2)])  # => True
 
 ## `contains_point_in_polygon`
 
-[ソース](../rational.py#L748)
+[ソース](../rational.py#L744)
 
 点を外部（0）、境界上（1）、内部（2）に分類します。
 
@@ -937,7 +937,7 @@ contains_point_in_polygon(triangle, Point(1, 1)) == POINT_INSIDE_POLYGON  # => T
 
 ## `contains_point_in_convex_polygon`
 
-[ソース](../rational.py#L770)
+[ソース](../rational.py#L766)
 
 点を外部（0）、境界上（1）、内部（2）に分類します。
 
@@ -960,7 +960,7 @@ contains_point_in_convex_polygon(triangle, Point(2, 0)) == POINT_ON_POLYGON  # =
 
 ## `cross_point`
 
-[ソース](../rational.py#L787)
+[ソース](../rational.py#L783)
 
 2 つの線分を延長した直線の一意な交点を返します。
 
@@ -982,7 +982,7 @@ cross_point(axis, vertical) == Point(2, 0)  # => True
 
 ## `segment_intersection`
 
-[ソース](../rational.py#L806)
+[ソース](../rational.py#L802)
 
 交点が 1 つならその点、線分が重なるなら両端を辞書順に並べた閉線分、交わらなければ None を返します。
 
@@ -1004,7 +1004,7 @@ segment_intersection(base, vertical) == Point(1, 0)  # => True
 
 ## `projection`
 
-[ソース](../rational.py#L828)
+[ソース](../rational.py#L824)
 
 線分を延長した直線に射影します。線分の両端点は異なる必要があります。
 
@@ -1025,7 +1025,7 @@ projection(axis, Point(2, 3)) == Point(2, 0)  # => True
 
 ## `reflection`
 
-[ソース](../rational.py#L845)
+[ソース](../rational.py#L841)
 
 線分を延長した直線を軸として、点を鏡映します。
 
@@ -1046,7 +1046,7 @@ reflection(axis, Point(2, 3)) == Point(2, -3)  # => True
 
 ## `squared_distance_lp`
 
-[ソース](../rational.py#L859)
+[ソース](../rational.py#L855)
 
 点から線分を延長した直線までの距離の二乗を返します。
 
@@ -1067,7 +1067,7 @@ squared_distance_lp(axis, Point(1, 3))  # => Rational(9, 1)
 
 ## `squared_distance_sp`
 
-[ソース](../rational.py#L877)
+[ソース](../rational.py#L873)
 
 両端を含む線分から点までの二乗距離を返します。
 
@@ -1088,7 +1088,7 @@ squared_distance_sp(base, Point(5, 4))  # => Rational(25, 1)
 
 ## `squared_distance_ss`
 
-[ソース](../rational.py#L896)
+[ソース](../rational.py#L892)
 
 両端を含む 2 本の線分間の距離の二乗を計算します。
 
@@ -1109,7 +1109,7 @@ squared_distance_ss(base, Segment(Point(0, 2), Point(2, 2)))  # => Rational(4, 1
 
 ## `polygon_signed_area`
 
-[ソース](../rational.py#L913)
+[ソース](../rational.py#L909)
 
 反時計回りの場合に正の値を返す、符号付き面積を計算します。
 
@@ -1130,7 +1130,7 @@ polygon_signed_area(triangle[::-1])  # => Rational(-6, 1)
 
 ## `polygon_area`
 
-[ソース](../rational.py#L930) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
+[ソース](../rational.py#L926) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
 
 単純な多角形の面積を計算します。
 
@@ -1151,7 +1151,7 @@ polygon_area(triangle)  # => Rational(6, 1)
 
 ## `polygon_centroid`
 
-[ソース](../rational.py#L944)
+[ソース](../rational.py#L940)
 
 面積が 0 でない単純多角形の面積重心を返します。
 
@@ -1172,7 +1172,7 @@ polygon_centroid(points) == Point(1, 2)  # => True
 
 ## `convex_cut`
 
-[ソース](../rational.py#L967)
+[ソース](../rational.py#L963)
 
 凸多角形を有向直線の左側の閉半平面で切り取ります。
 
@@ -1194,7 +1194,7 @@ polygon_area(convex_cut(triangle, line))  # => Rational(3, 2)
 
 ## `circle_relation`
 
-[ソース](../rational.py#L1000)
+[ソース](../rational.py#L996)
 
 包含なら 0、内接・外接ならそれぞれ 1・3、交差なら 2、離れていれば 4 を返します。
 
@@ -1217,7 +1217,7 @@ circle_relation(circle, Circle(Point(2, 0), 1))  # External tangency  => 3
 
 ## `convex_polygon_diameter`
 
-[ソース](../rational.py#L1026)
+[ソース](../rational.py#L1022)
 
 空でない凸多角形について、2 つの元の添字とその二乗距離を返します。
 
@@ -1243,7 +1243,7 @@ sorted((i, j)), distance2  # => ([1, 2], Rational(25, 1))
 
 ## `minkowski_sum`
 
-[ソース](../rational.py#L1063)
+[ソース](../rational.py#L1059)
 
 凸集合のミンコフスキー和を、辞書順最小の頂点から反時計回りに返します。
 
@@ -1269,7 +1269,7 @@ len(hull), Point(8, 0) in hull  # => (3, True)
 
 ## `convex_polygon_intersection`
 
-[ソース](../rational.py#L1125)
+[ソース](../rational.py#L1080)
 
 境界を含む 2 つの凸多角形の共通部分を線形時間で求めます。
 
@@ -1295,7 +1295,7 @@ polygon_area(convex_polygon_intersection(triangle, inner))  # => Rational(1, 1)
 
 ## `half_plane_intersection`
 
-[ソース](../rational.py#L1193)
+[ソース](../rational.py#L1170)
 
 各有向直線の左側の閉半平面の共通部分を求めます。
 
@@ -1321,7 +1321,7 @@ len(region)  # => 3
 
 ## `squared_convex_polygon_distance`
 
-[ソース](../rational.py#L1272)
+[ソース](../rational.py#L1267)
 
 2 つの閉じた凸多角形間の正確な二乗最小距離を返します。
 
@@ -1347,7 +1347,7 @@ squared_convex_polygon_distance(triangle, other)  # => Rational(4, 1)
 
 ## `ConvexPolygon`
 
-[メソッド](#convexpolygon-メソッド) · [ソース](../rational.py#L1299)
+[メソッド](#convexpolygon-メソッド) · [ソース](../rational.py#L1294)
 
 接線と最大内積のクエリを処理できるように、辺の途中の点を含まない凸多角形を前処理します。
 
@@ -1380,7 +1380,7 @@ polygon.max_dot(Point(1, 1))  # => Rational(4, 1)
 
 ### `ConvexPolygon.max_dot_index`
 
-[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../rational.py#L1321)
+[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../rational.py#L1316)
 
 ```python
 max_dot_index(direction: Point) -> int
@@ -1390,7 +1390,7 @@ max_dot_index(direction: Point) -> int
 
 ### `ConvexPolygon.max_dot`
 
-[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../rational.py#L1325)
+[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../rational.py#L1320)
 
 ```python
 max_dot(direction: Point) -> Rational
@@ -1400,7 +1400,7 @@ max_dot(direction: Point) -> Rational
 
 ### `ConvexPolygon.line_intersection`
 
-[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../rational.py#L1329)
+[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../rational.py#L1324)
 
 ```python
 line_intersection(line: Line) -> list[Point]
@@ -1428,7 +1428,7 @@ tangents(point: Point) -> tuple[int, int]
 
 ## `squared_convex_polygon_width`
 
-[ソース](../rational.py#L1343)
+[ソース](../rational.py#L1338)
 
 循環順序で非空の凸多角形の最小二乗幅を返します。
 
@@ -1451,7 +1451,7 @@ squared_convex_polygon_width(triangle)  # => Rational(144, 25)
 
 ## `minimum_bounding_rectangle`
 
-[ソース](../rational.py#L1366)
+[ソース](../rational.py#L1361)
 
 凸多角形を囲む最小面積の長方形の反時計回りの角を返します。
 

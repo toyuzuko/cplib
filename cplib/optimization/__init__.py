@@ -47,6 +47,7 @@ from cplib.optimization.project_selection import (
 )
 from cplib.optimization.quadratic import BinaryQuadraticReduction, reduce_binary_quadratic
 from cplib.optimization.sat import (
+    BoundedIntegerTwoSatSolver,
     CnfSatResult,
     CnfSatSolver,
     MaxSatResult,
@@ -74,6 +75,6 @@ __all__ = [
     'BinarySubmodularMinimizer', 'BinarySubmodularResult',
     'ProjectSelection', 'ProjectSelectionResult', 'minimize_binary_quadratic',
     'BinaryQuadraticReduction', 'reduce_binary_quadratic',
-    'CnfSatResult', 'CnfSatSolver', 'MaxSatResult', 'MaxSatSolver',
+    'BoundedIntegerTwoSatSolver', 'CnfSatResult', 'CnfSatSolver', 'MaxSatResult', 'MaxSatSolver',
     'ThreeSatResult', 'ThreeSatSolver', 'TwoSatResult', 'TwoSatSolver',
 ]

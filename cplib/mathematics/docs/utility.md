@@ -6,11 +6,31 @@
 
 [Package guide](../README.md) · [Source](../utility.py)
 
-[`absolute`](#absolute) · [`sign`](#sign) · [`clamp`](#clamp) · [`xorshift64`](#xorshift64) · [`generate_quotient`](#generate_quotient) · [`floor_sum`](#floor_sum)
+[`integer_nth_root`](#integer_nth_root) · [`absolute`](#absolute) · [`sign`](#sign) · [`clamp`](#clamp) · [`xorshift64`](#xorshift64) · [`generate_quotient`](#generate_quotient) · [`floor_sum`](#floor_sum) · [`floor_sum_moments`](#floor_sum_moments)
+
+## `integer_nth_root`
+
+[Source](../utility.py#L10)
+
+Return the floor of the real k-th root, allowing negative n for odd k.
+
+```python
+integer_nth_root(n: int, k: int) -> int
+```
+
+**Time** — O(1 + log(2 + abs(n)) / k) integer powers.
+
+**Examples**
+
+```python
+from cplib.mathematics import integer_nth_root
+
+integer_nth_root(10**60-1, 3), integer_nth_root(-9, 3)  # => (99999999999999999999, -3)
+```
 
 ## `absolute`
 
-[Source](../utility.py#L8)
+[Source](../utility.py#L42)
 
 Return the absolute value of an arbitrary integer.
 
@@ -38,7 +58,7 @@ absolute(-5)  # => 5
 
 ## `sign`
 
-[Source](../utility.py#L31)
+[Source](../utility.py#L65)
 
 Return -1, 0, or 1 according to the sign of an arbitrary integer.
 
@@ -68,7 +88,7 @@ sign(5)  # => 1
 
 ## `clamp`
 
-[Source](../utility.py#L58)
+[Source](../utility.py#L92)
 
 Clamp an arbitrary integer to the inclusive interval [a, b].
 
@@ -103,7 +123,7 @@ clamp(0, 1, 10)  # => 1
 
 ## `xorshift64`
 
-[Source](../utility.py#L90)
+[Source](../utility.py#L124)
 
 Advance a 64-bit xorshift generator by one step.
 
@@ -135,7 +155,7 @@ xorshift64(1)  # => 129
 
 ## `generate_quotient`
 
-[Source](../utility.py#L120)
+[Source](../utility.py#L154)
 
 Generates all distinct quotients of floor(n/i) for i in range [1, n].
 
@@ -184,7 +204,7 @@ This means:
 
 ## `floor_sum`
 
-[Source](../utility.py#L168) · [Library Checker · sum_of_floor_of_linear](../../../test/library_checker/sum_of_floor_of_linear.test.py)
+[Source](../utility.py#L202) · [Library Checker · sum_of_floor_of_linear](../../../test/library_checker/sum_of_floor_of_linear.test.py)
 
 Return sum((a * i + b) // m for i in range(n)).
 
@@ -215,3 +235,28 @@ floor_sum(3, 5, -2, -1)  # => -3
 **Time** — O(log(m + 1)) integer operations, excluding operand bit complexity.
 
 **Space** — O(1) auxiliary integers.
+
+## `floor_sum_moments`
+
+[Source](../utility.py#L241)
+
+Return sums of i**p times floor((a*i+b)/m)**q for 0 <= i < n.
+
+The triangular result is indexed by [p][q] for p + q <= degree.
+Slopes and intercepts may be negative. Both zeroth powers include 0**0 = 1.
+
+```python
+floor_sum_moments(n: int, m: int, a: int, b: int, degree: int = 2) -> list[list[int]]
+```
+
+**Time** — O((degree + 1)³ log(m + 1)) integer operations.
+
+**Space** — O((degree + 1)² + log(m + 1)) integers.
+
+**Examples**
+
+```python
+from cplib.mathematics import floor_sum_moments
+
+floor_sum_moments(4, 2, 1, 0)  # => [[4, 2, 2], [6, 5], [14]]
+```

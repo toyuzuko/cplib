@@ -10,7 +10,7 @@
 
 ## `WeightedAutomaton`
 
-[メソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L20)
+[メソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L16)
 
 初期行ベクトル、文字ごとの行列、終端列ベクトルの積を計算します。
 
@@ -67,7 +67,7 @@ machine.evaluate_repeated('aa', 100)  # => 200
 
 ### `WeightedAutomaton.step`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L64)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L60)
 
 ```python
 step(state: Sequence[int], c: Symbol) -> list[int]
@@ -77,7 +77,7 @@ step(state: Sequence[int], c: Symbol) -> list[int]
 
 ### `WeightedAutomaton.output`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L73)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L69)
 
 ```python
 output(state: Sequence[int]) -> int
@@ -87,7 +87,7 @@ output(state: Sequence[int]) -> int
 
 ### `WeightedAutomaton.evaluate`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L79)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L75)
 
 ```python
 evaluate(word: Iterable[Symbol]) -> int
@@ -99,7 +99,7 @@ evaluate(word: Iterable[Symbol]) -> int
 
 ### `WeightedAutomaton.prefix_values`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L90)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L86)
 
 ```python
 prefix_values(word: Iterable[Symbol]) -> list[int]
@@ -109,7 +109,7 @@ i を 0 から n まで動かした word[:i] の値を O(n (d + E)) 時間で返
 
 ### `WeightedAutomaton.suffix_values`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L105)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L101)
 
 ```python
 suffix_values(word: Iterable[Symbol]) -> list[int]
@@ -119,7 +119,7 @@ i を 0 から n まで動かした word[i:] の値を O(n (d + E)) 時間で返
 
 ### `WeightedAutomaton.remove_each`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L125)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L121)
 
 ```python
 remove_each(word: Iterable[Symbol]) -> list[int]
@@ -129,7 +129,7 @@ remove_each(word: Iterable[Symbol]) -> list[int]
 
 ### `WeightedAutomaton.replace_each`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L133)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L129)
 
 ```python
 replace_each(word: Iterable[Symbol], c: Symbol) -> list[int]
@@ -139,7 +139,7 @@ replace_each(word: Iterable[Symbol], c: Symbol) -> list[int]
 
 ### `WeightedAutomaton.evaluate_replacements`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L137)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L133)
 
 ```python
 evaluate_replacements(
@@ -154,7 +154,7 @@ evaluate_replacements(
 
 ### `WeightedAutomaton.sum_substrings`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L148)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L144)
 
 ```python
 sum_substrings(word: Iterable[Symbol]) -> int
@@ -164,7 +164,7 @@ sum_substrings(word: Iterable[Symbol]) -> int
 
 ### `WeightedAutomaton.reverse`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L199)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L195)
 
 ```python
 reverse() -> 'WeightedAutomaton[Symbol]'
@@ -174,7 +174,7 @@ reverse() -> 'WeightedAutomaton[Symbol]'
 
 ### `WeightedAutomaton.counterexample`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L204)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L200)
 
 ```python
 counterexample(other: 'WeightedAutomaton[Symbol]') -> tuple[Symbol, ...] | None
@@ -186,7 +186,7 @@ counterexample(other: 'WeightedAutomaton[Symbol]') -> tuple[Symbol, ...] | None
 
 ### `WeightedAutomaton.equivalent`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L229)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L225)
 
 ```python
 equivalent(other: 'WeightedAutomaton[Symbol]') -> bool
@@ -196,7 +196,7 @@ equivalent(other: 'WeightedAutomaton[Symbol]') -> bool
 
 ### `WeightedAutomaton.minimize`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L256)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L252)
 
 ```python
 minimize() -> 'WeightedAutomaton[Symbol]'
@@ -206,7 +206,7 @@ minimize() -> 'WeightedAutomaton[Symbol]'
 
 ### `WeightedAutomaton.evaluate_index`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L261)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L257)
 
 ```python
 evaluate_index(n: int) -> int
@@ -218,7 +218,7 @@ evaluate_index(n: int) -> int
 
 ### `WeightedAutomaton.compose`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L276)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L272)
 
 ```python
 compose(
@@ -233,7 +233,7 @@ SegmentTree で使えるように、連結順に 2 つの遷移行列の積を�
 
 ### `WeightedAutomaton.product`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L296)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L292)
 
 ```python
 product(word: Iterable[Symbol]) -> tuple[tuple[int, ...], ...]
@@ -245,7 +245,7 @@ product(word: Iterable[Symbol]) -> tuple[tuple[int, ...], ...]
 
 ### `WeightedAutomaton.evaluate_product`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L307)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L303)
 
 ```python
 evaluate_product(matrix: Sequence[Sequence[int]]) -> int
@@ -257,7 +257,7 @@ evaluate_product(matrix: Sequence[Sequence[int]]) -> int
 
 ### `WeightedAutomaton.evaluate_repeated`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L317)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L313)
 
 ```python
 evaluate_repeated(word: Iterable[Symbol], count: int) -> int
@@ -269,7 +269,7 @@ evaluate_repeated(word: Iterable[Symbol], count: int) -> int
 
 ### `WeightedAutomaton.__add__`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L170)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L166)
 
 ```python
 __add__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
@@ -277,7 +277,7 @@ __add__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
 
 ### `WeightedAutomaton.__sub__`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L173)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L169)
 
 ```python
 __sub__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
@@ -285,7 +285,7 @@ __sub__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
 
 ### `WeightedAutomaton.__mul__`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L176)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L172)
 
 ```python
 __mul__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
@@ -293,7 +293,7 @@ __mul__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
 
 ### `WeightedAutomaton.__pow__`
 
-[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L187)
+[WeightedAutomaton のメソッド](#weightedautomaton-メソッド) · [ソース](../weighted_automaton.py#L183)
 
 ```python
 __pow__(exponent: int) -> 'WeightedAutomaton[Symbol]'
@@ -301,7 +301,7 @@ __pow__(exponent: int) -> 'WeightedAutomaton[Symbol]'
 
 ## `find_weighted_automaton`
 
-[ソース](../weighted_automaton.py#L451)
+[ソース](../weighted_automaton.py#L381)
 
 空文字列を含む指定長以下の全ての文字列から線形表現を推測します。
 
@@ -338,7 +338,7 @@ find_weighted_automaton(sum, [1, 3, 3], 3).evaluate(iter([1, 3, 1]))  # => 5
 
 ## `find_regular_sequence`
 
-[ソース](../weighted_automaton.py#L492)
+[ソース](../weighted_automaton.py#L422)
 
 0 始まりの数列の先頭部分から k 進線形表現を推測し、失敗すると None を返します。
 
@@ -369,7 +369,7 @@ model.evaluate_index(2**100 - 1)  # => 100
 
 ## `PolynomialTransition`
 
-[メソッド](#polynomialtransition-メソッド) · [ソース](../weighted_automaton.py#L518)
+[メソッド](#polynomialtransition-メソッド) · [ソース](../weighted_automaton.py#L448)
 
 行ベクトルに作用する遷移行列が各入力の重みについて多項式となる線形 DP です。
 
@@ -391,11 +391,12 @@ PolynomialTransition(
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
 | [`evaluate`](#polynomialtransitionevaluate) | 重みに依存する遷移を入力順に適用します。 | 非零成分数が E のとき O(d + length * (d + E (h+1)))。 |
+| [`fold`](#polynomialtransitionfold) | 最終ベクトルを適用する前の状態を返します。計算量は evaluate と同じです。 | — |
 | [`evaluate_progression`](#polynomialtransitionevaluate_progression) | FPS の法を合わせて、start から始まる連続する n 個の重みを評価します。 | 次元と次数を固定したとき O(M(sqrt(min(n,p))) + log(n+2))。 |
 
 ### `PolynomialTransition.evaluate`
 
-[PolynomialTransition のメソッド](#polynomialtransition-メソッド) · [ソース](../weighted_automaton.py#L541)
+[PolynomialTransition のメソッド](#polynomialtransition-メソッド) · [ソース](../weighted_automaton.py#L471)
 
 ```python
 evaluate(weights: Iterable[int]) -> int
@@ -405,9 +406,19 @@ evaluate(weights: Iterable[int]) -> int
 
 **時間計算量** — 非零成分数が E のとき O(d + length * (d + E (h+1)))。
 
+### `PolynomialTransition.fold`
+
+[PolynomialTransition のメソッド](#polynomialtransition-メソッド) · [ソース](../weighted_automaton.py#L479)
+
+```python
+fold(weights: Iterable[int]) -> list[int]
+```
+
+最終ベクトルを適用する前の状態を返します。計算量は evaluate と同じです。
+
 ### `PolynomialTransition.evaluate_progression`
 
-[PolynomialTransition のメソッド](#polynomialtransition-メソッド) · [ソース](../weighted_automaton.py#L560)
+[PolynomialTransition のメソッド](#polynomialtransition-メソッド) · [ソース](../weighted_automaton.py#L494)
 
 ```python
 evaluate_progression(n: int, *, start: int = 0) -> int
@@ -419,7 +430,7 @@ FPS の法を合わせて、start から始まる連続する n 個の重みを�
 
 ## `find_polynomial_transition`
 
-[ソース](../weighted_automaton.py#L576)
+[ソース](../weighted_automaton.py#L510)
 
 共通の Hankel 基底で重みに依存する遷移を補間します。
 

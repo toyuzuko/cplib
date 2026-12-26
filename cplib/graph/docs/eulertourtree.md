@@ -107,7 +107,7 @@ ett.same(0, 2)  # => False
 
 ### `EulerTourTree.build`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L223)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L230)
 
 ```python
 build(values: Sequence[ValueT]) -> None
@@ -133,7 +133,7 @@ to update vertex values after linking.
 
 ### `EulerTourTree.same`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L250)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L257)
 
 ```python
 same(u: int, v: int) -> bool
@@ -152,7 +152,7 @@ Return whether ``u`` and ``v`` are in the same tree.
 
 ### `EulerTourTree.reroot`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L266)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L273)
 
 ```python
 reroot(v: int) -> None
@@ -170,7 +170,7 @@ Rotate the Euler tour so ``v`` becomes the tree root.
 
 ### `EulerTourTree.link`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L287)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L288)
 
 ```python
 link(child: int, parent: int) -> None
@@ -197,7 +197,7 @@ preserve the forest and its Euler tours.
 
 ### `EulerTourTree.cut`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L324)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L322)
 
 ```python
 cut(u: int, v: int) -> None
@@ -221,7 +221,7 @@ Remove the tree edge ``(u, v)``.
 
 ### `EulerTourTree.set`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L366)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L353)
 
 ```python
 set(v: int, value: ValueT) -> None
@@ -240,7 +240,7 @@ Overwrite the payload of vertex ``v``.
 
 ### `EulerTourTree.get`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L386)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L373)
 
 ```python
 get(v: int) -> ValueT
@@ -258,7 +258,7 @@ Return the payload stored at vertex ``v``.
 
 ### `EulerTourTree.set_mark`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L401)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L388)
 
 ```python
 set_mark(v: int, mark: int) -> None
@@ -277,7 +277,7 @@ Set the auxiliary marker value of vertex ``v``.
 
 ### `EulerTourTree.component_has_marked`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L421)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L411)
 
 ```python
 component_has_marked(v: int) -> bool
@@ -295,7 +295,7 @@ Return whether the component containing ``v`` has a marked vertex.
 
 ### `EulerTourTree.find_marked`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L436)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L426)
 
 ```python
 find_marked(v: int) -> int
@@ -313,7 +313,7 @@ Return one marked vertex in the component containing ``v``.
 
 ### `EulerTourTree.component_aggregate`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L462)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L452)
 
 ```python
 component_aggregate(v: int) -> ValueT
@@ -331,7 +331,7 @@ Return the aggregate of the connected component containing ``v``.
 
 ### `EulerTourTree.component_size`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L477)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L467)
 
 ```python
 component_size(v: int) -> int
@@ -349,7 +349,7 @@ Return the number of vertices in the component containing ``v``.
 
 ### `EulerTourTree.component_vertices`
 
-[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L492)
+[EulerTourTree methods](#eulertourtree-methods) · [Source](../eulertourtree.py#L482)
 
 ```python
 component_vertices(v: int) -> list[int]

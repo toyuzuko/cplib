@@ -31,6 +31,10 @@ from cplib.graph.flow import (
     MinimumCostBFlowEdge,
     MinimumCostBFlowResult,
 )
+from cplib.graph.game import (
+    RetrogradeResult, WeightedRetrogradeResult, grundy_numbers,
+    retrograde_analysis, weighted_retrograde_analysis, winning_move,
+)
 from cplib.graph.grid import (
     GridComponentsResult,
     grid_bfs,
@@ -65,10 +69,14 @@ from cplib.graph.matching import (
     BipartiteMaximumMatching,
     BipartiteMaximumWeightMatching,
     BipartiteMinimumWeightMaximumMatching,
+    EdgeCoverResult,
     MatchingFailure,
     MatchingSuccess,
+    MaximumMatching,
     MaximumWeightMatching,
     MinimumWeightPerfectMatching,
+    linear_sum_assignment,
+    minimum_weight_bipartite_edge_cover,
 )
 from cplib.graph.optimization import (
     MinimumSteinerTreeResult,
@@ -91,17 +99,22 @@ from cplib.graph.planarity import (
     planar_faces,
 )
 from cplib.graph.reachability import (
+    DilworthResult,
     NodeGroupingResult,
     OfflineDagReachability,
     complement_connected_components,
+    dilworth,
     dominator_tree,
+    earliest_reachability,
     offline_reachability,
     strongly_connected_components,
     strongly_connected_components_csr,
+    strongly_connected_components_raw_csr,
     topological_sort,
 )
-from cplib.graph.scheduling import optimal_scheduling_on_dag, optimal_scheduling_on_tree
+from cplib.graph.scheduling import constrained_topological_sort, optimal_scheduling_on_dag, optimal_scheduling_on_tree
 from cplib.graph.shortest import (
+    ShortestCycleResult,
     ShortestPathResult,
     bellman_ford,
     bfs,
@@ -109,21 +122,26 @@ from cplib.graph.shortest import (
     zero_one_bfs_with_prev,
     dijkstra,
     dijkstra_with_prev,
+    multi_source_dijkstra,
     radix_dijkstra,
     radix_dijkstra_with_prev,
     report_and_run,
     simplify_graph,
+    shortest_cycle_through,
     shortest_path,
     update_dist_matrix,
     warshall_floyd,
 )
 from cplib.graph.spanning import (
+    KruskalReconstructionTree,
     MinimumDiameterSpanningTreeResult,
     MinimumSpanningTreeResult,
+    boruvka,
     directed_minimum_spanning_tree,
     minimum_diameter_spanning_tree,
     minimum_spanning_tree,
 )
+from cplib.graph.tablebase import Evaluation, RetrogradeSolver, Tablebase
 from cplib.graph.tree import (
     BinaryTreeInfo,
     BinaryTreeTraversal,
@@ -139,7 +157,12 @@ from cplib.graph.treedecomp import CentroidDecomposition, HeavyLightDecompositio
 from cplib.graph.toptree import TopTree, StaticTopTree, TopTreeWithEdges, StaticTopTreeWithEdges
 from cplib.graph.treedp import FixedRootTreeDP, rerooting_dp
 from cplib.graph.treequery import DSUOnTree, RangeContourAdd, RangeContourSum, TreePathQuery, VirtualTreeBuilder, VirtualTreeResult
-from cplib.graph.treewidth import TreeDecomposition, tree_decomposition
+from cplib.graph.treewidth import (
+    FrontierConnectivity,
+    TreeDecomposition,
+    connected_grid_dp,
+    tree_decomposition,
+)
 from cplib.graph.walk import (
     DepthFirstSearchResult,
     depth_first_search,
@@ -171,10 +194,21 @@ __all__ = [
     'Cost',
     'Graph',
     'CSRGraph',
+    'Evaluation',
+    'RetrogradeSolver',
+    'Tablebase',
+    'RetrogradeResult',
+    'retrograde_analysis',
+    'WeightedRetrogradeResult',
+    'weighted_retrograde_analysis',
+    'grundy_numbers',
+    'winning_move',
     'HDLTOnlineDynamicConnectivity',
     'OnlineDynamicConnectivity',
     'SimpleOnlineDynamicConnectivity',
+    'KruskalReconstructionTree',
     'MinimumSpanningTreeResult',
+    'boruvka',
     'minimum_spanning_tree',
     'directed_minimum_spanning_tree',
     'simplify_graph',
@@ -182,12 +216,15 @@ __all__ = [
     'zero_one_bfs_with_prev',
     'dijkstra',
     'dijkstra_with_prev',
+    'multi_source_dijkstra',
     'radix_dijkstra',
     'radix_dijkstra_with_prev',
     'bfs',
     'bellman_ford',
     'ShortestPathResult',
     'shortest_path',
+    'ShortestCycleResult',
+    'shortest_cycle_through',
     'warshall_floyd',
     'report_and_run',
     'update_dist_matrix',
@@ -216,12 +253,16 @@ __all__ = [
     'lowlink',
     'DepthFirstSearchResult',
     'depth_first_search',
+    'DilworthResult',
+    'dilworth',
     'NodeGroupingResult',
     'strongly_connected_components',
     'strongly_connected_components_csr',
+    'strongly_connected_components_raw_csr',
     'topological_sort',
     'OfflineDagReachability',
     'offline_reachability',
+    'earliest_reachability',
     'dominator_tree',
     'complement_connected_components',
     'GridComponentsResult',
@@ -239,6 +280,8 @@ __all__ = [
     'Tree',
     'TreeDecomposition',
     'tree_decomposition',
+    'FrontierConnectivity',
+    'connected_grid_dp',
     'rerooting_dp',
     'HeavyLightDecomposition',
     'LinearTimeLCA',
@@ -254,11 +297,15 @@ __all__ = [
     'tree_distance_frequency_table',
     'MatchingSuccess',
     'MatchingFailure',
+    'MaximumMatching',
     'MaximumWeightMatching',
     'MinimumWeightPerfectMatching',
     'BipartiteMaximumMatching',
+    'linear_sum_assignment',
     'BipartiteMinimumWeightMaximumMatching',
     'BipartiteMaximumWeightMatching',
+    'EdgeCoverResult',
+    'minimum_weight_bipartite_edge_cover',
     'MaximumFlowEdge',
     'MaximumFlowResult',
     'MaximumFlow',
@@ -275,6 +322,7 @@ __all__ = [
     'binary_tree_traversals',
     'optimal_scheduling_on_tree',
     'optimal_scheduling_on_dag',
+    'constrained_topological_sort',
     'reconstruct_postorder_from_preorder_inorder',
     'TreePathQuery',
     'FunctionalGraph',

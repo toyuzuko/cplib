@@ -9,6 +9,7 @@ from typing import NamedTuple
 from cplib.datastructure.dsu import QueryDSU
 from cplib.graph.base import Node
 from cplib.graph.core import CSRGraph, Graph
+from cplib.graph.matching import BipartiteMaximumMatching
 
 
 class NodeGroupingResult(NamedTuple):
@@ -115,7 +116,29 @@ def strongly_connected_components(graph: Graph) -> NodeGroupingResult:
     return NodeGroupingResult(n=cnt, group=scc)
 
 
-def _strongly_connected_components_csr(n: int, start: Sequence[int], to: Sequence[int]) -> NodeGroupingResult:
+def strongly_connected_components_raw_csr(n: int, start: Sequence[int], to: Sequence[int]) -> NodeGroupingResult:
+    """
+    Compute strongly connected components from raw CSR arrays.
+
+    Args:
+        n: Number of vertices.
+        start: CSR offsets of length ``n + 1``.
+        to: CSR destination array.
+
+    Returns:
+        NodeGroupingResult: SCC count and component id of each vertex.
+
+    Time Complexity:
+        O(n + m), where ``m = len(to)``.
+
+    Space Complexity:
+        O(n + m)
+
+    Examples:
+        >>> start, to = [0, 1, 3, 3], [1, 0, 2]  # 0 <-> 1 -> 2
+        >>> strongly_connected_components_raw_csr(3, start, to).group
+        [0, 0, 1]
+    """
     vis = [False] * n
     order: list[int] = []
     for s in range(n):
@@ -175,32 +198,6 @@ def _strongly_connected_components_csr(n: int, start: Sequence[int], to: Sequenc
     return NodeGroupingResult(n=cnt, group=scc)
 
 
-def strongly_connected_components_raw_csr(n: int, start: Sequence[int], to: Sequence[int]) -> NodeGroupingResult:
-    """
-    Compute strongly connected components from raw CSR arrays.
-
-    Args:
-        n: Number of vertices.
-        start: CSR offsets of length ``n + 1``.
-        to: CSR destination array.
-
-    Returns:
-        NodeGroupingResult: SCC count and component id of each vertex.
-
-    Time Complexity:
-        O(n + m), where ``m = len(to)``.
-
-    Space Complexity:
-        O(n + m)
-
-    Examples:
-        >>> start, to = [0, 1, 3, 3], [1, 0, 2]  # 0 <-> 1 -> 2
-        >>> strongly_connected_components_raw_csr(3, start, to).group
-        [0, 0, 1]
-    """
-    return _strongly_connected_components_csr(n, start, to)
-
-
 def strongly_connected_components_csr(graph: CSRGraph) -> NodeGroupingResult:
     """
     Compute strongly connected components of a directed CSR graph.
@@ -227,7 +224,7 @@ def strongly_connected_components_csr(graph: CSRGraph) -> NodeGroupingResult:
     """
     if not graph.is_directed:
         raise ValueError('The graph must be directed')
-    return _strongly_connected_components_csr(graph.n, graph.start, graph.to)
+    return strongly_connected_components_raw_csr(graph.n, graph.start, graph.to)
 
 
 def topological_sort(graph: Graph) -> list[Node]:
@@ -464,6 +461,98 @@ def offline_reachability(graph: Graph, queries: Sequence[tuple[Node, Node]], blo
     return answers
 
 
+def earliest_reachability(
+    graph: Graph | CSRGraph | Sequence[int],
+    queries: Sequence[tuple[int, int]],
+    *,
+    order: Sequence[int] | None = None,
+) -> list[int]:
+    """Find the shortest vertex prefix that permits each path, including both endpoints.
+
+    Args:
+        graph: Graph or adjacency bit masks. Bit v of row u represents the arc u to v.
+        queries: Ordered pairs of source and target vertices.
+        order: Activation order as a permutation, defaulting to vertex order.
+
+    Returns:
+        Prefix lengths from 1 through n, or -1 for unreachable pairs.
+        Each vertex reaches itself as soon as it is active.
+
+    Raises:
+        ValueError: If order is not a permutation or a bit mask is invalid.
+        IndexError: If a query endpoint is out of range.
+
+    Time Complexity:
+        O((n² + m + q) B) for m input edges, q queries and B machine words
+        per n-bit row. With bit masks as input, m is zero in this bound.
+
+    Space Complexity:
+        O(n B + q)
+
+    Examples:
+        >>> g = CSRGraph(3, [(0, 2), (2, 1)], is_directed=True)
+        >>> earliest_reachability(g, [(0, 1), (1, 0), (0, 0)])
+        [3, -1, 1]
+        >>> earliest_reachability([4, 0, 2], [(0, 2)], order=[2, 0, 1])
+        [2]
+    """
+    if isinstance(graph, (Graph, CSRGraph)):
+        n = graph.n
+        rows = [0] * n
+        for u, v in graph.edges:
+            rows[u] |= 1 << v
+            if not graph.is_directed:
+                rows[v] |= 1 << u
+    else:
+        rows = list(graph)
+        n = len(rows)
+        if any(row < 0 or row.bit_length() > n for row in rows):
+            raise ValueError('invalid adjacency bit mask')
+    if order is None:
+        order = range(n)
+    if len(order) != n:
+        raise ValueError('expected a permutation of the vertices')
+    position = [0] * n
+    for step, v in enumerate(order, 1):
+        if not 0 <= v < n or position[v]:
+            raise ValueError('expected a permutation of the vertices')
+        position[v] = step
+        rows[v] |= 1 << v
+
+    # Endpoints may be activated after the last internal vertex of a path.
+    # Keep full rows throughout and account for both endpoints in the answer.
+    result = [-1] * len(queries)
+    pending = [0] * n
+    waiting: dict[tuple[int, int], list[int]] = {}
+    for i, (s, t) in enumerate(queries):
+        if not (0 <= s < n and 0 <= t < n):
+            raise IndexError('vertex out of range')
+        if rows[s] >> t & 1:
+            result[i] = max(position[s], position[t])
+        else:
+            pending[s] |= 1 << t
+            waiting.setdefault((s, t), []).append(i)
+    for step, k in enumerate(order, 1):
+        if not waiting:
+            break
+        bit, via = 1 << k, rows[k]
+        for s, row in enumerate(rows):
+            if not row & bit:
+                continue
+            rows[s] = row | via
+            if not pending[s]:
+                continue
+            hits = pending[s] & via
+            pending[s] ^= hits
+            while hits:
+                low = hits & -hits
+                t = low.bit_length() - 1
+                for i in waiting.pop((s, t)):
+                    result[i] = max(position[s], position[t], step)
+                hits ^= low
+    return result
+
+
 def dominator_tree(graph: Graph, root: Node) -> list[Node]:
     """
     Compute immediate dominators from one root.
@@ -602,3 +691,112 @@ def complement_connected_components(graph: Graph) -> NodeGroupingResult:
                 unvis.discard(u)
         k += 1
     return NodeGroupingResult(n=k, group=group)
+
+
+class DilworthResult(NamedTuple):
+    """A minimum chain partition and a maximum antichain of the same size.
+
+    Attributes:
+        width: Number of chains, equal to the number of vertices in antichain.
+        chains: Lists of vertices in increasing order, partitioning all vertices.
+        antichain: Pairwise incomparable vertices, one from each chain.
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> result = dilworth(Graph(2, is_directed=True))
+        >>> result.width, result.chains, result.antichain
+        (2, [[0], [1]], [0, 1])
+    """
+
+    width: int
+    chains: list[list[Node]]
+    antichain: list[Node]
+
+
+def dilworth(graph: Graph, *, require_transitive: bool = False) -> DilworthResult:
+    """Find a minimum chain partition and a maximum antichain by DAG reachability.
+
+    A nonempty path from u to v means u precedes v. Consecutive elements
+    of a chain may be connected by a path through another chain. All
+    comparable pairs are materialized for bipartite matching, so even
+    a sparse DAG can require quadratic space.
+
+    Args:
+        graph: Directed acyclic graph on the elements. Edge weights are ignored.
+        require_transitive: Reject missing transitive edges when the input lists the entire strict order.
+
+    Returns:
+        Both optimal witnesses and the width of the partial order.
+
+    Raises:
+        ValueError: For undirected graphs, cycles including self-loops, or a missing required edge.
+
+    Time Complexity:
+        O(n + m + sum over edges u -> v of reachable(v) + (n + p) sqrt(n)), where reachable(v) counts strict successors and p counts all comparable pairs.
+
+    Space Complexity:
+        O(n + p) extra space.
+
+    Examples:
+        >>> g = Graph(5, is_directed=True)
+        >>> for u, v in [(0, 2), (1, 2), (2, 3), (2, 4)]:
+        ...     g.add_edge(u, v)
+        >>> result = dilworth(g)
+        >>> result.width, len(result.chains), len(result.antichain)
+        (2, 2, 2)
+    """
+    order = topological_sort(graph)
+    n = graph.n
+    matching = BipartiteMaximumMatching(n, n)
+    # Build the strict transitive closure directly in the left adjacency
+    # lists. A successor already reached contributes no new descendants.
+    for u in reversed(order):
+        reach: set[int] = set()
+        for v, _ in graph.graph[u]:
+            if v not in reach:
+                reach.add(v)
+                reach.update(matching.graph[v])
+        if require_transitive:
+            direct = {int(v) for v, _ in graph.graph[u]}
+            if len(reach) != len(direct):
+                missing = next(v for v in reach if v not in direct)
+                raise ValueError(f'missing transitive edge {u} -> {missing}')
+        matching.graph[u].extend(reach)
+
+    successor = [-1] * n
+    predecessor = [-1] * n
+    for a, b in matching.solve().edges:
+        successor[a] = b
+        predecessor[b] = a
+
+    chains: list[list[Node]] = []
+    for start in range(n):
+        if predecessor[start] != -1:
+            continue
+        chain: list[Node] = []
+        vertex = start
+        while vertex != -1:
+            chain.append(Node(vertex))
+            vertex = successor[vertex]
+        chains.append(chain)
+
+    # From unmatched left vertices, traverse unmatched edges forward and
+    # matched edges backward. Outside the resulting minimum vertex cover,
+    # vertices with both copies uncovered form a maximum antichain.
+    left = [v == -1 for v in successor]
+    right = [False] * n
+    stack = [i for i in range(n) if left[i]]
+    while stack:
+        src = stack.pop()
+        for dst in matching.graph[src]:
+            if successor[src] == dst or right[dst]:
+                continue
+            right[dst] = True
+            mate = predecessor[dst]
+            if mate != -1 and not left[mate]:
+                left[mate] = True
+                stack.append(mate)
+    antichain = [Node(i) for i in range(n) if left[i] and not right[i]]
+    return DilworthResult(len(chains), chains, antichain)

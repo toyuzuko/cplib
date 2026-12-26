@@ -1,4 +1,13 @@
 from cplib.algorithm.dp import fibonacci_number, matrix_chain_multiplication_cost, minimum_coin_count, optimal_binary_search_tree_cost
+from cplib.algorithm.game import (
+    AlphaBetaSearch,
+    GameSearchResult,
+    ProofNumberSearch,
+    ProofResult,
+    grundy_number,
+    minimax,
+    negamax,
+)
 from cplib.algorithm.greedy import fractional_knapsack, greedy_coin_count, huffman_encoded_length, max_non_overlapping_intervals, maximum_profit
 from cplib.algorithm.knapsack import KnapsackItem, KnapsackResult, SubsetSumResult, bounded_knapsack_small_values, knapsack, maximum_subset_sum_at_most_meet_in_the_middle, subset_sum_meet_in_the_middle
 from cplib.sequence.alignment import edit_distance, lcs_length
@@ -43,6 +52,13 @@ from cplib.sequence.window import (
 )
 
 __all__ = [
+    'AlphaBetaSearch',
+    'GameSearchResult',
+    'ProofNumberSearch',
+    'ProofResult',
+    'grundy_number',
+    'minimax',
+    'negamax',
     'hilbert_order',
     "sum_of_all_pairs_of_xor",
     "number_of_subsequences",

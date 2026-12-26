@@ -6,15 +6,11 @@ from operator import index
 from typing import Generic, cast, overload
 
 from cplib.mathematics._alphabet import Symbol, distinct_symbols, tuple_oracle
+from cplib.mathematics._hankel import interpolate_transitions, word_candidates
 from cplib.mathematics._row_span import RowSpan
 from cplib.mathematics.factorization import PrimeFactor
 from cplib.mathematics.holonomic import polynomial_matrix_product
-from cplib.mathematics.matrix import LinearAlgebraFp
 from cplib.mathematics.polynomial import FormalPowerSeriesMod
-
-
-class _HankelMatrix(LinearAlgebraFp):
-    """Keep elimination independent of the public matrix modulus."""
 
 
 class WeightedAutomaton(Generic[Symbol]):
@@ -337,89 +333,23 @@ class WeightedAutomaton(Generic[Symbol]):
 
 def _recover(values: list[int], alphabet: Sequence[Symbol], offset: int, mod: int,
              max_dimension: int) -> WeightedAutomaton[Symbol] | None:
-    # Index the prefix tree by child(p,c) = b*p+c+offset. Offset 1 gives
-    # breadth-first word order. Offset 0 identifies leading zero digits.
-    # Reserve a middle letter for shifted blocks. Try balanced shapes first:
-    # the depths needed to see independent prefixes and suffixes can differ.
     b = len(alphabet)
-    rows = (len(values) - offset) // b
-    if b == 1:
-        return _fit_block(values, alphabet, offset, mod, max_dimension,
-                          (rows+1)//2, rows//2)
-    shapes: list[tuple[int, int, int]] = []
-    width = 1
-    while rows:
-        shapes.append((min(rows, width), rows, len(shapes)))
-        rows = (rows - offset) // b
-        width = width*b + 1
-    for _, rows, depth in sorted(shapes, reverse=True):
-        model = _fit_block(values, alphabet, offset, mod, max_dimension, rows, depth)
-        if model is not None:
+    for initial, matrices, outputs in word_candidates(values, alphabet, offset, mod, max_dimension, 1):
+        model = WeightedAutomaton(initial, matrices, outputs[0], mod)
+        # Replay every supplied observation, including the incomplete last layer.
+        states = [list(model.initial)]
+        if model.output(model.initial) != values[0]:
+            continue
+        for i in range(1, len(values)):
+            parent, digit = divmod(i - offset, b)
+            state = model.step(states[parent], alphabet[digit])
+            if model.output(state) != values[i]:
+                break
+            if i*b + offset < len(values):
+                states.append(state)
+        else:
             return model
     return None
-
-
-def _fit_block(values: list[int], alphabet: Sequence[Symbol], offset: int, mod: int,
-               max_dimension: int, rows: int, depth: int) -> WeightedAutomaton[Symbol] | None:
-    # Each suffix acts by p -> step*p+shift on prefix indices.
-    b = len(alphabet)
-    layer = [(1, 0)]
-    suffixes = layer.copy()
-    for _ in range(depth):
-        layer = [(step*b, shift*b + c + offset) for step, shift in layer for c in range(b)]
-        suffixes.extend(layer)
-
-    # Select an invertible submatrix by recording the original row and
-    # pivot column at each independent row. Never invert the whole table.
-    basis: list[tuple[int, list[int]]] = []
-    prefixes: list[int] = []
-    for i in range(rows):
-        row = [values[i*step + shift] for step, shift in suffixes]
-        for j, pivot in basis:
-            x = row[j]
-            if x:
-                row = [(a - x*y) % mod for a, y in zip(row, pivot)]
-        for j, x in enumerate(row):
-            if x:
-                if len(basis) == max_dimension:
-                    return None
-                scale = pow(x, -1, mod)
-                basis.append((j, [v * scale % mod for v in row]))
-                prefixes.append(i)
-                break
-        if len(basis) == len(suffixes):
-            break
-
-    d = len(basis)
-    columns = [suffixes[j] for j, _ in basis]
-
-    def sample(i: int) -> list[int]:
-        return [values[i*step + shift] for step, shift in columns]
-
-    # Coordinates are coefficients on the prefix basis. Thus A_c = H_c H^-1.
-    _HankelMatrix.set_mod(mod, primality_check=False)
-    inverse = ~_HankelMatrix(d, d, [sample(i) for i in prefixes])
-
-    def coordinates(i: int) -> list[int]:
-        row = sample(i)
-        return [sum(x * inverse[k, j] for k, x in enumerate(row)) % mod for j in range(d)]
-
-    matrices = {c: [coordinates(i*b + j + offset) for i in prefixes]
-                for j, c in enumerate(alphabet)}
-    model = WeightedAutomaton(coordinates(0), matrices, [values[i] for i in prefixes], mod)
-
-    # Replay every supplied observation, including the incomplete last layer.
-    states = [list(model.initial)]
-    if model.output(model.initial) != values[0]:
-        return None
-    for i in range(1, len(values)):
-        parent, digit = divmod(i - offset, b)
-        state = model.step(states[parent], alphabet[digit])
-        if model.output(state) != values[i]:
-            return None
-        if i*b + offset < len(values):
-            states.append(state)
-    return model
 
 
 def _prime(mod: int | None) -> int:
@@ -544,6 +474,10 @@ class PolynomialTransition:
         Time Complexity:
             O(d + length * (d + E (h+1))) with E nonzero entries.
         """
+        return sum(x*y for x, y in zip(self.fold(weights), self.final)) % self.mod
+
+    def fold(self, weights: Iterable[int]) -> list[int]:
+        """Return the state before applying the final vector, with the same cost as evaluate."""
         state = list(self.initial)
         p = self.mod
         for x in weights:
@@ -555,7 +489,7 @@ class PolynomialTransition:
                     value = (value * x + c) % p
                 nxt[j] += value * state[i]
             state = [v % p for v in nxt]
-        return sum(x*y for x, y in zip(state, self.final)) % p
+        return state
 
     def evaluate_progression(self, n: int, *, start: int = 0) -> int:
         """Evaluate n consecutive weights from start using the matching FPS modulus.
@@ -618,11 +552,7 @@ def find_polynomial_transition(
     if machine is None:
         return None
 
-    vandermonde = [[pow(x, j, p) for j in range(b)] for x in xs]
-    inverse = ~_HankelMatrix(b, b, vandermonde)
-    matrices = list(machine.matrices.values())
-    coefficients = [[inverse.matvec([a[i][j] for a in matrices]) for j in range(machine.dimension)]
-                    for i in range(machine.dimension)]
+    coefficients = interpolate_transitions(xs, list(machine.matrices.values()), p)
     model = PolynomialTransition(machine.initial, coefficients, machine.final, p)
     if any(model.evaluate(word) != y % p for word, y in checks):
         return None

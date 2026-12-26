@@ -10,7 +10,7 @@
 
 ## `TreeAutomaton`
 
-[メソッド](#treeautomaton-メソッド) · [ソース](../structured_automaton.py#L26)
+[メソッド](#treeautomaton-メソッド) · [ソース](../structured_automaton.py#L28)
 
 演算ごとの双線形写像を表すテンソルで順序付き二分木を畳み込みます。
 
@@ -37,10 +37,11 @@ TreeAutomaton(
 | [`combine`](#treeautomatoncombine) | left[i] right[j] と tensor[i][j][k] の縮約を、非零要素数を E として O(d + E) 時間で計算します。 |
 | [`output`](#treeautomatonoutput) | 終端ベクトルを O(d) 時間で適用します。 |
 | [`evaluate`](#treeautomatonevaluate) | 再帰を使わず O(n (1 + d + E)) 時間で評価します。呼び出しごとに tree_format を変更できます。 |
+| [`fold`](#treeautomatonfold) | 最終ベクトルを適用する前の根の状態を返します。引数と計算量は evaluate と同じです。 |
 
 ### `TreeAutomaton.combine`
 
-[TreeAutomaton のメソッド](#treeautomaton-メソッド) · [ソース](../structured_automaton.py#L70)
+[TreeAutomaton のメソッド](#treeautomaton-メソッド) · [ソース](../structured_automaton.py#L72)
 
 ```python
 combine(left: Sequence[int], right: Sequence[int], op: Symbol = '*') -> list[int]
@@ -50,7 +51,7 @@ left[i] right[j] と tensor[i][j][k] の縮約を、非零要素数を E とし�
 
 ### `TreeAutomaton.output`
 
-[TreeAutomaton のメソッド](#treeautomaton-メソッド) · [ソース](../structured_automaton.py#L79)
+[TreeAutomaton のメソッド](#treeautomaton-メソッド) · [ソース](../structured_automaton.py#L81)
 
 ```python
 output(state: Sequence[int]) -> int
@@ -60,7 +61,7 @@ output(state: Sequence[int]) -> int
 
 ### `TreeAutomaton.evaluate`
 
-[TreeAutomaton のメソッド](#treeautomaton-メソッド) · [ソース](../structured_automaton.py#L85)
+[TreeAutomaton のメソッド](#treeautomaton-メソッド) · [ソース](../structured_automaton.py#L87)
 
 ```python
 evaluate(
@@ -76,9 +77,25 @@ evaluate(
 
 隣接リストと辺のリストでは既定の根が 0 です。親配列では配列から根が決まります。頂点ラベルは labels= で指定するか、木と組にして (tree, labels) と渡せます。
 
+### `TreeAutomaton.fold`
+
+[TreeAutomaton のメソッド](#treeautomaton-メソッド) · [ソース](../structured_automaton.py#L96)
+
+```python
+fold(
+    tree: Iterable[Symbol] | GraphTree,
+    *,
+    tree_format: TreeFormat | None = None,
+    root: int | None = None,
+    labels: Iterable[Symbol] | None = None,
+) -> Sequence[int]
+```
+
+最終ベクトルを適用する前の根の状態を返します。引数と計算量は evaluate と同じです。
+
 ## `postfix_tree_layers`
 
-[ソース](../structured_automaton.py#L116)
+[ソース](../structured_automaton.py#L123)
 
 ラベル付きの木を後置記法で列挙し、葉から始めて二項演算の個数ごとにまとめます。
 
@@ -98,7 +115,7 @@ postfix_tree_layers(
 
 ## `find_tree_automaton`
 
-[ソース](../structured_automaton.py#L163)
+[ソース](../structured_automaton.py#L170)
 
 二項演算が max_nodes 回以下のすべての木を後置記法で与え、双線形な結合則を復元します。
 
@@ -141,7 +158,7 @@ model.evaluate([-1, 0, 0]), model.evaluate([(0, 1)], tree_format='edges')  # => 
 
 ## `MaxPlusAutomaton`
 
-[メソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L277)
+[メソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L254)
 
 経路上の整数の重みの和を最大化します。到達不能な状態は None で表します。
 
@@ -167,7 +184,7 @@ MaxPlusAutomaton(
 
 ### `MaxPlusAutomaton.compose`
 
-[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L302)
+[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L279)
 
 ```python
 compose(
@@ -180,7 +197,7 @@ max-plus 遷移を入力順に O(d³) 時間で合成します。
 
 ### `MaxPlusAutomaton.evaluate_product`
 
-[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L320)
+[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L287)
 
 ```python
 evaluate_product(matrix: Sequence[Sequence[_Score]]) -> _Score
@@ -190,7 +207,7 @@ evaluate_product(matrix: Sequence[Sequence[_Score]]) -> _Score
 
 ### `MaxPlusAutomaton.step`
 
-[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L327)
+[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L294)
 
 ```python
 step(state: Sequence[int | None], c: Symbol) -> list[int | None]
@@ -200,7 +217,7 @@ step(state: Sequence[int | None], c: Symbol) -> list[int | None]
 
 ### `MaxPlusAutomaton.evaluate`
 
-[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L338)
+[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L305)
 
 ```python
 evaluate(word: Iterable[Symbol]) -> int | None
@@ -210,7 +227,7 @@ evaluate(word: Iterable[Symbol]) -> int | None
 
 ### `MaxPlusAutomaton.output`
 
-[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L345)
+[MaxPlusAutomaton のメソッド](#maxplusautomaton-メソッド) · [ソース](../structured_automaton.py#L312)
 
 ```python
 output(state: Sequence[int | None]) -> int | None
@@ -220,7 +237,7 @@ output(state: Sequence[int | None]) -> int | None
 
 ## `find_max_plus_automaton`
 
-[ソース](../structured_automaton.py#L430)
+[ソース](../structured_automaton.py#L397)
 
 短い文字列から max-plus オートマトンを推測します。負の無限大は None で表します。
 
@@ -256,7 +273,7 @@ model.evaluate('abba')  # => -2
 
 ## `FPSAutomaton`
 
-[メソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L514)
+[メソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L481)
 
 第1単位ベクトルから始め、各文字に対応する多項式行列を順に掛けます。
 
@@ -283,7 +300,7 @@ FPSAutomaton(
 
 ### `FPSAutomaton.factors`
 
-[FPSAutomaton のメソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L540)
+[FPSAutomaton のメソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L507)
 
 ```python
 factors(symbols: Iterable[Symbol]) -> list[list[int]]
@@ -297,7 +314,7 @@ factors(symbols: Iterable[Symbol]) -> list[list[int]]
 
 ### `FPSAutomaton.sum_products`
 
-[FPSAutomaton のメソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L553)
+[FPSAutomaton のメソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L520)
 
 ```python
 sum_products(
@@ -323,7 +340,7 @@ model.sum_products('ab', [(1, [2, 0]), (3, [0, 1])])  # => [2, 10, 2]
 
 ### `FPSAutomaton.evaluate`
 
-[FPSAutomaton のメソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L580)
+[FPSAutomaton のメソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L547)
 
 ```python
 evaluate(word: Iterable[Symbol], *, precision: int | None = None) -> list[int]
@@ -335,7 +352,7 @@ evaluate(word: Iterable[Symbol], *, precision: int | None = None) -> list[int]
 
 ### `FPSAutomaton.evaluate_repeated`
 
-[FPSAutomaton のメソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L588)
+[FPSAutomaton のメソッド](#fpsautomaton-メソッド) · [ソース](../structured_automaton.py#L555)
 
 ```python
 evaluate_repeated(
@@ -354,7 +371,7 @@ evaluate_repeated(
 
 ## `find_fps_automaton`
 
-[ソース](../structured_automaton.py#L659)
+[ソース](../structured_automaton.py#L626)
 
 短い文字列の答えの全係数から多項式の遷移行列を推測します。
 
@@ -393,7 +410,7 @@ model.evaluate_repeated('a', 100, precision=3)  # => [1, 100, 4950]
 
 ## `WeightedFPSAutomaton`
 
-[メソッド](#weightedfpsautomaton-メソッド) · [ソース](../structured_automaton.py#L740)
+[メソッド](#weightedfpsautomaton-メソッド) · [ソース](../structured_automaton.py#L707)
 
 各成分が整数の重みにも依存する多項式行列を評価します。
 
@@ -415,7 +432,7 @@ WeightedFPSAutomaton(
 
 ## `find_weighted_fps_automaton`
 
-[ソース](../structured_automaton.py#L796)
+[ソース](../structured_automaton.py#L763)
 
 各記号の重みに関して多項式となる FPS の遷移を復元します。
 

@@ -2,12 +2,15 @@
 
 from __future__ import annotations # for Library Checker
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from typing import NamedTuple, TypeVar
 from random import SystemRandom
+from operator import index
 
 from cplib.mathematics.factorization import PrimeFactor
-from cplib.mathematics.recurrence import berlekamp_massey
+from cplib.mathematics.finite_field import BinaryField, BinaryField64
+from cplib.mathematics.modular import extended_gcd
+from cplib.mathematics.recurrence import berlekamp_massey, extrapolate_linear_recurrence, extrapolate_linear_recurrence_binary
 from cplib.mathematics.polynomial import (
     FormalPowerSeriesMod,
     polynomial_roots,
@@ -31,7 +34,7 @@ class LinearEquationResult(NamedTuple):
     When no solution exists, callers should rely on the enclosing API contract.
 
     Space Complexity:
-        ``O(nm)`` for the stored solution vectors.
+        O(1 + m(d + 1)) for m variables and solution dimension d.
 
     Examples:
         >>> matrix = LinearAlgebraFp(1, 2, [[1, 0]])
@@ -236,7 +239,7 @@ class MatrixMod:
         """
         if mod <= 0:
             raise ValueError('mod must be positive')
-        is_prime = mod > 1 and (not primality_check or PrimeFactor.is_prime(mod))
+        is_prime = mod > 1 and (not primality_check or mod == 998244353 or PrimeFactor.is_prime(mod))
         cls._mod = mod
         cls._is_prime = is_prime
 
@@ -270,6 +273,15 @@ class MatrixMod:
         for i in range(n):
             ret[i, i] = 1 % cls._mod
         return ret
+
+    @property
+    def shape(self) -> tuple[int, int]:
+        """Return the row and column counts.
+
+        Time Complexity:
+            O(1)
+        """
+        return self._n, self._m
 
     def is_square(self) -> bool:
         """
@@ -355,19 +367,47 @@ class MatrixMod:
         return ret
 
     def __mul__(self: _MatrixModT, other: 'MatrixMod') -> _MatrixModT:
-        if self._m != other._n:
+        """Multiply matrices modulo the current modulus.
+
+        Time Complexity:
+            O(n p m + n(p + m + 1))
+        """
+        n, p, m, mod = self._n, self._m, other._m, self._mod
+        if p != other._n:
             raise ValueError("incompatible dimensions")
-        ret = type(self)(self._n, other._m)
-        for i in range(self._n):
-            res_i = ret._matrix[i]
-            self_i = self._matrix[i]
-            for k in range(self._m):
-                self_ik = self_i[k]
-                other_k = other._matrix[k]
-                for j in range(other._m):
-                    res_i[j] += self_ik * other_k[j]
-                    res_i[j] %= self._mod
-        return ret
+        out = type(self)(n, m)
+        rows = other._matrix
+        # A residue plus eight products fits in a signed word for
+        # reduced inputs modulo at most 2**30, or two up to 2**31.
+        # Raw entries still use exact Python integers.
+        block = mod <= 1 << 31 and p >= 8 and m >= 8 and n*p*m >= 64**3
+        for i, v in enumerate(self._matrix):
+            r = out._matrix[i]
+            end = 0
+            if block and v.count(0)*4 < 3*p:
+                if mod <= 1 << 30:
+                    end = p - p % 8
+                    for k in range(0, end, 8):
+                        a0, a1, a2, a3 = v[k], v[k+1], v[k+2], v[k+3]
+                        a4, a5, a6, a7 = v[k+4], v[k+5], v[k+6], v[k+7]
+                        b0, b1, b2, b3 = rows[k], rows[k+1], rows[k+2], rows[k+3]
+                        b4, b5, b6, b7 = rows[k+4], rows[k+5], rows[k+6], rows[k+7]
+                        for j in range(m):
+                            r[j] = (r[j] + a0*b0[j] + a1*b1[j] + a2*b2[j] + a3*b3[j]
+                                    + a4*b4[j] + a5*b5[j] + a6*b6[j] + a7*b7[j]) % mod
+                for k in range(end, p-1, 2):
+                    a0, a1 = v[k], v[k+1]
+                    b0, b1 = rows[k], rows[k+1]
+                    for j in range(m):
+                        r[j] = (r[j] + a0*b0[j] + a1*b1[j]) % self._mod
+                end = p - p % 2
+            for k in range(end, p):
+                x = v[k]
+                if x:
+                    w = rows[k]
+                    for j in range(m):
+                        r[j] = (r[j] + x * w[j]) % self._mod
+        return out
 
     def matvec(self, vector: Sequence[int]) -> list[int]:
         """
@@ -385,16 +425,59 @@ class MatrixMod:
         Time Complexity:
             ``O(nm)``
         """
-        if len(vector) != self._m:
+        n, p, mod = self._n, self._m, self._mod
+        if p != len(vector):
             raise ValueError("incompatible dimensions")
-        res = [0] * self._n
-        for i in range(self._n):
-            value = 0
-            row = self._matrix[i]
-            for j in range(self._m):
-                value += row[j] * vector[j]
-            res[i] = value % self._mod
-        return res
+        end = p - p % 8 if mod <= 1 << 30 and p*(mod-1)**2 >= 1 << 63 else 0
+        out = [0] * n
+        for i, r in enumerate(self._matrix):
+            x = 0
+            for k in range(0, end, 8):
+                x = (x + r[k]*vector[k] + r[k+1]*vector[k+1] + r[k+2]*vector[k+2] + r[k+3]*vector[k+3]
+                     + r[k+4]*vector[k+4] + r[k+5]*vector[k+5] + r[k+6]*vector[k+6] + r[k+7]*vector[k+7]) % mod
+            for k in range(end, p):
+                x += r[k]*vector[k]
+            out[i] = x % mod
+        return out
+
+    def then(self: _MatrixModT, following: _MatrixModT) -> _MatrixModT:
+        """Compose column-vector transitions in chronological order for SegmentTree.
+
+        Returns following * self. Use matrices with the same modulus and
+        keep that modulus fixed while using the tree.
+
+        Time Complexity:
+            Same as matrix multiplication.
+        """
+        if self._mod != following._mod:
+            raise ValueError("different moduli")
+        return following * self
+
+    def transpose_matvec(self, vector: Sequence[int]) -> list[int]:
+        """Multiply the transpose by a column vector of length n.
+
+        Time Complexity:
+            O(nm + n + m)
+        """
+        if len(vector) != self._n:
+            raise ValueError("incompatible dimensions")
+        out = [0] * self._m
+        for i, row in enumerate(self._matrix):
+            x = vector[i] % self._mod
+            if x:
+                for j in range(self._m):
+                    out[j] = (out[j] + x*row[j]) % self._mod
+        return out
+
+    def trace(self) -> int:
+        """Sum the diagonal of a square matrix modulo the current modulus.
+
+        Time Complexity:
+            O(n)
+        """
+        if not self.is_square():
+            raise ValueError("not a square matrix")
+        return sum(row[i] for i, row in enumerate(self._matrix)) % self._mod
 
     def times(self: _MatrixModT, k: int) -> _MatrixModT:
         """
@@ -437,15 +520,221 @@ class MatrixMod:
             raise ValueError("not a square matrix")
         if k < 0:
             raise ValueError('k must be non-negative')
-        ret = type(self).identity(self._n)
-        tmp = self
+        if not k:
+            return type(self).identity(self._n)
+        result = self.times(1)
+        for bit in bin(k)[3:]:
+            result = result * result
+            if bit == '1':
+                result = result * self
+        return result
+
+    def pow_vec(self, k: int, vector: Sequence[int]) -> list[int]:
+        """Apply the nonnegative power A**k to a column vector.
+
+        A must be square. Exponent zero returns a normalized copy.
+        Works with any positive modulus.
+
+        Time Complexity:
+            O(n + k n²) for k <= n, otherwise O((n³+1) log(k+1)).
+
+        Examples:
+            >>> MatrixMod(2, 2, [[1, 1], [1, 0]]).pow_vec(5, [1, 0])
+            [8, 5]
+        """
+        if not self.is_square() or len(vector) != self._n or k < 0:
+            raise ValueError("expected a square matrix, matching vector and nonnegative exponent")
+        result = [x % self._mod for x in vector]
+        if k <= self._n:
+            for _ in range(k):
+                result = self.matvec(result)
+            return result
+        power = self
         while k:
             if k & 1:
-                ret = ret * tmp
+                result = power.matvec(result)
             k >>= 1
             if k:
-                tmp = tmp * tmp
-        return ret
+                power = power * power
+        return result
+
+    def pow_vec_many(self, exponents: Iterable[int], vector: Sequence[int]) -> list[list[int]]:
+        """Apply several nonnegative powers to the same vector in input order.
+
+        Matrix squares are shared across all queries. No powers are cached
+        after the call. Any positive modulus is supported.
+
+        Time Complexity:
+            O((n³ + Q(n²+1)) log(K+2)) for Q exponents with maximum K.
+
+        Space Complexity:
+            O(n² + Q(n+1)) including results.
+
+        Examples:
+            >>> MatrixMod(1, 1, [[2]]).pow_vec_many([4, 0, 1], [3])
+            [[48], [3], [6]]
+        """
+        return self._apply_many(exponents, vector, sums=False)
+
+    def sum_vec_many(self, lengths: Iterable[int], vector: Sequence[int]) -> list[list[int]]:
+        """Sum A**t times the same vector for t in [0, k) for each input length k.
+
+        Lengths must be nonnegative. Results preserve order and duplicates.
+        Each doubling needs one matrix square and one matrix-vector product.
+
+        Time Complexity:
+            O((n³ + Q(n²+1)) log(K+2)) for Q lengths with maximum K.
+
+        Space Complexity:
+            O(n² + Q(n+1)) including results.
+
+        Examples:
+            >>> MatrixMod(1, 1, [[2]]).sum_vec_many([4, 0, 1], [3])
+            [[45], [0], [3]]
+        """
+        return self._apply_many(lengths, vector, sums=True)
+
+    def _apply_many(self, exponents: Iterable[int], vector: Sequence[int], *,
+                    sums: bool) -> list[list[int]]:
+        if not self.is_square() or len(vector) != self._n:
+            raise ValueError("expected a square matrix and matching vector")
+        ks = [index(k) for k in exponents]
+        if any(k < 0 for k in ks):
+            raise ValueError("negative exponent")
+        mod = self._mod
+        block = [x % mod for x in vector]
+        start = [0]*self._n if sums else block
+        result = [start.copy() for _ in ks]
+        power = self
+        bits = max(ks, default=0).bit_length()
+        for bit in range(bits):
+            # For L = 2**bit, prepend a length-L block to each selected
+            # prefix. S(L+R)v = S(L)v + A**L S(R)v, also for L = R.
+            for i, k in enumerate(ks):
+                if (k >> bit) & 1:
+                    w = power.matvec(result[i])
+                    if sums:
+                        for j, x in enumerate(block):
+                            w[j] = (w[j]+x) % mod
+                    result[i] = w
+            if bit+1 < bits:
+                if sums:
+                    block = [(x+y) % mod for x, y in zip(block, power.matvec(block))]
+                power = power * power
+        return result
+
+    def power_sum(self: _MatrixModT, k: int) -> tuple[_MatrixModT, _MatrixModT]:
+        """Return A**k and the sum of powers with exponents in [0, k).
+
+        A must be square and k nonnegative. The empty sum is the zero
+        matrix. No division is needed, even for composite moduli.
+
+        Time Complexity:
+            O(n³ log(k+1) + n²)
+
+        Examples:
+            >>> p, s = MatrixMod(1, 1, [[2]]).power_sum(4)
+            >>> p[0, 0], s[0, 0]
+            (16, 15)
+        """
+        if not self.is_square() or k < 0:
+            raise ValueError("expected a square matrix and nonnegative exponent")
+        unit = type(self).identity(self._n)
+        if not k:
+            return unit, type(self)(self._n, self._n)
+        power, total = self.times(1), unit
+        for bit in bin(k)[3:]:
+            total = total + power * total
+            power = power * power
+            if bit == '1':
+                total = total + power
+                power = power * self
+        return power, total
+
+    def permanent(self) -> int:
+        """Sum the products over all permutations of a square matrix.
+
+        Counts weighted perfect matchings of a bipartite graph.
+        The empty permanent is one modulo the current modulus.
+
+        Time Complexity:
+            O(n 2ⁿ)
+
+        Space Complexity:
+            O(n)
+
+        Examples:
+            >>> MatrixMod(2, 2, [[1, 2], [3, 4]]).permanent()
+            10
+        """
+        # Ryser's formula on row subsets. Each Gray step changes one row
+        # and reverses the inclusion-exclusion sign.
+        if not self.is_square():
+            raise ValueError("not a square matrix")
+        n, mod = self._n, self._mod
+        if n == 0:
+            return 1 % mod
+        sums = [0]*n
+        ans = prev = 0
+        for i in range(1, 1<<n):
+            gray = i ^ (i>>1)
+            change = gray ^ prev
+            v = self._matrix[change.bit_length()-1]
+            sign = 1 if change & gray else -1
+            prev = gray
+            prod = 1
+            for j in range(n):
+                sums[j] = (sums[j] + sign*v[j]) % mod
+                prod = prod*sums[j] % mod
+            ans += -prod if (n-i)&1 else prod
+        return ans % mod
+
+    def _forward(
+        self, b: Sequence[int] | None = None, *, order: list[int] | None = None,
+        require_full: bool = False,
+    ) -> tuple[list[list[int]], list[int], int]:
+        """Optionally store L below U and record the row permutation."""
+        if not self._is_prime:
+            raise NotImplementedError("not implemented for non-prime moduli")
+        n, m, mod = self._n, self._m, self._mod
+        rows = [[x % mod for x in row] for row in self._matrix]
+        width = m
+        if b is not None:
+            if len(b) != n:
+                raise ValueError("incompatible dimensions")
+            width += 1
+            for i in range(n):
+                rows[i].append(b[i] % mod)
+        pivots: list[int] = []
+        det = 1
+        for j in range(m):
+            r = len(pivots)
+            if r == n:
+                break
+            for i in range(r, n):
+                if rows[i][j]:
+                    break
+            else:
+                if require_full:
+                    return rows, pivots, 0
+                continue
+            if r != i:
+                rows[r], rows[i] = rows[i], rows[r]
+                if order is not None:
+                    order[r], order[i] = order[i], order[r]
+                det = -det
+            v = rows[r]
+            det = det * v[j] % mod
+            inv = pow(v[j], -1, mod)
+            pivots.append(j)
+            for i in range(r+1, n):
+                w = rows[i]
+                if w[j]:
+                    c = -w[j]*inv % mod
+                    w[j] = mod-c if order is not None else 0
+                    for t in range(j+1, width):
+                        w[t] = (w[t] + c*v[t]) % mod
+        return rows, pivots, det if len(pivots) == n else 0
 
     def determinant(self) -> int:
         """
@@ -463,57 +752,166 @@ class MatrixMod:
             division-free algorithm for non-prime moduli.
 
         Time Complexity:
-            ``O(n^3)`` for prime moduli and ``O(n^3 log mod)`` for the
+            ``O(n^3)`` for prime moduli and ``O(n^3 + n^2 log(mod + 1))`` for the
             division-free non-prime case.
         """
         if not self.is_square():
             raise ValueError("not a square matrix")
         if not self._is_prime:
-            return self._determinant_nondivision()
-        res = 1
-        tmp = self.times(1)
-        for j in range(self._n):
-            if tmp._matrix[j][j] == 0:
-                for i in range(j + 1, self._n):
-                    if tmp._matrix[i][j] != 0:
-                        break
-                else:
-                    return 0
-                tmp._matrix[i], tmp._matrix[j] = tmp._matrix[j], tmp._matrix[i]
-                res = -res
-            tmp_j = tmp._matrix[j]
-            inv = pow(tmp_j[j], self._mod - 2, self._mod)
-            for i in range(j + 1, self._n):
-                tmp_i = tmp._matrix[i]
-                c = -inv * tmp_i[j] % self._mod
-                for k in range(self._n):
-                    tmp_i[k] += c * tmp_j[k]
-                    tmp_i[k] %= self._mod
-        for i in range(self._n):
-            res *= tmp._matrix[i][i]
-            res %= self._mod
-        return res
+            return self._forward_gcd()[0]
+        return self._forward(require_full=True)[2]
 
-    def _determinant_nondivision(self) -> int:
+    def _forward_gcd(self, *, augment: bool = False) -> tuple[int, list[list[int]]]:
+        """Return the determinant and upper triangle, optionally carrying I along."""
+        n, mod = self._n, self._mod
+        rows = [[x % mod for x in row] for row in self._matrix]
+        width = n
+        if augment:
+            width += n
+            for i, row in enumerate(rows):
+                row.extend([0] * n)
+                row[n+i] = 1
+        det = 1 % mod
+        for i in range(n):
+            v = rows[i]
+            x = v[i]
+            for j in range(i+1, n):
+                w = rows[j]
+                y = w[i]
+                if not y:
+                    continue
+                if not x:
+                    rows[i], rows[j] = w, v
+                    v = w
+                    x = y
+                    det = -det
+                elif y % x == 0:
+                    c = mod - y//x
+                    for k in range(i+1, width):
+                        w[k] = (w[k] + c*v[k]) % mod
+                else:
+                    # The row transform has determinant one and sends
+                    # (x, y) to (g, 0). Only the suffix remains live.
+                    g, s = extended_gcd(x, y)
+                    t = (g - s*x)//y
+                    u, z = -(y//g), x//g
+                    for k in range(i+1, width):
+                        l, r = v[k], w[k]
+                        v[k] = (s*l + t*r) % mod
+                        w[k] = (u*l + z*r) % mod
+                    x = g
+            v[i] = x
+            det = det*x % mod
+            if not det:
+                return 0, rows
+        return det, rows
+
+    def __invert__(self: _MatrixModT) -> _MatrixModT:
+        """Compute the inverse of a square matrix with ~A.
+
+        Works for any positive modulus. The determinant must be coprime
+        to the modulus. For modulus one, the inverse is the zero matrix.
+
+        Raises:
+            ValueError: If matrix is not square or not invertible
+
+        Time Complexity:
+            O(n³ + n² log(mod + 1))
+        """
         if not self.is_square():
             raise ValueError("not a square matrix")
-        res = 1 % self._mod
-        mat = [[x % self._mod for x in row] for row in self._matrix]
-        for i in range(self._n):
-            for j in range(i + 1, self._n):
-                while mat[j][i] != 0:
-                    tmp = mat[i][i] // mat[j][i]
-                    if tmp:
-                        for k in range(i, self._n):
-                            mat[i][k] -= tmp * mat[j][k]
-                            mat[i][k] %= self._mod
-                    mat[i], mat[j] = mat[j], mat[i]
-                    res = -res
-            res *= mat[i][i]
-            res %= self._mod
-        return res
+        if self._is_prime:
+            return self._inverse_or_adjugate(adjugate=False)
+        n, mod = self._n, self._mod
+        if mod == 1:
+            return type(self)(n, n)
+        det, rows = self._forward_gcd(augment=True)
+        if not det:
+            raise ValueError("not invertible")
+        # Nonzero pivots need not be units. pow rejects a nonunit.
+        # Only the right half is needed during back substitution.
+        for i in range(n-1, -1, -1):
+            v = rows[i]
+            inv = pow(v[i], -1, mod)
+            for k in range(n, 2*n):
+                v[k] = v[k]*inv % mod
+            for j in range(i):
+                w = rows[j]
+                if w[i]:
+                    c = mod-w[i]
+                    for k in range(n, 2*n):
+                        w[k] = (w[k] + c*v[k]) % mod
+        return type(self)(n, n, [row[n:] for row in rows])
 
-    def transpose(self) -> MatrixMod:
+    def _inverse_or_adjugate(self: _MatrixModT, *, adjugate: bool) -> _MatrixModT:
+        # Store the right half of [A | I] in the columns vacated by
+        # elimination. Undo the row swaps on output columns in reverse.
+        n, mod = self._n, self._mod
+        b = self.times(1)
+        rows = b._matrix
+        exchanges: list[tuple[int, int]] = []
+        free = None
+        det = 1
+        for j in range(n):
+            for i in range(j,n):
+                if rows[i][j]:
+                    break
+            else:
+                if not adjugate:
+                    raise ValueError("not invertible")
+                if j == n-1:
+                    # Last column is the surviving free column. Last row of
+                    # the elimination matrix ends in 1, before undoing swaps.
+                    right = [-v[j] for v in rows[:-1]] + [1]
+                    if free is not None:
+                        right[free], right[j] = right[j], right[free]
+                    left = rows[j][:-1] + [1]
+                    for k,l in reversed(exchanges):
+                        left[k],left[l] = left[l],left[k]
+                    left = [x*det % mod for x in left]
+                    for k,w in enumerate(rows):
+                        x = right[k]
+                        for l in range(n):
+                            w[l] = x*left[l] % mod
+                    return b
+                if free is not None:
+                    return type(self)(n,n)
+                # Move this dependent column to the end. If the replacement
+                # also has no pivot, there are at least two dependencies.
+                free = j
+                for v in rows:
+                    v[j], v[-1] = v[-1], v[j]
+                det = -det
+                for i in range(j,n):
+                    if rows[i][j]:
+                        break
+                else:
+                    return type(self)(n,n)
+            if j != i:
+                rows[i], rows[j] = rows[j], rows[i]
+                det = -det
+                exchanges.append((i, j))
+            v = rows[j]
+            det = det * v[j] % mod
+            inv = pow(v[j], -1, mod)
+            v[j] = 1
+            for k in range(n):
+                v[k] = v[k] * inv % mod
+            for i in range(n):
+                if i == j:
+                    continue
+                w = rows[i]
+                if w[j]:
+                    c = mod - w[j]
+                    w[j] = 0
+                    for k in range(n):
+                        w[k] = (w[k] + c*v[k]) % mod
+        for i,j in reversed(exchanges):
+            for v in rows:
+                v[j], v[i] = v[i], v[j]
+        return b.times(det) if adjugate else b
+
+    def transpose(self: _MatrixModT) -> _MatrixModT:
         """
         Compute matrix transpose.
 
@@ -535,7 +933,7 @@ class LinearAlgebraFp(MatrixMod):
     Dense matrix over a prime finite field.
 
     This class extends :class:`MatrixMod` with algorithms that require division
-    in the coefficient ring, such as rank, inverse, linear equations,
+    in the coefficient ring, such as rank, linear equations,
     characteristic polynomials, and diagonalization.
 
     Space Complexity:
@@ -546,22 +944,6 @@ class LinearAlgebraFp(MatrixMod):
         >>> matrix.linear_equations([5, 7]).particular_solution
         [1, 2]
     """
-
-    def transpose(self) -> 'LinearAlgebraFp':
-        """
-        Compute matrix transpose.
-
-        Returns:
-            Transposed matrix over the same prime field.
-
-        Time Complexity:
-            ``O(nm)``
-        """
-        ret = type(self)(self._m, self._n)
-        for i in range(self._n):
-            for j in range(self._m):
-                ret[j, i] = self[i, j]
-        return ret
 
     def rank(self) -> int:
         """
@@ -576,32 +958,88 @@ class LinearAlgebraFp(MatrixMod):
         Time Complexity:
             ``O(nm * min(n, m))``
         """
-        if not self._is_prime:
-            raise NotImplementedError("not implemented for non-prime moduli")
-        tmp = self.times(1)
-        rank = 0
-        for j in range(self._m):
-            for i in range(rank, self._n):
-                if tmp._matrix[i][j] != 0:
-                    break
-            else:
-                continue
-            tmp._matrix[i], tmp._matrix[rank] = tmp._matrix[rank], tmp._matrix[i]
-            inv = pow(tmp._matrix[rank][j], self._mod - 2, self._mod)
-            tmp_rank = tmp._matrix[rank]
-            for k in range(self._m):
-                tmp_rank[k] *= inv
-                tmp_rank[k] %= self._mod
-            for i in range(self._n):
-                if i == rank:
-                    continue
-                tmp_i = tmp._matrix[i]
-                c = -tmp_i[j]
-                for k in range(self._m):
-                    tmp_i[k] += c * tmp_rank[k]
-                    tmp_i[k] %= self._mod
-            rank += 1
-        return rank
+        return len(self._forward()[1])
+
+    def factorize(self) -> LUFactorization:
+        """Factor a nonsingular square matrix for repeated solves.
+
+        Raises:
+            ValueError: If the matrix is singular or nonsquare.
+            NotImplementedError: If modulus is not prime
+
+        Time Complexity:
+            O(n³)
+        """
+        if not self.is_square():
+            raise ValueError("not a square matrix")
+        order = list(range(self._n))
+        lu, _, det = self._forward(order=order, require_full=True)
+        if not det:
+            raise ValueError("not invertible")
+        return LUFactorization(lu, order, det, self._mod)
+
+    def _reduce(
+        self, rhs: Sequence[int] | None = None, *, only_rhs: bool = False,
+    ) -> tuple[list[list[int]], list[int], list[int]]:
+        rows, pivots, _ = self._forward(rhs)
+        mod, m, r = self._mod, self._m, len(pivots)
+        if rhs is not None and any(row[m] for row in rows[r:]):
+            raise ValueError("no solution")
+        used = set(pivots)
+        free = [] if only_rhs else [j for j in range(m) if j not in used]
+        # Higher pivot columns are already reduced. Only the free columns
+        # and the RHS participate in back substitution.
+        for i in range(r-1, -1, -1):
+            j = pivots[i]
+            v = rows[i]
+            inv = pow(v[j], -1, mod)
+            v[j] = 1
+            if rhs is not None:
+                v[m] = v[m]*inv % mod
+            for t in free:
+                v[t] = v[t]*inv % mod
+            for l in range(i):
+                w = rows[l]
+                if w[j]:
+                    c = mod - w[j]
+                    w[j] = 0
+                    if rhs is not None:
+                        w[m] = (w[m] + c*v[m]) % mod
+                    for t in free:
+                        w[t] = (w[t] + c*v[t]) % mod
+        return rows, pivots, free
+
+    def rref(self) -> tuple[LinearAlgebraFp, list[int]]:
+        """Return the reduced row echelon form and increasing pivot column indices.
+
+        Time Complexity:
+            O(nm min(n,m) + n + m)
+        """
+        rows, pivots, _ = self._reduce()
+        return type(self)(self._n, self._m, rows), pivots
+
+    def null_space(self) -> list[list[int]]:
+        """Return a right kernel basis in increasing free column order.
+
+        Time Complexity:
+            O(nm min(n,m) + n + m²)
+        """
+        return self.linear_equations([0] * self._n).basis_vectors
+
+    def solve_one(self, b: Sequence[int]) -> list[int]:
+        """Solve A x = b with free variables set to zero, without building a basis.
+
+        Raises:
+            ValueError: If no solution exists or dimensions are incompatible.
+
+        Time Complexity:
+            O(nm min(n,m) + n + m)
+        """
+        rows, pivots, _ = self._reduce(b, only_rhs=True)
+        x = [0] * self._m
+        for i, j in enumerate(pivots):
+            x[j] = rows[i][-1]
+        return x
 
     def is_skew_symmetric(self) -> bool:
         """
@@ -624,6 +1062,58 @@ class LinearAlgebraFp(MatrixMod):
                 if (self[i, j] + self[j, i]) % self._mod:
                     return False
         return True
+
+    def lgv(self) -> int:
+        """Sum the determinants of all choices of n columns in increasing order.
+
+        For the Lindström–Gessel–Viennot formula, entry (i, j) counts paths
+        from source i to candidate sink j in a DAG. The result counts
+        vertex-disjoint families with permutation signs. It is an unsigned
+        count if disjoint paths can only match the endpoints in order.
+        The caller must check this condition. A square matrix fixes all sinks.
+
+        Raises:
+            NotImplementedError: If there are more columns than rows and the modulus is not prime.
+
+        Time Complexity:
+            O(n² m + n³) modular operations for n rows and m columns.
+
+        Space Complexity:
+            O(n² + m)
+
+        Examples:
+            >>> LinearAlgebraFp(2, 2, [[1, 1], [0, 1]]).lgv()
+            1
+            >>> LinearAlgebraFp(2, 3, [[1, 1, 0], [0, 1, 1]]).lgv()
+            3
+        """
+        n, m, mod = self._n, self._m, self._mod
+        if m < n:
+            return 0
+        if m == n:
+            return self.determinant()
+        if not self._is_prime:
+            raise NotImplementedError('rectangular LGV requires a prime modulus')
+        # Pfaffian minor summation with J[a,b] = sign(b-a). Every even
+        # principal Pfaffian of J equals one. For odd n, append a last
+        # source with a single path to a new last sink.
+        size = n + n % 2
+        pairs = type(self)(size, size)
+        for i, row in enumerate(self._matrix):
+            total = sum(row) % mod
+            if n % 2:
+                pairs[i, n], pairs[n, i] = total, -total % mod
+            # Coefficient of A[j,b] in (A J A^T)[i,j] is the sum of row i
+            # before b minus its sum after b.
+            prefix = 0
+            weights: list[int] = []
+            for x in row:
+                weights.append((2 * prefix + x - total) % mod)
+                prefix += x
+            for j in range(i + 1, n):
+                value = sum(w * x for w, x in zip(weights, self._matrix[j])) % mod
+                pairs[i, j], pairs[j, i] = value, -value % mod
+        return pairs.pfaffian()
 
     def pfaffian(self) -> int:
         """
@@ -668,63 +1158,17 @@ class LinearAlgebraFp(MatrixMod):
                     return 0
             res = res * pivot % self._mod
             inv_pivot = pow(pivot, self._mod - 2, self._mod)
+            v, w, mod = tmp._matrix[k], tmp._matrix[k + 1], self._mod
             for i in range(k + 2, n):
-                for j in range(i + 1, n):
-                    tmp._matrix[i][j] = (tmp._matrix[i][j] - tmp._matrix[k][i] * tmp._matrix[k + 1][j] * inv_pivot + tmp._matrix[k][j] * tmp._matrix[k + 1][i] * inv_pivot) % self._mod
-                    tmp._matrix[j][i] = -tmp._matrix[i][j] % self._mod
-        return res
-
-    def __invert__(self) -> 'LinearAlgebraFp':
-        """Compute matrix inverse.
-
-        Returns:
-            Inverse matrix such that A * A^(-1) = I
-
-        Raises:
-            ValueError: If matrix is not square or not invertible
-            NotImplementedError: If modulus is not prime
-
-        Notes:
-            Can be called with ~A syntax.
-
-        Time Complexity:
-            O(n^3)
-        """
-        if not self.is_square():
-            raise ValueError("not a square matrix")
-        if not self._is_prime:
-            raise NotImplementedError("not implemented for non-prime moduli")
-        ret = type(self).identity(self._n)
-        tmp = self.times(1)
-        for j in range(self._n):
-            if tmp._matrix[j][j] == 0:
-                for i in range(j + 1, self._n):
-                    if tmp._matrix[i][j] != 0:
-                        break
-                else:
-                    raise ValueError("not invertible")
-                tmp._matrix[i], tmp._matrix[j] = tmp._matrix[j], tmp._matrix[i]
-                ret._matrix[i], ret._matrix[j] = ret._matrix[j], ret._matrix[i]
-            tmp_j = tmp._matrix[j]
-            ret_j = ret._matrix[j]
-            inv = pow(tmp_j[j], self._mod - 2, self._mod)
-            for k in range(self._n):
-                tmp_j[k] *= inv
-                tmp_j[k] %= self._mod
-                ret_j[k] *= inv
-                ret_j[k] %= self._mod
-            for i in range(self._n):
-                if i == j:
+                x, y = -v[i]*inv_pivot % mod, w[i]*inv_pivot % mod
+                if not (x or y):
                     continue
-                tmp_i = tmp._matrix[i]
-                ret_i = ret._matrix[i]
-                c = -tmp_i[j]
-                for k in range(self._n):
-                    tmp_i[k] += c * tmp_j[k]
-                    tmp_i[k] %= self._mod
-                    ret_i[k] += c * ret_j[k]
-                    ret_i[k] %= self._mod
-        return ret
+                row = tmp._matrix[i]
+                for j in range(i + 1, n):
+                    val = (row[j] + x*w[j] + y*v[j]) % mod
+                    row[j] = val
+                    tmp._matrix[j][i] = mod-val if val else 0
+        return res
 
     def linear_equations(self, b: list[int]) -> LinearEquationResult:
         """
@@ -745,52 +1189,20 @@ class LinearAlgebraFp(MatrixMod):
             General solution is x = particular + sum(c_i * basis[i])
 
         Time Complexity:
-            ``O(nm * min(n, m))``
+            O(nm min(n,m) + n + m²)
         """
-        if self._n != len(b):
-            raise ValueError("incompatible dimensions")
-        if not self._is_prime:
-            raise NotImplementedError("not implemented for non-prime moduli")
-        aug = [[x % self._mod for x in row] + [b[i] % self._mod] for i, row in enumerate(self._matrix)]
-        rank = 0
-        p: list[int] = []
-        q: list[int] = []
-        for j in range(self._m + 1):
-            for i in range(rank, self._n):
-                if aug[i][j] != 0:
-                    break
-            else:
-                q.append(j)
-                continue
-            if j == self._m:
-                raise ValueError("no solution")
-            p.append(j)
-            aug[i], aug[rank] = aug[rank], aug[i]
-            inv = pow(aug[rank][j], self._mod - 2, self._mod)
-            aug_rank = aug[rank]
-            for k in range(self._m + 1):
-                aug_rank[k] *= inv
-                aug_rank[k] %= self._mod
-            for i in range(self._n):
-                if i == rank:
-                    continue
-                aug_i = aug[i]
-                c = -aug_i[j]
-                for k in range(self._m + 1):
-                    aug_i[k] += c * aug_rank[k]
-                    aug_i[k] %= self._mod
-            rank += 1
-        dim = self._m - rank
+        rows, pivots, free = self._reduce(b)
         sol = [0] * self._m
-        for i in range(rank):
-            sol[p[i]] = aug[i][self._m]
-        vecs = [[0] * self._m for _ in range(dim)]
-        for i in range(dim):
-            vecs[i][q[i]] = 1
-            for k in range(rank):
-                vecs[i][p[k]] = -aug[k][q[i]]
-                vecs[i][p[k]] %= self._mod
-        return LinearEquationResult(dim, sol, vecs)
+        for i, j in enumerate(pivots):
+            sol[j] = rows[i][-1]
+        basis: list[list[int]] = []
+        for t in free:
+            vec = [0] * self._m
+            vec[t] = 1
+            for i, j in enumerate(pivots):
+                vec[j] = -rows[i][t] % self._mod
+            basis.append(vec)
+        return LinearEquationResult(len(free), sol, basis)
 
     @classmethod
     def _characteristic_polynomial_from_hessenberg(cls, hessenberg: list[list[int]]) -> list[int]:
@@ -807,7 +1219,11 @@ class LinearAlgebraFp(MatrixMod):
             for j in range(i)[::-1]:
                 p *= -hessenberg[j + 1][j]
                 p %= cls._mod
+                if not p:
+                    break
                 c = p * hessenberg[j][i] % cls._mod
+                if not c:
+                    continue
                 for k in range(j + 1):
                     dp[i + 1][k] += dp[j][k] * c
                     dp[i + 1][k] %= cls._mod
@@ -837,34 +1253,44 @@ class LinearAlgebraFp(MatrixMod):
             raise ValueError("not a square matrix")
         if not self._is_prime:
             raise NotImplementedError("not implemented for non-prime moduli")
-        h = self.times(1)
         transform = type(self).identity(self._n)
-        for j in range(self._m - 2):
-            for i in range(j + 1, self._n):
-                if h._matrix[i][j] != 0:
+        return self._hessenberg(transform), transform
+
+    def _hessenberg(self, transform: LinearAlgebraFp | None = None) -> LinearAlgebraFp:
+        h = self.times(1)
+        rows, n, mod = h._matrix, self._n, self._mod
+        for k in range(1, n-1):
+            for i in range(k, n):
+                if rows[i][k-1]:
                     break
             else:
                 continue
-            k = j + 1
-            h._matrix[i], h._matrix[k] = h._matrix[k], h._matrix[i]
-            for row in h._matrix:
-                row[i], row[k] = row[k], row[i]
-            for row in transform._matrix:
-                row[i], row[k] = row[k], row[i]
-            if h._matrix[k][j] == 0:
-                continue
-            inv = pow(h._matrix[k][j], self._mod - 2, self._mod)
-            for i in range(j + 2, self._n):
-                c = inv * h._matrix[i][j] % self._mod
-                for l in range(j, self._n):
-                    h._matrix[i][l] -= c * h._matrix[k][l]
-                    h._matrix[i][l] %= self._mod
-                for l in range(self._m):
-                    h._matrix[l][k] += c * h._matrix[l][i]
-                    h._matrix[l][k] %= self._mod
-                    transform._matrix[l][k] += c * transform._matrix[l][i]
-                    transform._matrix[l][k] %= self._mod
-        return h, transform
+            if i != k:
+                rows[i], rows[k] = rows[k], rows[i]
+                for row in rows:
+                    row[i], row[k] = row[k], row[i]
+                if transform is not None:
+                    for row in transform._matrix:
+                        row[i], row[k] = row[k], row[i]
+            pivot = rows[k]
+            inv = pow(pivot[k-1], -1, mod)
+            coeff = [0] * n
+            for i in range(k+1, n):
+                v = rows[i]
+                if v[k-1]:
+                    c = coeff[i] = v[k-1] * inv % mod
+                    v[k-1] = 0
+                    for j in range(k, n):
+                        v[j] = (v[j] - c*pivot[j]) % mod
+            # All right multiplications update the same column. Only
+            # decomposition and diagonalization need the basis change.
+            for target in (rows,) if transform is None else (rows, transform._matrix):
+                for row in target:
+                    val = row[k]
+                    for i in range(k+1, n):
+                        val = (val + row[i]*coeff[i]) % mod
+                    row[k] = val
+        return h
 
     def characteristic_polynomial(self) -> list[int]:
         """
@@ -888,8 +1314,7 @@ class LinearAlgebraFp(MatrixMod):
             raise ValueError("not a square matrix")
         if not self._is_prime:
             raise NotImplementedError("not implemented for non-prime moduli")
-        h, _ = self.hessenberg_decomposition()
-        return self._characteristic_polynomial_from_hessenberg(h._matrix)
+        return self._characteristic_polynomial_from_hessenberg(self._hessenberg()._matrix)
 
     def _characteristic_root_multiplicities(self, char_poly: Sequence[int] | None = None) -> list[tuple[int, int]] | None:
         if FormalPowerSeriesMod.get_mod() != self._mod:
@@ -1265,29 +1690,21 @@ class LinearAlgebraFp(MatrixMod):
         if max_retry < 0:
             raise ValueError('max_retry must be non-negative')
         n = self._n
-        char_poly = self.characteristic_polynomial()
-        companion = type(self).companion_matrix(char_poly)
-        if n == 0:
-            return FrobeniusCyclicForm(char_poly, type(self)(0, 0), companion)
-
+        if not n:
+            return FrobeniusCyclicForm([1], type(self)(0, 0), type(self)(0, 0))
         rng = SystemRandom()
         for trial in range(max_retry + 2):
             if trial == 0:
-                vector = [0] * n
-                vector[0] = 1
+                vector = [1] + [0] * (n-1)
             elif trial == 1:
                 vector = [1] * n
             else:
                 vector = [rng.randrange(self._mod) for _ in range(n)]
-            transform = type(self)(n, n)
-            current = [x % self._mod for x in vector]
-            for j in range(n):
-                for i in range(n):
-                    transform._matrix[i][j] = current[i]
-                if j + 1 < n:
-                    current = self.matvec(current)
-            if transform.rank() == n:
-                return FrobeniusCyclicForm(char_poly, transform, companion)
+            basis, polynomial = next(self._krylov_blocks([vector]))
+            if len(basis) == n:
+                # A cyclic vector has the full characteristic polynomial.
+                transform = type(self)(n, n, [list(row) for row in zip(*basis)])
+                return FrobeniusCyclicForm(polynomial, transform, type(self).companion_matrix(polynomial))
         return None
 
     def pow_by_frobenius(self, k: int, *, max_retry: int = 0) -> 'LinearAlgebraFp':
@@ -1722,93 +2139,159 @@ class LinearAlgebraFp(MatrixMod):
         if max_retry < 0:
             raise ValueError('max_retry must be non-negative')
         n = self._n
-        basis_vectors: list[list[int]] = []
-        block_ranges: list[tuple[int, int]] = []
-        echelon_vectors: list[list[int]] = []
-        echelon_coords: list[list[int]] = []
-        pivot_rows: list[int] = []
-
-        def reduce_vector(vector: Sequence[int]) -> tuple[list[int], list[int]]:
-            reduced = [x % self._mod for x in vector]
-            coords = [0] * len(basis_vectors)
-            for pivot, echelon, echelon_coord in zip(pivot_rows, echelon_vectors, echelon_coords):
-                factor = reduced[pivot]
-                if factor == 0:
-                    continue
-                for i in range(n):
-                    reduced[i] -= factor * echelon[i]
-                    reduced[i] %= self._mod
-                for i, c in enumerate(echelon_coord):
-                    coords[i] -= factor * c
-                    coords[i] %= self._mod
-            return reduced, coords
-
-        def coordinates(vector: Sequence[int]) -> list[int] | None:
-            reduced, coords = reduce_vector(vector)
-            if any(reduced):
-                return None
-            return [(-c) % self._mod for c in coords]
-
-        def add_basis_vector(vector: Sequence[int]) -> bool:
-            reduced, coords = reduce_vector(vector)
-            for pivot, value in enumerate(reduced):
-                if value != 0:
-                    break
-            else:
-                return False
-            inv = pow(reduced[pivot], -1, self._mod)
-            for i in range(n):
-                reduced[i] = reduced[i] * inv % self._mod
-            for i in range(len(coords)):
-                coords[i] = coords[i] * inv % self._mod
-            for coord in echelon_coords:
-                coord.append(0)
-            coords.append(inv)
-            basis_vectors.append([x % self._mod for x in vector])
-            pivot_rows.append(pivot)
-            echelon_vectors.append(reduced)
-            echelon_coords.append(coords)
-            return True
-
         if leading_vector is not None and len(leading_vector) != n:
-            raise ValueError('incompatible dimensions')
-        leading_count = int(leading_vector is not None)
-        rng = SystemRandom()
-        for candidate_index in range(leading_count + max_retry + n):
-            if len(basis_vectors) == n:
-                break
-            if candidate_index < leading_count:
-                assert leading_vector is not None
-                seed = [x % self._mod for x in leading_vector]
-            elif candidate_index < leading_count + max_retry:
-                seed = [rng.randrange(self._mod) for _ in range(n)]
-            else:
-                seed_index = candidate_index - leading_count - max_retry
-                if reverse_basis:
-                    seed_index = n - 1 - seed_index
-                seed = [0] * n
-                seed[seed_index] = 1
-            if coordinates(seed) is not None:
-                continue
-            start = len(basis_vectors)
-            current = seed
-            while add_basis_vector(current):
-                current = self.matvec(current)
-            block_ranges.append((start, len(basis_vectors)))
+            raise ValueError("incompatible dimensions")
 
-        transform = type(self)(n, n)
-        for j, vector in enumerate(basis_vectors):
+        def seeds() -> Iterator[Sequence[int]]:
+            if leading_vector is not None:
+                yield leading_vector
+            rng = SystemRandom()
+            for _ in range(max_retry):
+                yield [rng.randrange(self._mod) for _ in range(n)]
             for i in range(n):
-                transform._matrix[i][j] = vector[i]
-        action = type(self)(n, n)
-        for j, vector in enumerate(basis_vectors):
-            image = self.matvec(vector)
-            coord = coordinates(image)
-            if coord is None:
-                raise ValueError("failed to build a complete Krylov basis")
-            for i, value in enumerate(coord):
-                action._matrix[i][j] = value
+                seed = [0] * n
+                seed[n-1-i if reverse_basis else i] = 1
+                yield seed
+
+        transform, action = type(self)(n, n), type(self)(n, n)
+        block_ranges: list[tuple[int, int]] = []
+        start = 0
+        if n:
+            for block, relation in self._krylov_blocks(seeds()):
+                if not block:
+                    continue
+                end = start + len(block)
+                block_ranges.append((start, end))
+                for j, vector in enumerate(block, start):
+                    for i, x in enumerate(vector):
+                        transform._matrix[i][j] = x
+                    if j+1 < end:
+                        action._matrix[j+1][j] = 1
+                # The last image is already expressed in the whole
+                # prefix basis, including all preceding blocks.
+                for i in range(end):
+                    action._matrix[i][end-1] = -relation[i] % self._mod
+                start = end
         return KrylovBlockForm(transform, action, block_ranges)
+
+    def _krylov_blocks(
+        self, seeds: Iterable[Sequence[int]],
+    ) -> Iterator[tuple[list[list[int]], list[int]]]:
+        """Yield independent chains and the monic relation of each last image."""
+        n, mod = self._n, self._mod
+        pivots: list[tuple[int, list[int], list[int]]] = []
+        for seed in seeds:
+            vector = [x % mod for x in seed]
+            block: list[list[int]] = []
+            while True:
+                residual = vector.copy()
+                coords = [0] * len(pivots)
+                for j, row, weights in pivots:
+                    if residual[j] == 0:
+                        continue
+                    c = mod - residual[j]
+                    for i in range(j, n):
+                        residual[i] = (residual[i] + c*row[i]) % mod
+                    for i in range(len(weights)):
+                        coords[i] = (coords[i] + c*weights[i]) % mod
+                for j, value in enumerate(residual):
+                    if value:
+                        break
+                else:
+                    yield block, coords + [1]
+                    break
+                inv = pow(value, -1, mod)
+                pivots.append((j, [x*inv % mod for x in residual],
+                               [x*inv % mod for x in coords] + [inv]))
+                block.append(vector)
+                vector = self.matvec(vector)
+            if len(pivots) == n:
+                return
+
+    def vector_minimum_polynomial(self, vector: Sequence[int]) -> list[int]:
+        """Return the monic polynomial of least degree annihilating the vector.
+
+        Coefficients are in ascending degree order. The zero vector gives [1].
+        Requires a square matrix over a prime field and a matching vector.
+
+        Time Complexity:
+            O(n + d n²) for degree d.
+
+        Space Complexity:
+            O(n(d+1))
+        """
+        if not self.is_square() or len(vector) != self._n:
+            raise ValueError("incompatible dimensions")
+        if not self._is_prime:
+            raise NotImplementedError("not implemented for non-prime moduli")
+        return next(self._krylov_blocks([vector]))[1]
+
+    def minimum_polynomial(self, *, max_retry: int = 0) -> list[int]:
+        """Return the largest invariant factor in ascending degree order.
+
+        The empty matrix gives [1]. Uses the same validation and retry
+        policy as frobenius_form.
+
+        Time Complexity:
+            Same as frobenius_form.
+        """
+        return self.frobenius_form(max_retry=max_retry).polynomials[-1]
+
+    def pow_vec(self, k: int, vector: Sequence[int]) -> list[int]:
+        """Apply A**k to a vector, using a Krylov basis for large prime-field powers.
+
+        As for MatrixMod.pow_vec, k must be nonnegative and A square.
+        The Krylov path aligns the shared FPS modulus with the matrix.
+
+        Time Complexity:
+            O(n + d n² + M(d) log(k+1)) on the Krylov path of degree d,
+            otherwise as for MatrixMod.pow_vec.
+        """
+        if not self._is_prime or self._n < 96 or k <= self._n or k.bit_length() < 32:
+            return super().pow_vec(k, vector)
+        if not self.is_square() or len(vector) != self._n:
+            raise ValueError("incompatible dimensions")
+        basis, relation = next(self._krylov_blocks([vector]))
+        result = [0] * self._n
+        if not basis:
+            return result
+        if FormalPowerSeriesMod.get_mod() != self._mod:
+            FormalPowerSeriesMod.set_mod(self._mod)
+        coef = FormalPowerSeriesMod([0, 1]).pow_mod(k, FormalPowerSeriesMod(relation)).coef
+        for c, column in zip(coef, basis):
+            for i, x in enumerate(column):
+                result[i] = (result[i] + c*x) % self._mod
+        return result
+
+    def bilinear_power(self, k: int, left: Sequence[int], right: Sequence[int]) -> int:
+        """Compute leftᵀ A**k right by a bounded linear recurrence.
+
+        Requires a square prime-field matrix, matching vectors and k >= 0.
+        Aligns the shared FPS modulus with the matrix for nonempty inputs.
+
+        Time Complexity:
+            O(n³ + M(n) log(k+2)) for polynomial multiplication cost M.
+        """
+        n, mod = self._n, self._mod
+        if k < 0 or not self.is_square() or len(left) != n or len(right) != n:
+            raise ValueError("invalid exponent or dimensions")
+        if not self._is_prime:
+            raise NotImplementedError("not implemented for non-prime moduli")
+        if n == 0:
+            return 0
+        if FormalPowerSeriesMod.get_mod() != mod:
+            FormalPowerSeriesMod.set_mod(mod)
+
+        def terms() -> Iterator[int]:
+            v = [x % mod for x in right]
+            while True:
+                value = 0
+                for i in range(n):
+                    value = (value + left[i]*v[i]) % mod
+                yield value
+                v = self.matvec(v)
+
+        return extrapolate_linear_recurrence(terms(), k, order_bound=n)
 
     def pow_by_frobenius_form(self, form: FrobeniusForm, k: int) -> 'LinearAlgebraFp':
         """
@@ -1937,26 +2420,7 @@ class LinearAlgebraFp(MatrixMod):
             raise ValueError("adjugate is only defined for square matrices")
         if not self._is_prime:
             raise NotImplementedError("not implemented for non-prime moduli")
-        n = self._n
-        r = self.rank()
-        if r <= n - 2:
-            return type(self)(n, n)
-        if r == n:
-            detA = self.determinant()
-            return (~self).times(detA)
-        kernel: list[list[int]] = self.linear_equations([0] * n).basis_vectors
-        u = kernel[0]
-        transpose_kernel: list[list[int]] = self.transpose().linear_equations([0] * n).basis_vectors
-        v = transpose_kernel[0]
-        i0 = next(i for i, ui in enumerate(u) if ui % self._mod != 0)
-        j0 = next(j for j, vj in enumerate(v) if vj % self._mod != 0)
-        inv_uv = pow(u[i0] * v[j0] % self._mod, self._mod - 2, self._mod)
-        alpha = self.cofactor(j0, i0) * inv_uv % self._mod
-        ret = type(self)(n, n)
-        for i in range(n):
-            for j in range(n):
-                ret[i, j] = alpha * u[i] * v[j] % self._mod
-        return ret
+        return self._inverse_or_adjugate(adjugate=True)
 
     def hafnian(self) -> int:
         """
@@ -2082,6 +2546,83 @@ class LinearAlgebraFp(MatrixMod):
             else:
                 result = (frame.first + result) % mod
                 stack.pop()
+        return result
+
+
+class LUFactorization:
+    """Row-pivoted LU decomposition of a nonsingular prime-field matrix.
+
+    The factors and modulus are snapshots. Later edits to the input
+    do not affect any solve.
+
+    Space Complexity:
+        O(n²)
+
+    Examples:
+        >>> lu = LinearAlgebraFp(2, 2, [[0, 1], [1, 2]]).factorize()
+        >>> lu.solve([3, 7])
+        [1, 3]
+    """
+
+    def __init__(self, lu: list[list[int]], order: list[int], determinant: int, mod: int) -> None:
+        """Take ownership of packed factors, row order, determinant and prime modulus.
+
+        Use LinearAlgebraFp.factorize() to construct valid factors.
+
+        Time Complexity:
+            O(n log mod)
+        """
+        self._lu = lu
+        self._order = order
+        self._det = determinant
+        self._mod = mod
+        self._inverse = [pow(row[i], -1, mod) for i, row in enumerate(lu)]
+
+    def determinant(self) -> int:
+        """Return the determinant including the permutation sign.
+
+        Time Complexity:
+            O(1)
+        """
+        return self._det
+
+    def solve(self, b: Sequence[int]) -> list[int]:
+        """Solve A x = b for a vector of length n under the original modulus.
+
+        Time Complexity:
+            O(n²)
+        """
+        n, mod = len(self._lu), self._mod
+        if len(b) != n:
+            raise ValueError("incompatible dimensions")
+        x = [b[i] % mod for i in self._order]
+        for i, row in enumerate(self._lu):
+            for j in range(i):
+                x[i] = (x[i] - row[j]*x[j]) % mod
+        for i in range(n-1, -1, -1):
+            row = self._lu[i]
+            for j in range(i+1, n):
+                x[i] = (x[i] - row[j]*x[j]) % mod
+            x[i] = x[i]*self._inverse[i] % mod
+        return x
+
+    def solve_many(self, b: _MatrixModT) -> _MatrixModT:
+        """Solve A X = B for the columns of an n by t matrix B.
+
+        B must use the factorization modulus. The result has the same
+        concrete type as B.
+
+        Time Complexity:
+            O(n² t + n + t)
+        """
+        n, t = b.shape
+        if n != len(self._lu) or b.get_mod() != self._mod:
+            raise ValueError("incompatible dimensions or modulus")
+        result = type(b)(n, t)
+        for j in range(t):
+            solution = self.solve([b[i, j] for i in range(n)])
+            for i, x in enumerate(solution):
+                result[i, j] = x
         return result
 
 
@@ -2222,6 +2763,15 @@ class SparseMatrixMod:
             O(1)
         """
         return self._mod
+
+    @property
+    def shape(self) -> tuple[int, int]:
+        """Return the row and column counts.
+
+        Time Complexity:
+            O(1)
+        """
+        return self._n, self._m
 
     def is_square(self) -> bool:
         """
@@ -2369,13 +2919,68 @@ class SparseMatrixMod:
             raise ValueError('incompatible dimensions')
         if length == 0:
             return []
-        cur = [x % self._mod for x in right]
-        seq = [0] * length
-        for i in range(length):
-            seq[i] = sum(x * y for x, y in zip(left, cur)) % self._mod
-            if i + 1 < length:
-                cur = self.matvec(cur, row_scale=row_scale)
-        return seq
+        terms = self._scalar_terms(left, right, row_scale)
+        return [next(terms) for _ in range(length)]
+
+    def _scalar_terms(
+        self, left: Sequence[int], right: Sequence[int], row_scale: Sequence[int] | None = None,
+    ) -> Iterator[int]:
+        mod, n = self._mod, self._n
+        current = [x % mod for x in right]
+        nxt = [0] * n
+        while True:
+            total = 0
+            for j in range(n):
+                total = (total + left[j]*current[j]) % mod
+            yield total
+            for i, row in enumerate(self._rows):
+                value = 0
+                for j, x in row:
+                    value += x*current[j]
+                value %= mod
+                if row_scale is not None:
+                    value = value*row_scale[i] % mod
+                nxt[i] = value
+            current, nxt = nxt, current
+
+    def bilinear_power(self, k: int, left: Sequence[int], right: Sequence[int]) -> int:
+        """Compute leftᵀ A**k right by a bounded linear recurrence.
+
+        Requires a square prime-field matrix, matching vectors and k >= 0.
+        Aligns the shared FPS modulus with the matrix for nonempty inputs.
+
+        Time Complexity:
+            O(n(nnz + n) + M(n) log(k+2)) for polynomial multiplication cost M.
+        """
+        n = self._n
+        if k < 0 or not self.is_square() or len(left) != n or len(right) != n:
+            raise ValueError("invalid exponent or dimensions")
+        if n == 0:
+            return 0
+        if FormalPowerSeriesMod.get_mod() != self._mod:
+            FormalPowerSeriesMod.set_mod(self._mod)
+        return extrapolate_linear_recurrence(self._scalar_terms(left, right), k, order_bound=n)
+
+    def solve(self, b: Sequence[int], *, max_retry: int = 8) -> list[int]:
+        """Solve A x = b for a nonsingular sparse square matrix.
+
+        Uses the vector minimum polynomial and checks the result.
+        A singular input can still yield a solution, without any guarantee
+        of uniqueness. ValueError indicates invalid input, unsuccessful
+        projections or a relation with zero constant coefficient.
+
+        Time Complexity:
+            Cost of vector_minimum_polynomial plus O(n(nnz + n)).
+        """
+        relation = self.vector_minimum_polynomial(b, max_retry=max_retry)
+        if not relation[0]:
+            raise ValueError("cannot invert the action on this vector")
+        # f(t) = f(0) + t g(t), so A g(A)b = -f(0)b.
+        scale = -pow(relation[0], -1, self._mod)
+        result = self._polynomial_action([x*scale % self._mod for x in relation[1:]], b)
+        if self.matvec(result) != [x % self._mod for x in b]:
+            raise ValueError("failed to certify solution")
+        return result
 
     def _polynomial_action(self, coefficients: Sequence[int], vector: Sequence[int]) -> list[int]:
         """Evaluate ascending-degree coefficients at A on vector using Horner's rule."""
@@ -2645,9 +3250,8 @@ class SparseMatrixMod:
             The vector ``f(A) @ vector`` modulo ``_mod``.
 
         Notes:
-            The polynomial is first reduced modulo the minimum polynomial of
-            ``vector``. This keeps the computation in the Krylov subspace
-            spanned by ``vector, A vector, A^2 vector, ...``.
+            Without a supplied relation, degrees up to 2n use Horner's rule.
+            Higher degrees are reduced modulo a vector relation.
 
         Raises:
             ValueError: If dimensions differ, the matrix is not square, or a
@@ -2657,8 +3261,8 @@ class SparseMatrixMod:
         Time Complexity:
             With a supplied relation of degree d and L input coefficients,
             O(M(max(L, d)) + d (nnz + n)), including validation. Without a
-            supplied relation, add vector_minimum_polynomial's cost; constant
-            polynomials need no relation and use O(n) time.
+            supplied relation, use O(L(nnz+n) + n) for L <= 2n+1,
+            otherwise add the cost of vector_minimum_polynomial.
 
         Space Complexity:
             O(n + L + d) with a supplied relation. No Krylov basis is stored.
@@ -2676,6 +3280,8 @@ class SparseMatrixMod:
         if len(poly) == 1:
             return [poly[0] * x % self._mod for x in vector]
         if minpoly is None:
+            if len(poly) <= 2*self._n + 1:
+                return self._polynomial_action(poly, vector)
             minpoly = self.vector_minimum_polynomial(vector)
         if len(minpoly) == 1:
             return [0] * self._n
@@ -2690,7 +3296,7 @@ class SparseMatrixMod:
         """
         Compute ``A^k @ vector`` without materializing dense matrix powers.
 
-        The method first finds a polynomial relation among
+        For large powers the method finds a polynomial relation among
         ``vector, A vector, A^2 vector, ...`` and then reduces ``x^k`` modulo
         that relation. This is much faster than repeated multiplication when
         ``k`` is large.
@@ -2716,7 +3322,8 @@ class SparseMatrixMod:
         Time Complexity:
             With a supplied relation of degree d and k > 0,
             O(M(d) log(k + 1) + d (nnz + n)), including validation.
-            Otherwise add annihilating_polynomial's cost. Exponent zero is O(n).
+            Without a relation, k <= 2n takes O(n + k(nnz + n)) directly.
+            For larger k add the cost of annihilating_polynomial. Exponent zero is O(n).
 
         Space Complexity:
             O(n + d) with a supplied relation. No Krylov basis is stored.
@@ -2730,6 +3337,13 @@ class SparseMatrixMod:
         if k == 0:
             return [x % self._mod for x in vector]
         if annihilating_polynomial is None:
+            # Even one projection takes 2n matrix-vector products.
+            if k <= 2*self._n:
+                cur = [x % self._mod for x in vector]
+                if any(cur):
+                    for _ in range(k):
+                        cur = self.matvec(cur)
+                return cur
             coeffs = self.annihilating_polynomial(vector)
         else:
             coeffs = [c % self._mod for c in annihilating_polynomial]
@@ -2995,7 +3609,7 @@ class BitSet:
         """
         if self.n != other.n:
             raise ValueError('bitsets must have the same logical length')
-        right = other.data if self.bit_size == other.bit_size else _repack_bitset(other, self.bit_size).data
+        right = other.data if self.bit_size == other.bit_size else other.repacked(self.bit_size).data
         ret = type(self)(self.n, self.bit_size)
         for i in range(len(self.data)):
             ret.data[i] = self.data[i] ^ right[i]
@@ -3018,7 +3632,7 @@ class BitSet:
         """
         if self.n != other.n:
             raise ValueError('bitsets must have the same logical length')
-        right = other.data if self.bit_size == other.bit_size else _repack_bitset(other, self.bit_size).data
+        right = other.data if self.bit_size == other.bit_size else other.repacked(self.bit_size).data
         ret = type(self)(self.n, self.bit_size)
         for i in range(len(self.data)):
             ret.data[i] = self.data[i] & right[i]
@@ -3028,26 +3642,299 @@ class BitSet:
         """Return the bitset as a ``0``/``1`` string."""
         return "".join(str(int(self[i])) for i in range(self.n))
 
+    def repacked(self, bit_size: int) -> BitSet:
+        """Return an independent copy using the specified positive block width.
 
-def _repack_bitset(bits: BitSet, bit_size: int) -> BitSet:
-    """Copy logical bits into another block width without constructing a giant integer."""
-    if bits.bit_size == bit_size:
-        return bits.__copy__()
-    result = type(bits)(bits.n, bit_size)
-    target = 0
-    shift = 0
-    for i, word in enumerate(bits.data):
-        remaining = min(bits.bit_size, bits.n - i * bits.bit_size)
-        while remaining:
-            take = min(remaining, bit_size - shift)
-            result.data[target] |= (word & ((1 << take) - 1)) << shift
-            word >>= take
-            remaining -= take
-            shift += take
-            if shift == bit_size:
-                target += 1
-                shift = 0
-    return result
+        Time Complexity:
+            O(ceil(n / bit_size) + ceil(n / self.bit_size) + 1) block operations.
+        """
+        if self.bit_size == bit_size:
+            return self.__copy__()
+        result = type(self)(self.n, bit_size)
+        target = 0
+        shift = 0
+        for i, word in enumerate(self.data):
+            remaining = min(self.bit_size, self.n - i * self.bit_size)
+            while remaining:
+                take = min(remaining, bit_size - shift)
+                result.data[target] |= (word & ((1 << take) - 1)) << shift
+                word >>= take
+                remaining -= take
+                shift += take
+                if shift == bit_size:
+                    target += 1
+                    shift = 0
+        return result
+
+
+class MatrixBinaryField:
+    """Dense matrix over a binary extension field, defaulting to BinaryField64.
+
+    All arithmetic uses the instance's field. Indices are zero-based.
+    Row operations never change the input matrix.
+
+    Space Complexity:
+        O(n(m+1)) for n rows and m columns.
+
+    Examples:
+        >>> a = MatrixBinaryField(2, 2, [[0, 1], [1, 2]])
+        >>> a.pow_vec(4, [1, 2])
+        [21, 34]
+        >>> (~a).matvec(a.matvec([3, 7]))
+        [3, 7]
+    """
+
+    def __init__(self, n: int, m: int, from_array: Sequence[Sequence[int]] | None = None, *,
+                 field: BinaryField = BinaryField64) -> None:
+        if n < 0 or m < 0:
+            raise ValueError('negative matrix dimension')
+        self.field = field
+        self._n, self._m = n, m
+        if from_array is None:
+            self._matrix = [[0]*m for _ in range(n)]
+        else:
+            if len(from_array) != n or any(len(row) != m for row in from_array):
+                raise ValueError('incompatible dimensions')
+            self._matrix = [[x & field.mask for x in row] for row in from_array]
+
+    @property
+    def shape(self) -> tuple[int, int]:
+        """Return the row and column counts.
+
+        Time Complexity:
+            O(1)
+        """
+        return self._n, self._m
+
+    def __getitem__(self, idxs: tuple[int, int]) -> int:
+        return self._matrix[idxs[0]][idxs[1]]
+
+    def __setitem__(self, idxs: tuple[int, int], value: int) -> None:
+        self._matrix[idxs[0]][idxs[1]] = value & self.field.mask
+
+    @classmethod
+    def identity(cls, n: int, *, field: BinaryField = BinaryField64) -> MatrixBinaryField:
+        """Build an identity matrix.
+
+        Time Complexity:
+            O(n²)
+        """
+        a = cls(n, n, field=field)
+        for i in range(n):
+            a[i, i] = 1
+        return a
+
+    def _square_size(self) -> int:
+        if self._n != self._m:
+            raise ValueError('expected a square matrix')
+        return self._n
+
+    def __add__(self, other: MatrixBinaryField) -> MatrixBinaryField:
+        if self.shape != other.shape or self.field.modulus != other.field.modulus:
+            raise ValueError('incompatible matrices')
+        rows = [[x ^ y for x, y in zip(a, b)] for a, b in zip(self._matrix, other._matrix)]
+        return MatrixBinaryField(*self.shape, rows, field=self.field)
+
+    __sub__ = __add__
+
+    def __mul__(self, other: MatrixBinaryField) -> MatrixBinaryField:
+        if self._m != other._n or self.field.modulus != other.field.modulus:
+            raise ValueError('incompatible matrices')
+        result = MatrixBinaryField(self._n, other._m, field=self.field)
+        mul = self.field.multiply
+        for dest, row in zip(result._matrix, self._matrix):
+            for x, src in zip(row, other._matrix):
+                if x:
+                    for j, y in enumerate(src):
+                        dest[j] ^= mul(x, y)
+        return result
+
+    def matvec(self, vector: Sequence[int]) -> list[int]:
+        """Multiply by a column vector.
+
+        Time Complexity:
+            O(n(m+1))
+        """
+        if len(vector) != self._m:
+            raise ValueError('incompatible vector length')
+        result: list[int] = []
+        mul = self.field.multiply
+        for row in self._matrix:
+            total = 0
+            for x, y in zip(row, vector):
+                total ^= mul(x, y)
+            result.append(total)
+        return result
+
+    def __pow__(self, k: int) -> MatrixBinaryField:
+        if k < 0:
+            raise ValueError('negative exponent')
+        result = self.identity(self._square_size(), field=self.field)
+        power = self
+        while k:
+            if k & 1:
+                result = result * power
+            k >>= 1
+            if k:
+                power = power * power
+        return result
+
+    def pow_vec(self, k: int, vector: Sequence[int]) -> list[int]:
+        """Apply the nonnegative power A**k to a column vector.
+
+        Time Complexity:
+            O(n³ log(k+2))
+        """
+        if k < 0 or len(vector) != self._square_size():
+            raise ValueError('incompatible vector or negative exponent')
+        result = [x & self.field.mask for x in vector]
+        power = self
+        while k:
+            if k & 1:
+                result = power.matvec(result)
+            k >>= 1
+            if k:
+                power = power * power
+        return result
+
+    def bilinear_power(self, u: Sequence[int], v: Sequence[int], k: int) -> int:
+        """Compute u^T A^k v using at most 2n terms and Berlekamp–Massey.
+
+        Time Complexity:
+            O(n³ + M(n) log(k+2)) for polynomial multiplication cost M.
+        """
+        n = self._square_size()
+        if k < 0 or len(u) != n or len(v) != n:
+            raise ValueError('incompatible vectors or negative exponent')
+        if not n:
+            return 0
+
+        def terms() -> Iterator[int]:
+            w = list(v)
+            for _ in range(2*n):
+                total = 0
+                for x, y in zip(u, w):
+                    total ^= self.field.multiply(x, y)
+                yield total
+                w = self.matvec(w)
+
+        return extrapolate_linear_recurrence_binary(terms(), k, order_bound=n, field=self.field)
+
+    def _reduce(self, rhs: Sequence[Sequence[int]] | None = None
+                ) -> tuple[list[list[int]], list[int], int]:
+        rows = [row[:] for row in self._matrix]
+        if rhs is not None:
+            if len(rhs) != self._n:
+                raise ValueError('incompatible right-hand side')
+            for row, extra in zip(rows, rhs):
+                row.extend(x & self.field.mask for x in extra)
+        pivots: list[int] = []
+        det = 1
+        mul, inv = self.field.multiply, self.field.inv
+        for j in range(self._m):
+            p = len(pivots)
+            i = next((i for i in range(p, self._n) if rows[i][j]), None)
+            if i is None:
+                det = 0
+                continue
+            # Row exchanges preserve the determinant in characteristic two.
+            rows[p], rows[i] = rows[i], rows[p]
+            pivot = rows[p]
+            det = mul(det, pivot[j])
+            scale = inv(pivot[j])
+            for t in range(j, len(pivot)):
+                pivot[t] = mul(pivot[t], scale)
+            for i, row in enumerate(rows):
+                c = row[j]
+                if i != p and c:
+                    for t in range(j, len(row)):
+                        row[t] ^= mul(c, pivot[t])
+            pivots.append(j)
+        return rows, pivots, det
+
+    def rref(self) -> tuple[MatrixBinaryField, list[int]]:
+        """Return reduced row echelon form and increasing pivot columns.
+
+        Time Complexity:
+            O(nm min(n,m) + n + m)
+        """
+        rows, pivots, _ = self._reduce()
+        return MatrixBinaryField(*self.shape, rows, field=self.field), pivots
+
+    def rank(self) -> int:
+        """Return the rank over this field.
+
+        Time Complexity:
+            O(nm min(n,m) + n + m)
+        """
+        return len(self._reduce()[1])
+
+    def determinant(self) -> int:
+        """Return the determinant of a square matrix.
+
+        Time Complexity:
+            O(n³)
+        """
+        self._square_size()
+        return self._reduce()[2]
+
+    def __invert__(self) -> MatrixBinaryField:
+        """Invert a square matrix. Singular matrices raise ValueError.
+
+        Time Complexity:
+            O(n³)
+        """
+        n = self._square_size()
+        rows, pivots, _ = self._reduce(self.identity(n, field=self.field)._matrix)
+        if len(pivots) != n:
+            raise ValueError('singular matrix')
+        return MatrixBinaryField(n, n, [row[n:] for row in rows], field=self.field)
+
+    def _solve(self, b: Sequence[int], basis: bool) -> LinearEquationResult:
+        rows, pivots, _ = self._reduce([[x] for x in b])
+        if any(row[-1] for row in rows[len(pivots):]):
+            raise ValueError('inconsistent system')
+        x = [0]*self._m
+        for i, j in enumerate(pivots):
+            x[j] = rows[i][-1]
+        vectors: list[list[int]] = []
+        if basis:
+            used = set(pivots)
+            for j in range(self._m):
+                if j not in used:
+                    v = [0]*self._m
+                    v[j] = 1
+                    for i, p in enumerate(pivots):
+                        v[p] = rows[i][j]
+                    vectors.append(v)
+        return LinearEquationResult(self._m-len(pivots), x, vectors)
+
+    def linear_equations(self, b: Sequence[int]) -> LinearEquationResult:
+        """Solve Ax=b and give a kernel basis. Inconsistency raises ValueError.
+
+        Time Complexity:
+            O(nm min(n,m) + n + m²)
+        """
+        return self._solve(b, True)
+
+    def solve_one(self, b: Sequence[int]) -> list[int]:
+        """Solve Ax=b with all free variables zero. Inconsistency raises ValueError.
+
+        Time Complexity:
+            O(nm min(n,m) + n + m)
+        """
+        return self._solve(b, False).particular_solution
+
+    def null_space(self) -> list[list[int]]:
+        """Return a right kernel basis in increasing free column order.
+
+        Time Complexity:
+            O(nm min(n,m) + n + m²)
+        """
+        return self.linear_equations([0]*self._n).basis_vectors
+
+
+MatrixBinaryField64 = MatrixBinaryField
 
 
 class MatrixBit:
@@ -3152,7 +4039,7 @@ class MatrixBit:
         if len(bitsets) != n or any(bitset.n != m for bitset in bitsets):
             raise ValueError(f"Incompatible dimensions. Expected {n} rows and {m} columns.")
         matrix = cls(n, m)
-        matrix._rows = [_repack_bitset(bitset, 63) for bitset in bitsets]
+        matrix._rows = [bitset.repacked(63) for bitset in bitsets]
         return matrix
 
     def __str__(self) -> str:
@@ -3216,6 +4103,15 @@ class MatrixBit:
                 transposed[j, i] = self[i, j]
         return transposed
 
+    @property
+    def shape(self) -> tuple[int, int]:
+        """Return the row and column counts.
+
+        Time Complexity:
+            O(1)
+        """
+        return self._n, self._m
+
     def is_square(self) -> bool:
         """
         Check if the matrix is square (n = m).
@@ -3228,34 +4124,211 @@ class MatrixBit:
         """
         return self._n == self._m
 
-    def __mul__(self, other: 'MatrixBit') -> 'MatrixBit':
-        """Matrix multiplication in GF(2).
-
-        Args:
-            other: Right matrix for multiplication
-
-        Returns:
-            MatrixBit: Result of matrix multiplication in GF(2)
-
-        Raises:
-            ValueError: If dimensions are incompatible
+    @classmethod
+    def identity(cls, n: int) -> MatrixBit:
+        """Return the n by n identity over GF(2).
 
         Time Complexity:
-            O(n p (ceil(m / word_size) + 1) + n * (ceil(m / word_size) + 1)) for an ``n x p`` matrix multiplied
-            by a ``p x m`` matrix.
+            O(n(ceil(n/63)+1))
         """
+        result = cls(n, n)
+        for i, row in enumerate(result._rows):
+            row.add(i)
+        return result
+
+    def matvec(self, vector: Sequence[int]) -> list[int]:
+        """Multiply by a column vector of length m over GF(2).
+
+        Time Complexity:
+            O(m + n(ceil(m/63)+1))
+        """
+        if len(vector) != self._m:
+            raise ValueError("incompatible dimensions")
+        packed = BitSet(self._m)
+        for j, x in enumerate(vector):
+            if x & 1:
+                packed.add(j)
+        result = [0] * self._n
+        for i, row in enumerate(self._rows):
+            parity = 0
+            for j, x in enumerate(row.data):
+                parity ^= x & packed.data[j]
+            result[i] = parity.bit_count() & 1
+        return result
+
+    def __mul__(self, other: MatrixBit) -> MatrixBit:
+        """Multiply over GF(2) using XOR to combine selected rows.
+
+        Time Complexity:
+            O(n(p+1)(ceil(m/63)+1))
+        """
+        return self._product(other, boolean=False)
+
+    def boolean_product(self, other: MatrixBit) -> MatrixBit:
+        """Compute the Boolean OR-AND product of compatible bit matrices.
+
+        Multiple witnesses still yield one. Ordinary multiplication returns parity.
+
+        Time Complexity:
+            O(n(p+1)(ceil(m/63)+1))
+
+        Examples:
+            >>> a = MatrixBit(1, 2, [[1, 1]])
+            >>> b = a.transpose()
+            >>> (a * b)[0, 0], a.boolean_product(b)[0, 0]
+            (0, 1)
+        """
+        return self._product(other, boolean=True)
+
+    def _product(self, other: MatrixBit, *, boolean: bool) -> MatrixBit:
         if self._m != other._n:
-            raise ValueError("Incompatible dimensions for matrix multiplication")
+            raise ValueError("incompatible dimensions")
+        m = other._m
+        words = (m+62)//63
+        res = MatrixBit(self._n, m)
+        # Seven divides 63, so each table index fits within one word.
+        # Amortize the 128 combinations only for many, dense left rows.
+        if (not boolean and self._n >= 256 and self._m >= 7 and words
+                and sum(len(row) for row in self._rows) * 8 >= self._n*self._m):
+            outs = [r.data for r in res._rows]
+            left = [r.data for r in self._rows]
+            table = [[0]*words for _ in range(128)]
+            for k in range(0, self._m, 7):
+                for t in range(min(7, self._m-k)):
+                    v = other._rows[k+t].data
+                    for u in range(1<<t):
+                        row = table[u + (1<<t)]
+                        old = table[u]
+                        for j in range(words):
+                            row[j] = old[j] ^ v[j]
+                w, shift = k//63, k%63
+                for i in range(self._n):
+                    key = (left[i][w] >> shift) & 127
+                    if key:
+                        v = table[key]
+                        row = outs[i]
+                        for j in range(words):
+                            row[j] ^= v[j]
+            return res
+        for i, v in enumerate(self._rows):
+            out = res._rows[i].data
+            for k, bits in enumerate(v.data):
+                while bits:
+                    idx = 63*k + (bits & -bits).bit_length()-1
+                    source = other._rows[idx].data
+                    if boolean:
+                        for z in range(words):
+                            out[z] |= source[z]
+                    else:
+                        for z in range(words):
+                            out[z] ^= source[z]
+                    bits &= bits-1
+        return res
 
-        result = MatrixBit(self._n, other._m)
+    def __pow__(self, k: int) -> MatrixBit:
+        """Raise a square matrix to a nonnegative power over GF(2).
 
-        for i in range(self._n):
-            result_data = result._rows[i].data
-            for k in range(self._m):
-                if self._rows[i][k]:
-                    for j, word in enumerate(other._rows[k].data):
-                        result_data[j] ^= word
+        Time Complexity:
+            O(n(n+1)(ceil(n/63)+1) log(k+2))
+        """
+        return self._power(k, boolean=False)
 
+    def boolean_power(self, k: int) -> MatrixBit:
+        """Return reachability in exactly k steps for a square adjacency matrix.
+
+        Uses Boolean products. Exponent zero returns the identity.
+
+        Time Complexity:
+            O(n(n+1)(ceil(n/63)+1) log(k+2))
+        """
+        return self._power(k, boolean=True)
+
+    def _power(self, k: int, *, boolean: bool) -> MatrixBit:
+        if not self.is_square() or k < 0:
+            raise ValueError("expected a square matrix and nonnegative exponent")
+        if not k:
+            return MatrixBit.identity(self._n)
+        result = MatrixBit.from_bitset(self._n, self._m, self._rows)
+        for bit in bin(k)[3:]:
+            result = result._product(result, boolean=boolean)
+            if bit == '1':
+                result = result._product(self, boolean=boolean)
+        return result
+
+    def _eliminate(
+        self, b: Sequence[int] | None = None, *, inverse: bool = False, forward: bool = False,
+    ) -> tuple[list[list[int]], list[int]]:
+        n, m = self._n, self._m
+        rows = [row.data[:] for row in self._rows]
+        # Align the right-hand side to avoid repacking individual bits.
+        if inverse:
+            words = (m+62)//63
+            for i, row in enumerate(rows):
+                row.extend([0] * words)
+                row[words+i//63] = 1 << (i%63)
+        elif b is not None:
+            if len(b) != n:
+                raise ValueError("incompatible dimensions")
+            for row, x in zip(rows, b):
+                row.append(x & 1)
+        pivots: list[int] = []
+        for j in range(m):
+            r = len(pivots)
+            if r == n:
+                break
+            w, mask = j//63, 1 << (j%63)
+            for k in range(r, n):
+                if rows[k][w] & mask:
+                    break
+            else:
+                if inverse:
+                    raise ValueError("Matrix is not invertible")
+                continue
+            rows[r], rows[k] = rows[k], rows[r]
+            v = rows[r]
+            for i in range(r+1 if forward else 0, n):
+                row = rows[i]
+                if i != r and row[w] & mask:
+                    for z in range(w, len(row)):
+                        row[z] ^= v[z]
+            pivots.append(j)
+        if b is not None and any(row[-1] for row in rows[len(pivots):]):
+            raise ValueError("No solution exists")
+        return rows, pivots
+
+    def rref(self) -> tuple[MatrixBit, list[int]]:
+        """Return the reduced row echelon form and increasing pivot column indices.
+
+        Time Complexity:
+            O(nm + n + r n ceil(m/63)) for rank r.
+        """
+        rows, pivots = self._eliminate()
+        result = MatrixBit(self._n, self._m)
+        for i, row in enumerate(rows):
+            result._rows[i].data = row
+        return result, pivots
+
+    def null_space(self) -> list[list[int]]:
+        """Return a right kernel basis in increasing free column order.
+
+        Time Complexity:
+            O(nm + n + r n ceil(m/63) + m²) for rank r.
+        """
+        return self.linear_equations([0] * self._n).basis_vectors
+
+    def solve_one(self, b: Sequence[int]) -> list[int]:
+        """Solve A x = b with free variables set to zero, without building a basis.
+
+        Raises:
+            ValueError: If no solution exists or dimensions are incompatible.
+
+        Time Complexity:
+            O(nm + n + m + r n ceil(m/63)) for rank r.
+        """
+        rows, pivots = self._eliminate(b)
+        result = [0] * self._m
+        for i, j in enumerate(pivots):
+            result[j] = rows[i][-1]
         return result
 
     def rank(self) -> int:
@@ -3268,28 +4341,7 @@ class MatrixBit:
         Time Complexity:
             ``O(nm + r n ceil(m / word_size))``, where ``r`` is the rank.
         """
-        tmp_rows = [self._rows[i].__copy__() for i in range(self._n)]
-
-        rank = 0
-        for col in range(self._m):
-            pivot_row = -1
-            for row in range(rank, self._n):
-                if tmp_rows[row][col]:
-                    pivot_row = row
-                    break
-
-            if pivot_row == -1: continue
-
-            if pivot_row != rank:
-                tmp_rows[pivot_row], tmp_rows[rank] = tmp_rows[rank], tmp_rows[pivot_row]
-
-            for row in range(self._n):
-                if row != rank and tmp_rows[row][col]:
-                    tmp_rows[row] = tmp_rows[row] ^ tmp_rows[rank]
-
-            rank += 1
-
-        return rank
+        return len(self._eliminate(forward=True)[1])
 
     def determinant(self) -> int:
         """
@@ -3326,43 +4378,11 @@ class MatrixBit:
             raise ValueError("Inverse is only defined for square matrices")
 
         n = self._n
-        aug_rows: list[BitSet] = []
-        for i in range(n):
-            row = self._rows[i].__copy__()
-            identity_part = BitSet(n)
-            identity_part.add(i)
-            combined = BitSet(2 * n)
-            for j in range(self._m):
-                if row[j]:
-                    combined.add(j)
-            for j in range(n):
-                if identity_part[j]:
-                    combined.add(n + j)
-            aug_rows.append(combined)
-
-        for col in range(n):
-            pivot_row = -1
-            for row in range(col, n):
-                if aug_rows[row][col]:
-                    pivot_row = row
-                    break
-
-            if pivot_row == -1:
-                raise ValueError("Matrix is not invertible")
-
-            if pivot_row != col:
-                aug_rows[pivot_row], aug_rows[col] = aug_rows[col], aug_rows[pivot_row]
-
-            for row in range(n):
-                if row != col and aug_rows[row][col]:
-                    aug_rows[row] = aug_rows[row] ^ aug_rows[col]
-
+        rows, _ = self._eliminate(inverse=True)
         result = MatrixBit(n, n)
-        for i in range(n):
-            for j in range(n):
-                if aug_rows[i][n + j]:
-                    result[i, j] = 1
-
+        words = (n+62)//63
+        for i, row in enumerate(rows):
+            result._rows[i].data = row[words:]
         return result
 
     def linear_equations(self, b: list[int]) -> LinearEquationResult:
@@ -3391,63 +4411,86 @@ class MatrixBit:
         Space Complexity:
             O(n * (ceil((m + 1) / word_size) + 1) + (m - r + 1) * m).
         """
-        if self._n != len(b):
-            raise ValueError("Incompatible dimensions")
-
-        aug_rows: list[BitSet] = []
-        for i in range(self._n):
-            row = BitSet(self._m + 1)
-            for j in range(self._m):
-                if self._rows[i][j]:
-                    row.add(j)
-            if b[i] & 1:
-                row.add(self._m)
-            aug_rows.append(row)
-
-        pivot_cols: list[int] = []
-        free_cols: list[int] = []
-        rank = 0
-
-        for col in range(self._m + 1):
-            pivot_row = -1
-            for row in range(rank, self._n):
-                if aug_rows[row][col]:
-                    pivot_row = row
-                    break
-
-            if pivot_row == -1:
-                if col < self._m:
-                    free_cols.append(col)
-                continue
-
-            if col == self._m:
-                raise ValueError("No solution exists")
-
-            pivot_cols.append(col)
-
-            if pivot_row != rank:
-                aug_rows[pivot_row], aug_rows[rank] = aug_rows[rank], aug_rows[pivot_row]
-
-            for row in range(self._n):
-                if row != rank and aug_rows[row][col]:
-                    aug_rows[row] = aug_rows[row] ^ aug_rows[rank]
-
-            rank += 1
-
-        particular = [0] * self._m
-        for i in range(rank):
-            particular[pivot_cols[i]] = int(aug_rows[i][self._m])
-
-        dim = len(free_cols)
+        rows, pivots = self._eliminate(b)
+        sol = [0] * self._m
+        for i, j in enumerate(pivots):
+            sol[j] = rows[i][-1]
+        used = set(pivots)
         basis: list[list[int]] = []
-        for free_col in free_cols:
-            vec = [0] * self._m
-            vec[free_col] = 1
-            for i in range(rank):
-                vec[pivot_cols[i]] = int(aug_rows[i][free_col])
-            basis.append(vec)
+        for j in range(self._m):
+            if j in used:
+                continue
+            v = [0] * self._m
+            v[j] = 1
+            for i, k in enumerate(pivots):
+                v[k] = (rows[i][j//63] >> (j%63)) & 1
+            basis.append(v)
+        return LinearEquationResult(len(basis), sol, basis)
 
-        return LinearEquationResult(dim, particular, basis)
+
+def score_product(
+    left: Sequence[Sequence[int | None]], right: Sequence[Sequence[int | None]], *, maximize: bool = False,
+) -> list[list[int | None]]:
+    """Compose integer min-plus or max-plus transitions.
+
+    None means unreachable. Each entry minimizes the sum over intermediate
+    states, or maximizes it with maximize=True. Rows are sources. Inputs
+    must be compatible rectangular matrices. An empty input has shape (0, 0).
+
+    Time Complexity:
+        O(n p m + n(p + m + 1) + p) for n by p and p by m inputs.
+
+    Examples:
+        >>> score_product([[2, None, -1]], [[3], [0], [4]])
+        [[3]]
+    """
+    p = len(right)
+    m = len(right[0]) if p else 0
+    if (not left and p) or any(len(row) != p for row in left) or any(len(row) != m for row in right):
+        raise ValueError("incompatible dimensions")
+    result: list[list[int | None]] = []
+    for row in left:
+        out: list[int | None] = [None] * m
+        for k, x in enumerate(row):
+            if x is None:
+                continue
+            for j, y in enumerate(right[k]):
+                if y is None:
+                    continue
+                old = out[j]
+                value = x + y
+                if old is None or (value > old if maximize else value < old):
+                    out[j] = value
+        result.append(out)
+    return result
+
+
+def score_power(
+    matrix: Sequence[Sequence[int | None]], k: int, *, maximize: bool = False,
+) -> list[list[int | None]]:
+    """Find minimum or maximum costs of walks of exactly k steps.
+
+    Use a square cost matrix with None for missing edges and k >= 0.
+    Exponent zero gives zero on the diagonal and None elsewhere.
+
+    Time Complexity:
+        O(n³ log(k+1) + n²)
+
+    Examples:
+        >>> score_power([[None, 2], [-3, None]], 2)
+        [[-1, None], [None, -1]]
+    """
+    n = len(matrix)
+    if k < 0 or any(len(row) != n for row in matrix):
+        raise ValueError("expected a square matrix and nonnegative exponent")
+    if not k:
+        return [[0 if i == j else None for j in range(n)] for i in range(n)]
+    result = [list(row) for row in matrix]
+    for bit in bin(k)[3:]:
+        result = score_product(result, result, maximize=maximize)
+        if bit == '1':
+            result = score_product(result, matrix, maximize=maximize)
+    return result
 
 
 def integer_outer_products(matrix: Sequence[Sequence[int]]) -> Iterator[tuple[list[int], list[int]]]:

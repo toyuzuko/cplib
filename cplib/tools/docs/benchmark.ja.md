@@ -10,7 +10,7 @@
 
 ## `BenchmarkTarget`
 
-[ソース](../benchmark.py#L21)
+[メソッド](#benchmarktarget-メソッド) · [ソース](../benchmark.py#L21)
 
 解答ファイルとインタプリタの組です。
 
@@ -20,9 +20,35 @@ BenchmarkTarget(solution: str = 'main.py', python_executable: str = sys.executab
 
 **空間計算量** — パスを除いて O(1)。
 
+### `BenchmarkTarget` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`measure`](#benchmarktargetmeasure) | 指定した入力ファイルで 1 回計測し、出力を破棄します。 | インタプリタの起動を含むプロセス 1 回の実行時間。 |
+
+### `BenchmarkTarget.measure`
+
+[BenchmarkTarget のメソッド](#benchmarktarget-メソッド) · [ソース](../benchmark.py#L31)
+
+```python
+measure(path: str | Path, *, repeat_id: int = 0, timeout: float = 2.0) -> Measurement
+```
+
+指定した入力ファイルで 1 回計測し、出力を破棄します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `path` | `str \| Path` | 入力ファイル。 |
+| `repeat_id` | `int` | 計測結果に記録する試行番号。 |
+| `timeout` | `float` | インタプリタの起動を含む 1 試行の制限時間（正の秒数）。 |
+
+**戻り値** — 計測結果。正常終了なら UNCHECKED、時間切れなら TLE、実行エラーなら RE となります。
+
+**時間計算量** — インタプリタの起動を含むプロセス 1 回の実行時間。
+
 ## `Measurement`
 
-[ソース](../benchmark.py#L33)
+[ソース](../benchmark.py#L95)
 
 1 回分の計測結果です。正常終了した場合の判定は UNCHECKED です。
 
@@ -41,7 +67,7 @@ Measurement(
 
 ## `BenchmarkReport`
 
-[ソース](../benchmark.py#L49)
+[ソース](../benchmark.py#L111)
 
 各試行の結果と正常終了した試行の統計です。単位は秒とバイトです。
 
@@ -63,7 +89,7 @@ BenchmarkReport(
 
 ## `benchmark`
 
-[ソース](../benchmark.py#L141)
+[ソース](../benchmark.py#L129)
 
 同じ入力ファイルを変更せず、各対象を順番に実行します。
 

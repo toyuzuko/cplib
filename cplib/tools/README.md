@@ -196,6 +196,64 @@ interpreted as polynomial coefficients (`output="fps"`) by default. Choose
 oracles infer scalar or vector output. For a scalar word or digit score x,
 `moments=k` learns the vector of powers from 0 through k.
 
+With `output="vector"`, return a nonempty list or tuple of integers of the
+same length for every input. Use the same length in `checks`. Evaluation
+returns a list and generated solvers print the components on one line.
+For `tree` and `weights`, one set of transitions produces all scores.
+`dimension_bound` bounds the shared state dimension. The output length
+can differ from this dimension. For trees, a certificate requires the
+observed rank to equal the bound. The tree automaton's `evaluate` returns
+the first component. Use `r.evaluate` for the full vector.
+
+```python
+from cplib.tools.auto_dp import auto_dp
+
+tree = auto_dp(lambda t: (t.count("x"), t.count("*")), kind="tree", output="vector")
+assert tree.evaluate("xxx**") == [3, 2]
+
+weights = auto_dp(lambda w: (sum(w), len(w), 0), kind="weights", output="vector")
+assert weights.evaluate([4, -1, 5]) == [8, 3, 0]
+```
+
+For `kind="sequence"`, each term is a vector. The search fits each
+component using the same prefix and applies `order_bound` to each one.
+`equation` requires a scalar sequence. For `kind="states"`, supply
+`accept(state)` returning a vector of terminal weights. The search
+enumerates reachable states once and sums each component separately.
+
+Use `output="per_element"` when the number of scores follows the input
+size. Return one integer per position for `word` and `weights`, including
+`[]` for empty input. For graph trees, return one score per vertex in
+vertex number order. For postfix trees, consistently return either one
+score per leaf or one per token, including operators. Use the same order
+in `checks`. The generated solver prints all residues on one line.
+
+```python
+from itertools import accumulate
+from cplib.tools.auto_dp import auto_dp
+
+prefix = auto_dp(lambda w: list(accumulate(w)), kind="weights", output="per_element")
+assert prefix.evaluate([4, -1, 5]) == [4, 3, 8]
+
+suffix = auto_dp(lambda w: [w[i:].count("a") for i in range(len(w))],
+                 "ab", kind="word", output="per_element")
+assert suffix.evaluate("abba") == [2, 1, 1, 1]
+
+children = auto_dp(lambda p: [p.count(i) for i in range(len(p))],
+                   tree_format="parent", output="per_element")
+assert children.evaluate([2, 2, -1, 0]) == [1, 0, 2, 0]
+```
+
+Scores may depend on each other and on the entire input. The search learns
+one rule for a distinguished position. For words and weights it combines
+linear prefix and suffix states. For trees it learns bilinear joins with
+and without a distinguished vertex, then passes information up and down
+the tree. With fixed dimensions and polynomial degree, evaluation takes
+O(n) time and space for all n scores. Each state dimension must stay
+bounded as the input grows. A trusted `dimension_bound` applies to each of
+the two dimensions shown in `r.report()`. Weights also require a trusted
+`degree_bound` for certification. Use `r.evaluate` for these models.
+
 For integer weights, `subsets=True` sums a score over subsets of every size.
 Pass `size=n, choose=k` to get only the sum over k selected positions in an
 input of length n. For sums by sorted rank, use
@@ -557,8 +615,9 @@ assert series.evaluate("aaa") == [1, 3]
 For graph inputs, `auto_dp` and `auto_guess_tree` accept the same
 `tree_format` for the oracle, checks, evaluation and generated solver.
 The oracle receives a fresh list with vertices numbered in preorder
-from root 0. Its answer must be invariant under renumbering that preserves
-labels and child order.
+from root 0. Renumbering vertices while preserving labels and child
+order must preserve each score. With `output="per_element"`, the scores
+move with their vertices, so the result uses the original vertex numbers.
 For an n-vertex tree, `max_nodes` counts the n-1 edges.
 
 | Format | Three-vertex path | Child order |

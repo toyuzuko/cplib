@@ -5,12 +5,14 @@ from itertools import product
 from typing import Generic, Literal, cast, overload
 
 from cplib.mathematics._alphabet import Symbol, distinct_symbols, tree_layers, tuple_oracle
+from cplib.mathematics._hankel import tree_candidates
 from cplib.mathematics._row_span import RowSpan
 from cplib.mathematics._tree_input import (
     GraphCodec, GraphFormat, GraphTree, TreeFormat, check_tree_format, graph_steps,
 )
 from cplib.mathematics.convolution import ConvolutionMod, set_convolution_mod
 from cplib.mathematics.factorization import PrimeFactor
+from cplib.mathematics.matrix import score_product
 from cplib.mathematics.polynomial import FormalPowerSeriesMod as FPS
 from cplib.mathematics.power_sum import sum_polynomial_powers
 
@@ -89,6 +91,11 @@ class TreeAutomaton(Generic[Symbol]):
         Adjacency and edge lists default to root 0. Parent arrays specify their own root.
         Supply vertex labels with labels= or as (tree, labels) in graph formats.
         """
+        return self.output(self.fold(tree, tree_format=tree_format, root=root, labels=labels))
+
+    def fold(self, tree: Iterable[Symbol] | GraphTree, *, tree_format: TreeFormat | None = None,
+             root: int | None = None, labels: Iterable[Symbol] | None = None) -> Sequence[int]:
+        """Return the root state before applying the final vector, with the same options and cost as evaluate."""
         fmt = self.tree_format if tree_format is None else tree_format
         check_tree_format(fmt)
         if fmt == 'postfix':
@@ -110,7 +117,7 @@ class TreeAutomaton(Generic[Symbol]):
                 raise ValueError('invalid postfix tree')
         if len(stack) != 1:
             raise ValueError('invalid postfix tree')
-        return self.output(stack[0])
+        return stack[0]
 
 
 def postfix_tree_layers(
@@ -221,40 +228,10 @@ def find_tree_automaton(
     text = isinstance(leaves, str) and isinstance(operations, str)
     oracle: Callable[[tuple[Symbol, ...]], int] = tuple_oracle(naive, text)
     layers = tree_layers(leaf_symbols, op_symbols, max_nodes, max_trees)
-    values = {t: oracle(t) % p for layer in layers for t in layer}
-    for r in sorted(range((max_nodes+1)//2), key=lambda i: abs(3*i+1-max_nodes)):
-        # Replacing the first leaf type at every possible position enumerates
-        # each one-hole context exactly once, including the bare hole.
-        contexts = [(t[:i], t[i+1:]) for layer in layers[:max_nodes-2*r]
-                    for t in layer for i, c in enumerate(t) if c == leaf_symbols[0]]
-
-        def row(tree: tuple[Symbol, ...]) -> list[int]:
-            return [values[a+tree+b] for a, b in contexts]
-
-        basis: list[tuple[Symbol, ...]] = []
-        span = RowSpan(p)
-        for layer in layers[:r+1]:
-            for tree in layer:
-                sample = row(tree)
-                if span.solve(sample) is None:
-                    if len(basis) == max_dimension:
-                        return None
-                    basis.append(tree)
-                    span.add(sample)
-
-        def coords(tree: tuple[Symbol, ...]) -> list[int]:
-            result = span.solve(row(tree))
-            if result is None:
-                raise ArithmeticError
-            return result
-
-        try:
-            initial = {c: coords((c,)) for c in leaf_symbols}
-            tensors = {c: [[coords(a+b+(c,)) for b in basis] for a in basis] for c in op_symbols}
-        except ArithmeticError:
-            continue
-        model = TreeAutomaton(initial, tensors, [values[t] for t in basis], p, tree_format)
-        if all(model.evaluate(t, tree_format='postfix') == y for t, y in values.items()):
+    values = {t: (oracle(t) % p,) for layer in layers for t in layer}
+    for initial, tensors, outputs in tree_candidates(values, layers, leaf_symbols, op_symbols, p, max_dimension):
+        model = TreeAutomaton(initial, tensors, outputs[0], p, tree_format)
+        if all(model.evaluate(t) == y[0] for t, y in values.items()):
             return model
     return None
 
@@ -305,17 +282,7 @@ class MaxPlusAutomaton(Generic[Symbol]):
         d = self.dimension
         if len(left) != d or len(right) != d:
             raise ValueError('incompatible matrix dimensions')
-        rows: list[tuple[_Score, ...]] = []
-        for row in left:
-            out: list[_Score] = [None]*d
-            for k, x in enumerate(row):
-                if x is not None:
-                    for j, y in enumerate(right[k]):
-                        best = out[j]
-                        if y is not None and (best is None or x+y > best):
-                            out[j] = x+y
-            rows.append(tuple(out))
-        return tuple(rows)
+        return tuple(tuple(row) for row in score_product(left, right, maximize=True))
 
     def evaluate_product(self, matrix: Sequence[Sequence[_Score]]) -> _Score:
         """Apply boundary scores to a transition product in O(d²) time."""

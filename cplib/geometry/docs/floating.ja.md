@@ -1948,7 +1948,7 @@ closest_pair_distance(triangle)  # => 3.0
 
 ## `minimum_enclosing_circle`
 
-[ソース](../floating.py#L1885) · [AOJ · CGL_5_B](../../../test/aoj/CGL_5_B.test.py)
+[ソース](../floating.py#L1867) · [AOJ · CGL_5_B](../../../test/aoj/CGL_5_B.test.py)
 
 すべての点を囲む最小の円を返します。
 
@@ -1983,7 +1983,7 @@ circle.center == Point(2, 0) and circle.on_circle(Point(4, 0))  # => True
 
 ## `circle_circle_intersection_area`
 
-[ソース](../floating.py#L1919) · [AOJ · CGL_7_I](../../../test/aoj/CGL_7_I.test.py)
+[ソース](../floating.py#L1917) · [AOJ · CGL_7_I](../../../test/aoj/CGL_7_I.test.py)
 
 2 つの円に共通する領域の面積を計算します。
 
@@ -2015,7 +2015,7 @@ round(circle_circle_intersection_area(circle, Circle(Point(1, 0), 1)), 4)  # => 
 
 ## `circle_polygon_intersection_area`
 
-[ソース](../floating.py#L1992) · [AOJ · CGL_7_H](../../../test/aoj/CGL_7_H.test.py)
+[ソース](../floating.py#L1960) · [AOJ · CGL_7_H](../../../test/aoj/CGL_7_H.test.py)
 
 円と単純な多角形に共通する領域の面積を計算します。
 
@@ -2048,7 +2048,7 @@ round(circle_polygon_intersection_area(circle, triangle), 4)  # Quarter disk  =>
 
 ## `koch_curve_points`
 
-[ソース](../floating.py#L2029) · [AOJ · ALDS1_5_C](../../../test/aoj/ALDS1_5_C.test.py)
+[ソース](../floating.py#L2027) · [AOJ · ALDS1_5_C](../../../test/aoj/ALDS1_5_C.test.py)
 
 コッホ曲線の区間を構成する点を返します。
 
@@ -2084,7 +2084,7 @@ len(koch_curve_points(Point(0, 0), Point(3, 0), depth=1))  # => 5
 
 ## `argsort`
 
-[ソース](../floating.py#L2071)
+[ソース](../floating.py#L2069)
 
 原点の偏角を 0 とし、(-pi, pi] の範囲の偏角で安定ソートします。
 
@@ -2105,7 +2105,7 @@ argsort([a, b, c]) == [c, a, b]  # => True
 
 ## `signed_angle`
 
-[ソース](../floating.py#L2085)
+[ソース](../floating.py#L2083)
 
 零ベクトルでない a から b への符号付き回転角をラジアンで返します。
 
@@ -2125,7 +2125,7 @@ round(signed_angle(Point(1, 0), Point(0, -1)), 4)  # => -1.5708
 
 ## `angle`
 
-[ソース](../floating.py#L2100)
+[ソース](../floating.py#L2098)
 
 2 つの零ベクトルでないベクトルのなす小さい方の角をラジアンで返します。
 
@@ -2145,7 +2145,7 @@ round(angle(Point(1, 0), Point(0, -1)), 4)  # => 1.5708
 
 ## `segment_intersection`
 
-[ソース](../floating.py#L2113)
+[ソース](../floating.py#L2111)
 
 端点での接触も含め、交わりが 1 点ならその点、重なるなら両端を含む線分、交わらなければ None を返します。
 
@@ -2167,7 +2167,7 @@ segment_intersection(base, vertical) == Point(1, 0)  # => True
 
 ## `distance_ll`
 
-[ソース](../floating.py#L2144)
+[ソース](../floating.py#L2142)
 
 2 つの非退化無限直線間の距離を計算します。
 
@@ -2188,7 +2188,7 @@ distance_ll(axis, Line(Point(0, 2), Point(1, 2)))  # => 2.0
 
 ## `distance_ls`
 
-[ソース](../floating.py#L2160)
+[ソース](../floating.py#L2158)
 
 無限直線と両端を含む線分の間の距離を計算します。
 
@@ -2209,7 +2209,7 @@ distance_ls(axis, Segment(Point(1, 2), Point(3, 4)))  # => 2.0
 
 ## `circle_segment_cross_points`
 
-[ソース](../floating.py#L2177)
+[ソース](../floating.py#L2175)
 
 円周の交点を辞書順に 0 個、1 個または 2 個返します。
 
@@ -2231,7 +2231,7 @@ circle_segment_cross_points(circle, base)  # => [Point(1.0, 0.0)]
 
 ## `polygon_perimeter`
 
-[ソース](../floating.py#L2200)
+[ソース](../floating.py#L2198)
 
 多角形に沿った閉路の全長を返します。
 
@@ -2252,7 +2252,7 @@ polygon_perimeter(triangle)  # => 12.0
 
 ## `polygon_centroid`
 
-[ソース](../floating.py#L2214)
+[ソース](../floating.py#L2212)
 
 面積が 0 でない単純多角形の面積重心を返します。
 
@@ -2273,7 +2273,7 @@ polygon_centroid(points) == Point(1, 2)  # => True
 
 ## `minkowski_sum`
 
-[ソース](../floating.py#L2240)
+[ソース](../floating.py#L2238)
 
 凸集合のミンコフスキー和を、辞書順最小の頂点から反時計回りに返します。
 
@@ -2299,7 +2299,7 @@ len(hull), Point(8, 0) in hull  # => (3, True)
 
 ## `convex_polygon_intersection`
 
-[ソース](../floating.py#L2261)
+[ソース](../floating.py#L2259)
 
 境界を含む 2 つの凸多角形の共通部分を線形時間で求めます。
 
@@ -2325,7 +2325,7 @@ polygon_area(convex_polygon_intersection(triangle, inner))  # => 1.0
 
 ## `half_plane_intersection`
 
-[ソース](../floating.py#L2287)
+[ソース](../floating.py#L2285)
 
 各有向直線の左側の閉半平面の共通部分を求め、浮動小数点座標の頂点を反時計回りに返します。
 
@@ -2351,7 +2351,7 @@ len(region)  # => 3
 
 ## `convex_polygon_distance`
 
-[ソース](../floating.py#L2313)
+[ソース](../floating.py#L2311)
 
 2 つの閉じた凸多角形間の最小距離を返します。
 
@@ -2377,7 +2377,7 @@ convex_polygon_distance(triangle, other)  # => 2.0
 
 ## `ConvexPolygon`
 
-[メソッド](#convexpolygon-メソッド) · [ソース](../floating.py#L2358)
+[メソッド](#convexpolygon-メソッド) · [ソース](../floating.py#L2343)
 
 接線と最大内積のクエリを処理できるように、辺の途中の点を含まない凸多角形を前処理します。
 
@@ -2410,7 +2410,7 @@ polygon.max_dot(Point(1, 1))  # => 4.0
 
 ### `ConvexPolygon.max_dot_index`
 
-[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../floating.py#L2380)
+[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../floating.py#L2378)
 
 ```python
 max_dot_index(direction: Point) -> int
@@ -2420,7 +2420,7 @@ max_dot_index(direction: Point) -> int
 
 ### `ConvexPolygon.max_dot`
 
-[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../floating.py#L2384)
+[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../floating.py#L2382)
 
 ```python
 max_dot(direction: Point) -> float
@@ -2430,7 +2430,7 @@ max_dot(direction: Point) -> float
 
 ### `ConvexPolygon.line_intersection`
 
-[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../floating.py#L2388)
+[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../floating.py#L2386)
 
 ```python
 line_intersection(line: Line) -> list[Point]
@@ -2458,7 +2458,7 @@ tangents(point: Point) -> tuple[int, int]
 
 ## `convex_polygon_width`
 
-[ソース](../floating.py#L2413)
+[ソース](../floating.py#L2411)
 
 頂点を周回順に並べた空でない凸多角形の最小幅を返します。
 
@@ -2481,7 +2481,7 @@ round(convex_polygon_width(triangle), 6)  # => 2.4
 
 ## `minimum_bounding_rectangle`
 
-[ソース](../floating.py#L2434)
+[ソース](../floating.py#L2432)
 
 凸多角形を囲む最小面積の長方形の反時計回りの角を返します。
 
@@ -2506,7 +2506,7 @@ len(minimum_bounding_rectangle(triangle))  # => 4
 
 ## `circle_union_area`
 
-[ソース](../floating.py#L2465) · [AOJ · CGL_7_I.union](../../../test/aoj/CGL_7_I.union.test.py)
+[ソース](../floating.py#L2463) · [AOJ · CGL_7_I.union](../../../test/aoj/CGL_7_I.union.test.py)
 
 重複する円盤と半径 0 の円盤を無視し、閉円盤の和集合の面積を返します。
 

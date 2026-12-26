@@ -65,19 +65,6 @@ class MoveStats:
         return self.accepted_worse / self.worsening if self.worsening else 0.0
 
 
-def _record(stats: MoveStats, gain: float, accepted: bool, new_best: bool) -> None:
-    stats.attempts += 1
-    if gain < 0:
-        stats.worsening += 1
-        stats.accepted_worse += accepted
-    if accepted:
-        stats.accepted += 1
-        if gain > 0:
-            stats.improvements += 1
-            stats.gain += gain
-        stats.best_updates += new_best
-
-
 @dataclass(slots=True)
 class SearchStats:
     """Accumulate optional counters across local search runs.
@@ -103,6 +90,19 @@ class SearchStats:
         self.total = MoveStats()
         self.by_name = {}
 
+    @staticmethod
+    def _record(stats: MoveStats, gain: float, accepted: bool, new_best: bool) -> None:
+        stats.attempts += 1
+        if gain < 0:
+            stats.worsening += 1
+            stats.accepted_worse += accepted
+        if accepted:
+            stats.accepted += 1
+            if gain > 0:
+                stats.improvements += 1
+                stats.gain += gain
+            stats.best_updates += new_best
+
     def record(
         self,
         delta: float,
@@ -125,11 +125,11 @@ class SearchStats:
             O(1) expected.
         """
         gain = delta if maximize else -delta
-        _record(self.total, gain, accepted, new_best)
+        self._record(self.total, gain, accepted, new_best)
         if name is not None:
             if name not in self.by_name:
                 self.by_name[name] = MoveStats()
-            _record(self.by_name[name], gain, accepted, new_best)
+            self._record(self.by_name[name], gain, accepted, new_best)
 
 
 class NeighborhoodSelector(Generic[StateT]):

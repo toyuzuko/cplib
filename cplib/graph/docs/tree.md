@@ -48,7 +48,7 @@ result.distance, sorted((result.start, result.end))  # => (5, [0, 2])
 
 ## `tree_diameter`
 
-[Source](../tree.py#L78) · [AOJ · GRL_5_A](../../../test/aoj/GRL_5_A.test.py) · [AOJ · GRL_5_B](../../../test/aoj/GRL_5_B.test.py) · [Library Checker · tree_diameter](../../../test/library_checker/tree_diameter.test.py)
+[Source](../tree.py#L50) · [AOJ · GRL_5_A](../../../test/aoj/GRL_5_A.test.py) · [AOJ · GRL_5_B](../../../test/aoj/GRL_5_B.test.py) · [Library Checker · tree_diameter](../../../test/library_checker/tree_diameter.test.py)
 
 Compute the diameter of a tree with non-negative edge weights.
 
@@ -92,6 +92,10 @@ tree_diameter(tree).distance  # => 5
 
 Count unordered vertex pairs by unweighted tree distance.
 
+At each centroid, merge child depth histograms from shortest to
+longest. Each product counts pairs in different child components,
+and the merged histogram counts pairs with the centroid itself.
+
 ```python
 tree_distance_frequency_table(tree: Tree) -> list[int]
 ```
@@ -112,7 +116,7 @@ such that ``u < v`` and the number of edges on the path from ``u`` to
 
 **Time** — ``O(n log^2 n)``, dominated by centroid-decomposition convolutions.
 
-**Space** — ``O(n log n)`` for the centroid decomposition and transform buffers.
+**Space** — ``O(n)`` for the centroid decomposition, depth histograms and transform buffers.
 
 **Examples**
 
@@ -128,7 +132,7 @@ tree_distance_frequency_table(tree)  # => [0, 2, 1]
 
 ## `TreeHashContext`
 
-[Methods](#treehashcontext-methods) · [Source](../tree.py#L215) · [Library Checker · rooted_tree_isomorphism_classification](../../../test/library_checker/rooted_tree_isomorphism_classification.test.py)
+[Methods](#treehashcontext-methods) · [Source](../tree.py#L259) · [Library Checker · rooted_tree_isomorphism_classification](../../../test/library_checker/rooted_tree_isomorphism_classification.test.py)
 
 Collision-free canonical IDs for rooted and unrooted unlabeled trees.
 
@@ -177,7 +181,7 @@ context.are_unrooted_isomorphic(first, second)  # => True
 
 ### `TreeHashContext.rooted_subtree_ids`
 
-[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L306)
+[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L350)
 
 ```python
 rooted_subtree_ids(tree: Tree, root: Node = Node(0)) -> list[int]
@@ -208,7 +212,7 @@ isomorphic.
 
 ### `TreeHashContext.rooted_tree_id`
 
-[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L345)
+[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L389)
 
 ```python
 rooted_tree_id(tree: Tree, root: Node = Node(0)) -> int
@@ -229,7 +233,7 @@ Return the canonical ID of a rooted tree.
 
 ### `TreeHashContext.unrooted_tree_id`
 
-[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L388)
+[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L432)
 
 ```python
 unrooted_tree_id(tree: Tree) -> int
@@ -256,7 +260,7 @@ unrooted trees have equal IDs if and only if they are isomorphic.
 
 ### `TreeHashContext.are_rooted_isomorphic`
 
-[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L425)
+[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L469)
 
 ```python
 are_rooted_isomorphic(tree1: Tree, root1: Node, tree2: Tree, root2: Node) -> bool
@@ -279,7 +283,7 @@ Return whether two rooted trees are isomorphic.
 
 ### `TreeHashContext.are_unrooted_isomorphic`
 
-[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L448)
+[TreeHashContext methods](#treehashcontext-methods) · [Source](../tree.py#L492)
 
 ```python
 are_unrooted_isomorphic(tree1: Tree, tree2: Tree) -> bool
@@ -300,7 +304,7 @@ Return whether two unrooted trees are isomorphic.
 
 ## `BinaryTreeInfo`
 
-[Source](../tree.py#L470)
+[Source](../tree.py#L514)
 
 Metadata for a binary tree represented by child arrays.
 
@@ -337,7 +341,7 @@ info = binary_tree_info([1, -1], [-1, -1])
 
 ## `BinaryTreeTraversal`
 
-[Source](../tree.py#L499)
+[Source](../tree.py#L543)
 
 Traversal orders of a binary tree.
 
@@ -364,7 +368,7 @@ result = binary_tree_traversals([1, -1], [-1, -1])
 
 ## `binary_tree_info`
 
-[Source](../tree.py#L522) · [AOJ · ALDS1_7_B](../../../test/aoj/ALDS1_7_B.test.py)
+[Source](../tree.py#L566) · [AOJ · ALDS1_7_B](../../../test/aoj/ALDS1_7_B.test.py)
 
 Compute metadata for a binary tree represented by child arrays.
 
@@ -397,7 +401,7 @@ binary_tree_info([1, -1], [-1, -1]).height  # => [1, 0]
 
 ## `binary_tree_traversals`
 
-[Source](../tree.py#L600) · [AOJ · ALDS1_7_C](../../../test/aoj/ALDS1_7_C.test.py)
+[Source](../tree.py#L644) · [AOJ · ALDS1_7_C](../../../test/aoj/ALDS1_7_C.test.py)
 
 Return preorder, inorder, and postorder traversals of a binary tree.
 
@@ -435,7 +439,7 @@ binary_tree_traversals([1, -1], [-1, -1]).postorder  # => [1, 0]
 
 ## `reconstruct_postorder_from_preorder_inorder`
 
-[Source](../tree.py#L670) · [AOJ · ALDS1_7_D](../../../test/aoj/ALDS1_7_D.test.py)
+[Source](../tree.py#L714) · [AOJ · ALDS1_7_D](../../../test/aoj/ALDS1_7_D.test.py)
 
 Reconstruct postorder traversal from preorder and inorder traversals.
 

@@ -142,6 +142,50 @@ class SubsetContractsTest(unittest.TestCase):
                 with self.assertRaises(ValueError): fn(n, arr)
 
 
+class SetPowerSeriesTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.addCleanup(SubsetConvolution.set_mod, SubsetConvolution.get_mod())
+
+    def test_weighted_partitions(self) -> None:
+        rng = Random(236)
+        for mod in (1, 2, 6, 17, 998244353, 10**25):
+            SubsetConvolution.set_mod(mod)
+            for n in range(9):
+                weights = [-mod] + [rng.randrange(-2 * mod, 2 * mod) for _ in range((1 << n) - 1)]
+                original = weights.copy()
+                dp = [1 % mod] + [0] * ((1 << n) - 1)
+                for mask in range(1, 1 << n):
+                    # Choose the block containing the lowest set bit.
+                    low = mask & -mask
+                    block = mask
+                    while block:
+                        if block & low:
+                            dp[mask] += weights[block] * dp[mask ^ block]
+                        block = (block - 1) & mask
+                    dp[mask] %= mod
+                exp = SubsetConvolution.exp(n, weights)
+                self.assertEqual(exp, dp)
+                self.assertEqual(weights, original)
+                self.assertEqual(SubsetConvolution.log(n, exp), [x % mod for x in weights])
+                self.assertEqual(exp, dp)
+
+    def test_inverse_with_signed_inputs(self) -> None:
+        rng = Random(0)
+        for mod in (4, 998244353):
+            SubsetConvolution.set_mod(mod)
+            coeffs = [mod + 1] + [rng.randrange(-mod, mod) for _ in range(1023)]
+            expected = [x % mod for x in coeffs]
+            blocks = SubsetConvolution.log(10, coeffs)
+            self.assertEqual(SubsetConvolution.exp(10, blocks), expected)
+
+    def test_invalid_arguments(self) -> None:
+        SubsetConvolution.set_mod(7)
+        for op in (SubsetConvolution.exp, SubsetConvolution.log):
+            for n, arr in ((-1, []), (0, []), (0, [2]), (1, [0]), (1, [1]), (1, [2, 0])):
+                with self.assertRaises(ValueError):
+                    op(n, arr)
+
+
 class RecurrenceContractsTest(unittest.TestCase):
     def setUp(self) -> None:
         self.mod = FPS.get_mod()
@@ -193,6 +237,14 @@ class RecurrenceContractsTest(unittest.TestCase):
                     seq.append(((numer[i] if i < len(numer) else 0) - sum(denom[j] * seq[i - j] for j in range(1, min(len(denom), i + 1)))) * inverse % mod)
                 for k in (0, 1, 2, 15, 50):
                     self.assertEqual(coefficient_of_rational_polynomial(FPS(numer), FPS(denom), k), seq[k])
+                k = rng.randrange(len(seq))
+                for mask in (k, rng.randrange(64) & k):
+                    expected = sum(seq[j] for j in range(k + 1) if j | mask == k) % mod
+                    self.assertEqual(coefficient_of_rational_polynomial(
+                        FPS(numer), FPS(denom), k, free_bits=mask), expected)
+            for mask in (-1, 2, 8):
+                with self.assertRaises(ValueError):
+                    coefficient_of_rational_polynomial(FPS([1]), FPS([1]), 5, free_bits=mask)
             self.assertEqual(coefficient_of_rational_polynomial(FPS([1]), FPS([2, -2]), 10**30), pow(2, -1, mod))
             for denom in ([], [0], [mod], [0, 1]):
                 with self.assertRaises(ValueError): coefficient_of_rational_polynomial(FPS([1]), FPS(denom), 0)

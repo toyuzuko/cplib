@@ -119,7 +119,7 @@ of network edges. Restoring the selection takes O(V + E).
 
 ## `BinarySubmodularResult`
 
-[Source](../project_selection.py#L135)
+[Source](../project_selection.py#L116)
 
 Minimum cost and one attaining assignment of bits.
 
@@ -136,7 +136,7 @@ BinarySubmodularResult(cost: int, assignment: list[int])
 
 ## `BinarySubmodularMinimizer`
 
-[Methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L149)
+[Methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L130)
 
 Minimize a sum of finite signed integer costs over binary variables.
 
@@ -186,7 +186,7 @@ solver.solve()  # => BinarySubmodularResult(cost=-2, assignment=[1, 1])
 
 ### `BinarySubmodularMinimizer.add_unary`
 
-[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L195)
+[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L176)
 
 ```python
 add_unary(v: Node, c0: int, c1: int) -> None
@@ -208,7 +208,7 @@ Add a cost depending on one bit.
 
 ### `BinarySubmodularMinimizer.add_pairwise`
 
-[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L213)
+[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L194)
 
 ```python
 add_pairwise(u: Node, v: Node, c00: int, c01: int, c10: int, c11: int) -> None
@@ -239,7 +239,7 @@ and the unused off-diagonal entries are ignored.
 
 ### `BinarySubmodularMinimizer.solve`
 
-[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L252)
+[BinarySubmodularMinimizer methods](#binarysubmodularminimizer-methods) · [Source](../project_selection.py#L233)
 
 ```python
 solve() -> BinarySubmodularResult
@@ -259,7 +259,7 @@ Integer costs are unbounded; no fixed infinity is used.
 
 ## `minimize_binary_quadratic`
 
-[Source](../project_selection.py#L286)
+[Source](../project_selection.py#L267)
 
 Minimize linear terms plus w*x[i]*x[j] for each triple (i,j,w) by bit flips and a cut.
 

@@ -303,208 +303,6 @@ def bounded_knapsack_small_values(items: Sequence[KnapsackItem], capacity: int, 
     return base_value + best
 
 
-def _knapsack_meet_in_the_middle(items: Sequence[tuple[int, int]], capacity: int) -> int:
-    half = len(items) // 2
-    left = items[:half]
-    right = items[half:]
-    left_states = [(0, 0)]
-    for weight, value in left:
-        size = len(left_states)
-        for i in range(size):
-            cur_weight, cur_value = left_states[i]
-            next_weight = cur_weight + weight
-            if next_weight <= capacity:
-                left_states.append((next_weight, cur_value + value))
-    left_states.sort()
-    filtered: list[tuple[int, int]] = []
-    best = -1
-    for weight, value in left_states:
-        if value > best:
-            filtered.append((weight, value))
-            best = value
-    left_weights = [weight for weight, _ in filtered]
-    right_states = [(0, 0)]
-    for weight, value in right:
-        size = len(right_states)
-        for i in range(size):
-            cur_weight, cur_value = right_states[i]
-            next_weight = cur_weight + weight
-            if next_weight <= capacity:
-                right_states.append((next_weight, cur_value + value))
-    ans = 0
-    for weight, value in right_states:
-        rem = capacity - weight
-        j = bisect_right(left_weights, rem) - 1
-        if j >= 0 and ans < value + filtered[j][1]:
-            ans = value + filtered[j][1]
-    return ans
-
-
-def _knapsack_meet_in_the_middle_restore(items: Sequence[tuple[int, int, int, int]], capacity: int, item_count: int) -> KnapsackResult:
-    half = len(items) // 2
-    left = items[:half]
-    right = items[half:]
-    left_states = [(0, 0, 0)]
-    for idx, (weight, value, _, _) in enumerate(left):
-        size = len(left_states)
-        bit = 1 << idx
-        for i in range(size):
-            cur_weight, cur_value, mask = left_states[i]
-            next_weight = cur_weight + weight
-            if next_weight <= capacity:
-                left_states.append((next_weight, cur_value + value, mask | bit))
-    left_states.sort()
-    filtered: list[tuple[int, int, int]] = []
-    best = -1
-    for weight, value, mask in left_states:
-        if value > best:
-            filtered.append((weight, value, mask))
-            best = value
-    left_weights = [weight for weight, _, _ in filtered]
-    best_value = 0
-    best_left_mask = 0
-    best_right_mask = 0
-    right_states = [(0, 0, 0)]
-    for idx, (weight, value, _, _) in enumerate(right):
-        size = len(right_states)
-        bit = 1 << idx
-        for i in range(size):
-            cur_weight, cur_value, mask = right_states[i]
-            next_weight = cur_weight + weight
-            if next_weight <= capacity:
-                right_states.append((next_weight, cur_value + value, mask | bit))
-    for weight, value, right_mask in right_states:
-        rem = capacity - weight
-        j = bisect_right(left_weights, rem) - 1
-        if j >= 0 and best_value < value + filtered[j][1]:
-            best_value = value + filtered[j][1]
-            best_left_mask = filtered[j][2]
-            best_right_mask = right_mask
-    chosen = [0] * item_count
-    for idx, (_, _, original, amount) in enumerate(left):
-        if (best_left_mask >> idx) & 1:
-            chosen[original] += amount
-    for idx, (_, _, original, amount) in enumerate(right):
-        if (best_right_mask >> idx) & 1:
-            chosen[original] += amount
-    return KnapsackResult(best_value, chosen)
-
-
-def _knapsack_weight_dp(items: Sequence[tuple[int, int]], capacity: int) -> int:
-    dp = [0] * (capacity + 1)
-    for weight, value in items:
-        for cur in range(capacity, weight - 1, -1):
-            cand = dp[cur - weight] + value
-            if cand > dp[cur]:
-                dp[cur] = cand
-    return max(dp)
-
-
-def _knapsack_value_dp(items: Sequence[tuple[int, int]], capacity: int) -> int:
-    total_value = sum(value for _, value in items)
-    inf = capacity + 1
-    dp = [inf] * (total_value + 1)
-    dp[0] = 0
-    for weight, value in items:
-        for cur in range(total_value, value - 1, -1):
-            cand = dp[cur - value] + weight
-            if cand < dp[cur]:
-                dp[cur] = cand
-    for value in range(total_value, -1, -1):
-        if dp[value] <= capacity:
-            return value
-    return 0
-
-
-def _knapsack_weight_dp_restore(items: Sequence[tuple[int, int, int, int]], capacity: int, item_count: int) -> KnapsackResult:
-    neg_inf = -(1 << 60)
-    dp = [neg_inf] * (capacity + 1)
-    take = [bytearray(capacity + 1) for _ in range(len(items))]
-    dp[0] = 0
-    for idx, (weight, value, _, _) in enumerate(items):
-        for cur in range(capacity, weight - 1, -1):
-            cand = dp[cur - weight] + value
-            if cand > dp[cur]:
-                dp[cur] = cand
-                take[idx][cur] = 1
-    best_weight = 0
-    for weight in range(1, capacity + 1):
-        if dp[weight] > dp[best_weight]:
-            best_weight = weight
-    chosen = [0] * item_count
-    cur = best_weight
-    for idx in range(len(items) - 1, -1, -1):
-        if take[idx][cur]:
-            weight, _, original, amount = items[idx]
-            chosen[original] += amount
-            cur -= weight
-    return KnapsackResult(dp[best_weight], chosen)
-
-
-def _knapsack_value_dp_restore(items: Sequence[tuple[int, int, int, int]], capacity: int, item_count: int) -> KnapsackResult:
-    total_value = sum(value for _, value, _, _ in items)
-    inf = capacity + 1
-    dp = [inf] * (total_value + 1)
-    take = [bytearray(total_value + 1) for _ in range(len(items))]
-    dp[0] = 0
-    for idx, (weight, value, _, _) in enumerate(items):
-        for cur in range(total_value, value - 1, -1):
-            cand = dp[cur - value] + weight
-            if cand < dp[cur]:
-                dp[cur] = cand
-                take[idx][cur] = 1
-    best_value = 0
-    for value in range(total_value, -1, -1):
-        if dp[value] <= capacity:
-            best_value = value
-            break
-    chosen = [0] * item_count
-    cur = best_value
-    for idx in range(len(items) - 1, -1, -1):
-        if take[idx][cur]:
-            _, value, original, amount = items[idx]
-            chosen[original] += amount
-            cur -= value
-    return KnapsackResult(best_value, chosen)
-
-
-def _knapsack_constrained(
-    items: Sequence[KnapsackItem], capacity: int, bounds: list[int],
-    groups: list[list[int]], count: int, restore: bool,
-) -> int | KnapsackResult:
-    # dp[g][w] is the optimum at EXACT weight w using at most g groups.
-    # Nonpositive items never help, so -1 is a safe unreachable marker.
-    dp = [[0]+[-1]*capacity for _ in range(count+1)]
-    masks = [[0]*(capacity+1) for _ in dp] if restore else []
-    for group in groups:
-        # The whole group costs one slot, even when we take several items.
-        for g in range(count, 0, -1):
-            active = dp[g-1].copy()
-            selected = masks[g-1].copy() if restore else []
-            for i in group:
-                w, v = items[i].weight, items[i].value
-                if w > capacity or v <= 0:
-                    continue
-                bit = 1 << i if restore else 0
-                for prev in range(min(capacity-w, bounds[i]), -1, -1):
-                    x = active[prev]
-                    if x >= 0 and x+v > active[prev+w]:
-                        active[prev+w] = x+v
-                        if restore:
-                            selected[prev+w] = selected[prev] | bit
-            old = dp[g]
-            for w, value in enumerate(active):
-                if value > old[w]:
-                    old[w] = value
-                    if restore:
-                        masks[g][w] = selected[w]
-    best = max(dp[count])
-    if not restore:
-        return best
-    mask = masks[count][dp[count].index(best)]
-    return KnapsackResult(best, [(mask >> i) & 1 for i in range(len(items))])
-
-
 def knapsack(
     items: Sequence[KnapsackItem], capacity: int, *, restore: bool = False, mitm_threshold: int = 40,
     limits: Sequence[int] | None = None, groups: Sequence[Hashable] | None = None, max_groups: int | None = None,
@@ -573,6 +371,201 @@ def knapsack(
         KnapsackResult(value=7, chosen=[0, 1, 1])
     """
 
+    def meet_in_the_middle(items: Sequence[tuple[int, int]], capacity: int) -> int:
+        half = len(items) // 2
+        left = items[:half]
+        right = items[half:]
+        left_states = [(0, 0)]
+        for weight, value in left:
+            size = len(left_states)
+            for i in range(size):
+                cur_weight, cur_value = left_states[i]
+                next_weight = cur_weight + weight
+                if next_weight <= capacity:
+                    left_states.append((next_weight, cur_value + value))
+        left_states.sort()
+        filtered: list[tuple[int, int]] = []
+        best = -1
+        for weight, value in left_states:
+            if value > best:
+                filtered.append((weight, value))
+                best = value
+        left_weights = [weight for weight, _ in filtered]
+        right_states = [(0, 0)]
+        for weight, value in right:
+            size = len(right_states)
+            for i in range(size):
+                cur_weight, cur_value = right_states[i]
+                next_weight = cur_weight + weight
+                if next_weight <= capacity:
+                    right_states.append((next_weight, cur_value + value))
+        ans = 0
+        for weight, value in right_states:
+            rem = capacity - weight
+            j = bisect_right(left_weights, rem) - 1
+            if j >= 0 and ans < value + filtered[j][1]:
+                ans = value + filtered[j][1]
+        return ans
+
+    def meet_in_the_middle_restore(items: Sequence[tuple[int, int, int, int]], capacity: int, item_count: int) -> KnapsackResult:
+        half = len(items) // 2
+        left = items[:half]
+        right = items[half:]
+        left_states = [(0, 0, 0)]
+        for idx, (weight, value, _, _) in enumerate(left):
+            size = len(left_states)
+            bit = 1 << idx
+            for i in range(size):
+                cur_weight, cur_value, mask = left_states[i]
+                next_weight = cur_weight + weight
+                if next_weight <= capacity:
+                    left_states.append((next_weight, cur_value + value, mask | bit))
+        left_states.sort()
+        filtered: list[tuple[int, int, int]] = []
+        best = -1
+        for weight, value, mask in left_states:
+            if value > best:
+                filtered.append((weight, value, mask))
+                best = value
+        left_weights = [weight for weight, _, _ in filtered]
+        best_value = 0
+        best_left_mask = 0
+        best_right_mask = 0
+        right_states = [(0, 0, 0)]
+        for idx, (weight, value, _, _) in enumerate(right):
+            size = len(right_states)
+            bit = 1 << idx
+            for i in range(size):
+                cur_weight, cur_value, mask = right_states[i]
+                next_weight = cur_weight + weight
+                if next_weight <= capacity:
+                    right_states.append((next_weight, cur_value + value, mask | bit))
+        for weight, value, right_mask in right_states:
+            rem = capacity - weight
+            j = bisect_right(left_weights, rem) - 1
+            if j >= 0 and best_value < value + filtered[j][1]:
+                best_value = value + filtered[j][1]
+                best_left_mask = filtered[j][2]
+                best_right_mask = right_mask
+        chosen = [0] * item_count
+        for idx, (_, _, original, amount) in enumerate(left):
+            if (best_left_mask >> idx) & 1:
+                chosen[original] += amount
+        for idx, (_, _, original, amount) in enumerate(right):
+            if (best_right_mask >> idx) & 1:
+                chosen[original] += amount
+        return KnapsackResult(best_value, chosen)
+
+    def weight_dp(items: Sequence[tuple[int, int]], capacity: int) -> int:
+        dp = [0] * (capacity + 1)
+        for weight, value in items:
+            for cur in range(capacity, weight - 1, -1):
+                cand = dp[cur - weight] + value
+                if cand > dp[cur]:
+                    dp[cur] = cand
+        return max(dp)
+
+    def value_dp(items: Sequence[tuple[int, int]], capacity: int) -> int:
+        total_value = sum(value for _, value in items)
+        inf = capacity + 1
+        dp = [inf] * (total_value + 1)
+        dp[0] = 0
+        for weight, value in items:
+            for cur in range(total_value, value - 1, -1):
+                cand = dp[cur - value] + weight
+                if cand < dp[cur]:
+                    dp[cur] = cand
+        for value in range(total_value, -1, -1):
+            if dp[value] <= capacity:
+                return value
+        return 0
+
+    def weight_dp_restore(items: Sequence[tuple[int, int, int, int]], capacity: int, item_count: int) -> KnapsackResult:
+        neg_inf = -(1 << 60)
+        dp = [neg_inf] * (capacity + 1)
+        take = [bytearray(capacity + 1) for _ in range(len(items))]
+        dp[0] = 0
+        for idx, (weight, value, _, _) in enumerate(items):
+            for cur in range(capacity, weight - 1, -1):
+                cand = dp[cur - weight] + value
+                if cand > dp[cur]:
+                    dp[cur] = cand
+                    take[idx][cur] = 1
+        best_weight = 0
+        for weight in range(1, capacity + 1):
+            if dp[weight] > dp[best_weight]:
+                best_weight = weight
+        chosen = [0] * item_count
+        cur = best_weight
+        for idx in range(len(items) - 1, -1, -1):
+            if take[idx][cur]:
+                weight, _, original, amount = items[idx]
+                chosen[original] += amount
+                cur -= weight
+        return KnapsackResult(dp[best_weight], chosen)
+
+    def value_dp_restore(items: Sequence[tuple[int, int, int, int]], capacity: int, item_count: int) -> KnapsackResult:
+        total_value = sum(value for _, value, _, _ in items)
+        inf = capacity + 1
+        dp = [inf] * (total_value + 1)
+        take = [bytearray(total_value + 1) for _ in range(len(items))]
+        dp[0] = 0
+        for idx, (weight, value, _, _) in enumerate(items):
+            for cur in range(total_value, value - 1, -1):
+                cand = dp[cur - value] + weight
+                if cand < dp[cur]:
+                    dp[cur] = cand
+                    take[idx][cur] = 1
+        best_value = 0
+        for value in range(total_value, -1, -1):
+            if dp[value] <= capacity:
+                best_value = value
+                break
+        chosen = [0] * item_count
+        cur = best_value
+        for idx in range(len(items) - 1, -1, -1):
+            if take[idx][cur]:
+                _, value, original, amount = items[idx]
+                chosen[original] += amount
+                cur -= value
+        return KnapsackResult(best_value, chosen)
+
+    def solve_constrained(
+        items: Sequence[KnapsackItem], capacity: int, bounds: list[int],
+        groups: list[list[int]], count: int, restore: bool,
+    ) -> int | KnapsackResult:
+        # dp[g][w] is the optimum at EXACT weight w using at most g groups.
+        # Nonpositive items never help, so -1 is a safe unreachable marker.
+        dp = [[0]+[-1]*capacity for _ in range(count+1)]
+        masks = [[0]*(capacity+1) for _ in dp] if restore else []
+        for group in groups:
+            # The whole group costs one slot, even when we take several items.
+            for g in range(count, 0, -1):
+                active = dp[g-1].copy()
+                selected = masks[g-1].copy() if restore else []
+                for i in group:
+                    w, v = items[i].weight, items[i].value
+                    if w > capacity or v <= 0:
+                        continue
+                    bit = 1 << i if restore else 0
+                    for prev in range(min(capacity-w, bounds[i]), -1, -1):
+                        x = active[prev]
+                        if x >= 0 and x+v > active[prev+w]:
+                            active[prev+w] = x+v
+                            if restore:
+                                selected[prev+w] = selected[prev] | bit
+                old = dp[g]
+                for w, value in enumerate(active):
+                    if value > old[w]:
+                        old[w] = value
+                        if restore:
+                            masks[g][w] = selected[w]
+        best = max(dp[count])
+        if not restore:
+            return best
+        mask = masks[count][dp[count].index(best)]
+        return KnapsackResult(best, [(mask >> i) & 1 for i in range(len(items))])
+
     if capacity < 0:
         raise ValueError('capacity must be non-negative')
     if mitm_threshold < 0:
@@ -592,7 +585,7 @@ def knapsack(
                 raise ValueError('expected one nonnegative prefix limit per item')
             # The last chosen item bounds the total weight of a feasible subset.
             upper = max((x+item.weight for x, item in zip(bounds, items)), default=0)
-            return _knapsack_constrained(items, min(capacity, upper), bounds, [list(range(n))], 1, restore)
+            return solve_constrained(items, min(capacity, upper), bounds, [list(range(n))], 1, restore)
         assert groups is not None and max_groups is not None
         budget = index(max_groups)
         if budget < 0:
@@ -603,7 +596,7 @@ def knapsack(
         if not budget:
             return KnapsackResult(0, [0]*n) if restore else 0
         if budget < len(partition):
-            return _knapsack_constrained(items, capacity, [capacity]*n, list(partition.values()), budget, restore)
+            return solve_constrained(items, capacity, [capacity]*n, list(partition.values()), budget, restore)
         # All groups fit. Use the ordinary algorithm selection below.
     expanded: list[tuple[int, int]] = []
     expanded_restore: list[tuple[int, int, int, int]] = []
@@ -643,22 +636,22 @@ def knapsack(
         return KnapsackResult(base_value, base_chosen) if restore else base_value
     if restore:
         if len(expanded_restore) <= mitm_threshold:
-            result = _knapsack_meet_in_the_middle_restore(expanded_restore, capacity, len(items))
+            result = meet_in_the_middle_restore(expanded_restore, capacity, len(items))
             chosen = [base_chosen[i] + result.chosen[i] for i in range(len(items))]
             return KnapsackResult(base_value + result.value, chosen)
         total_value = sum(value for _, value, _, _ in expanded_restore)
         if capacity <= total_value:
-            result = _knapsack_weight_dp_restore(expanded_restore, capacity, len(items))
+            result = weight_dp_restore(expanded_restore, capacity, len(items))
         else:
-            result = _knapsack_value_dp_restore(expanded_restore, capacity, len(items))
+            result = value_dp_restore(expanded_restore, capacity, len(items))
         chosen = [base_chosen[i] + result.chosen[i] for i in range(len(items))]
         return KnapsackResult(base_value + result.value, chosen)
     if len(expanded) <= mitm_threshold:
-        return base_value + _knapsack_meet_in_the_middle(expanded, capacity)
+        return base_value + meet_in_the_middle(expanded, capacity)
     total_value = sum(value for _, value in expanded)
     if capacity <= total_value:
-        return base_value + _knapsack_weight_dp(expanded, capacity)
-    return base_value + _knapsack_value_dp(expanded, capacity)
+        return base_value + weight_dp(expanded, capacity)
+    return base_value + value_dp(expanded, capacity)
 
 
 def fractional_knapsack(items: Sequence[tuple[int, int]], capacity: int) -> float:

@@ -54,7 +54,7 @@ best_depth: int
 
 ## `IncrementalBeamSearch`
 
-[メソッド](#incrementalbeamsearch-メソッド) · [ソース](../incremental_beam_search.py#L78)
+[メソッド](#incrementalbeamsearch-メソッド) · [ソース](../incremental_beam_search.py#L47)
 
 1 つの盤面で操作の適用と取り消しを繰り返してビーム探索を行います。
 
@@ -124,7 +124,7 @@ current.state  # => [2, 2, 2]
 
 ### `IncrementalBeamSearch.search`
 
-[IncrementalBeamSearch のメソッド](#incrementalbeamsearch-メソッド) · [ソース](../incremental_beam_search.py#L149)
+[IncrementalBeamSearch のメソッド](#incrementalbeamsearch-メソッド) · [ソース](../incremental_beam_search.py#L147)
 
 ```python
 search(

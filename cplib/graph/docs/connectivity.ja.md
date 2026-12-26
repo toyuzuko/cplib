@@ -221,7 +221,7 @@ rollback(snap: int) -> None
 
 | 例外 | 説明 |
 | --- | --- |
-| `ValueError` | スナップショット番号が無効な場合。 |
+| `ValueError` | スナップショット番号が奇数の場合、または現在の履歴の範囲外の場合。 |
 
 **時間計算量** — ``O(|history| - snap)``
 
@@ -371,7 +371,7 @@ dsu.same(0, 1), dsu.vertex_get(1)  # => (False, 5)
 
 ### `UndoableDSUWithLazyAggregate.leader`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L416)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L417)
 
 ```python
 leader(a: int) -> int
@@ -393,7 +393,7 @@ leader(a: int) -> int
 
 ### `UndoableDSUWithLazyAggregate.same`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L438)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L439)
 
 ```python
 same(a: int, b: int) -> bool
@@ -416,7 +416,7 @@ a と b が同じ連結成分に属するかどうかを返します。
 
 ### `UndoableDSUWithLazyAggregate.size`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L459)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L460)
 
 ```python
 size(a: int) -> int
@@ -438,7 +438,7 @@ a を含む連結成分のサイズを返します。
 
 ### `UndoableDSUWithLazyAggregate.merge`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L478)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L479)
 
 ```python
 merge(a: int, b: int) -> bool
@@ -461,7 +461,7 @@ a と b を含む連結成分を併合します。
 
 ### `UndoableDSUWithLazyAggregate.undo`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L515)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L518)
 
 ```python
 undo() -> None
@@ -479,7 +479,7 @@ undo() -> None
 
 ### `UndoableDSUWithLazyAggregate.snapshot`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L541)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L546)
 
 ```python
 snapshot() -> int
@@ -493,7 +493,7 @@ snapshot() -> int
 
 ### `UndoableDSUWithLazyAggregate.rollback`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L553)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L558)
 
 ```python
 rollback(snap: int) -> None
@@ -515,7 +515,7 @@ rollback(snap: int) -> None
 
 ### `UndoableDSUWithLazyAggregate.vertex_apply`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L574)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L579)
 
 ```python
 vertex_apply(a: int, f: ActionT) -> None
@@ -538,7 +538,7 @@ vertex_apply(a: int, f: ActionT) -> None
 
 ### `UndoableDSUWithLazyAggregate.component_apply`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L610)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L622)
 
 ```python
 component_apply(a: int, f: ActionT) -> None
@@ -561,7 +561,7 @@ a を含む連結成分全体に遅延作用を適用します。
 
 ### `UndoableDSUWithLazyAggregate.vertex_get`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L632)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L644)
 
 ```python
 vertex_get(a: int) -> VertexValueT
@@ -583,7 +583,7 @@ vertex_get(a: int) -> VertexValueT
 
 ### `UndoableDSUWithLazyAggregate.component_aggregate`
 
-[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L656)
+[UndoableDSUWithLazyAggregate のメソッド](#undoabledsuwithlazyaggregate-メソッド) · [ソース](../connectivity.py#L668)
 
 ```python
 component_aggregate(a: int) -> AggregateT
@@ -605,11 +605,11 @@ a を含む連結成分の集約値を返します。
 
 ## `OfflineDynamicConnectivity`
 
-[メソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L676) · [Library Checker · dynamic_graph_vertex_add_component_sum](../../../test/library_checker/dynamic_graph_vertex_add_component_sum.test.py) · [Library Checker · dynamic_tree_subtree_add_subtree_sum.offline_dc](../../../test/library_checker/dynamic_tree_subtree_add_subtree_sum.offline_dc.test.py) · [Library Checker · dynamic_tree_vertex_add_subtree_sum](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.test.py)
+[メソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L688) · [Library Checker · dynamic_graph_vertex_add_component_sum](../../../test/library_checker/dynamic_graph_vertex_add_component_sum.test.py) · [Library Checker · dynamic_tree_subtree_add_subtree_sum.offline_dc](../../../test/library_checker/dynamic_tree_subtree_add_subtree_sum.offline_dc.test.py) · [Library Checker · dynamic_tree_vertex_add_subtree_sum](../../../test/library_checker/dynamic_tree_vertex_add_subtree_sum.test.py)
 
 連結性クエリをオフラインで処理する動的連結性のデータ構造。
 
-辺の追加・削除と連結性クエリをオフラインで処理します。頂点・連結成分の更新にも対応し、時間区間のセグメント木とロールバック可能な DSU を使います。
+辺の追加・削除と連結性のクエリをオフラインで処理します。頂点と連結成分の更新も扱えます。時間軸のセグメント木には、更新を含むクエリが登録された時刻だけを使います。既定の整数モードでは加算の遅延タグと連結成分の総和を管理します。演算を指定した場合には汎用のロールバック可能な DSU を使用します。
 
 ```python
 OfflineDynamicConnectivity(
@@ -662,7 +662,7 @@ OfflineDynamicConnectivity(
 | `n` | 頂点数。 |
 | `time_max` | 許可される時刻数（コンストラクタの上限値 + 1）。 |
 | `dsu` | ロールバック可能な DSU。 |
-| `seg` | 時間区間を管理するセグメント木。 |
+| `seg` | 直近の ``run()`` で構築した、時刻を圧縮したセグメント木。空の節は ``None`` です。 |
 | `queries` | 各時刻のクエリ一覧。 |
 
 **使用例**
@@ -678,7 +678,7 @@ dc.set_query_is_same(0, 1, 3)
 dc.run()  # => [1, 0]
 ```
 
-**空間計算量** — ``q`` を保存された点クエリ数、``k`` を辺の有効区間数として、O(n + time_max + q + k log time_max)。
+**空間計算量** — ``q`` 件のクエリが登録された時刻の種類数を ``p``、辺の有効区間数を ``k`` とすると、O(n + time_max + q + k log(p + 2))。
 
 ### `OfflineDynamicConnectivity` メソッド
 
@@ -695,11 +695,11 @@ dc.run()  # => [1, 0]
 | [`set_query_component_aggregate`](#offlinedynamicconnectivityset_query_component_aggregate) | 時刻 t に v を含む連結成分の集約値を求めるクエリを登録します。 | O(1) |
 | [`set_query_component_sum`](#offlinedynamicconnectivityset_query_component_sum) | 加算・総和の場合に使う set_query_component_aggregate の別名。 | O(1) |
 | [`set_query_is_same`](#offlinedynamicconnectivityset_query_is_same) | 時刻 t に 2 頂点が連結しているかを調べるクエリを登録します。 | O(1) |
-| [`run`](#offlinedynamicconnectivityrun) | すべてのクエリを実行して結果を返します。 | ``O(n + time_max + (k log time_max + q) log n + k log time_max)``。``k`` は辺の有効区間数、``q`` は登録されたクエリ数です。 |
+| [`run`](#offlinedynamicconnectivityrun) | すべてのクエリを実行して結果を返します。 | ``q`` 件のクエリが登録された時刻の種類数を ``p``、辺の有効区間数を ``k`` とすると、``O(n + time_max + (k log(p + 2) + q) log(n + 2))``。 |
 
 ### `OfflineDynamicConnectivity.insert_edge`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L822)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L835)
 
 ```python
 insert_edge(u: int, v: int, t: int) -> None
@@ -724,7 +724,7 @@ insert_edge(u: int, v: int, t: int) -> None
 
 ### `OfflineDynamicConnectivity.erase_edge`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L855)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L868)
 
 ```python
 erase_edge(u: int, v: int, t: int) -> None
@@ -751,7 +751,7 @@ erase_edge(u: int, v: int, t: int) -> None
 
 ### `OfflineDynamicConnectivity.set_query_vertex_apply`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L890)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L903)
 
 ```python
 set_query_vertex_apply(v: int, f: ActionT, t: int) -> None
@@ -775,7 +775,7 @@ set_query_vertex_apply(v: int, f: ActionT, t: int) -> None
 
 ### `OfflineDynamicConnectivity.set_query_vertex_add`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L912)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L925)
 
 ```python
 set_query_vertex_add(v: int, x: ActionT, t: int) -> None
@@ -795,7 +795,7 @@ set_query_vertex_add(v: int, x: ActionT, t: int) -> None
 
 ### `OfflineDynamicConnectivity.set_query_vertex_set`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L929)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L942)
 
 ```python
 set_query_vertex_set(v: int, x: VertexValueT, t: int) -> None
@@ -819,7 +819,7 @@ set_query_vertex_set(v: int, x: VertexValueT, t: int) -> None
 
 ### `OfflineDynamicConnectivity.set_query_vertex_get`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L951)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L964)
 
 ```python
 set_query_vertex_get(v: int, t: int) -> None
@@ -842,7 +842,7 @@ set_query_vertex_get(v: int, t: int) -> None
 
 ### `OfflineDynamicConnectivity.set_query_component_apply`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L972)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L985)
 
 ```python
 set_query_component_apply(v: int, f: ActionT, t: int) -> None
@@ -866,7 +866,7 @@ set_query_component_apply(v: int, f: ActionT, t: int) -> None
 
 ### `OfflineDynamicConnectivity.set_query_component_add`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L994)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1007)
 
 ```python
 set_query_component_add(v: int, x: ActionT, t: int) -> None
@@ -886,7 +886,7 @@ set_query_component_add(v: int, x: ActionT, t: int) -> None
 
 ### `OfflineDynamicConnectivity.set_query_component_aggregate`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1011)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1024)
 
 ```python
 set_query_component_aggregate(v: int, t: int) -> None
@@ -911,7 +911,7 @@ set_query_component_aggregate(v: int, t: int) -> None
 
 ### `OfflineDynamicConnectivity.set_query_component_sum`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1035)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1048)
 
 ```python
 set_query_component_sum(v: int, t: int) -> None
@@ -930,7 +930,7 @@ set_query_component_sum(v: int, t: int) -> None
 
 ### `OfflineDynamicConnectivity.set_query_is_same`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1051)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1064)
 
 ```python
 set_query_is_same(u: int, v: int, t: int) -> None
@@ -956,7 +956,7 @@ set_query_is_same(u: int, v: int, t: int) -> None
 
 ### `OfflineDynamicConnectivity.run`
 
-[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1077)
+[OfflineDynamicConnectivity のメソッド](#offlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1090)
 
 ```python
 run() -> list[VertexValueT | AggregateT | int]
@@ -972,15 +972,15 @@ run() -> list[VertexValueT | AggregateT | int]
 
 呼び出しごとにコンストラクタで指定した初期値に戻し、登録済みのイベントをすべて処理します。次の呼び出しまでにイベントを追加できます。辺の有効区間は追加時刻を含み、削除時刻は含みません。各時刻のクエリを処理する前に、その時刻の連結性を確定します。
 
-**時間計算量** — ``O(n + time_max + (k log time_max + q) log n + k log time_max)``。``k`` は辺の有効区間数、``q`` は登録されたクエリ数です。
+**時間計算量** — ``q`` 件のクエリが登録された時刻の種類数を ``p``、辺の有効区間数を ``k`` とすると、``O(n + time_max + (k log(p + 2) + q) log(n + 2))``。
 
 ## `SimpleOnlineDynamicConnectivity`
 
-[メソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1157)
+[メソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1289)
 
 連結成分の集約値に対応する簡易なオンライン動的連結性のデータ構造。
 
-`EulerTourTree` で全域森を管理し、非木辺は各頂点の隣接集合に保持します。全域森の辺を削除したときは、分割後の小さい方の成分を調べ、代わりに全域森に加える非木辺を探します。
+`EulerTourTree` で全域森を 1 つ管理し、非木辺は隣接頂点の集合に保存します。木辺の削除後に非木辺が残っていなければ、代替辺の探索を省略します。非木辺がある場合は、切断後の小さい側の連結成分を走査します。
 
 辺の追加やクエリを高速に処理できる簡易なオンライン実装です。Holm–de Lichtenberg–Thorup 法のように各操作を多重対数時間で処理できる保証はありません。全域森の辺を削除すると、森の更新に加え、分割後の小さい方の成分の頂点数と、そこで調べる非木辺の延べ本数に比例する時間がかかります。成分の内部にある非木辺も調べます。
 
@@ -1030,7 +1030,7 @@ graph.component_aggregate(0), graph.same(0, 2)  # => (3, False)
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
 | [`insert_edge`](#simpleonlinedynamicconnectivityinsert_edge) | 辺 ``(u, v)`` を追加します。 | 期待計算量は ``O(log n)`` です。 |
-| [`erase_edge`](#simpleonlinedynamicconnectivityerase_edge) | 辺 ``(u, v)`` を削除します。 | 非木辺の削除は ``O(1)``。全域森の辺の削除は ``O(log n + k + b)`` です。``k`` は切断後の小さい方の成分の頂点数、``b`` はその成分の各頂点で調べる非木辺の延べ本数です。 |
+| [`erase_edge`](#simpleonlinedynamicconnectivityerase_edge) | 辺 ``(u, v)`` を削除します。 | 非木辺の削除は期待 ``O(1)`` です。木辺の削除は森の場合に期待 ``O(log n)``、一般の場合に期待 ``O(log n + k + b)`` です。 |
 | [`same`](#simpleonlinedynamicconnectivitysame) | ``u`` と ``v`` が連結しているかを返します。 | 期待計算量は ``O(log n)`` です。 |
 | [`set`](#simpleonlinedynamicconnectivityset) | 頂点 ``v`` の値を上書きします。 | 期待計算量は ``O(log n)`` です。 |
 | [`get`](#simpleonlinedynamicconnectivityget) | 頂点 ``v`` の値を返します。 | ``O(1)``. |
@@ -1039,7 +1039,7 @@ graph.component_aggregate(0), graph.same(0, 2)  # => (3, False)
 
 ### `SimpleOnlineDynamicConnectivity.insert_edge`
 
-[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1254)
+[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1386)
 
 ```python
 insert_edge(u: int, v: int) -> bool
@@ -1062,7 +1062,7 @@ insert_edge(u: int, v: int) -> bool
 
 ### `SimpleOnlineDynamicConnectivity.erase_edge`
 
-[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1284)
+[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1416)
 
 ```python
 erase_edge(u: int, v: int) -> bool
@@ -1081,11 +1081,11 @@ erase_edge(u: int, v: int) -> bool
 | --- | --- |
 | `ValueError` | 辺が存在しないか、自己ループである場合。 |
 
-**時間計算量** — 非木辺の削除は ``O(1)``。全域森の辺の削除は ``O(log n + k + b)`` です。``k`` は切断後の小さい方の成分の頂点数、``b`` はその成分の各頂点で調べる非木辺の延べ本数です。
+**時間計算量** — 非木辺の削除は期待 ``O(1)`` です。木辺の削除は森の場合に期待 ``O(log n)``、一般の場合に期待 ``O(log n + k + b)`` です。
 
 ### `SimpleOnlineDynamicConnectivity.same`
 
-[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1313)
+[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1446)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1108,7 +1108,7 @@ same(u: int, v: int) -> bool
 
 ### `SimpleOnlineDynamicConnectivity.set`
 
-[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1337)
+[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1470)
 
 ```python
 set(v: int, value: ValueT) -> None
@@ -1131,7 +1131,7 @@ set(v: int, value: ValueT) -> None
 
 ### `SimpleOnlineDynamicConnectivity.get`
 
-[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1359)
+[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1492)
 
 ```python
 get(v: int) -> ValueT
@@ -1153,7 +1153,7 @@ get(v: int) -> ValueT
 
 ### `SimpleOnlineDynamicConnectivity.component_aggregate`
 
-[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1380)
+[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1513)
 
 ```python
 component_aggregate(v: int) -> ValueT
@@ -1175,7 +1175,7 @@ component_aggregate(v: int) -> ValueT
 
 ### `SimpleOnlineDynamicConnectivity.component_size`
 
-[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1401)
+[SimpleOnlineDynamicConnectivity のメソッド](#simpleonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1534)
 
 ```python
 component_size(v: int) -> int
@@ -1197,11 +1197,13 @@ component_size(v: int) -> int
 
 ## `HDLTOnlineDynamicConnectivity`
 
-[メソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1423) · [Library Checker · dynamic_graph_vertex_add_component_sum.hdlt_online_dc](../../../test/library_checker/dynamic_graph_vertex_add_component_sum.hdlt_online_dc.test.py)
+[メソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1556) · [Library Checker · dynamic_graph_vertex_add_component_sum.hdlt_online_dc](../../../test/library_checker/dynamic_graph_vertex_add_component_sum.hdlt_online_dc.test.py)
 
 連結成分の集約値に対応する HDLT 方式のオンライン動的連結性のデータ構造。
 
-各辺のレベルを管理し、レベルごとに森を保持します。レベル ``i`` の木辺を削除したときは、Holm–de Lichtenberg–Thorup 法に従って ``F_i, F_{i-1}, ..., F_0`` の順に代替辺を探します。各森では、分割後の小さい方の成分を調べます。その成分の内部で見つけた辺のレベルが探索中のレベルと等しければ、上のレベルが存在する場合に限り 1 段階上げます。たとえば `F_i` では、レベル ``i`` の内部辺を ``i + 1`` に上げます。`F_0` で分かれた 2 成分を結ぶ非木辺が見つかった時点で、その辺を新たな木辺にして探索を終えます。
+森 ``F_i`` はレベル ``i`` 以上の木辺からなります。探索用の隣接情報は各辺が属するレベルだけに保存します。木辺を切断した後、小さい側の成分内で辺を昇格させるときは、木辺を先に昇格させてから内部の非木辺を昇格させます。両側を結ぶ辺が見つかれば、それを使って再接続します。
+
+頂点の値はレベル 0 の森だけで管理し、上位の森は必要になった時点で作成します。
 
 ```python
 HDLTOnlineDynamicConnectivity(
@@ -1225,13 +1227,13 @@ HDLT 動的連結性データ構造を初期化します。
 | --- | --- |
 | `ValueError` | ``values`` の長さが ``n`` と異なる場合。 |
 
-**構築時間** — ``O(n log n)``
+**構築時間** — ``O(n)``
 
 **計算量の記号**
 
-n は頂点数、m は追加済みで内部にまだ保持されている辺レコードの数。
+n は頂点数、m は同時に存在する辺数の最大値、L は作成済みのレベル数です。``n`` が正のとき、L は最大 ``1 + floor(log n)`` です。
 
-**空間計算量** — O((n + m) log n)
+**空間計算量** — O(n L + m)
 
 **使用例**
 
@@ -1251,17 +1253,17 @@ graph.same(0, 2)  # => False
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
-| [`insert_edge`](#hdltonlinedynamicconnectivityinsert_edge) | 辺 ``(u, v)`` を追加します。 | 償却期待計算量 ``O(log^2 n)``。 |
-| [`erase_edge`](#hdltonlinedynamicconnectivityerase_edge) | 辺 ``(u, v)`` を削除します。 | 償却期待計算量 ``O(log^2 n)``。 |
+| [`insert_edge`](#hdltonlinedynamicconnectivityinsert_edge) | 辺 ``(u, v)`` を追加します。 | 期待計算量は ``O(log n)`` です。 |
+| [`erase_edge`](#hdltonlinedynamicconnectivityerase_edge) | 辺 ``(u, v)`` を削除します。 | 償却期待計算量は ``O(log^2 n)`` です。これに加えて、各レベルの森を初めて作るときに 1 回だけ ``O(n)`` かかります。 |
 | [`same`](#hdltonlinedynamicconnectivitysame) | ``u`` と ``v`` が連結しているかを返します。 | 期待計算量は ``O(log n)`` です。 |
-| [`set`](#hdltonlinedynamicconnectivityset) | 頂点 ``v`` の値を上書きします。 | 期待計算量は ``O(log^2 n)`` です。 |
+| [`set`](#hdltonlinedynamicconnectivityset) | 頂点 ``v`` の値を上書きします。 | 期待計算量は ``O(log n)`` です。 |
 | [`get`](#hdltonlinedynamicconnectivityget) | 頂点 ``v`` の値を返します。 | ``O(1)``. |
 | [`component_aggregate`](#hdltonlinedynamicconnectivitycomponent_aggregate) | ``v`` を含む連結成分の集約値を返します。 | 期待計算量は ``O(log n)`` です。 |
 | [`component_size`](#hdltonlinedynamicconnectivitycomponent_size) | ``v`` を含む連結成分のサイズを返します。 | 期待計算量は ``O(log n)`` です。 |
 
 ### `HDLTOnlineDynamicConnectivity.insert_edge`
 
-[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1602)
+[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1729)
 
 ```python
 insert_edge(u: int, v: int) -> bool
@@ -1280,11 +1282,11 @@ insert_edge(u: int, v: int) -> bool
 | --- | --- |
 | `ValueError` | 辺がすでに存在するか、自己ループである場合。 |
 
-**時間計算量** — 償却期待計算量 ``O(log^2 n)``。
+**時間計算量** — 期待計算量は ``O(log n)`` です。
 
 ### `HDLTOnlineDynamicConnectivity.erase_edge`
 
-[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1639)
+[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1757)
 
 ```python
 erase_edge(u: int, v: int) -> bool
@@ -1303,11 +1305,11 @@ erase_edge(u: int, v: int) -> bool
 | --- | --- |
 | `ValueError` | 辺が存在しないか、自己ループである場合。 |
 
-**時間計算量** — 償却期待計算量 ``O(log^2 n)``。
+**時間計算量** — 償却期待計算量は ``O(log^2 n)`` です。これに加えて、各レベルの森を初めて作るときに 1 回だけ ``O(n)`` かかります。
 
 ### `HDLTOnlineDynamicConnectivity.same`
 
-[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1674)
+[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1790)
 
 ```python
 same(u: int, v: int) -> bool
@@ -1330,7 +1332,7 @@ same(u: int, v: int) -> bool
 
 ### `HDLTOnlineDynamicConnectivity.set`
 
-[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1698)
+[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1814)
 
 ```python
 set(v: int, value: ValueT) -> None
@@ -1349,11 +1351,11 @@ set(v: int, value: ValueT) -> None
 | --- | --- |
 | `ValueError` | ``v`` が範囲外の場合。 |
 
-**時間計算量** — 期待計算量は ``O(log^2 n)`` です。
+**時間計算量** — 期待計算量は ``O(log n)`` です。
 
 ### `HDLTOnlineDynamicConnectivity.get`
 
-[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1721)
+[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1836)
 
 ```python
 get(v: int) -> ValueT
@@ -1375,7 +1377,7 @@ get(v: int) -> ValueT
 
 ### `HDLTOnlineDynamicConnectivity.component_aggregate`
 
-[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1742)
+[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1857)
 
 ```python
 component_aggregate(v: int) -> ValueT
@@ -1397,7 +1399,7 @@ component_aggregate(v: int) -> ValueT
 
 ### `HDLTOnlineDynamicConnectivity.component_size`
 
-[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1763)
+[HDLTOnlineDynamicConnectivity のメソッド](#hdltonlinedynamicconnectivity-メソッド) · [ソース](../connectivity.py#L1878)
 
 ```python
 component_size(v: int) -> int

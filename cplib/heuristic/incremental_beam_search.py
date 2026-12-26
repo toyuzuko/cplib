@@ -9,7 +9,7 @@ from typing import Generic, Literal
 from cplib.heuristic.beam_search import AdaptiveBeamWidth, BeamSearch, Trace
 from cplib.heuristic.neighborhood import Move, Neighborhood
 from cplib.heuristic.time_manager import TimeManager
-from cplib.tools.type import StateT
+from cplib.tools.type import StateT, ValueT
 
 
 @dataclass(frozen=True)
@@ -44,37 +44,6 @@ class IncrementalBeamResult(Generic[StateT]):
         return len(self.moves)
 
 
-@dataclass(slots=True)
-class _Branch(Generic[StateT]):
-    path: Trace[Move[StateT]] | None
-    score: float
-    key: object
-    group: object
-    goal: bool
-
-
-class _Cursor(Generic[StateT]):
-    """Move the board between two paths, leaving their common prefix intact."""
-
-    def __init__(self, board: StateT) -> None:
-        self.board = board
-        self.path: Trace[Move[StateT]] | None = None
-
-    def seek(self, target: Trace[Move[StateT]] | None) -> None:
-        pending: list[Trace[Move[StateT]]] = []
-        while self.path is not target:
-            if target is not None and (self.path is None or target.depth >= self.path.depth):
-                pending.append(target)
-                target = target.parent
-            else:
-                assert self.path is not None
-                self.path.action.revert(self.board)
-                self.path = self.path.parent
-        for node in reversed(pending):
-            node.action.apply(self.board)
-            self.path = node
-
-
 class IncrementalBeamSearch(Generic[StateT]):
     """Explore a beam by applying and undoing moves on one board.
 
@@ -106,6 +75,35 @@ class IncrementalBeamSearch(Generic[StateT]):
         >>> current.state
         [2, 2, 2]
     """
+
+    @dataclass(slots=True)
+    class _Branch(Generic[ValueT]):
+        path: Trace[Move[ValueT]] | None
+        score: float
+        key: object
+        group: object
+        goal: bool
+
+    class _Cursor(Generic[ValueT]):
+        """Move the board between two paths, leaving their common prefix intact."""
+
+        def __init__(self, board: ValueT) -> None:
+            self.board = board
+            self.path: Trace[Move[ValueT]] | None = None
+
+        def seek(self, target: Trace[Move[ValueT]] | None) -> None:
+            pending: list[Trace[Move[ValueT]]] = []
+            while self.path is not target:
+                if target is not None and (self.path is None or target.depth >= self.path.depth):
+                    pending.append(target)
+                    target = target.parent
+                else:
+                    assert self.path is not None
+                    self.path.action.revert(self.board)
+                    self.path = self.path.parent
+            for node in reversed(pending):
+                node.action.apply(self.board)
+                self.path = node
 
     def __init__(
         self,
@@ -181,24 +179,24 @@ class IncrementalBeamSearch(Generic[StateT]):
             trial move and each edge traversed between parent paths.
         """
         board = current.state
-        cursor = _Cursor(board)
+        cursor = IncrementalBeamSearch._Cursor(board)
         state_key, group_key = self.state_key, self.group_key
         preview = self.precomputed_delta and state_key is None and group_key is None and is_goal is None
 
-        def capture(path: Trace[Move[StateT]] | None, score: float) -> _Branch[StateT]:
-            return _Branch(
+        def capture(path: Trace[Move[StateT]] | None, score: float) -> IncrementalBeamSearch._Branch[StateT]:
+            return IncrementalBeamSearch._Branch(
                 path, score,
                 state_key(board) if state_key is not None else None,
                 group_key(board) if group_key is not None else None,
                 is_goal(board) if is_goal is not None else False,
             )
 
-        def children(parent: _Branch[StateT]) -> Iterator[_Branch[StateT]]:
+        def children(parent: IncrementalBeamSearch._Branch[StateT]) -> Iterator[IncrementalBeamSearch._Branch[StateT]]:
             cursor.seek(parent.path)
             for move in self.expand(board):
                 path = Trace(move, parent.path)
                 if preview:
-                    yield _Branch(path, parent.score + move.score_delta(), None, None, False)
+                    yield IncrementalBeamSearch._Branch(path, parent.score + move.score_delta(), None, None, False)
                     continue
                 move.apply(board)
                 try:
@@ -207,7 +205,7 @@ class IncrementalBeamSearch(Generic[StateT]):
                     move.revert(board)
                 yield child
 
-        solver = BeamSearch[_Branch[StateT]](
+        solver = BeamSearch[IncrementalBeamSearch._Branch[StateT]](
             children, lambda node: node.score, self.beam_width, self.maximize,
             state_key=None if state_key is None else lambda node: node.key,
             dedup=self.dedup,

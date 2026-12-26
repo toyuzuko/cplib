@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../sieve.py)
 
-[`enumerate_primes`](#enumerate_primes) · [`enumerate_primes_by_index`](#enumerate_primes_by_index)
+[`enumerate_primes`](#enumerate_primes) · [`enumerate_primes_by_index`](#enumerate_primes_by_index) · [`enumerate_primes_range`](#enumerate_primes_range) · [`enumerate_prime_powers`](#enumerate_prime_powers) · [`smallest_prime_factors`](#smallest_prime_factors) · [`SegmentedSieve`](#segmentedsieve) · [`LinearSieve`](#linearsieve)
 
 ## `enumerate_primes`
 
-[Source](../sieve.py#L6)
+[Source](../sieve.py#L8)
 
 Enumerate primes up to ``n`` using a segmented sieve.
 
@@ -40,7 +40,7 @@ enumerate_primes(10)  # => [2, 3, 5, 7]
 
 ## `enumerate_primes_by_index`
 
-[Source](../sieve.py#L33) · [Library Checker · enumerate_primes](../../../test/library_checker/enumerate_primes.test.py)
+[Source](../sieve.py#L35) · [Library Checker · enumerate_primes](../../../test/library_checker/enumerate_primes.test.py)
 
 Count primes up to ``n`` and enumerate primes at selected indices.
 
@@ -84,3 +84,258 @@ from cplib.mathematics import enumerate_primes_by_index
 
 enumerate_primes_by_index(10, 2, 0)  # => (4, [2, 5])
 ```
+
+## `enumerate_primes_range`
+
+[Source](../sieve.py#L125)
+
+List primes in the half-open interval [start, stop).
+
+```python
+enumerate_primes_range(start: int, stop: int) -> list[int]
+```
+
+**Time** — O((sqrt(R) + W) log log(R + 3)) for upper bound R and width W.
+
+**Examples**
+
+```python
+from cplib.mathematics import enumerate_primes_range
+
+enumerate_primes_range(100, 111)  # => [101, 103, 107, 109]
+```
+
+## `enumerate_prime_powers`
+
+[Source](../sieve.py#L158)
+
+List prime powers including primes in [start, stop), or through a single bound.
+
+```python
+enumerate_prime_powers(start: int, stop: int | None = None) -> list[int]
+```
+
+**Time** — Interval sieve plus O(sqrt(R) + K log(K + 1)) for K outputs.
+
+**Examples**
+
+```python
+from cplib.mathematics import enumerate_prime_powers
+
+enumerate_prime_powers(12)  # => [2, 3, 4, 5, 7, 8, 9, 11]
+```
+
+## `smallest_prime_factors`
+
+[Source](../sieve.py#L184)
+
+Return smallest prime factors through n with entries 0 and 1 unchanged.
+
+```python
+smallest_prime_factors(n: int) -> list[int]
+```
+
+**Time** — O(n).
+
+## `SegmentedSieve`
+
+[Methods](#segmentedsieve-methods) · [Source](../sieve.py#L193)
+
+Compute tables on demand over positive integers in [start, stop).
+
+Results are indexed by x - start. Each call builds only the requested table.
+
+```python
+SegmentedSieve(start: int, stop: int)
+```
+
+**Space** — O(sqrt(R) + W) for upper bound R and width W, excluding output.
+
+**Examples**
+
+```python
+from cplib.mathematics import SegmentedSieve
+
+s = SegmentedSieve(10, 14)
+s.totient(), s.mobius(), s.sigma()  # => ([4, 10, 4, 12], [1, -1, 0, -1], [18, 12, 28, 14])
+```
+
+### `SegmentedSieve` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`factorizations`](#segmentedsievefactorizations) | Return a prime exponent dictionary per entry. | O((sqrt(R) + W) log log(R + 3)) for upper bound R and width W. |
+| [`multiplicative`](#segmentedsievemultiplicative) | Tabulate f with f(1) = 1 and f(p**e) = prime_power(p, e). | Same as factorizations plus one callback per distinct prime per entry. |
+| [`totient`](#segmentedsievetotient) | Tabulate Euler's totient. | Same as multiplicative. |
+| [`jordan_totient`](#segmentedsievejordan_totient) | Tabulate Jordan's totient of positive order k. | Same as multiplicative with integer powers. |
+| [`mobius`](#segmentedsievemobius) | Tabulate the Möbius function. | Same as multiplicative. |
+| [`tau`](#segmentedsievetau) | Tabulate the number of positive divisors. | Same as multiplicative. |
+| [`sigma`](#segmentedsievesigma) | Tabulate sums of k-th powers of positive divisors. | Same as multiplicative with integer powers. |
+| [`omega`](#segmentedsieveomega) | Count prime factors per entry, optionally with multiplicity. | Same as factorizations. |
+| [`liouville`](#segmentedsieveliouville) | Tabulate (-1) raised to the number of prime factors with multiplicity. | Same as multiplicative. |
+
+### `SegmentedSieve.factorizations`
+
+[SegmentedSieve methods](#segmentedsieve-methods) · [Source](../sieve.py#L228)
+
+```python
+factorizations() -> list[dict[int, int]]
+```
+
+Return a prime exponent dictionary per entry.
+
+**Time** — O((sqrt(R) + W) log log(R + 3)) for upper bound R and width W.
+
+### `SegmentedSieve.multiplicative`
+
+[SegmentedSieve methods](#segmentedsieve-methods) · [Source](../sieve.py#L239)
+
+```python
+multiplicative(prime_power: Callable[[int, int], int]) -> list[int]
+```
+
+Tabulate f with f(1) = 1 and f(p**e) = prime_power(p, e).
+
+**Time** — Same as factorizations plus one callback per distinct prime per entry.
+
+### `SegmentedSieve.totient`
+
+[SegmentedSieve methods](#segmentedsieve-methods) · [Source](../sieve.py#L250)
+
+```python
+totient() -> list[int]
+```
+
+Tabulate Euler's totient.
+
+**Time** — Same as multiplicative.
+
+### `SegmentedSieve.jordan_totient`
+
+[SegmentedSieve methods](#segmentedsieve-methods) · [Source](../sieve.py#L258)
+
+```python
+jordan_totient(k: int) -> list[int]
+```
+
+Tabulate Jordan's totient of positive order k.
+
+**Time** — Same as multiplicative with integer powers.
+
+### `SegmentedSieve.mobius`
+
+[SegmentedSieve methods](#segmentedsieve-methods) · [Source](../sieve.py#L268)
+
+```python
+mobius() -> list[int]
+```
+
+Tabulate the Möbius function.
+
+**Time** — Same as multiplicative.
+
+### `SegmentedSieve.tau`
+
+[SegmentedSieve methods](#segmentedsieve-methods) · [Source](../sieve.py#L276)
+
+```python
+tau() -> list[int]
+```
+
+Tabulate the number of positive divisors.
+
+**Time** — Same as multiplicative.
+
+### `SegmentedSieve.sigma`
+
+[SegmentedSieve methods](#segmentedsieve-methods) · [Source](../sieve.py#L284)
+
+```python
+sigma(k: int = 1) -> list[int]
+```
+
+Tabulate sums of k-th powers of positive divisors.
+
+**Time** — Same as multiplicative with integer powers.
+
+### `SegmentedSieve.omega`
+
+[SegmentedSieve methods](#segmentedsieve-methods) · [Source](../sieve.py#L296)
+
+```python
+omega(*, multiplicity: bool = False) -> list[int]
+```
+
+Count prime factors per entry, optionally with multiplicity.
+
+**Time** — Same as factorizations.
+
+### `SegmentedSieve.liouville`
+
+[SegmentedSieve methods](#segmentedsieve-methods) · [Source](../sieve.py#L307)
+
+```python
+liouville() -> list[int]
+```
+
+Tabulate (-1) raised to the number of prime factors with multiplicity.
+
+**Time** — Same as multiplicative.
+
+## `LinearSieve`
+
+[Methods](#linearsieve-methods) · [Source](../sieve.py#L316)
+
+Linear sieve through n with primes and smallest prime factors spf.
+
+Tables use direct indices 1 through n with a zero sentinel in slot 0.
+Factorization dictionaries use an empty dictionary in slot 0.
+
+```python
+LinearSieve(n: int)
+```
+
+**Time** — O(n) construction and O(n) per multiplicative table for constant cost callbacks.
+
+**Space** — O(n).
+
+**Examples**
+
+```python
+from cplib.mathematics import LinearSieve
+
+LinearSieve(6).totient()  # => [0, 1, 1, 2, 2, 4, 2]
+```
+
+### `LinearSieve` methods
+
+Inherits methods from [`SegmentedSieve`](#segmentedsieve).
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`multiplicative`](#linearsievemultiplicative) | Tabulate a multiplicative function using cached smallest prime powers. | O(n) plus one callback per prime power. |
+| [`omega`](#linearsieveomega) | Count prime factors per entry, optionally with multiplicity. | O(n). |
+
+### `LinearSieve.multiplicative`
+
+[LinearSieve methods](#linearsieve-methods) · [Source](../sieve.py#L362)
+
+```python
+multiplicative(prime_power: Callable[[int, int], int]) -> list[int]
+```
+
+Tabulate a multiplicative function using cached smallest prime powers.
+
+**Time** — O(n) plus one callback per prime power.
+
+### `LinearSieve.omega`
+
+[LinearSieve methods](#linearsieve-methods) · [Source](../sieve.py#L384)
+
+```python
+omega(*, multiplicity: bool = False) -> list[int]
+```
+
+Count prime factors per entry, optionally with multiplicity.
+
+**Time** — O(n).

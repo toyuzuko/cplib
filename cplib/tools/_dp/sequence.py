@@ -29,7 +29,7 @@ from cplib.mathematics import (
     sum_over_divisors,
     sum_over_quotients,
 )
-from cplib.tools._dp.codegen import automaton_source, compact_word_source, export_dp_source
+from cplib.tools._dp.codegen import compact_word_source, export_dp_source
 from cplib.tools._search import SearchRun, SearchStatus
 
 
@@ -74,9 +74,8 @@ class _Model:
             if not self.init:
                 return 'input()\nprint(0)\n'
             return f'n = int(input())\nprint({self.init[0]} * pow({self.coef[0][0]}, n, {mod}) % {mod})\n'
-        if self.method == 'quasipolynomial':
-            if minimal:
-                return f"""mod = {mod}
+        if minimal and self.method == 'quasipolynomial':
+            return f"""mod = {mod}
 differences = {self.coef!r}
 q, r = divmod(int(input()), len(differences))
 q %= mod
@@ -87,6 +86,11 @@ for i in range(len(a) - 2, -1, -1):
     num = (num * (q - i) + den * a[i]) % mod
 print(num * pow(den, -1, mod) % mod)
 """
+        setup, expr = self.expression(mod)
+        return export_dp_source(setup + f'n = int(input())\nprint({expr})\n', standalone or minimal)
+
+    def expression(self, mod: int) -> tuple[str, str]:
+        if self.method == 'quasipolynomial':
             name = 'Quasipolynomial'
             expr = f'{name}({self.coef}, {mod}).evaluate(n)'
             setup = ''
@@ -96,8 +100,7 @@ print(num * pow(den, -1, mod) % mod)
             expr = f'{name}({self.coef[0] if linear else self.coef}, {self.init}, n)'
             name = f'FormalPowerSeriesMod, {name}'
             setup = f'FormalPowerSeriesMod.set_mod({mod})\n'
-        source = f'from cplib.mathematics import {name}\n\n{setup}n = int(input())\nprint({expr})\n'
-        return export_dp_source(source, standalone or minimal)
+        return f'from cplib.mathematics import {name}\n\n{setup}', expr
 
 
 @dataclass(frozen=True)
@@ -123,7 +126,13 @@ class _Digits:
                        'while n > 0:\n    n, i = divmod(n, len(alphabet))\n    digits.append(alphabet[i])\n')
             return compact_word_source(self.machine, True, (self.machine.final,), 'evaluate', None,
                                        input_spec=(prelude, 'reversed(digits)'))
-        return export_dp_source(automaton_source(self.machine, True), standalone)
+        setup, expr = self.expression(mod)
+        return export_dp_source(setup + f'n = int(input())\nprint({expr})\n', standalone)
+
+    def expression(self, mod: int) -> tuple[str, str]:
+        m = self.machine
+        return ('from cplib.mathematics import WeightedAutomaton\n',
+                f'WeightedAutomaton({m.initial!r}, {m.matrices!r}, {m.final!r}, {mod}).evaluate_index(n)')
 
 
 @dataclass(frozen=True)
@@ -145,10 +154,12 @@ class _Known:
         return self.at(len(prefix))
 
     def source(self, mod: int, *, standalone: bool, minimal: bool) -> str:
-        source = ('from cplib.mathematics import FormalPowerSeriesMod, KnownSequenceRelation\n\n'
-                  f'FormalPowerSeriesMod.set_mod({mod})\n'
-                  f'formula = {self.relation!r}\nprint(formula.evaluate(int(input())))\n')
-        return export_dp_source(source, standalone or minimal)
+        setup, expr = self.expression(mod)
+        return export_dp_source(setup + f'n = int(input())\nprint({expr})\n', standalone or minimal)
+
+    def expression(self, mod: int) -> tuple[str, str]:
+        return ('from cplib.mathematics import FormalPowerSeriesMod, KnownSequenceRelation\n\n'
+                f'FormalPowerSeriesMod.set_mod({mod})\n', f'{self.relation!r}.evaluate(n)')
 
 
 SequenceCandidate = _Model | _Digits | _Known
@@ -278,7 +289,7 @@ class IntegerSequenceFit:
     method: str
     formula: str
     evaluator: Callable[[int], int]
-    source: str
+    expression: tuple[str, str]
 
     def evaluate(self, n: int) -> int:
         n = index(n)
@@ -291,6 +302,11 @@ class IntegerSequenceFit:
 
     def report(self) -> str:
         return self.formula
+
+    @property
+    def source(self) -> str:
+        setup, expr = self.expression
+        return setup + f'n = int(input())\nprint({expr})\n'
 
     def generate_code(self, *, standalone: bool = False, minimal: bool = False) -> str:
         return export_dp_source(self.source, standalone or minimal)
@@ -316,9 +332,8 @@ def _weighted_sum(
 
     formula = f'{offset} + sum P(q), coefficients of C(q-1,i)={coefficients}, O((d+1) sqrt(n))'
     name = aggregate.__name__
-    source = (f'from cplib.mathematics import evaluate_newton, {name}\n\n'
-              f'def weight(q):\n    return evaluate_newton({coefficients!r}, q-1)\n\n'
-              f'print({offset} + {name}(int(input()), weight))\n')
+    source = (f'from cplib.mathematics import evaluate_newton, {name}\n',
+              f'{offset} + {name}(n, lambda q: evaluate_newton({coefficients!r}, q-1))')
     return IntegerSequenceFit(status, method, formula, evaluate, source)
 
 
@@ -328,35 +343,21 @@ def _integer_candidates(
     quasi = find_quasipolynomial(terms, period, degree, exact=True)
     if quasi is not None:
         formula = f'Newton rows={quasi.differences}, O(d+1)'
-        source = ('from cplib.mathematics import Quasipolynomial\n'
-                  f'print(Quasipolynomial({quasi.differences!r}, 0).evaluate(int(input())))\n')
+        source = ('from cplib.mathematics import Quasipolynomial\n',
+                  f'Quasipolynomial({quasi.differences!r}, 0).evaluate(n)')
         yield IntegerSequenceFit(status, 'quasipolynomial', formula, quasi.evaluate, source)
     yield _weighted_sum(terms, degree, sum_over_quotients, 'floor_quotients', status)
     yield _weighted_sum(terms, degree, sum_over_divisors, 'divisors', status)
     for fn, cost in ((count_primes, 'O(n^(3/4))'), (sum_of_primes, 'O(n^(3/4))'),
                      (count_squarefrees, 'O(n^(2/5))')):
-        source = f'from cplib.mathematics import {fn.__name__}\nprint({fn.__name__}(int(input())))\n'
+        source = f'from cplib.mathematics import {fn.__name__}\n', f'{fn.__name__}(n)'
         yield IntegerSequenceFit(status, fn.__name__, cost, fn, source)
 
 
 def integer_sequence_search(
-    run: SearchRun, sequence: Iterable[int], checks: dict[int, int], *,
-    max_terms: int, max_degree: int, max_period: int, probes: int,
+    run: SearchRun, samples: list[int], checks: dict[int, int], *,
+    max_degree: int, max_period: int, probes: int,
 ) -> IntegerSequenceFit | None:
-    samples: list[int] = []
-    source = iter(sequence)
-    for n in range(max_terms):
-        run.tick()
-        try:
-            x = next(source)
-        except StopIteration:
-            break
-        run.calls += 1
-        y = index(x)
-        if checks.get(n, y) != y:
-            run.log(f'check contradicts the prefix at n={n}')
-            return None
-        samples.append(y)
     if len(samples) < 4:
         run.log('need at least four terms')
         return None

@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../rangeoffline.py)
 
-[`OfflineStaticRangeInversionsQuery`](#offlinestaticrangeinversionsquery) · [`range_inversions`](#range_inversions) · [`OfflineStaticRangeMexQuery`](#offlinestaticrangemexquery) · [`range_mex`](#range_mex) · [`range_frequency_sums`](#range_frequency_sums)
+[`OfflineStaticRangeInversionsQuery`](#offlinestaticrangeinversionsquery) · [`range_inversions`](#range_inversions) · [`OfflineStaticRangeMexQuery`](#offlinestaticrangemexquery) · [`range_mex`](#range_mex) · [`OfflineStaticRangeXorBasisQuery`](#offlinestaticrangexorbasisquery) · [`range_frequency_sums`](#range_frequency_sums)
 
 ## `OfflineStaticRangeInversionsQuery`
 
@@ -214,9 +214,116 @@ from cplib.sequence import range_mex
 range_mex([1, 0, 3], [(0, 3), (1, 3), (0, 0)])  # => [2, 1, 0]
 ```
 
+## `OfflineStaticRangeXorBasisQuery`
+
+[Methods](#offlinestaticrangexorbasisquery-methods) · [Source](../rangeoffline.py#L250)
+
+Answer subset XOR queries on half-open ranges of a fixed array.
+
+Each batch sweeps right endpoints once. Keeping the latest possible
+pivot positions lets a query ignore every pivot before its left endpoint.
+The empty subset has XOR zero. B is the maximum input bit width, at least one.
+
+```python
+OfflineStaticRangeXorBasisQuery(arr: Sequence[int])
+```
+
+Copy the nonnegative input values.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If any value is negative. |
+
+**Construction time** — O(n)
+
+**Space** — O(n + q + B)
+
+**Examples**
+
+```python
+from cplib.sequence import OfflineStaticRangeXorBasisQuery
+
+solver = OfflineStaticRangeXorBasisQuery([3, 5, 6])
+solver.solve([(0, 2, 6), (1, 2, 6)])  # => [True, False]
+```
+
+### `OfflineStaticRangeXorBasisQuery` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`solve`](#offlinestaticrangexorbasisquerysolve) | Test whether a subset of arr[l:r] has XOR x for each (l, r, x). | O((n + q) B) |
+| [`max_xor`](#offlinestaticrangexorbasisquerymax_xor) | Return the largest subset XOR of each valid range [l, r) in query order. | O((n + q) B) |
+| [`rank`](#offlinestaticrangexorbasisqueryrank) | Return the binary rank of each valid range [l, r) in query order. | O((n + q) B) |
+
+### `OfflineStaticRangeXorBasisQuery.solve`
+
+[OfflineStaticRangeXorBasisQuery methods](#offlinestaticrangexorbasisquery-methods) · [Source](../rangeoffline.py#L311)
+
+```python
+solve(queries: Sequence[tuple[int, int, int]]) -> list[bool]
+```
+
+Test whether a subset of arr[l:r] has XOR x for each (l, r, x).
+
+**Returns** — Membership flags in query order.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If a range is invalid or a target is negative. |
+
+**Time** — O((n + q) B)
+
+**Examples**
+
+```python
+from cplib.sequence import OfflineStaticRangeXorBasisQuery
+
+OfflineStaticRangeXorBasisQuery([2, 3]).solve([(0, 2, 1), (1, 1, 0)])  # => [True, True]
+```
+
+### `OfflineStaticRangeXorBasisQuery.max_xor`
+
+[OfflineStaticRangeXorBasisQuery methods](#offlinestaticrangexorbasisquery-methods) · [Source](../rangeoffline.py#L340)
+
+```python
+max_xor(queries: Sequence[tuple[int, int]]) -> list[int]
+```
+
+Return the largest subset XOR of each valid range [l, r) in query order.
+
+**Time** — O((n + q) B)
+
+**Examples**
+
+```python
+from cplib.sequence import OfflineStaticRangeXorBasisQuery
+
+OfflineStaticRangeXorBasisQuery([1, 2, 4]).max_xor([(0, 3), (1, 1)])  # => [7, 0]
+```
+
+### `OfflineStaticRangeXorBasisQuery.rank`
+
+[OfflineStaticRangeXorBasisQuery methods](#offlinestaticrangexorbasisquery-methods) · [Source](../rangeoffline.py#L359)
+
+```python
+rank(queries: Sequence[tuple[int, int]]) -> list[int]
+```
+
+Return the binary rank of each valid range [l, r) in query order.
+
+**Time** — O((n + q) B)
+
+**Examples**
+
+```python
+from cplib.sequence import OfflineStaticRangeXorBasisQuery
+
+OfflineStaticRangeXorBasisQuery([3, 5, 6]).rank([(0, 3), (1, 2)])  # => [2, 1]
+```
+
 ## `range_frequency_sums`
 
-[Source](../rangeoffline.py#L250)
+[Source](../rangeoffline.py#L375)
 
 Sum f(count) over distinct values in each half-open interval with Mo's algorithm.
 
