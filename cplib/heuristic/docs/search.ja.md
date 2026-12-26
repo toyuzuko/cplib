@@ -79,7 +79,7 @@ worse_acceptance_rate: float
 
 ## `SearchStats`
 
-[メソッド](#searchstats-メソッド) · [ソース](../search.py#L82)
+[メソッド](#searchstats-メソッド) · [ソース](../search.py#L69)
 
 複数の局所探索にわたって統計を集計します。
 

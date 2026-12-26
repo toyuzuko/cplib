@@ -79,7 +79,7 @@ Fraction of worsening proposals accepted, or zero without losses.
 
 ## `SearchStats`
 
-[Methods](#searchstats-methods) · [Source](../search.py#L82)
+[Methods](#searchstats-methods) · [Source](../search.py#L69)
 
 Accumulate optional counters across local search runs.
 

@@ -54,7 +54,7 @@ Depth of the selected state.
 
 ## `IncrementalBeamSearch`
 
-[Methods](#incrementalbeamsearch-methods) · [Source](../incremental_beam_search.py#L78)
+[Methods](#incrementalbeamsearch-methods) · [Source](../incremental_beam_search.py#L47)
 
 Explore a beam by applying and undoing moves on one board.
 
@@ -127,7 +127,7 @@ current.state  # => [2, 2, 2]
 
 ### `IncrementalBeamSearch.search`
 
-[IncrementalBeamSearch methods](#incrementalbeamsearch-methods) · [Source](../incremental_beam_search.py#L149)
+[IncrementalBeamSearch methods](#incrementalbeamsearch-methods) · [Source](../incremental_beam_search.py#L147)
 
 ```python
 search(

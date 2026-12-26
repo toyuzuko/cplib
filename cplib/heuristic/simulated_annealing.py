@@ -146,6 +146,17 @@ class AnnealingResult(Generic[StateT]):
 
 def _progress(iterations: int | None, timer: TimeManager | None, check_interval: int) -> Iterator[float]:
     """Read the clock once per batch, or use the original iteration schedule."""
+
+    def timed_progress(iterations: int | None, timer: TimeManager, check_interval: int) -> Iterator[float]:
+        step = 0
+        while iterations is None or step < iterations:
+            progress = timer.progress()
+            if progress >= 1.0:
+                return
+            batch = check_interval if iterations is None else min(check_interval, iterations - step)
+            yield from repeat(progress, batch)
+            step += batch
+
     if iterations is not None and iterations <= 0:
         raise ValueError('iterations must be positive')
     if check_interval <= 0:
@@ -155,18 +166,7 @@ def _progress(iterations: int | None, timer: TimeManager | None, check_interval:
             raise ValueError('supply iterations or a finite timer')
         denominator = max(1, iterations - 1)
         return (step / denominator for step in range(iterations))
-    return _timed_progress(iterations, timer, check_interval)
-
-
-def _timed_progress(iterations: int | None, timer: TimeManager, check_interval: int) -> Iterator[float]:
-    step = 0
-    while iterations is None or step < iterations:
-        progress = timer.progress()
-        if progress >= 1.0:
-            return
-        batch = check_interval if iterations is None else min(check_interval, iterations - step)
-        yield from repeat(progress, batch)
-        step += batch
+    return timed_progress(iterations, timer, check_interval)
 
 
 def _accept(gain: float, temperature: float, rng: AnnealingRng) -> bool:
