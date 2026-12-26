@@ -462,6 +462,27 @@ require a prime modulus.
 | [`CorrelationScores`](docs/convolution.md#correlationscores) | class | Exact scores in alignment order, with the chosen method and product count. |
 | [`cross_correlation`](docs/convolution.md#cross_correlation) | function | Sum score(text[i+j], pattern[j]) at each full alignment of hashable symbols. |
 
+### [`elliptic.py`](docs/elliptic.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`EllipticCurve`](docs/elliptic.md#ellipticcurve) | class | A nonsingular Weierstrass curve over a prime or binary extension field. |
+| [`IntegralEllipticCurve`](docs/elliptic.md#integralellipticcurve) | class | An elliptic curve over the rationals given by integral Weierstrass coefficients. |
+| [`FermatCubic`](docs/elliptic.md#fermatcubic) | class | Convert sums or differences of two cubes to an integral elliptic curve. |
+| [`PlaneCubic`](docs/elliptic.md#planecubic) | class | A plane cubic with integer coefficients in descending total degree. |
+| [`BinaryQuartic`](docs/elliptic.md#binaryquartic) | class | The double cover y² = a*x⁴ + b*x³*z + c*x²*z² + d*x*z³ + e*z⁴. |
+| [`WeierstrassTransform`](docs/elliptic.md#weierstrasstransform) | class | An exact map between a pointed cubic or quartic and an IntegralEllipticCurve. |
+| [`q_series_power`](docs/elliptic.md#q_series_power) | function | Raise an integer series to a signed power and keep degrees below size. |
+| [`divisor_power_sums`](docs/elliptic.md#divisor_power_sums) | function | Return the sums of d**power over positive divisors d of each index. |
+| [`eisenstein_series`](docs/elliptic.md#eisenstein_series) | function | Return normalized Eisenstein coefficients for weights 2, 4, 6, 8, 10 and 14. |
+| [`theta_series`](docs/elliptic.md#theta_series) | function | Return theta3 at zero, or theta4 with alternating signs, through degree size-1. |
+| [`sum_of_squares_series`](docs/elliptic.md#sum_of_squares_series) | function | Count ordered integer k-tuples whose squares sum to each index below size. |
+| [`triangular_sum_series`](docs/elliptic.md#triangular_sum_series) | function | Count ordered nonnegative k-tuples with sum of x*(x+1)//2 equal to each index. |
+| [`eta_power_series`](docs/elliptic.md#eta_power_series) | function | Return coefficients of the product of (1-q^n)^exponent over positive n. |
+| [`modular_discriminant_series`](docs/elliptic.md#modular_discriminant_series) | function | Return integer coefficients of the modular discriminant Delta, starting at degree zero. |
+| [`j_invariant_series`](docs/elliptic.md#j_invariant_series) | function | Return coefficients of q*j(q), so index i gives the term of degree i-1 in j. |
+| [`sum_of_squares_count`](docs/elliptic.md#sum_of_squares_count) | function | Count ordered signed representations of n by k squares for k in {2,3,4,8}. |
+
 ### [`factorial.py`](docs/factorial.md)
 
 | API | Kind | Purpose |
@@ -513,6 +534,7 @@ require a prime modulus.
 | API | Kind | Purpose |
 | --- | --- | --- |
 | [`FloatDouble`](docs/floating.md#floatdouble) | class | Double-double floating-point number. |
+| [`JacobiElliptic`](docs/floating.md#jacobielliptic) | class | Real Legendre integrals and Jacobi functions with parameter m = k². |
 
 ### [`guessing.py`](docs/guessing.md)
 

@@ -308,6 +308,27 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`CorrelationScores`](docs/convolution.ja.md#correlationscores) | class | 開始位置順の正確な得点列と、選んだ手法および内積列の計算回数。 |
 | [`cross_correlation`](docs/convolution.ja.md#cross_correlation) | function | ハッシュ可能な記号列で、パターン全体が収まる各位置 i の score(text[i+j], pattern[j]) を j について合計します。 |
 
+### [`elliptic.py`](docs/elliptic.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`EllipticCurve`](docs/elliptic.ja.md#ellipticcurve) | class | 素体または二元拡大体上の非特異なワイエルシュトラス形の楕円曲線です。 |
+| [`IntegralEllipticCurve`](docs/elliptic.ja.md#integralellipticcurve) | class | 整数係数のワイエルシュトラス方程式で与えられた有理数体上の楕円曲線です。 |
+| [`FermatCubic`](docs/elliptic.ja.md#fermatcubic) | class | 2 つの立方数の和または差で表される方程式と整数係数の楕円曲線の間で点を変換します。 |
+| [`PlaneCubic`](docs/elliptic.ja.md#planecubic) | class | 整数係数を総次数の高い項から指定する平面三次曲線です。 |
+| [`BinaryQuartic`](docs/elliptic.ja.md#binaryquartic) | class | 二元四次形式を使った二重被覆 y² = ax⁴ + bx³z + cx²z² + dxz³ + ez⁴ です。 |
+| [`WeierstrassTransform`](docs/elliptic.ja.md#weierstrasstransform) | class | 基点を持つ三次曲線または四次曲線と IntegralEllipticCurve の間の厳密な双方向変換です。 |
+| [`q_series_power`](docs/elliptic.ja.md#q_series_power) | function | 整数係数の級数を整数乗し、size 次未満の係数を返します。 |
+| [`divisor_power_sums`](docs/elliptic.ja.md#divisor_power_sums) | function | 各添字の正の約数 d について `d**power` の総和を返します。 |
+| [`eisenstein_series`](docs/elliptic.ja.md#eisenstein_series) | function | 重さ 2、4、6、8、10、14 の正規化したアイゼンシュタイン級数の係数を返します。 |
+| [`theta_series`](docs/elliptic.ja.md#theta_series) | function | 引数 0 での θ₃、または符号が交互に変わる θ₄ の係数を size-1 次まで返します。 |
+| [`sum_of_squares_series`](docs/elliptic.ja.md#sum_of_squares_series) | function | size 未満の各添字について、その値を平方和とする整数 k 個の順序付きの組を数えます。 |
+| [`triangular_sum_series`](docs/elliptic.ja.md#triangular_sum_series) | function | 各添字について、`x*(x+1)//2` の総和がその値になる非負整数 k 個の順序付きの組を数えます。 |
+| [`eta_power_series`](docs/elliptic.ja.md#eta_power_series) | function | 正整数 n にわたる `(1-q^n)^exponent` の積の係数を返します。 |
+| [`modular_discriminant_series`](docs/elliptic.ja.md#modular_discriminant_series) | function | モジュラー判別式 Δ の整数係数を 0 次から順に返します。 |
+| [`j_invariant_series`](docs/elliptic.ja.md#j_invariant_series) | function | q·j(q) の係数を返します。添字 i は j の i−1 次の係数に対応します。 |
+| [`sum_of_squares_count`](docs/elliptic.ja.md#sum_of_squares_count) | function | k が 2、3、4、8 のとき、符号と順序を区別して n を k 個の平方数の和で表す方法を数えます。 |
+
 ### [`factorial.py`](docs/factorial.ja.md)
 
 | API | 種類 | 概要 |
@@ -359,6 +380,7 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | API | 種類 | 概要 |
 | --- | --- | --- |
 | [`FloatDouble`](docs/floating.ja.md#floatdouble) | class | ダブルダブル精度の浮動小数点数。 |
+| [`JacobiElliptic`](docs/floating.ja.md#jacobielliptic) | class | パラメータ m = k² を使う実数のルジャンドル標準形の楕円積分とヤコビ楕円関数です。 |
 
 ### [`guessing.py`](docs/guessing.ja.md)
 

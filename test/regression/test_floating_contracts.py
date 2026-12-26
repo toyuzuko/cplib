@@ -5,11 +5,61 @@ import operator
 import random
 import unittest
 
-from cplib.mathematics.floating import FloatDouble
+import cplib.mathematics as mathematics
+from cplib.mathematics import elliptic
+from cplib.mathematics.floating import FloatDouble, JacobiElliptic
 
 
 def exact(value: FloatDouble) -> Fraction:
     return Fraction(value.hi) + Fraction(value.lo)
+
+
+class JacobiEllipticTest(unittest.TestCase):
+    def test_exports(self):
+        self.assertIs(mathematics.JacobiElliptic, JacobiElliptic)
+        self.assertEqual(JacobiElliptic.__module__, 'cplib.mathematics.floating')
+        self.assertFalse(hasattr(elliptic, 'JacobiElliptic'))
+        self.assertFalse(hasattr(elliptic, 'EllipticLattice'))
+        self.assertFalse(hasattr(mathematics, 'EllipticLattice'))
+
+    def test_integrals(self):
+        j = JacobiElliptic(0.5)
+        self.assertAlmostEqual(j.first(), 1.8540746773013719, places=14)
+        self.assertAlmostEqual(j.second(), 1.3506438810476755, places=14)
+        self.assertAlmostEqual(j.third(0.25), 2.1676193607665558, places=13)
+        for m in (-2.5, 0, 0.5, 0.9999):
+            j = JacobiElliptic(m)
+            for f in (j.first, j.second, lambda phi: j.third(-0.2, phi)):
+                self.assertAlmostEqual(f(0.39), -f(-0.39), places=13)
+                self.assertAlmostEqual(f(math.pi+0.39), 2*f(math.pi/2)+f(0.39), places=13)
+            self.assertAlmostEqual(j.third(0), j.first())
+            self.assertAlmostEqual(j.third(m), j.second()/(1-m), delta=1e-10)
+            self.assertAlmostEqual(j.first(0.71), j.third(0, 0.71))
+        one = JacobiElliptic(1)
+        self.assertEqual(one.first(), math.inf)
+        self.assertEqual(one.third(0.1, -2), -math.inf)
+        self.assertEqual(one.second(), 1)
+        self.assertEqual(one.second(math.pi), 2)
+        self.assertAlmostEqual(one.first(0.7), math.atanh(math.sin(0.7)))
+        with self.assertRaises(ValueError):
+            JacobiElliptic(1.01)
+        with self.assertRaises(ValueError):
+            j.third(1)
+
+    def test_jacobi(self):
+        for m in (-3, 0, 0.1, 0.5, 0.99, 1):
+            j = JacobiElliptic(m)
+            for phi in (-1, -0.23, 0, 0.93, 1.55):
+                sn, cn, dn = j.sn_cn_dn(j.first(phi))
+                self.assertAlmostEqual(sn, math.sin(phi), places=12)
+                self.assertAlmostEqual(cn, math.cos(phi), places=12)
+                self.assertAlmostEqual(dn**2 + m*sn**2, 1, places=12)
+            if m < 1:
+                k = j.first()
+                sn, cn, dn = j.sn_cn_dn(k)
+                self.assertAlmostEqual(sn, 1)
+                self.assertAlmostEqual(cn, 0)
+                self.assertAlmostEqual(dn, math.sqrt(1-m))
 
 
 class FloatingContractsTest(unittest.TestCase):
