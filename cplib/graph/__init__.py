@@ -31,6 +31,10 @@ from cplib.graph.flow import (
     MinimumCostBFlowEdge,
     MinimumCostBFlowResult,
 )
+from cplib.graph.game import (
+    RetrogradeResult, WeightedRetrogradeResult, grundy_numbers,
+    retrograde_analysis, weighted_retrograde_analysis, winning_move,
+)
 from cplib.graph.grid import (
     GridComponentsResult,
     grid_bfs,
@@ -137,6 +141,7 @@ from cplib.graph.spanning import (
     minimum_diameter_spanning_tree,
     minimum_spanning_tree,
 )
+from cplib.graph.tablebase import Evaluation, RetrogradeSolver, Tablebase
 from cplib.graph.tree import (
     BinaryTreeInfo,
     BinaryTreeTraversal,
@@ -189,6 +194,15 @@ __all__ = [
     'Cost',
     'Graph',
     'CSRGraph',
+    'Evaluation',
+    'RetrogradeSolver',
+    'Tablebase',
+    'RetrogradeResult',
+    'retrograde_analysis',
+    'WeightedRetrogradeResult',
+    'weighted_retrograde_analysis',
+    'grundy_numbers',
+    'winning_move',
     'HDLTOnlineDynamicConnectivity',
     'OnlineDynamicConnectivity',
     'SimpleOnlineDynamicConnectivity',

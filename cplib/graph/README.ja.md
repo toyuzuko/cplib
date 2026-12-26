@@ -27,10 +27,65 @@ assert distance[2] == 6 and previous[2] == 1
 
 重みのないグラフで最短距離を求めるには [`bfs`](docs/shortest.ja.md#bfs) を使います。負の重みを持つ辺がある場合は [`bellman_ford`](docs/shortest.ja.md#bellman_ford) を参照してください。有限の経路長は `-Graph.dst_inf` より大きく、`Graph.dst_inf` より小さい必要があります。頂点・辺・重みの共通型は [`base`](base.py) で定義しています。
 
+複数の始点を指定すると、[multi_source_dijkstra](docs/shortest.ja.md#multi_source_dijkstra) は各頂点までの最短距離、最寄りの始点、経路上の直前の頂点を返します。[ABC250 Ex](../../test/atcoder/abc250ex/multi_source_dijkstra.py) では最寄りの始点が異なる領域の境界から候補辺を作り、[boruvka](docs/spanning.ja.md#boruvka) で最小全域木を求めてから、始点同士の併合木を作ります。各段階で、外に出る辺のある連結成分ごとに、そのうち最も軽い辺を少なくとも 1 本渡します。
+
+[shortest_cycle_through](docs/shortest.ja.md#shortest_cycle_through) は指定頂点を通る最短閉路の重み、頂点列、辺 ID 列を返します。[ABC308 Ex](../../test/atcoder/abc308ex/shortest_cycle.py) では、Q のしっぽに使う辺を `exclude_edge` で閉路の候補から外します。
+
+[earliest_reachability](docs/reachability.ja.md#earliest_reachability) は、両端を含む経路が初めて使えるのが、指定順で何個の頂点を追加した時点かを求めます。例えば 0 から 2 を経由して 1 に行くには 3 頂点すべてが必要です。[ABC287 Ex](../../test/atcoder/abc287ex/earliest_reachability.py) では辺が多いため、各頂点の隣接先を整数 1 個で表します。
+
+根付き木で指定した頂点へ向かうには [jump](docs/treedecomp.ja.md#heavylightdecompositionjump)、根へ向かうには [kth_ancestor](docs/treedecomp.ja.md#heavylightdecompositionkth_ancestor) を使います。どちらも移動する辺の本数を指定し、終点を越えると -1 を返します。[ABC267 F](../../test/atcoder/abc267f/jump.py) と [ABC298 Ex](../../test/atcoder/abc298ex/kth_ancestor.py) に使用例があります。
+
+有向グラフの頂点ごとに配置できる位置が決まっているときは、[constrained_topological_sort](docs/scheduling.ja.md#constrained_topological_sort) を使います。位置は 0 始まりで両端を含みます。戻り値は頂点を並べたリストです。[ABC304 Ex](../../test/atcoder/abc304ex/constrained_topological_sort.py) では、これを頂点ごとの 1 始まりの位置に変換します。
+
+## 半順序と Dilworth の定理
+
+u から v への長さ 1 以上の有向パスの存在が「u は v より小さい」を意味するときに [dilworth](docs/reachability.ja.md#dilworth) を使います。グラフが DAG かを検査し、間接的な比較も含めて処理します。鎖では途中の頂点を飛ばせます。連続する頂点の間に直接の辺が必要なパスを求める問題では、この違いに注意してください。
+
+狭義の順序関係をすべて辺として列挙したか確認するには `require_transitive=True` を指定します。たとえば 0 → 1 と 1 → 2 があれば 0 → 2 も必要です。自分自身との比較は省きます。どちらのモードでも閉路があればエラーになります。
+
+```python
+from cplib.graph import Graph, dilworth
+
+g = Graph(5, is_directed=True)
+for u, v in [(0, 2), (1, 2), (2, 3), (2, 4)]:
+    g.add_edge(u, v)
+result = dilworth(g)
+assert result.width == len(result.chains) == len(result.antichain) == 2
+```
+
+[ABC237 Ex](../../test/atcoder/abc237ex/dilworth.py) では回文木のリンクから順序関係を作ります。比較可能な組をすべて保持するため、入力の辺が少なくても頂点数の二乗に比例する空間を使うことがあります。
+
+## 重みの閾値ごとの連結成分
+
+[KruskalReconstructionTree](docs/spanning.ja.md#kruskalreconstructiontree) は同じ重みで起こる併合をまとめます。`tree.component(v, limit)` で重みが limit 以下の辺を使って v から到達できる連結成分、`tree.merge_node(u, v)` で両頂点が初めて同じ成分になるノードを取得できます。[ABC235 Ex](../../test/atcoder/abc235ex/kruskal_reconstruction_tree.py) では併合ごとに子の結果を集めて木 DP を行います。
+
+## フロンティア DP
+
+空でない 4 近傍連結なマス集合を選ぶときは [connected_grid_dp](docs/treewidth.ja.md#connected_grid_dp) を使います。短辺を境界として走査し、連結成分の併合や完成を処理します。遷移関数は現在の DP 値、マスのデータ、選択するかどうかの真偽値を受け取ります。禁止する選択には `None` を返します。同じ状態に至る結果を `min`、`max`、加算などで集約します。
+
+```python
+from operator import add
+from cplib.graph import connected_grid_dp
+
+def count(ways: int, cell: str, take: bool) -> int | None:
+    return None if cell == 'X' and take else ways
+
+assert connected_grid_dp(['..X.'], 1, count, add) == 4
+```
+
+[ABC296 Ex](../../test/atcoder/abc296ex/frontier_dp.py) では一部のマスを選択必須にして、ほかのマスの選択コストを最小化します。選び方が存在しない場合、数え上げでも戻り値は `None` です。0 は有効な DP 値として扱います。
+
+ほかの連結性制約を扱う場合は [FrontierConnectivity](docs/treewidth.ja.md#frontierconnectivity) を直接使います。処理順を決め、境界上の各頂点をスロットに割り当てます。新しい頂点に `introduce`、辺に `merge`、頂点に接続する全辺の処理後に `forget` を使います。`forget` が返すフラグが真なら、その成分の頂点がすべて境界から消えています。次数や完成した成分数は状態 ID と一緒に DP のキーに含めます。
+
 ## アルゴリズムの選び方
 
 - `core` はグラフと木を表すクラス、`base` は共通の型を提供します。
 - `walk` では深さ優先探索や閉路・歩道の探索を扱います。`reachability` では強連結成分分解、DAG のトポロジカル順序、到達可能性の判定、支配関係を扱います。
+- [ゲームグラフ](docs/game.ja.md)では引き分けのある交互手番ゲームと DAG 上の Grundy 数を扱います。[RetrogradeSolver](docs/tablebase.ja.md#retrogradesolver) は必要に応じて辺を生成します。
+- マッチさせる辺の本数を最大化するには、一般グラフでは [MaximumMatching](docs/matching.ja.md#maximummatching)、二部グラフでは [BipartiteMaximumMatching](docs/matching.ja.md#bipartitemaximummatching) を使います。
+- 重み付き一般グラフでは、[MaximumWeightMatching](docs/matching.ja.md#maximumweightmatching) は未マッチの頂点を許して重みの合計を最大化します。[MinimumWeightPerfectMatching](docs/matching.ja.md#minimumweightperfectmatching) は全頂点をマッチさせる条件で費用を最小化します。
+- `matching` の [linear_sum_assignment](docs/matching.ja.md#linear_sum_assignment) は、すべての要素が与えられた長方形行列の割り当て問題を解きます。欠辺がある場合は [BipartiteMinimumWeightMaximumMatching](docs/matching.ja.md#bipartiteminimumweightmaximummatching) または [BipartiteMaximumWeightMatching](docs/matching.ja.md#bipartitemaximumweightmatching) を使います。どちらもまずマッチする辺の本数を最大化します。
+- 辺被覆とは、各頂点に少なくとも 1 本ずつ選んだ辺が接するようにしたものです。[ABC231 H](../../test/atcoder/abc231h/edge_cover.py) では、マスを 1 個選ぶとその行と列を同時に覆えます。[minimum_weight_bipartite_edge_cover](docs/matching.ja.md#minimum_weight_bipartite_edge_cover) は最小費用と、選んだ辺の入力時の ID を返します。
 - `lowlink` では無向グラフの分解と、成分を縮約した森の構築を扱います。
 - `planarity` では平面性の判定、各頂点の周りの辺を時計回りに並べた平面埋め込み、面の境界の列挙、重み付き双対グラフの構築を扱います。
 - 静的な木の基本操作には `tree`、木の分解や最小共通祖先（LCA）の計算には `treedecomp`、木上のクエリには `treequery` を使います。`treedp` は全方位木 DP と根を固定した木 DP に対応します。
@@ -65,6 +120,35 @@ assert tree.bags[0] == (0, 1, 3) and tree.parent[0] == 1
 ```python
 from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, StaticTopTree, TopTree
 ```
+
+## ゲームグラフ
+
+有向グラフ上で全頂点の勝敗、決着までの手数、最善手を求めるには `retrograde_analysis` を使います。DAG で表せる独立した不偏ゲームの直和では、`grundy_numbers` を一度計算し、その結果を `winning_move` に渡します。
+
+[ABC261 Ex](../../test/atcoder/abc261ex/weighted_retrograde.py) では、一方が費用の合計を最小に、もう一方が最大にしようとします。[weighted_retrograde_analysis](docs/game.ja.md#weighted_retrograde_analysis) はそれぞれの手番での費用と最善手を返します。費用が `None` なら、最大化側がいつまでもゲームを続けられます。すべての手の費用が 0 でも同様です。
+
+暗黙グラフでは各状態に整数 ID を振り、順方向と逆方向の遷移を生成する関数を渡します。特定の初期状態から到達可能な局面だけに絞ることもできます。次の例では石を 1 個か 2 個取り、残りの個数を状態 ID とします。
+
+```python
+from cplib.graph import RetrogradeSolver, Tablebase
+
+def moves(n):
+    return range(max(0, n - 2), n)
+
+def parents(n):
+    return range(n + 1, min(6, n + 3))
+
+solver = RetrogradeSolver(6, moves, parents)
+solver.enumerate(5)
+table = solver.solve()
+assert table.best_move(5) == 3
+table.validate()
+solver.save('stones.tb')
+with Tablebase.load('stones.tb', moves) as saved:
+    assert saved.probe(5) == (1, 3)
+```
+
+解析表は ID ごとに評価値を保持し、指し手として遷移先の ID を返します。ファイルから読み込んで指し手を調べる場合は、同じ遷移生成関数を渡してください。任意の操作名や得点を扱うには[ゲーム木探索](../algorithm/docs/game.ja.md)を参照してください。
 
 ## API リファレンス
 
@@ -125,6 +209,17 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`MaximumFlow`](docs/flow.ja.md#maximumflow) | class | 探索を再開する辺を記録して高速化する、Dinic 法の最大流ソルバー。 |
 | [`BipartiteMatching`](docs/flow.ja.md#bipartitematching) | class | 最大流アルゴリズムを使う二部マッチングソルバー。 |
 | [`MinimumCostBFlow`](docs/flow.ja.md#minimumcostbflow) | class | コストスケーリング法を使う最小費用 b-flow ソルバー。 |
+
+### [`game.py`](docs/game.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`RetrogradeResult`](docs/game.ja.md#retrograderesult) | class | 全頂点における手番側から見た最適なプレイの結果です。 |
+| [`retrograde_analysis`](docs/game.ja.md#retrograde_analysis) | function | 無限に続く対局を引き分けとして交互手番のゲームを解きます。 |
+| [`WeightedRetrogradeResult`](docs/game.ja.md#weightedretrograderesult) | class | どちらの手番から始めた場合についても、費用と最善手を格納します。 |
+| [`weighted_retrograde_analysis`](docs/game.ja.md#weighted_retrograde_analysis) | function | 移動費用の合計を最小化する人と最大化する人が交互に動くゲームを解きます。 |
+| [`grundy_numbers`](docs/game.ja.md#grundy_numbers) | function | 動けない側が負けるルールで、DAG の全頂点の Grundy 数を求めます。 |
+| [`winning_move`](docs/game.ja.md#winning_move) | function | 独立したゲームの Grundy 数の XOR を 0 にする手を求めます。 |
 
 ### [`grid.py`](docs/grid.ja.md)
 
@@ -265,6 +360,14 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`MinimumDiameterSpanningTreeResult`](docs/spanning.ja.md#minimumdiameterspanningtreeresult) | class | 最小直径全域木を求めた結果。 |
 | [`minimum_diameter_spanning_tree`](docs/spanning.ja.md#minimum_diameter_spanning_tree) | function | 直径が最小の全域木を求めます。 |
 | [`KruskalReconstructionTree`](docs/spanning.ja.md#kruskalreconstructiontree) | class | 辺の重みの上限を上げたときの連結成分の併合を記録します。 |
+
+### [`tablebase.py`](docs/tablebase.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`Evaluation`](docs/tablebase.ja.md#evaluation) | class | 手番側から見た評価値です。 |
+| [`Tablebase`](docs/tablebase.ja.md#tablebase) | class | 圧縮した局面評価表を使って最善手や勝敗を調べます。 |
+| [`RetrogradeSolver`](docs/tablebase.ja.md#retrogradesolver) | class | 辺を保存せずに、暗黙グラフで表した有限の交互手番ゲームを解きます。 |
 
 ### [`toptree.py`](docs/toptree.ja.md)
 

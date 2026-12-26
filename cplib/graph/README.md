@@ -31,10 +31,111 @@ edges, see [`bellman_ford`](docs/shortest.md#bellman_ford). Keep finite
 path sums strictly between `-Graph.dst_inf` and `Graph.dst_inf`.
 The [base module](base.py) defines the shared vertex, edge and weight types.
 
+With several starting vertices, [multi_source_dijkstra](docs/shortest.md#multi_source_dijkstra)
+returns the distance, nearest source and predecessor of each vertex.
+[ABC250 Ex](../../test/atcoder/abc250ex/multi_source_dijkstra.py) connects
+neighboring source regions, selects a minimum spanning tree with
+[boruvka](docs/spanning.md#boruvka) and builds a merge tree on the sources.
+In each round, supply at least one cheapest edge leaving each component
+that has an outgoing edge.
+
+[shortest_cycle_through](docs/shortest.md#shortest_cycle_through) returns
+the weight, vertices and edge IDs of a shortest cycle through a given vertex.
+In [ABC308 Ex](../../test/atcoder/abc308ex/shortest_cycle.py),
+`exclude_edge` reserves one edge for the tail of the Q.
+
+[earliest_reachability](docs/reachability.md#earliest_reachability) counts
+how many vertices must be active before a path exists, including the endpoints.
+For example, a path from 0 through 2 to 1 needs all three vertices.
+[ABC287 Ex](../../test/atcoder/abc287ex/earliest_reachability.py) stores
+each adjacency row as an integer to handle dense inputs.
+
+On a rooted tree, [jump](docs/treedecomp.md#heavylightdecompositionjump)
+moves toward another vertex and [kth_ancestor](docs/treedecomp.md#heavylightdecompositionkth_ancestor)
+moves toward the root. Both count edges and return -1 past the endpoint.
+See [ABC267 F](../../test/atcoder/abc267f/jump.py) and
+[ABC298 Ex](../../test/atcoder/abc298ex/kth_ancestor.py).
+
+For a directed graph with a range of allowed positions per vertex, use
+[constrained_topological_sort](docs/scheduling.md#constrained_topological_sort).
+Bounds are zero-based and inclusive. The result lists vertices in order.
+[ABC304 Ex](../../test/atcoder/abc304ex/constrained_topological_sort.py)
+converts this order into one-based positions.
+
+## Partial orders and Dilworth's theorem
+
+Use [dilworth](docs/reachability.md#dilworth) when a nonempty directed
+path from u to v means that u strictly precedes v. The solver checks that
+the graph is a DAG and includes indirect comparisons. A chain can skip
+intermediate vertices. For a problem requiring edges between consecutive
+vertices of a path, this distinction matters.
+
+If the edges are meant to list every strict comparison, pass
+`require_transitive=True`. For example, edges 0 → 1 and 1 → 2 then require
+the edge 0 → 2. Omit self-comparisons. Both modes reject cycles.
+
+```python
+from cplib.graph import Graph, dilworth
+
+g = Graph(5, is_directed=True)
+for u, v in [(0, 2), (1, 2), (2, 3), (2, 4)]:
+    g.add_edge(u, v)
+result = dilworth(g)
+assert result.width == len(result.chains) == len(result.antichain) == 2
+```
+
+[ABC237 Ex](../../test/atcoder/abc237ex/dilworth.py) generates the order
+from palindromic tree links. The solver stores all comparable pairs,
+which can take quadratic space even with few input edges.
+
+## Components by weight threshold
+
+[KruskalReconstructionTree](docs/spanning.md#kruskalreconstructiontree)
+groups equal-weight merges. Use `tree.component(v, limit)` to find the
+component containing v with edge weights at most limit, and
+`tree.merge_node(u, v)` to find the first node containing both vertices.
+[ABC235 Ex](../../test/atcoder/abc235ex/kruskal_reconstruction_tree.py)
+processes the children of each merge in a bottom-up DP.
+
+## Frontier DP
+
+Use [connected_grid_dp](docs/treewidth.md#connected_grid_dp) to choose a
+nonempty 4-connected set of cells. It scans along the shorter frontier and
+handles component merges and completion. The transition receives the current
+value, the cell data and a selection flag. Return `None` to reject a choice.
+Combine alternative histories with `min`, `max` or addition.
+
+```python
+from operator import add
+from cplib.graph import connected_grid_dp
+
+def count(ways: int, cell: str, take: bool) -> int | None:
+    return None if cell == 'X' and take else ways
+
+assert connected_grid_dp(['..X.'], 1, count, add) == 4
+```
+
+[ABC296 Ex](../../test/atcoder/abc296ex/frontier_dp.py) requires some cells
+and minimizes the cost of selecting others. If no selection is feasible,
+the function returns `None` even when counting. Zero remains a valid DP value.
+
+For other connectivity constraints, use
+[FrontierConnectivity](docs/treewidth.md#frontierconnectivity) directly.
+Choose a processing order and assign live vertices to slots. Call
+`introduce` for a new vertex, `merge` for an edge and `forget` after the
+last incident edge. A true flag from `forget` means the entire component
+has left the frontier. Track degrees or completed component counts in
+the DP key alongside the state ID.
+
 ## Choosing a graph algorithm
 
 - `core`: graph and tree containers; `base`: shared types.
 - `walk`: DFS, cycles, and walks; `reachability`: SCC, DAG order, reachability, and dominators.
+- [Game graphs](docs/game.md) cover alternating play with draws and Grundy numbers on DAGs. [RetrogradeSolver](docs/tablebase.md#retrogradesolver) generates edges on demand.
+- To maximize the number of pairs, use [MaximumMatching](docs/matching.md#maximummatching) for general graphs or [BipartiteMaximumMatching](docs/matching.md#bipartitemaximummatching) for bipartite graphs.
+- For weighted general graphs, [MaximumWeightMatching](docs/matching.md#maximumweightmatching) maximizes total weight and may leave vertices unmatched. [MinimumWeightPerfectMatching](docs/matching.md#minimumweightperfectmatching) minimizes cost while covering every vertex.
+- `matching` provides [linear_sum_assignment](docs/matching.md#linear_sum_assignment) for complete rectangular matrices. For missing edges, use [BipartiteMinimumWeightMaximumMatching](docs/matching.md#bipartiteminimumweightmaximummatching) or [BipartiteMaximumWeightMatching](docs/matching.md#bipartitemaximumweightmatching). Both maximize the number of pairs first.
+- An edge cover selects at least one incident edge per vertex. In [ABC231 H](../../test/atcoder/abc231h/edge_cover.py), selecting a square covers its row and column. [minimum_weight_bipartite_edge_cover](docs/matching.md#minimum_weight_bipartite_edge_cover) returns the minimum cost and the original edge IDs.
 - `lowlink`: undirected decompositions and compressed forests.
 - `planarity`: planarity tests, clockwise embeddings, face boundaries, and weighted dual graphs.
 - `tree`: static tree algorithms; `treedecomp`: decompositions and LCA; `treequery`: queries; `treedp`: rerooting and fixed-root tree DP.
@@ -74,6 +175,45 @@ Static `tree_value()` uses the fixed root; dynamic `tree_value(vertex)` changes 
 ```python
 from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, StaticTopTree, TopTree
 ```
+
+## Game graphs
+
+Use `retrograde_analysis` on a directed graph for all outcomes, distances
+and optimal moves. For independent impartial games on a DAG, compute
+`grundy_numbers` once and pass the result to `winning_move`.
+
+In [ABC261 Ex](../../test/atcoder/abc261ex/weighted_retrograde.py), one
+player minimizes the total cost and the other maximizes it.
+[weighted_retrograde_analysis](docs/game.md#weighted_retrograde_analysis)
+returns costs and optimal moves for each turn. A cost of `None` means
+the maximizer can keep playing forever, even if every move costs zero.
+
+For an implicit graph, give each state an integer ID. Supply both directions
+of the move relation and optionally restrict the solve to one reachable
+subset. Here a move takes one or two stones. The state ID is the number left.
+
+```python
+from cplib.graph import RetrogradeSolver, Tablebase
+
+def moves(n):
+    return range(max(0, n - 2), n)
+
+def parents(n):
+    return range(n + 1, min(6, n + 3))
+
+solver = RetrogradeSolver(6, moves, parents)
+solver.enumerate(5)
+table = solver.solve()
+assert table.best_move(5) == 3
+table.validate()
+solver.save('stones.tb')
+with Tablebase.load('stones.tb', moves) as saved:
+    assert saved.probe(5) == (1, 3)
+```
+
+The table stores values by ID. A move returned by the table is the target
+ID. Supply the same move generator when loading a table for move queries.
+Use [game search](../algorithm/docs/game.md) for custom move labels and scores.
 
 <!-- Edit the guide above. Regenerate the index and docs/ from the repository root with
      python3 scripts/generate_readmes.py --package graph
@@ -139,6 +279,17 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`MaximumFlow`](docs/flow.md#maximumflow) | class | Maximum flow solver using Dinic's algorithm with current-edge optimization. |
 | [`BipartiteMatching`](docs/flow.md#bipartitematching) | class | Bipartite matching solver using maximum flow. |
 | [`MinimumCostBFlow`](docs/flow.md#minimumcostbflow) | class | Minimum cost b-flow solver using cost-scaling algorithm. |
+
+### [`game.py`](docs/game.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`RetrogradeResult`](docs/game.md#retrograderesult) | class | Optimal play at every vertex, from the perspective of the player to move. |
+| [`retrograde_analysis`](docs/game.md#retrograde_analysis) | function | Solve a game with alternating turns and draws on infinite plays. |
+| [`WeightedRetrogradeResult`](docs/game.md#weightedretrograderesult) | class | Costs and optimal moves for both possible players to move. |
+| [`weighted_retrograde_analysis`](docs/game.md#weighted_retrograde_analysis) | function | Solve an alternating game that minimizes or maximizes total travel cost. |
+| [`grundy_numbers`](docs/game.md#grundy_numbers) | function | Compute normal-play Grundy numbers for every vertex of a DAG. |
+| [`winning_move`](docs/game.md#winning_move) | function | Find a move making the xor of independent games zero. |
 
 ### [`grid.py`](docs/grid.md)
 
@@ -279,6 +430,14 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`MinimumDiameterSpanningTreeResult`](docs/spanning.md#minimumdiameterspanningtreeresult) | class | Result of a minimum-diameter spanning tree query. |
 | [`minimum_diameter_spanning_tree`](docs/spanning.md#minimum_diameter_spanning_tree) | function | Find a spanning tree with minimum possible diameter. |
 | [`KruskalReconstructionTree`](docs/spanning.md#kruskalreconstructiontree) | class | Record how components merge as the edge weight limit increases. |
+
+### [`tablebase.py`](docs/tablebase.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`Evaluation`](docs/tablebase.md#evaluation) | class | Value from the perspective of the player to move. |
+| [`Tablebase`](docs/tablebase.md#tablebase) | class | Query optimal play using a packed table of state values. |
+| [`RetrogradeSolver`](docs/tablebase.md#retrogradesolver) | class | Solve an implicit finite alternating game without storing edges. |
 
 ### [`toptree.py`](docs/toptree.md)
 
