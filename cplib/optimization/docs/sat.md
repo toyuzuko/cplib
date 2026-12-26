@@ -6,7 +6,7 @@
 
 [Package guide](../README.md) · [Source](../sat.py)
 
-[`TwoSatResult`](#twosatresult) · [`TwoSatSolver`](#twosatsolver) · [`ThreeSatResult`](#threesatresult) · [`CnfSatResult`](#cnfsatresult) · [`ThreeSatSolver`](#threesatsolver) · [`CnfSatSolver`](#cnfsatsolver) · [`MaxSatResult`](#maxsatresult) · [`MaxSatSolver`](#maxsatsolver)
+[`TwoSatResult`](#twosatresult) · [`TwoSatSolver`](#twosatsolver) · [`BoundedIntegerTwoSatSolver`](#boundedintegertwosatsolver) · [`ThreeSatResult`](#threesatresult) · [`CnfSatResult`](#cnfsatresult) · [`ThreeSatSolver`](#threesatsolver) · [`CnfSatSolver`](#cnfsatsolver) · [`MaxSatResult`](#maxsatresult) · [`MaxSatSolver`](#maxsatsolver)
 
 ## `TwoSatResult`
 
@@ -152,9 +152,98 @@ satisfiable.
 
 **Time** — ``O(n + m)``
 
+## `BoundedIntegerTwoSatSolver`
+
+[Methods](#boundedintegertwosatsolver-methods) · [Source](../sat.py#L143)
+
+Solve bounds on sums and differences of two bounded integers using 2-SAT.
+
+Each variable ranges from 0 to M inclusive. The M Boolean variables
+for x represent ``x >= 1`` through ``x >= M``. For example, x = 2 when
+M = 3 has the truth values True, True, False.
+
+```python
+BoundedIntegerTwoSatSolver(n: int, maximum: int)
+```
+
+Create n integer variables with common upper bound M = maximum.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n or maximum is negative. |
+
+**Construction time** — O(n M + 1)
+
+**Space** — O((n + q) M + 1) for n variables and q constraints.
+
+**Examples**
+
+```python
+from cplib.optimization import BoundedIntegerTwoSatSolver
+
+solver = BoundedIntegerTwoSatSolver(2, 4)
+solver.add_sum(0, 1, 5, 5)
+solver.add_difference(0, 1, 1, 1)
+solver.solve()  # => [3, 2]
+solver.add_sum(0, 0, upper=5)
+solver.solve() is None  # => True
+```
+
+### `BoundedIntegerTwoSatSolver` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`add_sum`](#boundedintegertwosatsolveradd_sum) | Constrain ``lower <= x[i] + x[j] <= upper``, omitting None bounds. | O(M + 1) |
+| [`add_difference`](#boundedintegertwosatsolveradd_difference) | Constrain ``lower <= x[i] - x[j] <= upper``, omitting None bounds. | O(M + 1) |
+| [`solve`](#boundedintegertwosatsolversolve) | Return one integer assignment or None if no assignment exists. | O(n + (n + q) M + 1) |
+
+### `BoundedIntegerTwoSatSolver.add_sum`
+
+[BoundedIntegerTwoSatSolver methods](#boundedintegertwosatsolver-methods) · [Source](../sat.py#L185)
+
+```python
+add_sum(i: int, j: int, lower: int | None = None, upper: int | None = None) -> None
+```
+
+Constrain ``lower <= x[i] + x[j] <= upper``, omitting None bounds.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If a variable index is out of range. |
+
+**Time** — O(M + 1)
+
+### `BoundedIntegerTwoSatSolver.add_difference`
+
+[BoundedIntegerTwoSatSolver methods](#boundedintegertwosatsolver-methods) · [Source](../sat.py#L196)
+
+```python
+add_difference(i: int, j: int, lower: int | None = None, upper: int | None = None) -> None
+```
+
+Constrain ``lower <= x[i] - x[j] <= upper``, omitting None bounds.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If a variable index is out of range. |
+
+**Time** — O(M + 1)
+
+### `BoundedIntegerTwoSatSolver.solve`
+
+[BoundedIntegerTwoSatSolver methods](#boundedintegertwosatsolver-methods) · [Source](../sat.py#L241)
+
+```python
+solve() -> list[int] | None
+```
+
+Return one integer assignment or None if no assignment exists.
+
+**Time** — O(n + (n + q) M + 1)
+
 ## `ThreeSatResult`
 
-[Methods](#threesatresult-methods) · [Source](../sat.py#L147)
+[Methods](#threesatresult-methods) · [Source](../sat.py#L260)
 
 Result of 3-SAT solving.
 
@@ -188,7 +277,7 @@ solver.solve().assignment  # => [False]
 
 ### `ThreeSatResult.__bool__`
 
-[ThreeSatResult methods](#threesatresult-methods) · [Source](../sat.py#L167)
+[ThreeSatResult methods](#threesatresult-methods) · [Source](../sat.py#L280)
 
 ```python
 __bool__() -> bool
@@ -198,7 +287,7 @@ Return satisfiability for use in boolean contexts.
 
 ### `ThreeSatResult.__repr__`
 
-[ThreeSatResult methods](#threesatresult-methods) · [Source](../sat.py#L171)
+[ThreeSatResult methods](#threesatresult-methods) · [Source](../sat.py#L284)
 
 ```python
 __repr__() -> str
@@ -206,7 +295,7 @@ __repr__() -> str
 
 ## `CnfSatResult`
 
-[Methods](#cnfsatresult-methods) · [Source](../sat.py#L175)
+[Methods](#cnfsatresult-methods) · [Source](../sat.py#L288)
 
 Result of general CNF-SAT solving via reduction to 3-SAT.
 
@@ -242,7 +331,7 @@ result.satisfiable, result.assignment  # => (False, None)
 
 ### `CnfSatResult.__bool__`
 
-[CnfSatResult methods](#cnfsatresult-methods) · [Source](../sat.py#L197)
+[CnfSatResult methods](#cnfsatresult-methods) · [Source](../sat.py#L310)
 
 ```python
 __bool__() -> bool
@@ -250,7 +339,7 @@ __bool__() -> bool
 
 ### `CnfSatResult.__repr__`
 
-[CnfSatResult methods](#cnfsatresult-methods) · [Source](../sat.py#L200)
+[CnfSatResult methods](#cnfsatresult-methods) · [Source](../sat.py#L313)
 
 ```python
 __repr__() -> str
@@ -258,7 +347,7 @@ __repr__() -> str
 
 ## `ThreeSatSolver`
 
-[Methods](#threesatsolver-methods) · [Source](../sat.py#L204) · [AOJ · magical_switches](../../../test/aoj/magical_switches.test.py)
+[Methods](#threesatsolver-methods) · [Source](../sat.py#L317) · [AOJ · magical_switches](../../../test/aoj/magical_switches.test.py)
 
 3-SAT solver using iterative backtracking with propagation.
 
@@ -306,7 +395,7 @@ bool(solver.solve())  # => True
 
 ### `ThreeSatSolver.add_clause`
 
-[ThreeSatSolver methods](#threesatsolver-methods) · [Source](../sat.py#L243)
+[ThreeSatSolver methods](#threesatsolver-methods) · [Source](../sat.py#L356)
 
 ```python
 add_clause(i: int, f: bool, j: int, g: bool, k: int, h: bool) -> None
@@ -333,7 +422,7 @@ Add the clause ``(x_i = f) OR (x_j = g) OR (x_k = h)``.
 
 ### `ThreeSatSolver.solve`
 
-[ThreeSatSolver methods](#threesatsolver-methods) · [Source](../sat.py#L293)
+[ThreeSatSolver methods](#threesatsolver-methods) · [Source](../sat.py#L406)
 
 ```python
 solve() -> ThreeSatResult
@@ -350,7 +439,7 @@ satisfiable.
 
 ## `CnfSatSolver`
 
-[Methods](#cnfsatsolver-methods) · [Source](../sat.py#L406)
+[Methods](#cnfsatsolver-methods) · [Source](../sat.py#L519)
 
 General CNF-SAT solver via Tseitin-style reduction to 3-SAT.
 
@@ -405,7 +494,7 @@ bool(solver.solve())  # => True
 
 ### `CnfSatSolver.add_clause`
 
-[CnfSatSolver methods](#cnfsatsolver-methods) · [Source](../sat.py#L452)
+[CnfSatSolver methods](#cnfsatsolver-methods) · [Source](../sat.py#L565)
 
 ```python
 add_clause(literals: list[tuple[int, bool]]) -> None
@@ -427,7 +516,7 @@ Add one CNF clause.
 
 ### `CnfSatSolver.solve`
 
-[CnfSatSolver methods](#cnfsatsolver-methods) · [Source](../sat.py#L471)
+[CnfSatSolver methods](#cnfsatsolver-methods) · [Source](../sat.py#L584)
 
 ```python
 solve() -> CnfSatResult
@@ -444,7 +533,7 @@ Reduction time plus the complexity of the resulting
 
 ## `MaxSatResult`
 
-[Methods](#maxsatresult-methods) · [Source](../sat.py#L529)
+[Methods](#maxsatresult-methods) · [Source](../sat.py#L642)
 
 Maximum satisfied soft weight and a witness, both None for infeasible hard clauses.
 
@@ -474,7 +563,7 @@ result.value, result.assignment  # => (0, [False])
 
 ### `MaxSatResult.__bool__`
 
-[MaxSatResult methods](#maxsatresult-methods) · [Source](../sat.py#L546)
+[MaxSatResult methods](#maxsatresult-methods) · [Source](../sat.py#L659)
 
 ```python
 __bool__() -> bool
@@ -482,7 +571,7 @@ __bool__() -> bool
 
 ## `MaxSatSolver`
 
-[Methods](#maxsatsolver-methods) · [Source](../sat.py#L550)
+[Methods](#maxsatsolver-methods) · [Source](../sat.py#L663)
 
 Maximize satisfied soft weight subject to all hard clauses.
 
@@ -519,7 +608,7 @@ s.solve()  # => MaxSatResult(value=10, assignment=[True, False])
 
 ### `MaxSatSolver.add_hard_clause`
 
-[MaxSatSolver methods](#maxsatsolver-methods) · [Source](../sat.py#L588)
+[MaxSatSolver methods](#maxsatsolver-methods) · [Source](../sat.py#L701)
 
 ```python
 add_hard_clause(literals: Iterable[tuple[int, bool]]) -> None
@@ -529,7 +618,7 @@ Require at least one of the given literals to hold.
 
 ### `MaxSatSolver.add_soft_clause`
 
-[MaxSatSolver methods](#maxsatsolver-methods) · [Source](../sat.py#L592)
+[MaxSatSolver methods](#maxsatsolver-methods) · [Source](../sat.py#L705)
 
 ```python
 add_soft_clause(literals: Iterable[tuple[int, bool]], weight: int = 1) -> None
@@ -539,7 +628,7 @@ Earn a nonnegative integer weight if any literal holds.
 
 ### `MaxSatSolver.solve`
 
-[MaxSatSolver methods](#maxsatsolver-methods) · [Source](../sat.py#L598)
+[MaxSatSolver methods](#maxsatsolver-methods) · [Source](../sat.py#L711)
 
 ```python
 solve() -> MaxSatResult

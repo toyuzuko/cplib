@@ -37,7 +37,7 @@ result.status, result.value, result.solution  # => ('UNBOUNDED', None, None)
 
 ## `LinearProgramming`
 
-[メソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L146)
+[メソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L37)
 
 係数行列が密な線形計画問題を二段階シンプレックス法で解きます。
 
@@ -79,7 +79,7 @@ lp.minimize([3, 2]).value  # => Rational(3, 1)
 
 ### `LinearProgramming.add_leq`
 
-[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L190)
+[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L191)
 
 ```python
 add_leq(a: Sequence[LPNumber], b: LPNumber) -> None
@@ -89,7 +89,7 @@ add_leq(a: Sequence[LPNumber], b: LPNumber) -> None
 
 ### `LinearProgramming.add_geq`
 
-[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L194)
+[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L195)
 
 ```python
 add_geq(a: Sequence[LPNumber], b: LPNumber) -> None
@@ -99,7 +99,7 @@ add_geq(a: Sequence[LPNumber], b: LPNumber) -> None
 
 ### `LinearProgramming.add_eq`
 
-[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L198)
+[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L199)
 
 ```python
 add_eq(a: Sequence[LPNumber], b: LPNumber) -> None
@@ -109,7 +109,7 @@ add_eq(a: Sequence[LPNumber], b: LPNumber) -> None
 
 ### `LinearProgramming.set_bounds`
 
-[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L203)
+[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L204)
 
 ```python
 set_bounds(i: int, lower: LPNumber | None, upper: LPNumber | None) -> None
@@ -119,7 +119,7 @@ set_bounds(i: int, lower: LPNumber | None, upper: LPNumber | None) -> None
 
 ### `LinearProgramming.maximize`
 
-[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L242)
+[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L245)
 
 ```python
 maximize(c: Sequence[LPNumber]) -> OptimizationResult
@@ -129,7 +129,7 @@ maximize(c: Sequence[LPNumber]) -> OptimizationResult
 
 ### `LinearProgramming.minimize`
 
-[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L246)
+[LinearProgramming のメソッド](#linearprogramming-メソッド) · [ソース](../linear.py#L249)
 
 ```python
 minimize(c: Sequence[LPNumber]) -> OptimizationResult
@@ -139,7 +139,7 @@ minimize(c: Sequence[LPNumber]) -> OptimizationResult
 
 ## `IntegerProgramming`
 
-[メソッド](#integerprogramming-メソッド) · [ソース](../linear.py#L252)
+[メソッド](#integerprogramming-メソッド) · [ソース](../linear.py#L255)
 
 線形緩和で厳密な限界値を求め、双対シンプレックス法で前回の解を再利用しながら、有理数係数の混合整数線形計画問題を解きます。
 
@@ -184,7 +184,7 @@ ip.maximize([3, 2]).solution  # => [1, 1]
 
 ### `IntegerProgramming.set_integer`
 
-[IntegerProgramming のメソッド](#integerprogramming-メソッド) · [ソース](../linear.py#L288)
+[IntegerProgramming のメソッド](#integerprogramming-メソッド) · [ソース](../linear.py#L291)
 
 ```python
 set_integer(i: int, enabled: bool = True) -> None
@@ -194,7 +194,7 @@ set_integer(i: int, enabled: bool = True) -> None
 
 ### `IntegerProgramming.set_binary`
 
-[IntegerProgramming のメソッド](#integerprogramming-メソッド) · [ソース](../linear.py#L294)
+[IntegerProgramming のメソッド](#integerprogramming-メソッド) · [ソース](../linear.py#L297)
 
 ```python
 set_binary(i: int) -> None
@@ -204,7 +204,7 @@ set_binary(i: int) -> None
 
 ## `linear_programming_2d`
 
-[ソース](../linear.py#L398)
+[ソース](../linear.py#L401)
 
 上下限のない実数変数 x、y について、整数係数の制約 a*x + b*y <= c のもとで p*x + q*y を最適化します。
 
@@ -234,7 +234,7 @@ linear_programming_2d([(2, 1, 4), (1, 2, 4)], (1, 1)).value  # => Rational(8, 3)
 
 ## `linear_programming_3d`
 
-[ソース](../linear.py#L480)
+[ソース](../linear.py#L443)
 
 上下限のない実数変数 x、y、z について、制約 a*x + b*y + c*z <= d のもとで線形関数を最適化します。
 

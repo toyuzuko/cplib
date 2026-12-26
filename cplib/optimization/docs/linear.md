@@ -38,7 +38,7 @@ result.status, result.value, result.solution  # => ('UNBOUNDED', None, None)
 
 ## `LinearProgramming`
 
-[Methods](#linearprogramming-methods) · [Source](../linear.py#L146)
+[Methods](#linearprogramming-methods) · [Source](../linear.py#L37)
 
 Solve a dense linear program by two-phase simplex.
 
@@ -83,7 +83,7 @@ lp.minimize([3, 2]).value  # => Rational(3, 1)
 
 ### `LinearProgramming.add_leq`
 
-[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L190)
+[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L191)
 
 ```python
 add_leq(a: Sequence[LPNumber], b: LPNumber) -> None
@@ -93,7 +93,7 @@ Add a dot x <= b.
 
 ### `LinearProgramming.add_geq`
 
-[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L194)
+[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L195)
 
 ```python
 add_geq(a: Sequence[LPNumber], b: LPNumber) -> None
@@ -103,7 +103,7 @@ Add a dot x >= b.
 
 ### `LinearProgramming.add_eq`
 
-[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L198)
+[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L199)
 
 ```python
 add_eq(a: Sequence[LPNumber], b: LPNumber) -> None
@@ -113,7 +113,7 @@ Add a dot x == b.
 
 ### `LinearProgramming.set_bounds`
 
-[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L203)
+[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L204)
 
 ```python
 set_bounds(i: int, lower: LPNumber | None, upper: LPNumber | None) -> None
@@ -123,7 +123,7 @@ Replace both bounds on variable i. Contradictory bounds imply infeasibility.
 
 ### `LinearProgramming.maximize`
 
-[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L242)
+[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L245)
 
 ```python
 maximize(c: Sequence[LPNumber]) -> OptimizationResult
@@ -133,7 +133,7 @@ Maximize c dot x without changing the model.
 
 ### `LinearProgramming.minimize`
 
-[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L246)
+[LinearProgramming methods](#linearprogramming-methods) · [Source](../linear.py#L249)
 
 ```python
 minimize(c: Sequence[LPNumber]) -> OptimizationResult
@@ -143,7 +143,7 @@ Minimize c dot x without changing the model.
 
 ## `IntegerProgramming`
 
-[Methods](#integerprogramming-methods) · [Source](../linear.py#L252)
+[Methods](#integerprogramming-methods) · [Source](../linear.py#L255)
 
 Solve a rational MILP with exact LP bounds and dual simplex warm starts.
 
@@ -191,7 +191,7 @@ Inherits methods from [`LinearProgramming`](#linearprogramming).
 
 ### `IntegerProgramming.set_integer`
 
-[IntegerProgramming methods](#integerprogramming-methods) · [Source](../linear.py#L288)
+[IntegerProgramming methods](#integerprogramming-methods) · [Source](../linear.py#L291)
 
 ```python
 set_integer(i: int, enabled: bool = True) -> None
@@ -201,7 +201,7 @@ Require integrality, or allow continuous values if disabled.
 
 ### `IntegerProgramming.set_binary`
 
-[IntegerProgramming methods](#integerprogramming-methods) · [Source](../linear.py#L294)
+[IntegerProgramming methods](#integerprogramming-methods) · [Source](../linear.py#L297)
 
 ```python
 set_binary(i: int) -> None
@@ -211,7 +211,7 @@ Mark variable i integral and replace its bounds with [0, 1].
 
 ## `linear_programming_2d`
 
-[Source](../linear.py#L398)
+[Source](../linear.py#L401)
 
 Optimize p*x + q*y over unrestricted reals with integer half-planes a*x + b*y <= c.
 
@@ -242,7 +242,7 @@ linear_programming_2d([(2, 1, 4), (1, 2, 4)], (1, 1)).value  # => Rational(8, 3)
 
 ## `linear_programming_3d`
 
-[Source](../linear.py#L480)
+[Source](../linear.py#L443)
 
 Optimize a linear form over unrestricted x,y,z subject to a*x + b*y + c*z <= d.
 

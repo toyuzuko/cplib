@@ -312,5 +312,15 @@
   "Variable i ranges from zero through domain_sizes[i]-1. Each factor is (scope, table) with distinct variable IDs and scores in itertools.product order, last variable varying fastest. An empty scope gives a constant.": "変数 i は 0 から domain_sizes[i]-1 までの値を取ります。各項は (scope, table) で、scope に重複のない変数番号列、table に最後の変数が最も速く変化する itertools.product 順の得点を指定します。空の scope は定数項を表します。",
   "Each scope induces a clique for automatic tree decomposition. To reuse a decomposition, every scope must fit in a bag. Return None if the width or total number of bag assignments exceeds the limits. A returned optimum is exact even when the elimination order was chosen heuristically.": "木分解の自動構築では各 scope の変数同士をすべて結びます。分解を再利用する場合、各 scope がいずれかのバッグに収まる必要があります。幅か全バッグの総状態数が上限を超えると None を返します。消去順をヒューリスティックに選んだ場合も、返す最適値は厳密です。",
   "Besides decomposition, O(L + sum over bags of (1+f) (b+s)) expected, for input size L, bag size b, bag states s and f factors processed there, including messages from children.": "木分解の構築に加え、入力サイズ L、各バッグの大きさ b、状態数 s、子から届く表を含む処理項数 f に対して期待 O(L + Σ (1+f) (b+s))。総和は全バッグについて取ります。",
-  "O(L + sum of bag sizes and bag states).": "O(L + 全バッグの大きさの総和 + 全バッグの状態数の総和)。"
+  "O(L + sum of bag sizes and bag states).": "O(L + 全バッグの大きさの総和 + 全バッグの状態数の総和)。",
+  "Use [BoundedIntegerTwoSatSolver](docs/sat.md#boundedintegertwosatsolver) when each integer lies between 0 and a small M. Each variable uses M Boolean tests of the form `x >= t`. For example, `x + y >= 3` for nonnegative integers requires `x >= 1 or y >= 3`, `x >= 2 or y >= 2` and `x >= 3 or y >= 1`. See [ABC277 Ex](../../test/atcoder/abc277ex/bounded_integer_two_sat.py).": "各変数が 0 以上 M 以下の整数で M が小さいときに [BoundedIntegerTwoSatSolver](docs/sat.md#boundedintegertwosatsolver) を使えます。変数ごとに `x >= t` という M 個の条件を真偽値で表します。例えば、非負整数について `x + y >= 3` は、`x >= 1 または y >= 3`、`x >= 2 または y >= 2`、`x >= 3 または y >= 1` の 3 条件をすべて満たすことと同じです。[ABC277 Ex](../../test/atcoder/abc277ex/bounded_integer_two_sat.py) に使用例があります。",
+  "Solve bounds on sums and differences of two bounded integers using 2-SAT.": "値域が限られた整数変数 2 個の和や差に上下限を指定し、2-SAT で解きます。",
+  "Each variable ranges from 0 to M inclusive. The M Boolean variables for x represent ``x >= 1`` through ``x >= M``. For example, x = 2 when M = 3 has the truth values True, True, False.": "各変数は 0 以上 M 以下です。整数変数 x を ``x >= 1`` から ``x >= M`` までの M 個の真偽値で表します。例えば M = 3 のとき、x = 2 は順に True、True、False です。",
+  "Create n integer variables with common upper bound M = maximum.": "共通の上限を M = maximum とする整数変数を n 個作ります。",
+  "If n or maximum is negative.": "n または maximum が負の場合。",
+  "O((n + q) M + 1) for n variables and q constraints.": "変数 n 個、制約 q 個に対して O((n + q) M + 1)。",
+  "Constrain ``lower <= x[i] + x[j] <= upper``, omitting None bounds.": "``lower <= x[i] + x[j] <= upper`` を課します。None にした側の制約は省きます。",
+  "Constrain ``lower <= x[i] - x[j] <= upper``, omitting None bounds.": "``lower <= x[i] - x[j] <= upper`` を課します。None にした側の制約は省きます。",
+  "Return one integer assignment or None if no assignment exists.": "条件を満たす整数の割り当てを 1 つ返します。解がない場合は None を返します。",
+  "If a variable index is out of range.": "変数の添字が範囲外の場合。"
 }

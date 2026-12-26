@@ -6,7 +6,7 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../sat.py)
 
-[`TwoSatResult`](#twosatresult) · [`TwoSatSolver`](#twosatsolver) · [`ThreeSatResult`](#threesatresult) · [`CnfSatResult`](#cnfsatresult) · [`ThreeSatSolver`](#threesatsolver) · [`CnfSatSolver`](#cnfsatsolver) · [`MaxSatResult`](#maxsatresult) · [`MaxSatSolver`](#maxsatsolver)
+[`TwoSatResult`](#twosatresult) · [`TwoSatSolver`](#twosatsolver) · [`BoundedIntegerTwoSatSolver`](#boundedintegertwosatsolver) · [`ThreeSatResult`](#threesatresult) · [`CnfSatResult`](#cnfsatresult) · [`ThreeSatSolver`](#threesatsolver) · [`CnfSatSolver`](#cnfsatsolver) · [`MaxSatResult`](#maxsatresult) · [`MaxSatSolver`](#maxsatsolver)
 
 ## `TwoSatResult`
 
@@ -151,9 +151,96 @@ solve() -> TwoSatResult
 
 **時間計算量** — ``O(n + m)``
 
+## `BoundedIntegerTwoSatSolver`
+
+[メソッド](#boundedintegertwosatsolver-メソッド) · [ソース](../sat.py#L143)
+
+値域が限られた整数変数 2 個の和や差に上下限を指定し、2-SAT で解きます。
+
+各変数は 0 以上 M 以下です。整数変数 x を ``x >= 1`` から ``x >= M`` までの M 個の真偽値で表します。例えば M = 3 のとき、x = 2 は順に True、True、False です。
+
+```python
+BoundedIntegerTwoSatSolver(n: int, maximum: int)
+```
+
+共通の上限を M = maximum とする整数変数を n 個作ります。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | n または maximum が負の場合。 |
+
+**構築時間** — O(n M + 1)
+
+**空間計算量** — 変数 n 個、制約 q 個に対して O((n + q) M + 1)。
+
+**使用例**
+
+```python
+from cplib.optimization import BoundedIntegerTwoSatSolver
+
+solver = BoundedIntegerTwoSatSolver(2, 4)
+solver.add_sum(0, 1, 5, 5)
+solver.add_difference(0, 1, 1, 1)
+solver.solve()  # => [3, 2]
+solver.add_sum(0, 0, upper=5)
+solver.solve() is None  # => True
+```
+
+### `BoundedIntegerTwoSatSolver` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`add_sum`](#boundedintegertwosatsolveradd_sum) | ``lower <= x[i] + x[j] <= upper`` を課します。None にした側の制約は省きます。 | O(M + 1) |
+| [`add_difference`](#boundedintegertwosatsolveradd_difference) | ``lower <= x[i] - x[j] <= upper`` を課します。None にした側の制約は省きます。 | O(M + 1) |
+| [`solve`](#boundedintegertwosatsolversolve) | 条件を満たす整数の割り当てを 1 つ返します。解がない場合は None を返します。 | O(n + (n + q) M + 1) |
+
+### `BoundedIntegerTwoSatSolver.add_sum`
+
+[BoundedIntegerTwoSatSolver のメソッド](#boundedintegertwosatsolver-メソッド) · [ソース](../sat.py#L185)
+
+```python
+add_sum(i: int, j: int, lower: int | None = None, upper: int | None = None) -> None
+```
+
+``lower <= x[i] + x[j] <= upper`` を課します。None にした側の制約は省きます。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | 変数の添字が範囲外の場合。 |
+
+**時間計算量** — O(M + 1)
+
+### `BoundedIntegerTwoSatSolver.add_difference`
+
+[BoundedIntegerTwoSatSolver のメソッド](#boundedintegertwosatsolver-メソッド) · [ソース](../sat.py#L196)
+
+```python
+add_difference(i: int, j: int, lower: int | None = None, upper: int | None = None) -> None
+```
+
+``lower <= x[i] - x[j] <= upper`` を課します。None にした側の制約は省きます。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | 変数の添字が範囲外の場合。 |
+
+**時間計算量** — O(M + 1)
+
+### `BoundedIntegerTwoSatSolver.solve`
+
+[BoundedIntegerTwoSatSolver のメソッド](#boundedintegertwosatsolver-メソッド) · [ソース](../sat.py#L241)
+
+```python
+solve() -> list[int] | None
+```
+
+条件を満たす整数の割り当てを 1 つ返します。解がない場合は None を返します。
+
+**時間計算量** — O(n + (n + q) M + 1)
+
 ## `ThreeSatResult`
 
-[メソッド](#threesatresult-メソッド) · [ソース](../sat.py#L147)
+[メソッド](#threesatresult-メソッド) · [ソース](../sat.py#L260)
 
 3-SAT の求解結果。
 
@@ -187,7 +274,7 @@ solver.solve().assignment  # => [False]
 
 ### `ThreeSatResult.__bool__`
 
-[ThreeSatResult のメソッド](#threesatresult-メソッド) · [ソース](../sat.py#L167)
+[ThreeSatResult のメソッド](#threesatresult-メソッド) · [ソース](../sat.py#L280)
 
 ```python
 __bool__() -> bool
@@ -197,7 +284,7 @@ __bool__() -> bool
 
 ### `ThreeSatResult.__repr__`
 
-[ThreeSatResult のメソッド](#threesatresult-メソッド) · [ソース](../sat.py#L171)
+[ThreeSatResult のメソッド](#threesatresult-メソッド) · [ソース](../sat.py#L284)
 
 ```python
 __repr__() -> str
@@ -205,7 +292,7 @@ __repr__() -> str
 
 ## `CnfSatResult`
 
-[メソッド](#cnfsatresult-メソッド) · [ソース](../sat.py#L175)
+[メソッド](#cnfsatresult-メソッド) · [ソース](../sat.py#L288)
 
 3-SAT への帰着で解いた一般の CNF-SAT の結果。
 
@@ -241,7 +328,7 @@ result.satisfiable, result.assignment  # => (False, None)
 
 ### `CnfSatResult.__bool__`
 
-[CnfSatResult のメソッド](#cnfsatresult-メソッド) · [ソース](../sat.py#L197)
+[CnfSatResult のメソッド](#cnfsatresult-メソッド) · [ソース](../sat.py#L310)
 
 ```python
 __bool__() -> bool
@@ -249,7 +336,7 @@ __bool__() -> bool
 
 ### `CnfSatResult.__repr__`
 
-[CnfSatResult のメソッド](#cnfsatresult-メソッド) · [ソース](../sat.py#L200)
+[CnfSatResult のメソッド](#cnfsatresult-メソッド) · [ソース](../sat.py#L313)
 
 ```python
 __repr__() -> str
@@ -257,7 +344,7 @@ __repr__() -> str
 
 ## `ThreeSatSolver`
 
-[メソッド](#threesatsolver-メソッド) · [ソース](../sat.py#L204) · [AOJ · magical_switches](../../../test/aoj/magical_switches.test.py)
+[メソッド](#threesatsolver-メソッド) · [ソース](../sat.py#L317) · [AOJ · magical_switches](../../../test/aoj/magical_switches.test.py)
 
 単位伝播付きのバックトラック探索を反復処理で実装した 3-SAT ソルバー。
 
@@ -305,7 +392,7 @@ bool(solver.solve())  # => True
 
 ### `ThreeSatSolver.add_clause`
 
-[ThreeSatSolver のメソッド](#threesatsolver-メソッド) · [ソース](../sat.py#L243)
+[ThreeSatSolver のメソッド](#threesatsolver-メソッド) · [ソース](../sat.py#L356)
 
 ```python
 add_clause(i: int, f: bool, j: int, g: bool, k: int, h: bool) -> None
@@ -332,7 +419,7 @@ add_clause(i: int, f: bool, j: int, g: bool, k: int, h: bool) -> None
 
 ### `ThreeSatSolver.solve`
 
-[ThreeSatSolver のメソッド](#threesatsolver-メソッド) · [ソース](../sat.py#L293)
+[ThreeSatSolver のメソッド](#threesatsolver-メソッド) · [ソース](../sat.py#L406)
 
 ```python
 solve() -> ThreeSatResult
@@ -348,7 +435,7 @@ solve() -> ThreeSatResult
 
 ## `CnfSatSolver`
 
-[メソッド](#cnfsatsolver-メソッド) · [ソース](../sat.py#L406)
+[メソッド](#cnfsatsolver-メソッド) · [ソース](../sat.py#L519)
 
 Tseitin 型の変換で 3-SAT に帰着する一般の CNF-SAT ソルバー。
 
@@ -400,7 +487,7 @@ bool(solver.solve())  # => True
 
 ### `CnfSatSolver.add_clause`
 
-[CnfSatSolver のメソッド](#cnfsatsolver-メソッド) · [ソース](../sat.py#L452)
+[CnfSatSolver のメソッド](#cnfsatsolver-メソッド) · [ソース](../sat.py#L565)
 
 ```python
 add_clause(literals: list[tuple[int, bool]]) -> None
@@ -422,7 +509,7 @@ add_clause(literals: list[tuple[int, bool]]) -> None
 
 ### `CnfSatSolver.solve`
 
-[CnfSatSolver のメソッド](#cnfsatsolver-メソッド) · [ソース](../sat.py#L471)
+[CnfSatSolver のメソッド](#cnfsatsolver-メソッド) · [ソース](../sat.py#L584)
 
 ```python
 solve() -> CnfSatResult
@@ -438,7 +525,7 @@ CNF-SAT のインスタンスを解きます。
 
 ## `MaxSatResult`
 
-[メソッド](#maxsatresult-メソッド) · [ソース](../sat.py#L529)
+[メソッド](#maxsatresult-メソッド) · [ソース](../sat.py#L642)
 
 満たしたソフト節の重みの最大合計と、その値を達成する割り当て。ハード節を同時に満たせない場合はどちらも None です。
 
@@ -468,7 +555,7 @@ result.value, result.assignment  # => (0, [False])
 
 ### `MaxSatResult.__bool__`
 
-[MaxSatResult のメソッド](#maxsatresult-メソッド) · [ソース](../sat.py#L546)
+[MaxSatResult のメソッド](#maxsatresult-メソッド) · [ソース](../sat.py#L659)
 
 ```python
 __bool__() -> bool
@@ -476,7 +563,7 @@ __bool__() -> bool
 
 ## `MaxSatSolver`
 
-[メソッド](#maxsatsolver-メソッド) · [ソース](../sat.py#L550)
+[メソッド](#maxsatsolver-メソッド) · [ソース](../sat.py#L663)
 
 すべてのハード節を満たしつつ、満たしたソフト節の重みの合計を最大化します。
 
@@ -512,7 +599,7 @@ s.solve()  # => MaxSatResult(value=10, assignment=[True, False])
 
 ### `MaxSatSolver.add_hard_clause`
 
-[MaxSatSolver のメソッド](#maxsatsolver-メソッド) · [ソース](../sat.py#L588)
+[MaxSatSolver のメソッド](#maxsatsolver-メソッド) · [ソース](../sat.py#L701)
 
 ```python
 add_hard_clause(literals: Iterable[tuple[int, bool]]) -> None
@@ -522,7 +609,7 @@ add_hard_clause(literals: Iterable[tuple[int, bool]]) -> None
 
 ### `MaxSatSolver.add_soft_clause`
 
-[MaxSatSolver のメソッド](#maxsatsolver-メソッド) · [ソース](../sat.py#L592)
+[MaxSatSolver のメソッド](#maxsatsolver-メソッド) · [ソース](../sat.py#L705)
 
 ```python
 add_soft_clause(literals: Iterable[tuple[int, bool]], weight: int = 1) -> None
@@ -532,7 +619,7 @@ add_soft_clause(literals: Iterable[tuple[int, bool]], weight: int = 1) -> None
 
 ### `MaxSatSolver.solve`
 
-[MaxSatSolver のメソッド](#maxsatsolver-メソッド) · [ソース](../sat.py#L598)
+[MaxSatSolver のメソッド](#maxsatsolver-メソッド) · [ソース](../sat.py#L711)
 
 ```python
 solve() -> MaxSatResult

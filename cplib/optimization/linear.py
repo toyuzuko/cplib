@@ -34,115 +34,6 @@ class OptimizationResult(NamedTuple):
     solution: list[LPNumber] | None = None
 
 
-class _Tableau(Generic[_T]):
-    """Dictionary with basic = rhs - coefficients * nonbasic, objective last."""
-
-    def __init__(self, rows: list[list[_T]], objective: list[_T], eps: _T, one: _T) -> None:
-        n = len(objective)
-        self.basic = list(range(n, n + len(rows)))
-        self.free = list(range(n))
-        self.rows: list[list[_T]] = rows
-        self.one: _T = one
-        self.zero: _T = one - one
-        self.rows.append([-x for x in objective] + [self.zero])
-        self.eps: _T = eps
-
-    def _pivot(self, i: int, j: int) -> None:
-        row = self.rows[i]
-        inv = self.one / row[j]
-        row[j] = self.one
-        for k in range(len(row)):
-            row[k] *= inv
-        for r, other in enumerate(self.rows):
-            if r == i or not other[j]:
-                continue
-            factor = other[j]
-            other[j] = self.zero
-            for k in range(len(row)):
-                other[k] -= factor * row[k]
-        self.free[j], self.basic[i] = self.basic[i], self.free[j]
-
-    def _primal(self) -> bool:
-        # Bland's rule breaks ties by variable ID, including slack variables.
-        while True:
-            cost = self.rows[-1]
-            j = min((j for j in range(len(self.free)) if cost[j] < -self.eps),
-                    key=self.free.__getitem__, default=-1)
-            if j < 0:
-                return True
-            i = min((i for i in range(len(self.basic)) if self.rows[i][j] > self.eps),
-                    key=lambda i: (self.rows[i][-1] / self.rows[i][j], self.basic[i]), default=-1)
-            if i < 0:
-                return False
-            self._pivot(i, j)
-
-    def solve(self) -> _Status:
-        if self.basic:
-            i = min(range(len(self.basic)), key=lambda i: self.rows[i][-1])
-            if self.rows[i][-1] < -self.eps:
-                # Add one artificial variable t to all slacks and maximize -t.
-                one = self.one
-                for row in self.rows[:-1]:
-                    row.insert(-1, -one)
-                self.rows[-1].insert(-1, self.zero)
-                self.rows.append([self.zero] * len(self.free) + [one, self.zero])
-                self.free.append(-1)
-                self._pivot(i, len(self.free) - 1)
-                if not self._primal() or self.rows[-1][-1] < -self.eps:
-                    return 'INFEASIBLE'
-                self.rows.pop()
-                if -1 in self.basic:
-                    i = self.basic.index(-1)
-                    j = max(range(len(self.free)), key=lambda j: abs(self.rows[i][j]))
-                    if self.rows[i][j] > self.eps or self.rows[i][j] < -self.eps:
-                        self._pivot(i, j)
-                    else:
-                        self.basic.pop(i)
-                        self.rows.pop(i)
-                if -1 in self.free:
-                    j = self.free.index(-1)
-                    self.free.pop(j)
-                    for row in self.rows:
-                        row.pop(j)
-        return 'OPTIMAL' if self._primal() else 'UNBOUNDED'
-
-    def solution(self, n: int, negatives: dict[int, int]) -> list[_T]:
-        values = {v: self.rows[i][-1] for i, v in enumerate(self.basic)}
-        return [values.get(i, self.zero) - values.get(negatives.get(i, -1), self.zero) for i in range(n)]
-
-    def branch(self: _Tableau[Rational], var: int, negative: int | None, sign: int, rhs: int) -> _Tableau[Rational] | None:
-        """Add sign * x[var] <= rhs to an exact optimum and run dual simplex."""
-        child = copy(self)
-        child.basic = self.basic.copy()
-        child.free = self.free.copy()
-        child.rows = [r.copy() for r in self.rows]
-        cut = [self.zero] * len(self.free)
-        cut.append(Rational(rhs, 1))
-        for v, coefficient in ((var, sign), (negative, -sign)):
-            if v is None:
-                continue
-            if v in self.free:
-                cut[self.free.index(v)] += coefficient
-            else:
-                row = self.rows[self.basic.index(v)]
-                for j in range(len(cut)):
-                    cut[j] -= coefficient * row[j]
-        child.basic.append(len(self.basic) + len(self.free))
-        child.rows.insert(-1, cut)
-        while True:
-            i = min((i for i in range(len(child.basic)) if child.rows[i][-1] < 0),
-                    key=child.basic.__getitem__, default=-1)
-            if i < 0:
-                return child
-            row = child.rows[i]
-            cost = child.rows[-1]
-            j = min((j for j in range(len(child.free)) if row[j] < 0),
-                    key=lambda j: (-cost[j] / row[j], child.free[j]), default=-1)
-            if j < 0:
-                return None
-            child._pivot(i, j)
-
-
 class LinearProgramming:
     """Solve a dense linear program by two-phase simplex.
 
@@ -167,6 +58,116 @@ class LinearProgramming:
         >>> lp.minimize([3, 2]).value
         Rational(3, 1)
     """
+
+    class _Tableau(Generic[_T]):
+        """Dictionary with basic = rhs - coefficients * nonbasic, objective last."""
+
+        def __init__(self, rows: list[list[_T]], objective: list[_T], eps: _T, one: _T) -> None:
+            n = len(objective)
+            self.basic = list(range(n, n + len(rows)))
+            self.free = list(range(n))
+            self.rows: list[list[_T]] = rows
+            self.one: _T = one
+            self.zero: _T = one - one
+            self.rows.append([-x for x in objective] + [self.zero])
+            self.eps: _T = eps
+
+        def _pivot(self, i: int, j: int) -> None:
+            row = self.rows[i]
+            inv = self.one / row[j]
+            row[j] = self.one
+            for k in range(len(row)):
+                row[k] *= inv
+            for r, other in enumerate(self.rows):
+                if r == i or not other[j]:
+                    continue
+                factor = other[j]
+                other[j] = self.zero
+                for k in range(len(row)):
+                    other[k] -= factor * row[k]
+            self.free[j], self.basic[i] = self.basic[i], self.free[j]
+
+        def _primal(self) -> bool:
+            # Bland's rule breaks ties by variable ID, including slack variables.
+            while True:
+                cost = self.rows[-1]
+                j = min((j for j in range(len(self.free)) if cost[j] < -self.eps),
+                        key=self.free.__getitem__, default=-1)
+                if j < 0:
+                    return True
+                i = min((i for i in range(len(self.basic)) if self.rows[i][j] > self.eps),
+                        key=lambda i: (self.rows[i][-1] / self.rows[i][j], self.basic[i]), default=-1)
+                if i < 0:
+                    return False
+                self._pivot(i, j)
+
+        def solve(self) -> _Status:
+            if self.basic:
+                i = min(range(len(self.basic)), key=lambda i: self.rows[i][-1])
+                if self.rows[i][-1] < -self.eps:
+                    # Add one artificial variable t to all slacks and maximize -t.
+                    one = self.one
+                    for row in self.rows[:-1]:
+                        row.insert(-1, -one)
+                    self.rows[-1].insert(-1, self.zero)
+                    self.rows.append([self.zero] * len(self.free) + [one, self.zero])
+                    self.free.append(-1)
+                    self._pivot(i, len(self.free) - 1)
+                    if not self._primal() or self.rows[-1][-1] < -self.eps:
+                        return 'INFEASIBLE'
+                    self.rows.pop()
+                    if -1 in self.basic:
+                        i = self.basic.index(-1)
+                        j = max(range(len(self.free)), key=lambda j: abs(self.rows[i][j]))
+                        if self.rows[i][j] > self.eps or self.rows[i][j] < -self.eps:
+                            self._pivot(i, j)
+                        else:
+                            self.basic.pop(i)
+                            self.rows.pop(i)
+                    if -1 in self.free:
+                        j = self.free.index(-1)
+                        self.free.pop(j)
+                        for row in self.rows:
+                            row.pop(j)
+            return 'OPTIMAL' if self._primal() else 'UNBOUNDED'
+
+        def solution(self, n: int, negatives: dict[int, int]) -> list[_T]:
+            values = {v: self.rows[i][-1] for i, v in enumerate(self.basic)}
+            return [values.get(i, self.zero) - values.get(negatives.get(i, -1), self.zero) for i in range(n)]
+
+        def branch(
+            self: LinearProgramming._Tableau[Rational], var: int, negative: int | None, sign: int, rhs: int
+        ) -> LinearProgramming._Tableau[Rational] | None:
+            """Add sign * x[var] <= rhs to an exact optimum and run dual simplex."""
+            child = copy(self)
+            child.basic = self.basic.copy()
+            child.free = self.free.copy()
+            child.rows = [r.copy() for r in self.rows]
+            cut = [self.zero] * len(self.free)
+            cut.append(Rational(rhs, 1))
+            for v, coefficient in ((var, sign), (negative, -sign)):
+                if v is None:
+                    continue
+                if v in self.free:
+                    cut[self.free.index(v)] += coefficient
+                else:
+                    row = self.rows[self.basic.index(v)]
+                    for j in range(len(cut)):
+                        cut[j] -= coefficient * row[j]
+            child.basic.append(len(self.basic) + len(self.free))
+            child.rows.insert(-1, cut)
+            while True:
+                i = min((i for i in range(len(child.basic)) if child.rows[i][-1] < 0),
+                        key=child.basic.__getitem__, default=-1)
+                if i < 0:
+                    return child
+                row = child.rows[i]
+                cost = child.rows[-1]
+                j = min((j for j in range(len(child.free)) if row[j] < 0),
+                        key=lambda j: (-cost[j] / row[j], child.free[j]), default=-1)
+                if j < 0:
+                    return None
+                child._pivot(i, j)
 
     def __init__(self, n: int, *, exact: bool = False, eps: float = 1e-9) -> None:
         if n < 0 or not isfinite(eps) or eps < 0:
@@ -207,7 +208,9 @@ class LinearProgramming:
         self._bounds[i] = (None if lower is None else self._number(lower),
                            None if upper is None else self._number(upper))
 
-    def _tableau(self, c: list[LPNumber], convert: Callable[[LPNumber], _T], eps: _T) -> tuple[_Tableau[_T], dict[int, int]]:
+    def _tableau(
+        self, c: list[LPNumber], convert: Callable[[LPNumber], _T], eps: _T
+    ) -> tuple[LinearProgramming._Tableau[_T], dict[int, int]]:
         # Split variables that can be negative into a difference of two columns.
         neg: dict[int, int] = {}
         rows = self._rows.copy()
@@ -227,7 +230,7 @@ class LinearProgramming:
             coefficients = [convert(v) for v in row[:-1]]
             matrix.append(coefficients + [-coefficients[i] for i in neg] + [convert(row[-1])])
         objective = [convert(v) for v in c] + [-convert(c[i]) for i in neg]
-        return _Tableau(matrix, objective, eps, convert(1)), neg
+        return LinearProgramming._Tableau(matrix, objective, eps, convert(1)), neg
 
     def _solve(self, c: list[LPNumber]) -> OptimizationResult:
         if self._exact:
@@ -437,46 +440,6 @@ def linear_programming_2d(constraints: Iterable[tuple[int, int, int]], objective
     return OptimizationResult('OPTIMAL', -value if minimize else value, [Rational(x, z), Rational(y, z)])
 
 
-def _integer_plane(a: LPNumber, b: LPNumber, c: LPNumber, d: LPNumber) -> tuple[int, int, int, int]:
-    if isinstance(a, int) and isinstance(b, int) and isinstance(c, int) and isinstance(d, int):
-        return a, b, c, d
-    ratios = [Rational.from_finite(v).as_integer_ratio() for v in (a, b, c, d)]
-    scale = lcm(*(den for _, den in ratios))
-    x, y, z, w = (num * (scale // den) for num, den in ratios)
-    return x, y, z, w
-
-
-def _boxed_lp_3d(rows: list[tuple[int, int, int, int]], objective: tuple[int, int, int],
-                 size: int) -> tuple[int, int, int, int] | None:
-    point = [size if v >= 0 else -size for v in objective]
-    den = 1
-    for index, plane in enumerate(rows):
-        a, b, c, d = plane
-        if a * point[0] + b * point[1] + c * point[2] <= d * den:
-            continue
-        if not (a or b or c):
-            return None
-        # Eliminate the last nonzero coordinate. With that choice the 2D
-        # solver's lexicographic ties agree with the original x,y,z order.
-        i, j, k = (0, 1, 2) if c else (0, 2, 1) if b else (1, 2, 0)
-        sign = 1 if plane[k] > 0 else -1
-        u, v, w, h = sign * plane[i], sign * plane[j], abs(plane[k]), sign * d
-        # x[k] = (h - u*x[i] - v*x[j]) / w. Include its two box faces.
-        projected = [(u, v, size * w + h), (-u, -v, size * w - h)]
-        for t in range(index):
-            row = rows[t]
-            projected.append((w * row[i] - u * row[k], w * row[j] - v * row[k], w * row[3] - h * row[k]))
-        p = w * objective[i] - u * objective[k]
-        q = w * objective[j] - v * objective[k]
-        result = _boxed_lp(projected, p, q, size)
-        if result is None:
-            return None
-        x, y, z = result
-        point[i], point[j], point[k] = w * x, w * y, h * z - u * x - v * y
-        den = w * z
-    return point[0], point[1], point[2], den
-
-
 def linear_programming_3d(constraints: Iterable[tuple[LPNumber, LPNumber, LPNumber, LPNumber]],
                           objective: tuple[LPNumber, LPNumber, LPNumber], *,
                           minimize: bool = False, seed: int | None = None) -> OptimizationResult:
@@ -496,8 +459,47 @@ def linear_programming_3d(constraints: Iterable[tuple[LPNumber, LPNumber, LPNumb
         >>> linear_programming_3d(rows, (1, 1, 1)).value
         Rational(15, 2)
     """
-    rows = [_integer_plane(*row) for row in constraints]
-    p, q, r, _ = _integer_plane(*objective, 0)
+
+    def integer_plane(a: LPNumber, b: LPNumber, c: LPNumber, d: LPNumber) -> tuple[int, int, int, int]:
+        if isinstance(a, int) and isinstance(b, int) and isinstance(c, int) and isinstance(d, int):
+            return a, b, c, d
+        ratios = [Rational.from_finite(v).as_integer_ratio() for v in (a, b, c, d)]
+        scale = lcm(*(den for _, den in ratios))
+        x, y, z, w = (num * (scale // den) for num, den in ratios)
+        return x, y, z, w
+
+    def boxed_lp_3d(rows: list[tuple[int, int, int, int]], objective: tuple[int, int, int],
+                     size: int) -> tuple[int, int, int, int] | None:
+        point = [size if v >= 0 else -size for v in objective]
+        den = 1
+        for index, plane in enumerate(rows):
+            a, b, c, d = plane
+            if a * point[0] + b * point[1] + c * point[2] <= d * den:
+                continue
+            if not (a or b or c):
+                return None
+            # Eliminate the last nonzero coordinate. With that choice the 2D
+            # solver's lexicographic ties agree with the original x,y,z order.
+            i, j, k = (0, 1, 2) if c else (0, 2, 1) if b else (1, 2, 0)
+            sign = 1 if plane[k] > 0 else -1
+            u, v, w, h = sign * plane[i], sign * plane[j], abs(plane[k]), sign * d
+            # x[k] = (h - u*x[i] - v*x[j]) / w. Include its two box faces.
+            projected = [(u, v, size * w + h), (-u, -v, size * w - h)]
+            for t in range(index):
+                row = rows[t]
+                projected.append((w * row[i] - u * row[k], w * row[j] - v * row[k], w * row[3] - h * row[k]))
+            p = w * objective[i] - u * objective[k]
+            q = w * objective[j] - v * objective[k]
+            result = _boxed_lp(projected, p, q, size)
+            if result is None:
+                return None
+            x, y, z = result
+            point[i], point[j], point[k] = w * x, w * y, h * z - u * x - v * y
+            den = w * z
+        return point[0], point[1], point[2], den
+
+    rows = [integer_plane(*row) for row in constraints]
+    p, q, r, _ = integer_plane(*objective, 0)
     direction = (-p, -q, -r) if minimize else (p, q, r)
     # Cramer's rule after adding coordinate planes to remove lineality:
     # a finite optimum has a representative with coordinates <= 6*B^3
@@ -505,12 +507,12 @@ def linear_programming_3d(constraints: Iterable[tuple[LPNumber, LPNumber, LPNumb
     bound = max((max(abs(a), abs(b), abs(c), abs(d)) for a, b, c, d in rows), default=0)
     size = 6 * bound**3 + 1
     Random(seed).shuffle(rows)
-    point = _boxed_lp_3d(rows, direction, size)
+    point = boxed_lp_3d(rows, direction, size)
     if point is None:
         return OptimizationResult('INFEASIBLE')
     x, y, z, den = point
     if max(abs(x), abs(y), abs(z)) == size * den:
-        larger = _boxed_lp_3d(rows, direction, 2 * size)
+        larger = boxed_lp_3d(rows, direction, 2 * size)
         assert larger is not None
         a, b, c, other = larger
         p, q, r = direction

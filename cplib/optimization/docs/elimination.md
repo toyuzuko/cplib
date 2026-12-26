@@ -27,7 +27,7 @@ EliminationResult(
 
 ## `variable_elimination`
 
-[Source](../elimination.py#L52)
+[Source](../elimination.py#L29)
 
 Optimize a sum of integer tables over finite-domain variables and recover a witness.
 

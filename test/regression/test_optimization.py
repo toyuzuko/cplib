@@ -3,10 +3,43 @@ from itertools import combinations, product
 import random
 import unittest
 
-from cplib.optimization import IntegerProgramming, LinearProgramming, linear_programming_2d
+from cplib.optimization import BoundedIntegerTwoSatSolver, IntegerProgramming, LinearProgramming, linear_programming_2d
 
 
 class OptimizationTest(unittest.TestCase):
+    def test_bounded_integer_two_sat(self) -> None:
+        rng = random.Random(277)
+        for m in range(5):
+            for _ in range(80):
+                solver = BoundedIntegerTwoSatSolver(3, m)
+                possible = list(product(range(m + 1), repeat=3))
+                for _ in range(5):
+                    i, j = rng.randrange(3), rng.randrange(3)
+                    sign = rng.choice((-1, 1))
+                    bounds = [None, *range(-m - 1, 2 * m + 2)]
+                    lo, hi = rng.choice(bounds), rng.choice(bounds)
+                    if sign == 1:
+                        solver.add_sum(i, j, lo, hi)
+                    else:
+                        solver.add_difference(i, j, lo, hi)
+                    possible = [x for x in possible
+                                if (lo is None or lo <= x[i] + sign * x[j])
+                                and (hi is None or x[i] + sign * x[j] <= hi)]
+                    answer = solver.solve()
+                    if possible:
+                        self.assertIsNotNone(answer)
+                        self.assertIn(tuple(answer), possible)
+                    else:
+                        self.assertIsNone(answer)
+        self.assertEqual(BoundedIntegerTwoSatSolver(0, 0).solve(), [])
+        solver = BoundedIntegerTwoSatSolver(1, 5)
+        solver.add_sum(0, 0, 3, 3)
+        self.assertIsNone(solver.solve())
+        with self.assertRaises(ValueError):
+            BoundedIntegerTwoSatSolver(1, -1)
+        with self.assertRaises(IndexError):
+            solver.add_difference(0, -1, upper=1)
+
     def test_compatibility(self):
         from cplib import algorithm, optimization
         from cplib.algorithm.greedy import fractional_knapsack

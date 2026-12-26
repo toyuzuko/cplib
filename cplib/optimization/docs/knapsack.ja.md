@@ -214,7 +214,7 @@ bounded_knapsack_small_values(items, capacity=8)  # => 10
 
 ## `knapsack`
 
-[ソース](../knapsack.py#L508)
+[ソース](../knapsack.py#L306)
 
 重さの合計が上限以下となる範囲で、価値の合計の最大値を返します。
 
@@ -293,7 +293,7 @@ knapsack(items, 3, limits=[0, 0, 1], restore=True)  # => KnapsackResult(value=7,
 
 ## `fractional_knapsack`
 
-[ソース](../knapsack.py#L664) · [AOJ · ALDS1_15_B](../../../test/aoj/ALDS1_15_B.test.py)
+[ソース](../knapsack.py#L657) · [AOJ · ALDS1_15_B](../../../test/aoj/ALDS1_15_B.test.py)
 
 品物を分割して選べる場合に、価値の合計の最大値を返します。
 
@@ -326,7 +326,7 @@ fractional_knapsack([(10, 2), (12, 4)], capacity=3)  # 10 + 12/4  => 13.0
 
 ## `subset_sum_bitset`
 
-[ソース](../knapsack.py#L716)
+[ソース](../knapsack.py#L709)
 
 ``limit`` 以下の実現可能な部分和を Python の整数の各ビットで表します。
 

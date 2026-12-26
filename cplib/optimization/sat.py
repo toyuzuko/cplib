@@ -140,6 +140,119 @@ class TwoSatSolver:
         return TwoSatResult(True, assignment)
 
 
+class BoundedIntegerTwoSatSolver:
+    """Solve bounds on sums and differences of two bounded integers using 2-SAT.
+
+    Each variable ranges from 0 to M inclusive. The M Boolean variables
+    for x represent ``x >= 1`` through ``x >= M``. For example, x = 2 when
+    M = 3 has the truth values True, True, False.
+
+    Space Complexity:
+        O((n + q) M + 1) for n variables and q constraints.
+
+    Examples:
+        >>> solver = BoundedIntegerTwoSatSolver(2, 4)
+        >>> solver.add_sum(0, 1, 5, 5)
+        >>> solver.add_difference(0, 1, 1, 1)
+        >>> solver.solve()
+        [3, 2]
+        >>> solver.add_sum(0, 0, upper=5)
+        >>> solver.solve() is None
+        True
+    """
+
+    def __init__(self, n: int, maximum: int) -> None:
+        """Create n integer variables with common upper bound M = maximum.
+
+        Raises:
+            ValueError: If n or maximum is negative.
+
+        Time Complexity:
+            O(n M + 1)
+        """
+        if n < 0 or maximum < 0:
+            raise ValueError('n and maximum must be non-negative')
+        self.n = n
+        self.maximum = maximum
+        self._solver = TwoSatSolver(n * maximum)
+        self._infeasible = False
+        # x >= t + 1 implies x >= t.
+        if maximum > 1:
+            for base in range(0, n * maximum, maximum):
+                for i in range(base + 1, base + maximum):
+                    self._solver.add_clause(i, False, i - 1, True)
+
+    def add_sum(self, i: int, j: int, lower: int | None = None, upper: int | None = None) -> None:
+        """Constrain ``lower <= x[i] + x[j] <= upper``, omitting None bounds.
+
+        Raises:
+            IndexError: If a variable index is out of range.
+
+        Time Complexity:
+            O(M + 1)
+        """
+        self._add_bounds(i, j, lower, upper, False)
+
+    def add_difference(self, i: int, j: int, lower: int | None = None, upper: int | None = None) -> None:
+        """Constrain ``lower <= x[i] - x[j] <= upper``, omitting None bounds.
+
+        Raises:
+            IndexError: If a variable index is out of range.
+
+        Time Complexity:
+            O(M + 1)
+        """
+        self._add_bounds(i, j, lower, upper, True)
+
+    def _add_bounds(self, i: int, j: int, lower: int | None, upper: int | None, difference: bool) -> None:
+        if not (0 <= i < self.n and 0 <= j < self.n):
+            raise IndexError('variable index out of range')
+        # x - y = x + (M - y) - M. Complement both terms for an upper bound.
+        shift = self.maximum if difference else 0
+        if lower is not None:
+            self._at_least(i, j, lower + shift, False, difference)
+        if upper is not None:
+            self._at_least(i, j, 2 * self.maximum - upper - shift, True, not difference)
+
+    def _at_least(self, i: int, j: int, bound: int, flip_i: bool, flip_j: bool) -> None:
+        m = self.maximum
+        if bound <= 0 or self._infeasible:
+            return
+        if bound > 2 * m:
+            self._infeasible = True
+            return
+        # A >= t is either x >= t or, for A = M - x, not (x >= M + 1 - t).
+        a, b = i * m, j * m
+        clause = self._solver.add_clause
+        if bound > m:
+            # Even if the other term is M, each term must reach bound - M.
+            t = bound - m
+            x = a + (m - t if flip_i else t - 1)
+            y = b + (m - t if flip_j else t - 1)
+            clause(x, not flip_i, x, not flip_i)
+            clause(y, not flip_j, y, not flip_j)
+        # A + B >= bound iff (A >= t) or (B >= bound + 1 - t) for all t.
+        for t in range(max(1, bound + 1 - m), min(m, bound) + 1):
+            s = bound + 1 - t
+            x = a + (m - t if flip_i else t - 1)
+            y = b + (m - s if flip_j else s - 1)
+            clause(x, not flip_i, y, not flip_j)
+
+    def solve(self) -> list[int] | None:
+        """Return one integer assignment or None if no assignment exists.
+
+        Time Complexity:
+            O(n + (n + q) M + 1)
+        """
+        if self._infeasible:
+            return None
+        assignment = self._solver.solve().assignment
+        if assignment is None:
+            return None
+        m = self.maximum
+        return [sum(assignment[i * m:(i + 1) * m]) for i in range(self.n)]
+
+
 Literal = tuple[int, int]  # (variable index, value 0|1)
 Clause = list[Literal]
 

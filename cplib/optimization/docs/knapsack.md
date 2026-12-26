@@ -221,7 +221,7 @@ bounded_knapsack_small_values(items, capacity=8)  # => 10
 
 ## `knapsack`
 
-[Source](../knapsack.py#L508)
+[Source](../knapsack.py#L306)
 
 Return the maximum obtainable value under a weight limit.
 
@@ -312,7 +312,7 @@ knapsack(items, 3, limits=[0, 0, 1], restore=True)  # => KnapsackResult(value=7,
 
 ## `fractional_knapsack`
 
-[Source](../knapsack.py#L664) · [AOJ · ALDS1_15_B](../../../test/aoj/ALDS1_15_B.test.py)
+[Source](../knapsack.py#L657) · [AOJ · ALDS1_15_B](../../../test/aoj/ALDS1_15_B.test.py)
 
 Return the maximum value obtainable when items can be split.
 
@@ -345,7 +345,7 @@ fractional_knapsack([(10, 2), (12, 4)], capacity=3)  # 10 + 12/4  => 13.0
 
 ## `subset_sum_bitset`
 
-[Source](../knapsack.py#L716)
+[Source](../knapsack.py#L709)
 
 Encode achievable 0/1 subset sums up to ``limit`` in a Python integer.
 
