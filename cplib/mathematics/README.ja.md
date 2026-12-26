@@ -431,9 +431,13 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`KrylovBlockForm`](docs/matrix.ja.md#krylovblockform) | class | 行列のクリロフブロック分解。 |
 | [`MatrixMod`](docs/matrix.ja.md#matrixmod) | class | 法演算を行う行列クラス。 |
 | [`LinearAlgebraFp`](docs/matrix.ja.md#linearalgebrafp) | class | 素数位数の有限体上の密行列。 |
+| [`LUFactorization`](docs/matrix.ja.md#lufactorization) | class | 素数体上の正則行列に対する行交換付き LU 分解。 |
 | [`SparseMatrixMod`](docs/matrix.ja.md#sparsematrixmod) | class | 法演算を行う疎行列。 |
 | [`BitSet`](docs/matrix.ja.md#bitset) | class | 固定幅の整数にビットを詰めて保持するビット集合。 |
+| [`MatrixBinaryField`](docs/matrix.ja.md#matrixbinaryfield) | class | 二元拡大体上の密行列です。既定の体は BinaryField64 です。 |
 | [`MatrixBit`](docs/matrix.ja.md#matrixbit) | class | ビット演算で mod 2 の演算を行う行列クラス。 |
+| [`score_product`](docs/matrix.ja.md#score_product) | function | 整数の min-plus または max-plus 演算で状態遷移を合成します。 |
+| [`score_power`](docs/matrix.ja.md#score_power) | function | ちょうど k 歩の歩道の最小費用または最大費用を求めます。 |
 | [`integer_outer_products`](docs/matrix.ja.md#integer_outer_products) | function | 整数行列を高々 min(n,m) 個の整数ベクトルの外積の和に分解します。 |
 
 ### [`modular.py`](docs/modular.ja.md)

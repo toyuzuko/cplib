@@ -10,7 +10,7 @@
 
 ## `PairSumPlan`
 
-[Methods](#pairsumplan-methods) · [Source](../pair_sums.py#L107)
+[Methods](#pairsumplan-methods) · [Source](../pair_sums.py#L19)
 
 An exact case split and the powers of earlier values required by the score.
 
@@ -30,7 +30,7 @@ PairSumPlan(_pieces: tuple[tuple[tuple[_Test, ...], _Poly], ...], powers: tuple[
 
 ### `PairSumPlan.method`
 
-[PairSumPlan methods](#pairsumplan-methods) · [Source](../pair_sums.py#L119)
+[PairSumPlan methods](#pairsumplan-methods) · [Source](../pair_sums.py#L31)
 
 ```python
 method: str
@@ -40,7 +40,7 @@ Return the data structure selected by the comparisons.
 
 ### `PairSumPlan.report`
 
-[PairSumPlan methods](#pairsumplan-methods) · [Source](../pair_sums.py#L123)
+[PairSumPlan methods](#pairsumplan-methods) · [Source](../pair_sums.py#L35)
 
 ```python
 report() -> str
@@ -50,7 +50,7 @@ Describe the cost for a fixed expression.
 
 ### `PairSumPlan.evaluate`
 
-[PairSumPlan methods](#pairsumplan-methods) · [Source](../pair_sums.py#L128)
+[PairSumPlan methods](#pairsumplan-methods) · [Source](../pair_sums.py#L40)
 
 ```python
 evaluate(values: Sequence[int]) -> int
@@ -60,7 +60,7 @@ Evaluate the score over i < j without reordering the input.
 
 ## `compile_pair_sum`
 
-[Source](../pair_sums.py#L163)
+[Source](../pair_sums.py#L75)
 
 Expand integer arithmetic, nonnegative powers, affine comparisons, abs and max.
 
@@ -84,7 +84,7 @@ compile_pair_sum(lambda x, y: max(0, y-x)**2).powers  # => (0, 1, 2)
 
 ## `pair_sum`
 
-[Source](../pair_sums.py#L203)
+[Source](../pair_sums.py#L202)
 
 Sum score(values[i], values[j]) for i < j using compile_pair_sum.
 

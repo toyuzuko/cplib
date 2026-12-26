@@ -10,7 +10,7 @@
 
 ## `polynomial_matrix_product`
 
-[ソース](../holonomic.py#L20)
+[ソース](../holonomic.py#L13)
 
 `FormalPowerSeriesMod` に設定した素数を法として、行列積 `A(start+n-1) ... A(start)` を返します。
 

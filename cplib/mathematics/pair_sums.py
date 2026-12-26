@@ -15,94 +15,6 @@ _Test = tuple[int, int, int]  # a*x + b*y + c <= 0
 _Score = Callable[[Any, Any], Any]
 
 
-class _Split(Exception):
-    def __init__(self, test: _Test):
-        self.test = test
-
-
-class _Expr:
-    def __init__(self, terms: _Poly, decisions: dict[_Test, bool]):
-        self.terms = {k: v for k, v in terms.items() if v}
-        self.decisions = decisions
-
-    def coerce(self, value: int | _Expr) -> _Expr:
-        if isinstance(value, _Expr):
-            return value
-        return _Expr({(0, 0): index(value)}, self.decisions)
-
-    def __neg__(self) -> _Expr:
-        return _Expr({k: -v for k, v in self.terms.items()}, self.decisions)
-
-    def __add__(self, other: int | _Expr) -> _Expr:
-        terms = self.terms.copy()
-        for k, v in self.coerce(other).terms.items():
-            terms[k] = terms.get(k, 0) + v
-        return _Expr(terms, self.decisions)
-
-    __radd__ = __add__
-
-    def __sub__(self, other: int | _Expr) -> _Expr:
-        return self + -self.coerce(other)
-
-    def __rsub__(self, other: int | _Expr) -> _Expr:
-        return -self + other
-
-    def __mul__(self, other: int | _Expr) -> _Expr:
-        terms: _Poly = {}
-        rhs = self.coerce(other)
-        for (i, j), a in self.terms.items():
-            for (p, q), b in rhs.terms.items():
-                key = i + p, j + q
-                terms[key] = terms.get(key, 0) + a * b
-        return _Expr(terms, self.decisions)
-
-    __rmul__ = __mul__
-
-    def __pow__(self, power: int) -> _Expr:
-        power = index(power)
-        if power < 0:
-            raise ValueError('expected a nonnegative exponent')
-        result, base = self.coerce(1), self
-        while power:
-            if power & 1:
-                result *= base
-            power >>= 1
-            if power:
-                base *= base
-        return result
-
-    def __le__(self, other: int | _Expr) -> bool:
-        terms = (self - other).terms
-        if any(i + j > 1 for i, j in terms):
-            raise ValueError('comparison requires an affine difference')
-        test = terms.get((1, 0), 0), terms.get((0, 1), 0), terms.get((0, 0), 0)
-        if test[0] == test[1] == 0:
-            return test[2] <= 0
-        if test not in self.decisions:
-            raise _Split(test)
-        return self.decisions[test]
-
-    def __lt__(self, other: int | _Expr) -> bool:
-        return self + 1 <= other
-
-    def __gt__(self, other: int | _Expr) -> bool:
-        return not self <= other
-
-    def __ge__(self, other: int | _Expr) -> bool:
-        return not self < other
-
-    def __eq__(self, other: object) -> bool:
-        if not isinstance(other, (int, _Expr)):
-            raise TypeError('expected an integer or pair expression')
-        return self <= other and self >= other
-
-    def __bool__(self) -> bool:
-        raise TypeError('use an explicit affine comparison')
-
-    def __abs__(self) -> _Expr:
-        return self if self >= 0 else -self
-
-
 @dataclass(frozen=True)
 class PairSumPlan:
     """An exact case split and the powers of earlier values required by the score.
@@ -174,6 +86,93 @@ def compile_pair_sum(score: _Score, *, max_pieces: int = 64) -> PairSumPlan:
         >>> compile_pair_sum(lambda x, y: max(0, y-x)**2).powers
         (0, 1, 2)
     """
+
+    class Split(Exception):
+        def __init__(self, test: _Test):
+            self.test = test
+
+    class Expr:
+        def __init__(self, terms: _Poly, decisions: dict[_Test, bool]):
+            self.terms = {k: v for k, v in terms.items() if v}
+            self.decisions = decisions
+
+        def coerce(self, value: int | Expr) -> Expr:
+            if isinstance(value, Expr):
+                return value
+            return Expr({(0, 0): index(value)}, self.decisions)
+
+        def __neg__(self) -> Expr:
+            return Expr({k: -v for k, v in self.terms.items()}, self.decisions)
+
+        def __add__(self, other: int | Expr) -> Expr:
+            terms = self.terms.copy()
+            for k, v in self.coerce(other).terms.items():
+                terms[k] = terms.get(k, 0) + v
+            return Expr(terms, self.decisions)
+
+        __radd__ = __add__
+
+        def __sub__(self, other: int | Expr) -> Expr:
+            return self + -self.coerce(other)
+
+        def __rsub__(self, other: int | Expr) -> Expr:
+            return -self + other
+
+        def __mul__(self, other: int | Expr) -> Expr:
+            terms: _Poly = {}
+            rhs = self.coerce(other)
+            for (i, j), a in self.terms.items():
+                for (p, q), b in rhs.terms.items():
+                    key = i + p, j + q
+                    terms[key] = terms.get(key, 0) + a * b
+            return Expr(terms, self.decisions)
+
+        __rmul__ = __mul__
+
+        def __pow__(self, power: int) -> Expr:
+            power = index(power)
+            if power < 0:
+                raise ValueError('expected a nonnegative exponent')
+            result, base = self.coerce(1), self
+            while power:
+                if power & 1:
+                    result *= base
+                power >>= 1
+                if power:
+                    base *= base
+            return result
+
+        def __le__(self, other: int | Expr) -> bool:
+            terms = (self - other).terms
+            if any(i + j > 1 for i, j in terms):
+                raise ValueError('comparison requires an affine difference')
+            test = terms.get((1, 0), 0), terms.get((0, 1), 0), terms.get((0, 0), 0)
+            if test[0] == test[1] == 0:
+                return test[2] <= 0
+            if test not in self.decisions:
+                raise Split(test)
+            return self.decisions[test]
+
+        def __lt__(self, other: int | Expr) -> bool:
+            return self + 1 <= other
+
+        def __gt__(self, other: int | Expr) -> bool:
+            return not self <= other
+
+        def __ge__(self, other: int | Expr) -> bool:
+            return not self < other
+
+        def __eq__(self, other: object) -> bool:
+            if not isinstance(other, (int, Expr)):
+                raise TypeError('expected an integer or pair expression')
+            return self <= other and self >= other
+
+        def __bool__(self) -> bool:
+            raise TypeError('use an explicit affine comparison')
+
+        def __abs__(self) -> Expr:
+            return self if self >= 0 else -self
+
     if max_pieces < 1:
         raise ValueError('max_pieces must be positive')
     pending: list[dict[_Test, bool]] = [{}]
@@ -181,10 +180,10 @@ def compile_pair_sum(score: _Score, *, max_pieces: int = 64) -> PairSumPlan:
     leaves = 1
     while pending:
         decisions = pending.pop()
-        x, y = _Expr({(1, 0): 1}, decisions), _Expr({(0, 1): 1}, decisions)
+        x, y = Expr({(1, 0): 1}, decisions), Expr({(0, 1): 1}, decisions)
         try:
             terms = x.coerce(score(x, y)).terms
-        except _Split as split:
+        except Split as split:
             leaves += 1
             if leaves > max_pieces:
                 raise ValueError('comparison paths exceed max_pieces')

@@ -10,7 +10,7 @@
 
 ## `PairSumPlan`
 
-[メソッド](#pairsumplan-メソッド) · [ソース](../pair_sums.py#L107)
+[メソッド](#pairsumplan-メソッド) · [ソース](../pair_sums.py#L19)
 
 厳密な場合分けと、集計に必要な先行要素のべき指数。
 
@@ -30,7 +30,7 @@ PairSumPlan(_pieces: tuple[tuple[tuple[_Test, ...], _Poly], ...], powers: tuple[
 
 ### `PairSumPlan.method`
 
-[PairSumPlan のメソッド](#pairsumplan-メソッド) · [ソース](../pair_sums.py#L119)
+[PairSumPlan のメソッド](#pairsumplan-メソッド) · [ソース](../pair_sums.py#L31)
 
 ```python
 method: str
@@ -40,7 +40,7 @@ method: str
 
 ### `PairSumPlan.report`
 
-[PairSumPlan のメソッド](#pairsumplan-メソッド) · [ソース](../pair_sums.py#L123)
+[PairSumPlan のメソッド](#pairsumplan-メソッド) · [ソース](../pair_sums.py#L35)
 
 ```python
 report() -> str
@@ -50,7 +50,7 @@ report() -> str
 
 ### `PairSumPlan.evaluate`
 
-[PairSumPlan のメソッド](#pairsumplan-メソッド) · [ソース](../pair_sums.py#L128)
+[PairSumPlan のメソッド](#pairsumplan-メソッド) · [ソース](../pair_sums.py#L40)
 
 ```python
 evaluate(values: Sequence[int]) -> int
@@ -60,7 +60,7 @@ evaluate(values: Sequence[int]) -> int
 
 ## `compile_pair_sum`
 
-[ソース](../pair_sums.py#L163)
+[ソース](../pair_sums.py#L75)
 
 整数の加減乗算、非負整数乗、アフィン式の比較、abs、max を展開します。
 
@@ -82,7 +82,7 @@ compile_pair_sum(lambda x, y: max(0, y-x)**2).powers  # => (0, 1, 2)
 
 ## `pair_sum`
 
-[ソース](../pair_sums.py#L203)
+[ソース](../pair_sums.py#L202)
 
 compile_pair_sum を使い i < j の組の score(values[i], values[j]) を合計します。
 

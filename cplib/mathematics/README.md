@@ -585,9 +585,13 @@ require a prime modulus.
 | [`KrylovBlockForm`](docs/matrix.md#krylovblockform) | class | Krylov block decomposition of a matrix. |
 | [`MatrixMod`](docs/matrix.md#matrixmod) | class | Matrix class with modular arithmetic. |
 | [`LinearAlgebraFp`](docs/matrix.md#linearalgebrafp) | class | Dense matrix over a prime finite field. |
+| [`LUFactorization`](docs/matrix.md#lufactorization) | class | Row-pivoted LU decomposition of a nonsingular prime-field matrix. |
 | [`SparseMatrixMod`](docs/matrix.md#sparsematrixmod) | class | Sparse matrix with modular arithmetic. |
 | [`BitSet`](docs/matrix.md#bitset) | class | Bitset backed by packed machine words. |
+| [`MatrixBinaryField`](docs/matrix.md#matrixbinaryfield) | class | Dense matrix over a binary extension field, defaulting to BinaryField64. |
 | [`MatrixBit`](docs/matrix.md#matrixbit) | class | Matrix class for Mod 2 operations using bit manipulation. |
+| [`score_product`](docs/matrix.md#score_product) | function | Compose integer min-plus or max-plus transitions. |
+| [`score_power`](docs/matrix.md#score_power) | function | Find minimum or maximum costs of walks of exactly k steps. |
 | [`integer_outer_products`](docs/matrix.md#integer_outer_products) | function | Decompose an integer matrix into at most min(n,m) integer outer products. |
 
 ### [`modular.py`](docs/modular.md)

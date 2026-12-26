@@ -20,7 +20,7 @@ PyPy で動く競技プログラミング用のバッファ付き入出力。
 class FastIO
 ```
 
-<details><summary>問題の解答例 (451)</summary>
+<details><summary>問題の解答例 (452)</summary>
 
 - [AOJ · ALDS1_10_A](../../../test/aoj/ALDS1_10_A.test.py)
 - [AOJ · ALDS1_10_B](../../../test/aoj/ALDS1_10_B.test.py)
@@ -368,6 +368,7 @@ class FastIO
 - [Library Checker · matrix_det_mod_2](../../../test/library_checker/matrix_det_mod_2.test.py)
 - [Library Checker · matrix_product](../../../test/library_checker/matrix_product.test.py)
 - [Library Checker · matrix_product_mod_2](../../../test/library_checker/matrix_product_mod_2.test.py)
+- [Library Checker · matrix_rank](../../../test/library_checker/matrix_rank.test.py)
 - [Library Checker · matrix_rank_mod_2](../../../test/library_checker/matrix_rank_mod_2.test.py)
 - [Library Checker · min_cost_b_flow](../../../test/library_checker/min_cost_b_flow.test.py)
 - [Library Checker · min_plus_convolution_convex_arbitrary.monotone](../../../test/library_checker/min_plus_convolution_convex_arbitrary.monotone.test.py)

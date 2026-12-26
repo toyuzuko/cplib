@@ -10,13 +10,6 @@ from cplib.mathematics.polynomial import (
 from cplib.mathematics.recurrence import evaluate_linear_recurrence
 
 
-def _horner(poly: list[int], x: int, mod: int) -> int:
-    value = 0
-    for c in reversed(poly):
-        value = (value * x + c) % mod
-    return value
-
-
 def polynomial_matrix_product(
     matrix: Sequence[Sequence[Sequence[int]]], n: int, *, start: int = 0
 ) -> list[list[int]]:
@@ -50,6 +43,13 @@ def polynomial_matrix_product(
     Space Complexity:
         O(sqrt(t)+1) for fixed dimension and degree.
     """
+
+    def horner(poly: list[int], x: int, mod: int) -> int:
+        value = 0
+        for c in reversed(poly):
+            value = (value * x + c) % mod
+        return value
+
     mod = FormalPowerSeriesMod.get_prime_mod()
     r = len(matrix)
     if n < 0 or not r or any(len(row) != r for row in matrix):
@@ -71,7 +71,7 @@ def polynomial_matrix_product(
         return [x % mod for x in c]
 
     def at(i: int) -> list[int]:
-        return [_horner(poly, (start + i) % mod, mod) for poly in polys]
+        return [horner(poly, (start + i) % mod, mod) for poly in polys]
 
     def extend(samples: list[list[int]], count: int) -> None:
         size = len(samples)

@@ -10,7 +10,7 @@
 
 ## `WeightedAutomaton`
 
-[Methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L20)
+[Methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L16)
 
 Evaluate a row vector times a product of letter matrices times a column.
 
@@ -72,7 +72,7 @@ machine.evaluate_repeated('aa', 100)  # => 200
 
 ### `WeightedAutomaton.step`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L64)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L60)
 
 ```python
 step(state: Sequence[int], c: Symbol) -> list[int]
@@ -82,7 +82,7 @@ Advance a row state by one letter in O(d + E) time.
 
 ### `WeightedAutomaton.output`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L73)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L69)
 
 ```python
 output(state: Sequence[int]) -> int
@@ -92,7 +92,7 @@ Apply the final vector to a state in O(d) time.
 
 ### `WeightedAutomaton.evaluate`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L79)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L75)
 
 ```python
 evaluate(word: Iterable[Symbol]) -> int
@@ -104,7 +104,7 @@ Read a word left to right using only nonzero transitions.
 
 ### `WeightedAutomaton.prefix_values`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L90)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L86)
 
 ```python
 prefix_values(word: Iterable[Symbol]) -> list[int]
@@ -114,7 +114,7 @@ Return values of word[:i] for i from 0 to n in O(n (d + E)) time.
 
 ### `WeightedAutomaton.suffix_values`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L105)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L101)
 
 ```python
 suffix_values(word: Iterable[Symbol]) -> list[int]
@@ -124,7 +124,7 @@ Return values of word[i:] for i from 0 to n in O(n (d + E)) time.
 
 ### `WeightedAutomaton.remove_each`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L125)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L121)
 
 ```python
 remove_each(word: Iterable[Symbol]) -> list[int]
@@ -134,7 +134,7 @@ Evaluate every single deletion in O(n (d + E)) time and O(n (d + 1)) space.
 
 ### `WeightedAutomaton.replace_each`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L133)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L129)
 
 ```python
 replace_each(word: Iterable[Symbol], c: Symbol) -> list[int]
@@ -144,7 +144,7 @@ Evaluate replacing each position by c independently in O(n (d + E)) time.
 
 ### `WeightedAutomaton.evaluate_replacements`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L137)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L133)
 
 ```python
 evaluate_replacements(
@@ -159,7 +159,7 @@ Return replacement values by position and letter, in the supplied or model order
 
 ### `WeightedAutomaton.sum_substrings`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L148)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L144)
 
 ```python
 sum_substrings(word: Iterable[Symbol]) -> int
@@ -169,7 +169,7 @@ Sum values of all nonempty contiguous intervals in O(n (d + E)) time and O(d) sp
 
 ### `WeightedAutomaton.reverse`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L199)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L195)
 
 ```python
 reverse() -> 'WeightedAutomaton[Symbol]'
@@ -179,7 +179,7 @@ Return a model evaluating the reversed word in O(b d²) construction time.
 
 ### `WeightedAutomaton.counterexample`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L204)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L200)
 
 ```python
 counterexample(other: 'WeightedAutomaton[Symbol]') -> tuple[Symbol, ...] | None
@@ -191,7 +191,7 @@ Find a shortest distinguishing word or return None over a prime field.
 
 ### `WeightedAutomaton.equivalent`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L229)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L225)
 
 ```python
 equivalent(other: 'WeightedAutomaton[Symbol]') -> bool
@@ -201,7 +201,7 @@ Decide equality on all words over a prime field in O(b D³) time.
 
 ### `WeightedAutomaton.minimize`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L256)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L252)
 
 ```python
 minimize() -> 'WeightedAutomaton[Symbol]'
@@ -211,7 +211,7 @@ Remove unreachable and unobservable dimensions over a prime field in O(b d³) ti
 
 ### `WeightedAutomaton.evaluate_index`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L261)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L257)
 
 ```python
 evaluate_index(n: int) -> int
@@ -223,7 +223,7 @@ Read n in base b in alphabet order, most significant digit first, using the empt
 
 ### `WeightedAutomaton.compose`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L276)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L272)
 
 ```python
 compose(
@@ -238,7 +238,7 @@ Multiply two transition products in concatenation order for use with SegmentTree
 
 ### `WeightedAutomaton.product`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L296)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L292)
 
 ```python
 product(word: Iterable[Symbol]) -> tuple[tuple[int, ...], ...]
@@ -250,7 +250,7 @@ Return the transition matrix of a word.
 
 ### `WeightedAutomaton.evaluate_product`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L307)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L303)
 
 ```python
 evaluate_product(matrix: Sequence[Sequence[int]]) -> int
@@ -262,7 +262,7 @@ Apply the initial and final vectors to a transition product.
 
 ### `WeightedAutomaton.evaluate_repeated`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L317)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L313)
 
 ```python
 evaluate_repeated(word: Iterable[Symbol], count: int) -> int
@@ -274,7 +274,7 @@ Evaluate count copies of a word by binary powering.
 
 ### `WeightedAutomaton.__add__`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L170)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L166)
 
 ```python
 __add__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
@@ -282,7 +282,7 @@ __add__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
 
 ### `WeightedAutomaton.__sub__`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L173)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L169)
 
 ```python
 __sub__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
@@ -290,7 +290,7 @@ __sub__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
 
 ### `WeightedAutomaton.__mul__`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L176)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L172)
 
 ```python
 __mul__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
@@ -298,7 +298,7 @@ __mul__(other: 'WeightedAutomaton[Symbol]') -> 'WeightedAutomaton[Symbol]'
 
 ### `WeightedAutomaton.__pow__`
 
-[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L187)
+[WeightedAutomaton methods](#weightedautomaton-methods) · [Source](../weighted_automaton.py#L183)
 
 ```python
 __pow__(exponent: int) -> 'WeightedAutomaton[Symbol]'
@@ -306,7 +306,7 @@ __pow__(exponent: int) -> 'WeightedAutomaton[Symbol]'
 
 ## `find_weighted_automaton`
 
-[Source](../weighted_automaton.py#L451)
+[Source](../weighted_automaton.py#L381)
 
 Fit a linear representation from all words up to a length limit, including the empty word.
 
@@ -350,7 +350,7 @@ with O(N² (d+1)) elimination.
 
 ## `find_regular_sequence`
 
-[Source](../weighted_automaton.py#L492)
+[Source](../weighted_automaton.py#L422)
 
 Fit a base-k linear representation of a zero-based prefix, or return None.
 
@@ -382,7 +382,7 @@ model.evaluate_index(2**100 - 1)  # => 100
 
 ## `PolynomialTransition`
 
-[Methods](#polynomialtransition-methods) · [Source](../weighted_automaton.py#L518)
+[Methods](#polynomialtransition-methods) · [Source](../weighted_automaton.py#L448)
 
 A linear DP whose row transition matrix is polynomial in each input weight.
 
@@ -405,11 +405,12 @@ PolynomialTransition(
 | Member | Purpose | Time |
 | --- | --- | --- |
 | [`evaluate`](#polynomialtransitionevaluate) | Apply the weight-dependent transitions in input order. | O(d + length * (d + E (h+1))) with E nonzero entries. |
+| [`fold`](#polynomialtransitionfold) | Return the state before applying the final vector, with the same cost as evaluate. | — |
 | [`evaluate_progression`](#polynomialtransitionevaluate_progression) | Evaluate n consecutive weights from start using the matching FPS modulus. | O(M(sqrt(min(n,p))) + log(n+2)) for fixed dimension and degree. |
 
 ### `PolynomialTransition.evaluate`
 
-[PolynomialTransition methods](#polynomialtransition-methods) · [Source](../weighted_automaton.py#L541)
+[PolynomialTransition methods](#polynomialtransition-methods) · [Source](../weighted_automaton.py#L471)
 
 ```python
 evaluate(weights: Iterable[int]) -> int
@@ -419,9 +420,19 @@ Apply the weight-dependent transitions in input order.
 
 **Time** — O(d + length * (d + E (h+1))) with E nonzero entries.
 
+### `PolynomialTransition.fold`
+
+[PolynomialTransition methods](#polynomialtransition-methods) · [Source](../weighted_automaton.py#L479)
+
+```python
+fold(weights: Iterable[int]) -> list[int]
+```
+
+Return the state before applying the final vector, with the same cost as evaluate.
+
 ### `PolynomialTransition.evaluate_progression`
 
-[PolynomialTransition methods](#polynomialtransition-methods) · [Source](../weighted_automaton.py#L560)
+[PolynomialTransition methods](#polynomialtransition-methods) · [Source](../weighted_automaton.py#L494)
 
 ```python
 evaluate_progression(n: int, *, start: int = 0) -> int
@@ -433,7 +444,7 @@ Evaluate n consecutive weights from start using the matching FPS modulus.
 
 ## `find_polynomial_transition`
 
-[Source](../weighted_automaton.py#L576)
+[Source](../weighted_automaton.py#L510)
 
 Interpolate weight-dependent transitions in one common Hankel basis.
 

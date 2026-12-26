@@ -88,6 +88,15 @@ def graph_steps(
     root: int | None = None, labels: Iterable[Symbol] | None = None,
 ) -> Iterator[tuple[bool, Symbol]]:
     """Yield (is_vertex, label) in postfix order, preserving the given child order."""
+    for vertex, label in indexed_graph_steps(tree, fmt, leaves, ops, root, labels):
+        yield vertex >= 0, label
+
+
+def indexed_graph_steps(
+    tree: GraphTree, fmt: GraphFormat, leaves: Collection[Symbol], ops: Collection[Symbol],
+    root: int | None = None, labels: Iterable[Symbol] | None = None,
+) -> Iterator[tuple[int, Symbol]]:
+    """Keep the original vertex number for each leaf. A join has index -1."""
     try:
         if labels is None and len(leaves) > 1:
             tree, labels = cast(tuple[GraphTree, Iterable[Symbol]], tree)
@@ -107,9 +116,9 @@ def graph_steps(
     while stack:
         u = stack.pop()
         if u < 0:
-            yield False, incoming[~u]
+            yield -1, incoming[~u]
             continue
-        yield True, values[u]
+        yield u, values[u]
         back = 0
         for v, label in reversed(graph[u]):
             if not 0 <= v < n:
@@ -157,8 +166,8 @@ class GraphCodec(Generic[Symbol]):
         return tuple((self.vertices if vertex else self.edges)[label]
                      for vertex, label in graph_steps(tree, self.fmt, self.vertices, self.edges))
 
-    def oracle(self, naive: Callable[..., int]) -> Callable[[tuple[int, ...]], int]:
-        def solve(word: tuple[int, ...]) -> int:
+    def oracle(self, naive: Callable[..., _Value]) -> Callable[[tuple[int, ...]], _Value]:
+        def solve(word: tuple[int, ...]) -> _Value:
             # Leaves occur in preorder. A join attaches the right root to the left root.
             labels: list[Symbol] = []
             parent: list[int] = []
