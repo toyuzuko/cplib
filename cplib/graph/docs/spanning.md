@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../spanning.py)
 
-[`MinimumSpanningTreeResult`](#minimumspanningtreeresult) · [`minimum_spanning_tree`](#minimum_spanning_tree) · [`directed_minimum_spanning_tree`](#directed_minimum_spanning_tree) · [`MinimumDiameterSpanningTreeResult`](#minimumdiameterspanningtreeresult) · [`minimum_diameter_spanning_tree`](#minimum_diameter_spanning_tree)
+[`MinimumSpanningTreeResult`](#minimumspanningtreeresult) · [`minimum_spanning_tree`](#minimum_spanning_tree) · [`boruvka`](#boruvka) · [`directed_minimum_spanning_tree`](#directed_minimum_spanning_tree) · [`MinimumDiameterSpanningTreeResult`](#minimumdiameterspanningtreeresult) · [`minimum_diameter_spanning_tree`](#minimum_diameter_spanning_tree) · [`KruskalReconstructionTree`](#kruskalreconstructiontree)
 
 ## `MinimumSpanningTreeResult`
 
-[Source](../spanning.py#L14)
+[Source](../spanning.py#L15)
 
 Result of minimum spanning tree computation.
 
@@ -42,7 +42,7 @@ result.weight, sorted(result.edges)  # => (5, [0, 1])
 
 ## `minimum_spanning_tree`
 
-[Source](../spanning.py#L42) · [AOJ · ALDS1_12_A](../../../test/aoj/ALDS1_12_A.test.py) · [AOJ · GRL_2_A](../../../test/aoj/GRL_2_A.test.py) · [Library Checker · minimum_spanning_tree](../../../test/library_checker/minimum_spanning_tree.test.py)
+[Source](../spanning.py#L43) · [AOJ · ALDS1_12_A](../../../test/aoj/ALDS1_12_A.test.py) · [AOJ · GRL_2_A](../../../test/aoj/GRL_2_A.test.py) · [Library Checker · minimum_spanning_tree](../../../test/library_checker/minimum_spanning_tree.test.py)
 
 Find the minimum spanning tree using Kruskal's algorithm.
 
@@ -81,9 +81,54 @@ print(result.weight)  # 15
 
 **Time** — O(m log m)
 
+## `boruvka`
+
+[Source](../spanning.py#L93)
+
+Build a minimum spanning forest of an implicit undirected graph.
+
+```python
+boruvka(
+    n: int,
+    candidates: Callable[[Sequence[int]], Iterable[tuple[int, int, int]]],
+) -> list[tuple[int, int, int]]
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n` | `int` | Number of vertices. |
+| `candidates` | `Callable[[Sequence[int]], Iterable[tuple[int, int, int]]]` | Called once per round with the component ID of every vertex. Yield edges (u, v, weight) including a cheapest outgoing edge of each component that has one. Additional edges are allowed. |
+
+**Returns**
+
+Selected edge triples. Component IDs are representatives in [0, n).
+Loops, repeated edges and ties are allowed. The caller must ensure
+that the candidates cover all components as specified.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n is negative. |
+| `IndexError` | If a candidate endpoint is out of range. |
+
+**Time**
+
+O(log(n + 1)) rounds, each taking O(n α(n) + c) time for c candidates,
+excluding the callback.
+
+**Space** — O(n) excluding the callback.
+
+**Examples**
+
+```python
+from cplib.graph import boruvka
+
+edges = [(0, 1, 5), (0, 2, 1), (1, 2, 3)]
+sorted(boruvka(4, lambda component: edges))  # => [(0, 2, 1), (1, 2, 3)]
+```
+
 ## `directed_minimum_spanning_tree`
 
-[Source](../spanning.py#L92) · [AOJ · GRL_2_B](../../../test/aoj/GRL_2_B.test.py) · [Library Checker · directedmst](../../../test/library_checker/directedmst.test.py)
+[Source](../spanning.py#L153) · [AOJ · GRL_2_B](../../../test/aoj/GRL_2_B.test.py) · [Library Checker · directedmst](../../../test/library_checker/directedmst.test.py)
 
 Find the minimum spanning tree in a directed graph (minimum arborescence).
 
@@ -129,7 +174,7 @@ directed_minimum_spanning_tree(graph, root=0).weight  # => 5
 
 ## `MinimumDiameterSpanningTreeResult`
 
-[Source](../spanning.py#L188)
+[Source](../spanning.py#L249)
 
 Result of a minimum-diameter spanning tree query.
 
@@ -164,7 +209,7 @@ result.diameter, sorted(result.edges)  # => (5, [0, 1])
 
 ## `minimum_diameter_spanning_tree`
 
-[Source](../spanning.py#L216) · [Library Checker · minimum_diameter_spanning_tree](../../../test/library_checker/minimum_diameter_spanning_tree.test.py)
+[Source](../spanning.py#L277) · [Library Checker · minimum_diameter_spanning_tree](../../../test/library_checker/minimum_diameter_spanning_tree.test.py)
 
 Find a spanning tree with minimum possible diameter.
 
@@ -203,4 +248,116 @@ graph.add_edge(0, 1)
 graph.add_edge(1, 2)
 graph.add_edge(2, 0)
 minimum_diameter_spanning_tree(graph).diameter  # => 2
+```
+
+## `KruskalReconstructionTree`
+
+[Methods](#kruskalreconstructiontree-methods) · [Source](../spanning.py#L400) · [Library Checker · minimum_spanning_tree.kruskal_reconstruction_tree](../../../test/library_checker/minimum_spanning_tree.kruskal_reconstruction_tree.test.py) · [Library Checker · unionfind.kruskal_reconstruction_tree](../../../test/library_checker/unionfind.kruskal_reconstruction_tree.test.py)
+
+Record how components merge as the edge weight limit increases.
+
+Original vertices are leaves 0 through n-1. Each internal node joins
+two or more components at one weight. Parents have larger IDs than
+their children, so increasing ID order works for bottom-up DP.
+Disconnected graphs produce a forest.
+
+```python
+KruskalReconstructionTree(graph: Graph)
+```
+
+Build the merge forest and its heavy path index.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the graph is directed. |
+
+**Construction time** — O(n + m log(m + 1))
+
+| Attribute | Description |
+| --- | --- |
+| `n` | Number of original vertices. |
+| `roots` | One root per final connected component. |
+| `parent` | Parent node IDs, with -1 at roots. |
+| `children` | Child node IDs for each node, empty for leaves. |
+| `weight` | Merge weights, with None at leaves. |
+| `size` | Number of original vertices in each component. |
+| `edges` | Original edge indices of one minimum spanning forest. |
+
+**Space** — O(n) retained, O(n + m) during construction.
+
+**Examples**
+
+```python
+from cplib.graph import Graph, KruskalReconstructionTree
+
+g = Graph(4)
+g.add_edge(0, 1, 5)
+g.add_edge(1, 2, 5)
+tree = KruskalReconstructionTree(g)
+node = tree.component(0, 5)
+tree.size[node], sorted(tree.children[node])  # => (3, [0, 1, 2])
+```
+
+### `KruskalReconstructionTree` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`component`](#kruskalreconstructiontreecomponent) | Return the component node for vertex using edges of weight at most limit. | O(log(n + 1)) |
+| [`merge_node`](#kruskalreconstructiontreemerge_node) | Return the first common component, the leaf for u == v, or None if disconnected. | O(log(n + 1)) |
+
+### `KruskalReconstructionTree.component`
+
+[KruskalReconstructionTree methods](#kruskalreconstructiontree-methods) · [Source](../spanning.py#L497)
+
+```python
+component(vertex: int, limit: int) -> int
+```
+
+Return the component node for vertex using edges of weight at most limit.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If vertex is not an original vertex. |
+
+**Time** — O(log(n + 1))
+
+**Examples**
+
+```python
+from cplib.graph import Graph, KruskalReconstructionTree
+
+g = Graph(2)
+g.add_edge(0, 1, -4)
+tree = KruskalReconstructionTree(g)
+tree.component(1, -5), tree.component(1, -4)  # => (1, 2)
+```
+
+### `KruskalReconstructionTree.merge_node`
+
+[KruskalReconstructionTree methods](#kruskalreconstructiontree-methods) · [Source](../spanning.py#L535)
+
+```python
+merge_node(u: int, v: int) -> int | None
+```
+
+Return the first common component, the leaf for u == v, or None if disconnected.
+
+For distinct connected vertices its weight is the minimum possible
+maximum edge weight on a path between them.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If either endpoint is not an original vertex. |
+
+**Time** — O(log(n + 1))
+
+**Examples**
+
+```python
+from cplib.graph import Graph, KruskalReconstructionTree
+
+g = Graph(3)
+g.add_edge(0, 1, 7)
+tree = KruskalReconstructionTree(g)
+tree.merge_node(0, 1), tree.merge_node(1, 1), tree.merge_node(0, 2)  # => (3, 1, None)
 ```

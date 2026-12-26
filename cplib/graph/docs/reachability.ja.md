@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../reachability.py)
 
-[`NodeGroupingResult`](#nodegroupingresult) · [`strongly_connected_components`](#strongly_connected_components) · [`strongly_connected_components_raw_csr`](#strongly_connected_components_raw_csr) · [`strongly_connected_components_csr`](#strongly_connected_components_csr) · [`topological_sort`](#topological_sort) · [`OfflineDagReachability`](#offlinedagreachability) · [`offline_reachability`](#offline_reachability) · [`dominator_tree`](#dominator_tree) · [`complement_connected_components`](#complement_connected_components)
+[`NodeGroupingResult`](#nodegroupingresult) · [`strongly_connected_components`](#strongly_connected_components) · [`strongly_connected_components_raw_csr`](#strongly_connected_components_raw_csr) · [`strongly_connected_components_csr`](#strongly_connected_components_csr) · [`topological_sort`](#topological_sort) · [`OfflineDagReachability`](#offlinedagreachability) · [`offline_reachability`](#offline_reachability) · [`earliest_reachability`](#earliest_reachability) · [`dominator_tree`](#dominator_tree) · [`complement_connected_components`](#complement_connected_components) · [`DilworthResult`](#dilworthresult) · [`dilworth`](#dilworth)
 
 ## `NodeGroupingResult`
 
-[ソース](../reachability.py#L14)
+[ソース](../reachability.py#L15)
 
 頂点をグループに分割した結果。
 
@@ -44,7 +44,7 @@ components.n, components.group  # => (1, [0, 0, 0])
 
 ## `strongly_connected_components`
 
-[ソース](../reachability.py#L43) · [AOJ · GRL_3_C](../../../test/aoj/GRL_3_C.test.py) · [Library Checker · scc](../../../test/library_checker/scc.test.py)
+[ソース](../reachability.py#L44) · [AOJ · GRL_3_C](../../../test/aoj/GRL_3_C.test.py) · [Library Checker · scc](../../../test/library_checker/scc.test.py)
 
 有向グラフの強連結成分を求めます。
 
@@ -83,7 +83,7 @@ result = strongly_connected_components(graph)
 
 ## `strongly_connected_components_raw_csr`
 
-[ソース](../reachability.py#L178)
+[ソース](../reachability.py#L119)
 
 CSR を構成する配列を直接受け取り、強連結成分を求めます。
 
@@ -110,7 +110,7 @@ strongly_connected_components_raw_csr(
 **使用例**
 
 ```python
-from cplib.graph.reachability import strongly_connected_components_raw_csr
+from cplib.graph import strongly_connected_components_raw_csr
 
 start, to = [0, 1, 3, 3], [1, 0, 2]  # 0 <-> 1 -> 2
 strongly_connected_components_raw_csr(3, start, to).group  # => [0, 0, 1]
@@ -118,7 +118,7 @@ strongly_connected_components_raw_csr(3, start, to).group  # => [0, 0, 1]
 
 ## `strongly_connected_components_csr`
 
-[ソース](../reachability.py#L204) · [AOJ · GRL_3_C.csr](../../../test/aoj/GRL_3_C.csr.test.py)
+[ソース](../reachability.py#L201) · [AOJ · GRL_3_C.csr](../../../test/aoj/GRL_3_C.csr.test.py)
 
 有向 CSR グラフの強連結成分を求めます。
 
@@ -151,7 +151,7 @@ strongly_connected_components_csr(graph).group  # => [0, 0, 1]
 
 ## `topological_sort`
 
-[ソース](../reachability.py#L233) · [AOJ · GRL_4_B](../../../test/aoj/GRL_4_B.test.py)
+[ソース](../reachability.py#L230) · [AOJ · GRL_4_B](../../../test/aoj/GRL_4_B.test.py)
 
 有向非巡回グラフのトポロジカル順序を 1 つ返します。
 
@@ -189,7 +189,7 @@ topological_sort(graph)  # => [0, 1]
 
 ## `OfflineDagReachability`
 
-[メソッド](#offlinedagreachability-メソッド) · [ソース](../reachability.py#L286)
+[メソッド](#offlinedagreachability-メソッド) · [ソース](../reachability.py#L283)
 
 DAG 上のオフライン到達可能性クエリ。
 
@@ -241,7 +241,7 @@ solver.solve([(0, 2), (2, 0), (1, 1)])  # => [True, False, True]
 
 ### `OfflineDagReachability.solve`
 
-[OfflineDagReachability のメソッド](#offlinedagreachability-メソッド) · [ソース](../reachability.py#L347)
+[OfflineDagReachability のメソッド](#offlinedagreachability-メソッド) · [ソース](../reachability.py#L344)
 
 ```python
 solve(queries: Sequence[tuple[Node, Node]]) -> list[bool]
@@ -267,7 +267,7 @@ solve(queries: Sequence[tuple[Node, Node]]) -> list[bool]
 
 ## `offline_reachability`
 
-[ソース](../reachability.py#L394)
+[ソース](../reachability.py#L391)
 
 有向グラフのオフライン到達可能性クエリ。
 
@@ -311,9 +311,55 @@ graph.add_edge(1, 2)
 offline_reachability(graph, [(1, 0), (2, 0)])  # => [True, False]
 ```
 
+## `earliest_reachability`
+
+[ソース](../reachability.py#L464)
+
+両端を含む経路が初めて使えるのは、先頭から何頂点を追加した時点かを求めます。
+
+```python
+earliest_reachability(
+    graph: Graph | CSRGraph | Sequence[int],
+    queries: Sequence[tuple[int, int]],
+    *,
+    order: Sequence[int] | None = None,
+) -> list[int]
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `graph` | `Graph \| CSRGraph \| Sequence[int]` | グラフまたは隣接先を表すビットマスクの列。行 u のビット v が 1 なら u から v に辺があります。 |
+| `queries` | `Sequence[tuple[int, int]]` | 始点と終点の組の列。 |
+| `order` | `Sequence[int] \| None` | 頂点を追加する順序を表す順列。省略時は頂点番号順です。 |
+
+**戻り値**
+
+先頭から追加した頂点数を 1 から n で返します。到達できなければ -1 です。自分自身にはその頂点が追加された時点で到達できます。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | order が順列でない場合、またはビットマスクが不正な場合。 |
+| `IndexError` | 問い合わせの始点または終点が範囲外の場合。 |
+
+**時間計算量**
+
+入力辺数を m、問い合わせ数を q、n ビットの 1 行を格納するのに必要な計算機のワード数を B として O((n² + m + q) B)。ビットマスクで入力した場合はこの式で m = 0 とします。
+
+**空間計算量** — O(n B + q)
+
+**使用例**
+
+```python
+from cplib.graph import CSRGraph, earliest_reachability
+
+g = CSRGraph(3, [(0, 2), (2, 1)], is_directed=True)
+earliest_reachability(g, [(0, 1), (1, 0), (0, 0)])  # => [3, -1, 1]
+earliest_reachability([4, 0, 2], [(0, 2)], order=[2, 0, 1])  # => [2]
+```
+
 ## `dominator_tree`
 
-[ソース](../reachability.py#L467) · [Library Checker · dominatortree](../../../test/library_checker/dominatortree.test.py)
+[ソース](../reachability.py#L556) · [Library Checker · dominatortree](../../../test/library_checker/dominatortree.test.py)
 
 1 つの根を起点として、各頂点の直接支配頂点を求めます。
 
@@ -353,7 +399,7 @@ dominator_tree(graph, root=0)  # => [0, 0, 1, -1]
 
 ## `complement_connected_components`
 
-[ソース](../reachability.py#L552) · [Library Checker · connected_components_of_complement_graph](../../../test/library_checker/connected_components_of_complement_graph.test.py)
+[ソース](../reachability.py#L641) · [Library Checker · connected_components_of_complement_graph](../../../test/library_checker/connected_components_of_complement_graph.test.py)
 
 無向グラフの補グラフの連結成分を求めます。
 
@@ -384,4 +430,70 @@ from cplib.graph import Graph, complement_connected_components
 
 graph = Graph(2)
 complement_connected_components(graph).n  # => 1
+```
+
+## `DilworthResult`
+
+[ソース](../reachability.py#L696)
+
+鎖の本数と反鎖の要素数が一致する最小鎖分解と最大反鎖。
+
+```python
+DilworthResult(width: int, chains: list[list[Node]], antichain: list[Node])
+```
+
+| 属性 | 説明 |
+| --- | --- |
+| `width` | 鎖の本数。antichain の頂点数と一致します。 |
+| `chains` | 全頂点を分割する鎖の列。各鎖は半順序の昇順に頂点を並べたリストです。 |
+| `antichain` | どの 2 頂点も比較できない頂点集合。各鎖から 1 頂点ずつ選びます。 |
+
+**空間計算量** — O(n)
+
+**使用例**
+
+```python
+from cplib.graph import Graph, dilworth
+
+result = dilworth(Graph(2, is_directed=True))
+result.width, result.chains, result.antichain  # => (2, [[0], [1]], [0, 1])
+```
+
+## `dilworth`
+
+[ソース](../reachability.py#L718) · [Library Checker · bipartitematching.dilworth](../../../test/library_checker/bipartitematching.dilworth.test.py)
+
+DAG の到達可能性から最小鎖分解と最大反鎖を求めます。
+
+u から v への長さ 1 以上のパスがあるとき u が v に先行します。鎖の隣り合う要素をつなぐパスは別の鎖の頂点を通っても構いません。二部マッチングで比較可能な組をすべて保持するため、疎な DAG でも頂点数の二乗に比例する空間を使うことがあります。
+
+```python
+dilworth(graph: Graph, *, require_transitive: bool = False) -> DilworthResult
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `graph` | `Graph` | 各要素を頂点とする有向非巡回グラフ。辺の重みは無視します。 |
+| `require_transitive` | `bool` | 狭義の順序関係をすべて列挙した入力として、推移律に必要な辺の欠落を検査します。 |
+
+**戻り値** — 最小鎖分解、最大反鎖、半順序の幅。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 無向グラフの場合、自己ループを含む閉路がある場合、または検査対象の辺が欠けている場合。 |
+
+**時間計算量** — O(n + m + Σ(u→v) reachable(v) + (n + p) √n)。総和は入力の各辺について取り、reachable(v) は v 自身を除き v から到達できる頂点数、p は比較可能な組の総数です。
+
+**空間計算量** — 追加空間 O(n + p)。
+
+**使用例**
+
+```python
+from cplib.graph import Graph, dilworth
+
+g = Graph(5, is_directed=True)
+for u, v in [(0, 2), (1, 2), (2, 3), (2, 4)]:
+    g.add_edge(u, v)
+result = dilworth(g)
+result.width, len(result.chains), len(result.antichain)  # => (2, 2, 2)
 ```

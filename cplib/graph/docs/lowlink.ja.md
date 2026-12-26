@@ -87,7 +87,7 @@ analyze_lowlink(graph).articulation  # => [False, True, False]
 
 ## `analyze_lowlink`
 
-[ソース](../lowlink.py#L101)
+[ソース](../lowlink.py#L75)
 
 頂点二重連結成分を含む lowlink 解析を実行します。
 
@@ -127,7 +127,7 @@ analyze_lowlink(graph).bridges  # => [0]
 
 ## `lowlink`
 
-[ソース](../lowlink.py#L197) · [AOJ · GRL_3_A](../../../test/aoj/GRL_3_A.test.py) · [AOJ · GRL_3_B](../../../test/aoj/GRL_3_B.test.py)
+[ソース](../lowlink.py#L191) · [AOJ · GRL_3_A](../../../test/aoj/GRL_3_A.test.py) · [AOJ · GRL_3_B](../../../test/aoj/GRL_3_B.test.py)
 
 無向グラフの lowlink 情報を求めます。
 
@@ -164,7 +164,7 @@ result = lowlink(graph)
 
 ## `BlockCutTreeResult`
 
-[ソース](../lowlink.py#L234)
+[ソース](../lowlink.py#L228)
 
 ブロックカットフォレストの構築結果。
 
@@ -204,7 +204,7 @@ result.articulation_points, len(result.components)  # => ([1], 2)
 
 ## `BridgeTreeResult`
 
-[ソース](../lowlink.py#L270)
+[ソース](../lowlink.py#L264)
 
 2 辺連結成分を縮約して得られる橋の森の構築結果。
 
@@ -245,7 +245,7 @@ result.bridges, len(result.components)  # => ([], 1)
 
 ## `biconnected_components`
 
-[ソース](../lowlink.py#L305) · [Library Checker · biconnected_components](../../../test/library_checker/biconnected_components.test.py)
+[ソース](../lowlink.py#L299) · [Library Checker · biconnected_components](../../../test/library_checker/biconnected_components.test.py)
 
 頂点二重連結成分を頂点集合として列挙します。
 
@@ -282,7 +282,7 @@ biconnected_components(g)  # => [[1, 2], [0, 1]]
 
 ## `block_cut_tree`
 
-[ソース](../lowlink.py#L335) · [Library Checker · biconnected_components.block_cut](../../../test/library_checker/biconnected_components.block_cut.test.py)
+[ソース](../lowlink.py#L329) · [Library Checker · biconnected_components.block_cut](../../../test/library_checker/biconnected_components.block_cut.test.py)
 
 無向グラフのブロックカットフォレストを構築します。
 
@@ -320,7 +320,7 @@ len(result.components)  # => 2
 
 ## `two_edge_connected_components`
 
-[ソース](../lowlink.py#L396) · [Library Checker · two_edge_connected_components](../../../test/library_checker/two_edge_connected_components.test.py)
+[ソース](../lowlink.py#L390) · [Library Checker · two_edge_connected_components](../../../test/library_checker/two_edge_connected_components.test.py)
 
 2 辺連結成分を列挙します。
 
@@ -359,7 +359,7 @@ two_edge_connected_components(g)  # => [[0, 2, 1], [3]]
 
 ## `bridge_tree`
 
-[ソース](../lowlink.py#L449) · [Library Checker · two_edge_connected_components.bridge_tree](../../../test/library_checker/two_edge_connected_components.bridge_tree.test.py)
+[ソース](../lowlink.py#L443) · [Library Checker · two_edge_connected_components.bridge_tree](../../../test/library_checker/two_edge_connected_components.bridge_tree.test.py)
 
 無向グラフの 2 辺連結成分を縮約して橋の森を構築します。
 

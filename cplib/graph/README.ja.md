@@ -218,8 +218,11 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`topological_sort`](docs/reachability.ja.md#topological_sort) | function | 有向非巡回グラフのトポロジカル順序を 1 つ返します。 |
 | [`OfflineDagReachability`](docs/reachability.ja.md#offlinedagreachability) | class | DAG 上のオフライン到達可能性クエリ。 |
 | [`offline_reachability`](docs/reachability.ja.md#offline_reachability) | function | 有向グラフのオフライン到達可能性クエリ。 |
+| [`earliest_reachability`](docs/reachability.ja.md#earliest_reachability) | function | 両端を含む経路が初めて使えるのは、先頭から何頂点を追加した時点かを求めます。 |
 | [`dominator_tree`](docs/reachability.ja.md#dominator_tree) | function | 1 つの根を起点として、各頂点の直接支配頂点を求めます。 |
 | [`complement_connected_components`](docs/reachability.ja.md#complement_connected_components) | function | 無向グラフの補グラフの連結成分を求めます。 |
+| [`DilworthResult`](docs/reachability.ja.md#dilworthresult) | class | 鎖の本数と反鎖の要素数が一致する最小鎖分解と最大反鎖。 |
+| [`dilworth`](docs/reachability.ja.md#dilworth) | function | DAG の到達可能性から最小鎖分解と最大反鎖を求めます。 |
 
 ### [`scheduling.py`](docs/scheduling.ja.md)
 
@@ -234,6 +237,7 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | API | 種類 | 概要 |
 | --- | --- | --- |
 | [`dijkstra_with_prev`](docs/shortest.ja.md#dijkstra_with_prev) | function | Dijkstra 法を実行し、直前頂点の情報も保持します。 |
+| [`multi_source_dijkstra`](docs/shortest.ja.md#multi_source_dijkstra) | function | 各頂点までの最短距離、最寄りの始点、経路上の直前の頂点を求めます。 |
 | [`radix_dijkstra_with_prev`](docs/shortest.ja.md#radix_dijkstra_with_prev) | function | 基数ヒープを使って Dijkstra 法を実行します。 |
 | [`zero_one_bfs_with_prev`](docs/shortest.ja.md#zero_one_bfs_with_prev) | function | 辺の重みが 0 または 1 のグラフで最短距離と直前の頂点を求めます。 |
 | [`zero_one_bfs`](docs/shortest.ja.md#zero_one_bfs) | function | 辺の重みが 0 または 1 のグラフで最短距離を求めます。 |
@@ -242,6 +246,8 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`radix_dijkstra`](docs/shortest.ja.md#radix_dijkstra) | function | 基数ヒープを使った Dijkstra 法で ``source`` からの最短距離を求めます。 |
 | [`bfs`](docs/shortest.ja.md#bfs) | function | 重みなしグラフで ``source`` からの最短距離を返します。 |
 | [`bellman_ford`](docs/shortest.ja.md#bellman_ford) | function | Bellman-Ford 法で ``source`` からの最短距離を返します。 |
+| [`ShortestCycleResult`](docs/shortest.ja.md#shortestcycleresult) | class | 指定頂点を通る閉路のうち、重みの合計が最小のものを 1 つ格納します。 |
+| [`shortest_cycle_through`](docs/shortest.ja.md#shortest_cycle_through) | function | 無向グラフで root を通る単純閉路のうち、重みの合計が最小のものを求めます。 |
 | [`ShortestPathResult`](docs/shortest.ja.md#shortestpathresult) | class | 最短経路計算の結果。 |
 | [`shortest_path`](docs/shortest.ja.md#shortest_path) | function | ``source`` から ``target`` への最短経路を 1 つ返します。 |
 | [`warshall_floyd`](docs/shortest.ja.md#warshall_floyd) | function | 全頂点対間の最短距離を返します。 |
@@ -254,9 +260,11 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`MinimumSpanningTreeResult`](docs/spanning.ja.md#minimumspanningtreeresult) | class | 最小全域木を求めた結果。 |
 | [`minimum_spanning_tree`](docs/spanning.ja.md#minimum_spanning_tree) | function | Kruskal 法で最小全域木を求めます。 |
+| [`boruvka`](docs/spanning.ja.md#boruvka) | function | 辺を必要に応じて生成する無向グラフの最小全域森を求めます。 |
 | [`directed_minimum_spanning_tree`](docs/spanning.ja.md#directed_minimum_spanning_tree) | function | 有向グラフの最小有向全域木を求めます。 |
 | [`MinimumDiameterSpanningTreeResult`](docs/spanning.ja.md#minimumdiameterspanningtreeresult) | class | 最小直径全域木を求めた結果。 |
 | [`minimum_diameter_spanning_tree`](docs/spanning.ja.md#minimum_diameter_spanning_tree) | function | 直径が最小の全域木を求めます。 |
+| [`KruskalReconstructionTree`](docs/spanning.ja.md#kruskalreconstructiontree) | class | 辺の重みの上限を上げたときの連結成分の併合を記録します。 |
 
 ### [`toptree.py`](docs/toptree.ja.md)
 

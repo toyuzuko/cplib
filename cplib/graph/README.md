@@ -232,8 +232,11 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`topological_sort`](docs/reachability.md#topological_sort) | function | Return one topological order of a directed acyclic graph. |
 | [`OfflineDagReachability`](docs/reachability.md#offlinedagreachability) | class | Offline reachability queries on a DAG. |
 | [`offline_reachability`](docs/reachability.md#offline_reachability) | function | Offline reachability queries on a directed graph. |
+| [`earliest_reachability`](docs/reachability.md#earliest_reachability) | function | Find the shortest vertex prefix that permits each path, including both endpoints. |
 | [`dominator_tree`](docs/reachability.md#dominator_tree) | function | Compute immediate dominators from one root. |
 | [`complement_connected_components`](docs/reachability.md#complement_connected_components) | function | Compute connected components of the complement of an undirected graph. |
+| [`DilworthResult`](docs/reachability.md#dilworthresult) | class | A minimum chain partition and a maximum antichain of the same size. |
+| [`dilworth`](docs/reachability.md#dilworth) | function | Find a minimum chain partition and a maximum antichain by DAG reachability. |
 
 ### [`scheduling.py`](docs/scheduling.md)
 
@@ -248,6 +251,7 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | API | Kind | Purpose |
 | --- | --- | --- |
 | [`dijkstra_with_prev`](docs/shortest.md#dijkstra_with_prev) | function | Run Dijkstra's algorithm and keep predecessor information. |
+| [`multi_source_dijkstra`](docs/shortest.md#multi_source_dijkstra) | function | Find the distance, nearest source and predecessor of each vertex. |
 | [`radix_dijkstra_with_prev`](docs/shortest.md#radix_dijkstra_with_prev) | function | Run Dijkstra's algorithm with a radix heap. |
 | [`zero_one_bfs_with_prev`](docs/shortest.md#zero_one_bfs_with_prev) | function | Find shortest paths for edge weights zero or one, with predecessors. |
 | [`zero_one_bfs`](docs/shortest.md#zero_one_bfs) | function | Return distances for a graph whose edge weights are zero or one. |
@@ -256,6 +260,8 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | [`radix_dijkstra`](docs/shortest.md#radix_dijkstra) | function | Return shortest distances from ``source`` using radix-heap Dijkstra. |
 | [`bfs`](docs/shortest.md#bfs) | function | Return shortest distances from ``source`` in an unweighted graph. |
 | [`bellman_ford`](docs/shortest.md#bellman_ford) | function | Return shortest distances from ``source`` using Bellman-Ford. |
+| [`ShortestCycleResult`](docs/shortest.md#shortestcycleresult) | class | One minimum-weight cycle through the requested vertex. |
+| [`shortest_cycle_through`](docs/shortest.md#shortest_cycle_through) | function | Find a minimum-weight simple cycle through root in an undirected graph. |
 | [`ShortestPathResult`](docs/shortest.md#shortestpathresult) | class | Result of shortest path computation. |
 | [`shortest_path`](docs/shortest.md#shortest_path) | function | Return one shortest path from ``source`` to ``target``. |
 | [`warshall_floyd`](docs/shortest.md#warshall_floyd) | function | Return all-pairs shortest-path distances. |
@@ -268,9 +274,11 @@ from cplib.graph import EulerTourTree, HeavyLightDecomposition, LinkCutTree, Sta
 | --- | --- | --- |
 | [`MinimumSpanningTreeResult`](docs/spanning.md#minimumspanningtreeresult) | class | Result of minimum spanning tree computation. |
 | [`minimum_spanning_tree`](docs/spanning.md#minimum_spanning_tree) | function | Find the minimum spanning tree using Kruskal's algorithm. |
+| [`boruvka`](docs/spanning.md#boruvka) | function | Build a minimum spanning forest of an implicit undirected graph. |
 | [`directed_minimum_spanning_tree`](docs/spanning.md#directed_minimum_spanning_tree) | function | Find the minimum spanning tree in a directed graph (minimum arborescence). |
 | [`MinimumDiameterSpanningTreeResult`](docs/spanning.md#minimumdiameterspanningtreeresult) | class | Result of a minimum-diameter spanning tree query. |
 | [`minimum_diameter_spanning_tree`](docs/spanning.md#minimum_diameter_spanning_tree) | function | Find a spanning tree with minimum possible diameter. |
+| [`KruskalReconstructionTree`](docs/spanning.md#kruskalreconstructiontree) | class | Record how components merge as the edge weight limit increases. |
 
 ### [`toptree.py`](docs/toptree.md)
 

@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../shortest.py)
 
-[`dijkstra_with_prev`](#dijkstra_with_prev) · [`radix_dijkstra_with_prev`](#radix_dijkstra_with_prev) · [`zero_one_bfs_with_prev`](#zero_one_bfs_with_prev) · [`zero_one_bfs`](#zero_one_bfs) · [`simplify_graph`](#simplify_graph) · [`dijkstra`](#dijkstra) · [`radix_dijkstra`](#radix_dijkstra) · [`bfs`](#bfs) · [`bellman_ford`](#bellman_ford) · [`ShortestPathResult`](#shortestpathresult) · [`shortest_path`](#shortest_path) · [`warshall_floyd`](#warshall_floyd) · [`report_and_run`](#report_and_run) · [`update_dist_matrix`](#update_dist_matrix)
+[`dijkstra_with_prev`](#dijkstra_with_prev) · [`multi_source_dijkstra`](#multi_source_dijkstra) · [`radix_dijkstra_with_prev`](#radix_dijkstra_with_prev) · [`zero_one_bfs_with_prev`](#zero_one_bfs_with_prev) · [`zero_one_bfs`](#zero_one_bfs) · [`simplify_graph`](#simplify_graph) · [`dijkstra`](#dijkstra) · [`radix_dijkstra`](#radix_dijkstra) · [`bfs`](#bfs) · [`bellman_ford`](#bellman_ford) · [`ShortestCycleResult`](#shortestcycleresult) · [`shortest_cycle_through`](#shortest_cycle_through) · [`ShortestPathResult`](#shortestpathresult) · [`shortest_path`](#shortest_path) · [`warshall_floyd`](#warshall_floyd) · [`report_and_run`](#report_and_run) · [`update_dist_matrix`](#update_dist_matrix)
 
 ## `dijkstra_with_prev`
 
-[Source](../shortest.py#L22)
+[Source](../shortest.py#L23)
 
 Run Dijkstra's algorithm and keep predecessor information.
 
@@ -49,15 +49,61 @@ distances, previous = dijkstra_with_prev(graph, 0)
 (distances, previous)  # => ([0, 4, 6], [-1, 0, 1])
 ```
 
+## `multi_source_dijkstra`
+
+[Source](../shortest.py#L54)
+
+Find the distance, nearest source and predecessor of each vertex.
+
+Each source owns itself. Other ties keep the first shortest path found.
+Repeated sources are ignored. With no sources all vertices are unreachable.
+
+```python
+multi_source_dijkstra(
+    graph: Graph | CSRGraph,
+    sources: Iterable[Node],
+) -> tuple[list[Weight], list[Node], list[Node]]
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `graph` | `Graph \| CSRGraph` | Adjacency-list or CSR graph with non-negative edge weights. |
+| `sources` | `Iterable[Node]` | Vertices at which paths start with distance zero. |
+
+**Returns**
+
+Three lists in vertex order. Unreachable vertices have distance
+``Graph.dst_inf``, owner -1 and predecessor -1. Sources have predecessor -1.
+
+| Exception | Description |
+| --- | --- |
+| `IndexError` | If a source is out of range. |
+| `ValueError` | If ``graph`` contains a negative edge. |
+
+**Time** — O(s + (n + m) log(n + m + 1)) for s supplied sources.
+
+**Space** — O(n + m)
+
+**Examples**
+
+```python
+from cplib.graph import Graph, multi_source_dijkstra
+
+g = Graph(4)
+g.add_edge(0, 1, 2)
+g.add_edge(1, 2, 3)
+g.add_edge(2, 3, 1)
+multi_source_dijkstra(g, [0, 3])  # => ([0, 2, 1, 0], [0, 0, 3, 3], [-1, 0, 3, -1])
+```
+
 ## `radix_dijkstra_with_prev`
 
-[Source](../shortest.py#L86) · [Library Checker · shortest_path.radix_heap](../../../test/library_checker/shortest_path.radix_heap.test.py)
+[Source](../shortest.py#L138) · [Library Checker · shortest_path.radix_heap](../../../test/library_checker/shortest_path.radix_heap.test.py)
 
 Run Dijkstra's algorithm with a radix heap.
 
-Edge weights must be non-negative integers. Compared with the binary heap
-version, this can be faster when shortest path distances stay within a
-practical integer range.
+Buckets store vertex IDs and use the current tentative distances as
+keys. Equal distances can yield different predecessor trees.
 
 ```python
 radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list[Node]]
@@ -74,7 +120,10 @@ radix_dijkstra_with_prev(graph: Graph, source: Node) -> tuple[list[Weight], list
 | --- | --- |
 | `ValueError` | If ``graph`` contains a negative edge. |
 
-**Time** — O((n + m) log C), where ``C`` is the maximum shortest-path distance.
+**Time**
+
+O(n + m B), where B is the bit length of the largest queued
+distance, at least 1.
 
 **Space** — O(n + m)
 
@@ -90,7 +139,7 @@ radix_dijkstra_with_prev(graph, 0)  # => ([0, 3], [-1, 0])
 
 ## `zero_one_bfs_with_prev`
 
-[Source](../shortest.py#L136)
+[Source](../shortest.py#L217)
 
 Find shortest paths for edge weights zero or one, with predecessors.
 
@@ -137,7 +186,7 @@ zero_one_bfs_with_prev(g, 0)  # => ([0, 0, 0], [-1, 2, 0])
 
 ## `zero_one_bfs`
 
-[Source](../shortest.py#L195)
+[Source](../shortest.py#L276)
 
 Return distances for a graph whose edge weights are zero or one.
 
@@ -166,7 +215,7 @@ zero_one_bfs(graph: Graph, source: Node) -> list[Weight]
 
 ## `simplify_graph`
 
-[Source](../shortest.py#L297)
+[Source](../shortest.py#L416)
 
 Remove self-loops and merge parallel edges by minimum weight.
 
@@ -203,7 +252,7 @@ simplified.m, simplified.wt  # => (1, [2])
 
 ## `dijkstra`
 
-[Source](../shortest.py#L342) · [AOJ · ALDS1_12_B](../../../test/aoj/ALDS1_12_B.test.py) · [AOJ · ALDS1_12_C](../../../test/aoj/ALDS1_12_C.test.py) · [AOJ · GRL_1_A](../../../test/aoj/GRL_1_A.test.py)
+[Source](../shortest.py#L461) · [AOJ · ALDS1_12_B](../../../test/aoj/ALDS1_12_B.test.py) · [AOJ · ALDS1_12_C](../../../test/aoj/ALDS1_12_C.test.py) · [AOJ · GRL_1_A](../../../test/aoj/GRL_1_A.test.py)
 
 Return shortest distances from ``source`` using Dijkstra's algorithm.
 
@@ -238,7 +287,7 @@ dijkstra(graph, 0)  # => [0, 7]
 
 ## `radix_dijkstra`
 
-[Source](../shortest.py#L372)
+[Source](../shortest.py#L491)
 
 Return shortest distances from ``source`` using radix-heap Dijkstra.
 
@@ -257,7 +306,10 @@ radix_dijkstra(graph: Graph, source: Node) -> list[Weight]
 | --- | --- |
 | `ValueError` | If ``graph`` contains a negative edge. |
 
-**Time** — O((n + m) log C), where ``C`` is the maximum shortest-path distance.
+**Time**
+
+O(n + m B), where B is the bit length of the largest queued
+distance, at least 1.
 
 **Space** — O(n + m)
 
@@ -273,19 +325,19 @@ radix_dijkstra(graph, 0)  # => [0, 7]
 
 ## `bfs`
 
-[Source](../shortest.py#L401) · [AOJ · ALDS1_11_C](../../../test/aoj/ALDS1_11_C.test.py)
+[Source](../shortest.py#L521) · [AOJ · ALDS1_11_C](../../../test/aoj/ALDS1_11_C.test.py)
 
 Return shortest distances from ``source`` in an unweighted graph.
 
 Every edge is treated as cost ``1``; stored edge weights are ignored.
 
 ```python
-bfs(graph: Graph, source: Node) -> list[Weight]
+bfs(graph: Graph | CSRGraph, source: Node) -> list[Weight]
 ```
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `graph` | `Graph` | Graph whose edges are interpreted as unit cost. |
+| `graph` | `Graph \| CSRGraph` | Adjacency-list or CSR graph whose edges are interpreted as unit cost. |
 | `source` | `Node` | Source vertex. |
 
 **Returns** — list[Weight]: Distance from ``source`` to every vertex.
@@ -307,7 +359,7 @@ bfs(graph, 0)  # => [0, 1, 2]
 
 ## `bellman_ford`
 
-[Source](../shortest.py#L431) · [AOJ · GRL_1_B](../../../test/aoj/GRL_1_B.test.py)
+[Source](../shortest.py#L551) · [AOJ · GRL_1_B](../../../test/aoj/GRL_1_B.test.py)
 
 Return shortest distances from ``source`` using Bellman-Ford.
 
@@ -315,17 +367,17 @@ Vertices affected by a reachable negative cycle are marked with
 ``-Graph.dst_inf``.
 
 ```python
-bellman_ford(graph: Graph, source: Node) -> list[Weight]
+bellman_ford(graph: Graph | CSRGraph, source: Node) -> list[Weight]
 ```
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `graph` | `Graph` | Input graph. |
+| `graph` | `Graph \| CSRGraph` | Adjacency-list or CSR graph, possibly with negative edges. |
 | `source` | `Node` | Source vertex. |
 
 **Returns** — list[Weight]: Distance from ``source`` to every vertex.
 
-**Time** — O(n m)
+**Time** — O(n + n m)
 
 **Space** — O(n)
 
@@ -340,9 +392,75 @@ graph.add_edge(1, 2, -1)
 bellman_ford(graph, 0)  # => [0, 2, 1]
 ```
 
+## `ShortestCycleResult`
+
+[Source](../shortest.py#L581)
+
+One minimum-weight cycle through the requested vertex.
+
+```python
+ShortestCycleResult(weight: Weight, nodes: list[Node], edges: list[EdgeNum])
+```
+
+| Attribute | Description |
+| --- | --- |
+| `weight` | Sum of the edge weights. |
+| `nodes` | Vertices in traversal order, starting at the requested vertex. |
+| `edges` | Original edge IDs, including the last edge back to the start. |
+
+**Space** — O(n)
+
+## `shortest_cycle_through`
+
+[Source](../shortest.py#L598)
+
+Find a minimum-weight simple cycle through root in an undirected graph.
+
+A loop at root counts as a one-edge cycle. Two distinct parallel edges
+may form a two-edge cycle. Vertices are never repeated in the output.
+
+```python
+shortest_cycle_through(
+    graph: Graph,
+    root: Node,
+    *,
+    exclude_edge: EdgeNum | None = None,
+) -> ShortestCycleResult | None
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `graph` | `Graph` | Undirected graph with nonnegative weights. |
+| `root` | `Node` | Required vertex. |
+| `exclude_edge` | `EdgeNum \| None` | Optional edge ID to ignore without changing the graph. |
+
+**Returns** — One optimal cycle or None if no such cycle exists.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If the graph is directed or has a negative edge. |
+| `IndexError` | If the vertex or edge ID is out of range. |
+
+**Time** — O(n + m log(m + 2))
+
+**Space** — O(n + m)
+
+**Examples**
+
+```python
+from cplib.graph import Graph, shortest_cycle_through
+
+g = Graph(3)
+g.add_edge(0, 1, 2)
+g.add_edge(1, 2, 3)
+g.add_edge(0, 2, 4)
+shortest_cycle_through(g, 1).weight  # => 9
+shortest_cycle_through(g, 1, exclude_edge=0) is None  # => True
+```
+
 ## `ShortestPathResult`
 
-[Source](../shortest.py#L461)
+[Source](../shortest.py#L689)
 
 Result of shortest path computation.
 
@@ -378,12 +496,13 @@ result.distance, result.path  # => (5, [0, 1, 2])
 
 ## `shortest_path`
 
-[Source](../shortest.py#L490) · [Library Checker · shortest_path.csr](../../../test/library_checker/shortest_path.csr.test.py) · [Library Checker · shortest_path](../../../test/library_checker/shortest_path.test.py)
+[Source](../shortest.py#L718) · [Library Checker · shortest_path.csr](../../../test/library_checker/shortest_path.csr.test.py) · [Library Checker · shortest_path](../../../test/library_checker/shortest_path.test.py)
 
 Return one shortest path from ``source`` to ``target``.
 
 The function automatically chooses BFS, Dijkstra, or Bellman-Ford based on
-the graph flags. BFS and Dijkstra stop when the target is settled.
+the graph flags. BFS stops on discovery of the target. Dijkstra stops
+when the target is settled.
 
 ```python
 shortest_path(graph: Graph | CSRGraph, source: Node, target: Node) -> ShortestPathResult
@@ -426,7 +545,7 @@ ValueError: No path exists from the source to the target
 
 ## `warshall_floyd`
 
-[Source](../shortest.py#L549) · [AOJ · GRL_1_C](../../../test/aoj/GRL_1_C.test.py)
+[Source](../shortest.py#L779) · [AOJ · GRL_1_C](../../../test/aoj/GRL_1_C.test.py)
 
 Return all-pairs shortest-path distances.
 
@@ -463,9 +582,13 @@ dist[0][2], dist[2][0] == Graph.dst_inf  # => (5, True)
 
 ## `report_and_run`
 
-[Source](../shortest.py#L781) · [AOJ · GRL_1_C.report_and_run](../../../test/aoj/GRL_1_C.report_and_run.test.py)
+[Source](../shortest.py#L849) · [AOJ · GRL_1_C.report_and_run](../../../test/aoj/GRL_1_C.report_and_run.test.py)
 
 Return all-pairs shortest distances using blocked Report-and-Run.
+
+Unit-weight graphs use repeated BFS. Directed acyclic graphs use
+topological relaxation, including when some edges have negative weights.
+Other graphs use blocked Report-and-Run with reweighting if needed.
 
 ```python
 report_and_run(graph: Graph) -> list[list[Weight]]
@@ -514,7 +637,7 @@ dist[0][2], dist[2][0] == Graph.dst_inf  # => (5, True)
 
 ## `update_dist_matrix`
 
-[Source](../shortest.py#L865)
+[Source](../shortest.py#L1138)
 
 Update an all-pairs distance matrix after inserting one edge.
 
@@ -534,7 +657,7 @@ update_dist_matrix(
 | `u` | `Node` | Start vertex of the new edge. |
 | `v` | `Node` | End vertex of the new edge. |
 | `w` | `Weight` | Weight of the new edge, strictly between ``-Graph.dst_inf`` and ``Graph.dst_inf``. |
-| `is_directed` | `bool` | Whether the inserted edge is directed. |
+| `is_directed` | `bool` | Whether the inserted edge is directed. The original matrix may be asymmetric in either case. |
 
 **Returns**
 
@@ -545,7 +668,10 @@ must lie strictly between ``-Graph.dst_inf`` and ``Graph.dst_inf``.
 | --- | --- |
 | `ValueError` | If the matrix already contains a negative cycle, the new edge creates one, or ``w`` is outside the supported range. The matrix is unchanged on these errors. |
 
-**Time** — O(n^2) in the size of the processed input or stored data
+**Time**
+
+O(n + rn), where r counts rows improved at an endpoint across
+the inserted directions. The worst case is O(n^2).
 
 **Space** — in-place update of the provided distance matrix, so O(1) additional space
 

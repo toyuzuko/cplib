@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../reachability.py)
 
-[`NodeGroupingResult`](#nodegroupingresult) · [`strongly_connected_components`](#strongly_connected_components) · [`strongly_connected_components_raw_csr`](#strongly_connected_components_raw_csr) · [`strongly_connected_components_csr`](#strongly_connected_components_csr) · [`topological_sort`](#topological_sort) · [`OfflineDagReachability`](#offlinedagreachability) · [`offline_reachability`](#offline_reachability) · [`dominator_tree`](#dominator_tree) · [`complement_connected_components`](#complement_connected_components)
+[`NodeGroupingResult`](#nodegroupingresult) · [`strongly_connected_components`](#strongly_connected_components) · [`strongly_connected_components_raw_csr`](#strongly_connected_components_raw_csr) · [`strongly_connected_components_csr`](#strongly_connected_components_csr) · [`topological_sort`](#topological_sort) · [`OfflineDagReachability`](#offlinedagreachability) · [`offline_reachability`](#offline_reachability) · [`earliest_reachability`](#earliest_reachability) · [`dominator_tree`](#dominator_tree) · [`complement_connected_components`](#complement_connected_components) · [`DilworthResult`](#dilworthresult) · [`dilworth`](#dilworth)
 
 ## `NodeGroupingResult`
 
-[Source](../reachability.py#L14)
+[Source](../reachability.py#L15)
 
 Partition of vertices into groups.
 
@@ -46,7 +46,7 @@ components.n, components.group  # => (1, [0, 0, 0])
 
 ## `strongly_connected_components`
 
-[Source](../reachability.py#L43) · [AOJ · GRL_3_C](../../../test/aoj/GRL_3_C.test.py) · [Library Checker · scc](../../../test/library_checker/scc.test.py)
+[Source](../reachability.py#L44) · [AOJ · GRL_3_C](../../../test/aoj/GRL_3_C.test.py) · [Library Checker · scc](../../../test/library_checker/scc.test.py)
 
 Compute strongly connected components of a directed graph.
 
@@ -85,7 +85,7 @@ result = strongly_connected_components(graph)
 
 ## `strongly_connected_components_raw_csr`
 
-[Source](../reachability.py#L178)
+[Source](../reachability.py#L119)
 
 Compute strongly connected components from raw CSR arrays.
 
@@ -112,7 +112,7 @@ strongly_connected_components_raw_csr(
 **Examples**
 
 ```python
-from cplib.graph.reachability import strongly_connected_components_raw_csr
+from cplib.graph import strongly_connected_components_raw_csr
 
 start, to = [0, 1, 3, 3], [1, 0, 2]  # 0 <-> 1 -> 2
 strongly_connected_components_raw_csr(3, start, to).group  # => [0, 0, 1]
@@ -120,7 +120,7 @@ strongly_connected_components_raw_csr(3, start, to).group  # => [0, 0, 1]
 
 ## `strongly_connected_components_csr`
 
-[Source](../reachability.py#L204) · [AOJ · GRL_3_C.csr](../../../test/aoj/GRL_3_C.csr.test.py)
+[Source](../reachability.py#L201) · [AOJ · GRL_3_C.csr](../../../test/aoj/GRL_3_C.csr.test.py)
 
 Compute strongly connected components of a directed CSR graph.
 
@@ -153,7 +153,7 @@ strongly_connected_components_csr(graph).group  # => [0, 0, 1]
 
 ## `topological_sort`
 
-[Source](../reachability.py#L233) · [AOJ · GRL_4_B](../../../test/aoj/GRL_4_B.test.py)
+[Source](../reachability.py#L230) · [AOJ · GRL_4_B](../../../test/aoj/GRL_4_B.test.py)
 
 Return one topological order of a directed acyclic graph.
 
@@ -191,7 +191,7 @@ topological_sort(graph)  # => [0, 1]
 
 ## `OfflineDagReachability`
 
-[Methods](#offlinedagreachability-methods) · [Source](../reachability.py#L286)
+[Methods](#offlinedagreachability-methods) · [Source](../reachability.py#L283)
 
 Offline reachability queries on a DAG.
 
@@ -246,7 +246,7 @@ solver.solve([(0, 2), (2, 0), (1, 1)])  # => [True, False, True]
 
 ### `OfflineDagReachability.solve`
 
-[OfflineDagReachability methods](#offlinedagreachability-methods) · [Source](../reachability.py#L347)
+[OfflineDagReachability methods](#offlinedagreachability-methods) · [Source](../reachability.py#L344)
 
 ```python
 solve(queries: Sequence[tuple[Node, Node]]) -> list[bool]
@@ -273,7 +273,7 @@ O(ceil(q / B) * (n + m) * B / w + q), where ``B`` is
 
 ## `offline_reachability`
 
-[Source](../reachability.py#L394)
+[Source](../reachability.py#L391)
 
 Offline reachability queries on a directed graph.
 
@@ -319,9 +319,57 @@ graph.add_edge(1, 2)
 offline_reachability(graph, [(1, 0), (2, 0)])  # => [True, False]
 ```
 
+## `earliest_reachability`
+
+[Source](../reachability.py#L464)
+
+Find the shortest vertex prefix that permits each path, including both endpoints.
+
+```python
+earliest_reachability(
+    graph: Graph | CSRGraph | Sequence[int],
+    queries: Sequence[tuple[int, int]],
+    *,
+    order: Sequence[int] | None = None,
+) -> list[int]
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `graph` | `Graph \| CSRGraph \| Sequence[int]` | Graph or adjacency bit masks. Bit v of row u represents the arc u to v. |
+| `queries` | `Sequence[tuple[int, int]]` | Ordered pairs of source and target vertices. |
+| `order` | `Sequence[int] \| None` | Activation order as a permutation, defaulting to vertex order. |
+
+**Returns**
+
+Prefix lengths from 1 through n, or -1 for unreachable pairs.
+Each vertex reaches itself as soon as it is active.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If order is not a permutation or a bit mask is invalid. |
+| `IndexError` | If a query endpoint is out of range. |
+
+**Time**
+
+O((n² + m + q) B) for m input edges, q queries and B machine words
+per n-bit row. With bit masks as input, m is zero in this bound.
+
+**Space** — O(n B + q)
+
+**Examples**
+
+```python
+from cplib.graph import CSRGraph, earliest_reachability
+
+g = CSRGraph(3, [(0, 2), (2, 1)], is_directed=True)
+earliest_reachability(g, [(0, 1), (1, 0), (0, 0)])  # => [3, -1, 1]
+earliest_reachability([4, 0, 2], [(0, 2)], order=[2, 0, 1])  # => [2]
+```
+
 ## `dominator_tree`
 
-[Source](../reachability.py#L467) · [Library Checker · dominatortree](../../../test/library_checker/dominatortree.test.py)
+[Source](../reachability.py#L556) · [Library Checker · dominatortree](../../../test/library_checker/dominatortree.test.py)
 
 Compute immediate dominators from one root.
 
@@ -363,7 +411,7 @@ dominator_tree(graph, root=0)  # => [0, 0, 1, -1]
 
 ## `complement_connected_components`
 
-[Source](../reachability.py#L552) · [Library Checker · connected_components_of_complement_graph](../../../test/library_checker/connected_components_of_complement_graph.test.py)
+[Source](../reachability.py#L641) · [Library Checker · connected_components_of_complement_graph](../../../test/library_checker/connected_components_of_complement_graph.test.py)
 
 Compute connected components of the complement of an undirected graph.
 
@@ -395,4 +443,73 @@ from cplib.graph import Graph, complement_connected_components
 
 graph = Graph(2)
 complement_connected_components(graph).n  # => 1
+```
+
+## `DilworthResult`
+
+[Source](../reachability.py#L696)
+
+A minimum chain partition and a maximum antichain of the same size.
+
+```python
+DilworthResult(width: int, chains: list[list[Node]], antichain: list[Node])
+```
+
+| Attribute | Description |
+| --- | --- |
+| `width` | Number of chains, equal to the number of vertices in antichain. |
+| `chains` | Lists of vertices in increasing order, partitioning all vertices. |
+| `antichain` | Pairwise incomparable vertices, one from each chain. |
+
+**Space** — O(n)
+
+**Examples**
+
+```python
+from cplib.graph import Graph, dilworth
+
+result = dilworth(Graph(2, is_directed=True))
+result.width, result.chains, result.antichain  # => (2, [[0], [1]], [0, 1])
+```
+
+## `dilworth`
+
+[Source](../reachability.py#L718) · [Library Checker · bipartitematching.dilworth](../../../test/library_checker/bipartitematching.dilworth.test.py)
+
+Find a minimum chain partition and a maximum antichain by DAG reachability.
+
+A nonempty path from u to v means u precedes v. Consecutive elements
+of a chain may be connected by a path through another chain. All
+comparable pairs are materialized for bipartite matching, so even
+a sparse DAG can require quadratic space.
+
+```python
+dilworth(graph: Graph, *, require_transitive: bool = False) -> DilworthResult
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `graph` | `Graph` | Directed acyclic graph on the elements. Edge weights are ignored. |
+| `require_transitive` | `bool` | Reject missing transitive edges when the input lists the entire strict order. |
+
+**Returns** — Both optimal witnesses and the width of the partial order.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | For undirected graphs, cycles including self-loops, or a missing required edge. |
+
+**Time** — O(n + m + sum over edges u -> v of reachable(v) + (n + p) sqrt(n)), where reachable(v) counts strict successors and p counts all comparable pairs.
+
+**Space** — O(n + p) extra space.
+
+**Examples**
+
+```python
+from cplib.graph import Graph, dilworth
+
+g = Graph(5, is_directed=True)
+for u, v in [(0, 2), (1, 2), (2, 3), (2, 4)]:
+    g.add_edge(u, v)
+result = dilworth(g)
+result.width, len(result.chains), len(result.antichain)  # => (2, 2, 2)
 ```

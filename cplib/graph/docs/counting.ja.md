@@ -10,7 +10,7 @@
 
 ## `chromatic_number`
 
-[ソース](../counting.py#L134) · [Library Checker · chromatic_number](../../../test/library_checker/chromatic_number.test.py)
+[ソース](../counting.py#L26) · [Library Checker · chromatic_number](../../../test/library_checker/chromatic_number.test.py)
 
 単純無向グラフの彩色数を返します。
 
@@ -52,7 +52,7 @@ chromatic_number(graph)  # => 3
 
 ## `chromatic_polynomial`
 
-[ソース](../counting.py#L194) · [Library Checker · chromatic_polynomial](../../../test/library_checker/chromatic_polynomial.test.py)
+[ソース](../counting.py#L98) · [Library Checker · chromatic_polynomial](../../../test/library_checker/chromatic_polynomial.test.py)
 
 ``mod`` を法とする彩色多項式の係数を返します。
 
@@ -95,7 +95,7 @@ chromatic_polynomial(graph).coef  # x**2 - x modulo 998244353  => [0, 998244352,
 
 ## `count_spanning_trees`
 
-[ソース](../counting.py#L240)
+[ソース](../counting.py#L236)
 
 無向グラフにおける全域木の数を数えるための `kirchhoff_theorem` の別名。
 
@@ -136,7 +136,7 @@ count_spanning_trees(graph)  # => 3
 
 ## `count_rooted_arborescences`
 
-[ソース](../counting.py#L273)
+[ソース](../counting.py#L269)
 
 有向グラフの根付き有向全域木を数える ``kirchhoff_theorem`` の別名。
 
@@ -178,7 +178,7 @@ count_rooted_arborescences(graph, root=0)  # => 2
 
 ## `kirchhoff_theorem`
 
-[ソース](../counting.py#L307) · [Library Checker · counting_spanning_tree_directed](../../../test/library_checker/counting_spanning_tree_directed.test.py) · [Library Checker · counting_spanning_tree_undirected](../../../test/library_checker/counting_spanning_tree_undirected.test.py)
+[ソース](../counting.py#L303) · [Library Checker · counting_spanning_tree_directed](../../../test/library_checker/counting_spanning_tree_directed.test.py) · [Library Checker · counting_spanning_tree_undirected](../../../test/library_checker/counting_spanning_tree_undirected.test.py)
 
 キルヒホッフの行列木定理で全域木の個数を求めます。
 
@@ -221,7 +221,7 @@ kirchhoff_theorem(graph)  # => 1
 
 ## `induced_subgraph`
 
-[ソース](../counting.py#L375)
+[ソース](../counting.py#L371)
 
 指定した頂点集合が誘導する部分グラフを返します。
 
@@ -260,7 +260,7 @@ subgraph.n, subgraph.m  # => (2, 0)
 
 ## `count_eulerian_circuits`
 
-[ソース](../counting.py#L418)
+[ソース](../counting.py#L414)
 
 有向グラフのオイラー閉路を数える `best_theorem` の別名。
 
@@ -301,7 +301,7 @@ count_eulerian_circuits(graph)  # => 1
 
 ## `best_theorem`
 
-[ソース](../counting.py#L449) · [Library Checker · counting_eulerian_circuits](../../../test/library_checker/counting_eulerian_circuits.test.py)
+[ソース](../counting.py#L445) · [Library Checker · counting_eulerian_circuits](../../../test/library_checker/counting_eulerian_circuits.test.py)
 
 BEST 定理で有向グラフのオイラー閉路数を求めます。
 
