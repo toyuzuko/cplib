@@ -7,7 +7,7 @@ n = int(input())
 s = input()
 lattice = DivisorLattice(n)
 required = [i for i, c in enumerate(s) if c == '.']
-counts = []
+counts: list[int] = []
 for d in lattice.divisors():
     # Each residue is free unless a required day forces it to be a workday.
     forced = len({i % d for i in required})
