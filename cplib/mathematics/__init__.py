@@ -219,6 +219,9 @@ from cplib.mathematics.matrix import (
     score_power,
     score_product,
 )
+from cplib.mathematics.polynomial_map import (
+    ExpansionLimit, LiftedMap, PolynomialAction, PolynomialMap, PolynomialRange, StateOrbit,
+)
 from cplib.mathematics.guessing import (
     AffineCycle,
     Quasipolynomial,
@@ -333,6 +336,7 @@ __all__ = [
     'EisensteinInteger',
     'EllipticCurve',
     'EllipticPoint',
+    'ExpansionLimit',
     'FPSAutomaton',
     'FactorialMod',
     'QFactorialMod',
@@ -352,6 +356,7 @@ __all__ = [
     'KrylovBlockForm',
     'LargeFactorialMod',
     'LcmConvolution',
+    'LiftedMap',
     'LinearAlgebraFp',
     'LinearEquationResult',
     'LUFactorization',
@@ -371,6 +376,9 @@ __all__ = [
     'NimProduct64',
     'PairSumPlan',
     'PlaneCubic',
+    'PolynomialAction',
+    'PolynomialMap',
+    'PolynomialRange',
     'PolynomialTransition',
     'PowMod',
     'PrimeFactor',
@@ -381,6 +389,7 @@ __all__ = [
     'ReedSolomon',
     'RelaxedConvolutionMod',
     'SemiRelaxedConvolutionMod',
+    'StateOrbit',
     'SternBrocotTree',
     'SubsetConvolution',
     'Summatory',
