@@ -125,9 +125,9 @@ assert (s.frobenius_number(), s.conductor()) == (43, 44)
 
 回転を同一視する場合は `necklace_count`、反転も同一視する場合は `bracelet_count` を使います。`cycle_index` は群の全要素を受け取り、巡回型ごとの重みを有理数で返します。2、3、4、8 個の平方数の和について、1 つの係数を求めるには `sum_of_squares_count`、先頭からまとめて求めるには `sum_of_squares_series` を使います。
 
-[enumerate_cycle_types](docs/combinatorics.ja.md#enumerate_cycle_types) は、置換を巡回の長さで分類します。3 要素の置換は全部で 6 通りあり、すべて動かさないものが 1 通り、2 要素を交換するものが 3 通り、3 要素を順に入れ替えるものが 2 通りです。[ABC284 Ex](../../test/atcoder/abc284ex/cycle_types.py) に使用例があります。
+[enumerate_cycle_types](docs/combinatorics.ja.md#enumerate_cycle_types) は、置換を巡回の長さで分類します。3 要素の置換は全部で 6 通りあり、どの要素も動かさないものが 1 通り、2 要素を交換するものが 3 通り、3 要素を順に入れ替えるものが 2 通りです。[ABC284 Ex](../../test/atcoder/abc284ex/cycle_types.py) に使用例があります。
 
-[QFactorialMod](docs/factorial.ja.md#qfactorialmod) では、階乗に現れる各整数 i を、1 から始まる q の累乗を i 個足した値に置き換えます。q = 2 なら最初の 3 項は 1、1 + 2 = 3、1 + 2 + 4 = 7 です。指定した法で各項に逆元が必要です。[ABC278 Ex](../../test/atcoder/abc278ex/q_factorial.py) では逆元の表を使います。
+[QFactorialMod](docs/factorial.ja.md#qfactorialmod) では、階乗に現れる各整数 i を、q の 0 乗から i−1 乗までの和に置き換えます。q = 2 なら最初の 3 項は 1、1 + 2 = 3、1 + 2 + 4 = 7 です。指定した法で各項に逆元が必要です。[ABC278 Ex](../../test/atcoder/abc278ex/q_factorial.py) では逆元の表を使います。
 
 ```python
 from cplib.mathematics import QFactorialMod, enumerate_cycle_types
@@ -204,6 +204,8 @@ assert sum_of_all_pairs_of_xor([1, 2, 3]) == 6
 
 ## 標数 2 の有限体と畳み込み
 
+有限体とは、足し算・引き算・掛け算と、0 以外の数での割り算ができる有限個の数の集まりです。最も小さな有限体 GF(2) には 0 と 1 だけがあり、1 + 1 = 0 です。GF(2) の元を係数とする多項式を使うと、より大きな有限体を表せます。例えば、3 は 2 進数で 11 なので x + 1 を表します。これを 2 乗すると x の係数が 1 + 1 = 0 になるので x² + 1 となり、2 進数では 101、つまり 5 になります。
+
 [BinaryField64](docs/finite_field.ja.md#binaryfield64) はビット i を xⁱ の係数として扱います。加算と減算は XOR です。乗算は桁上がりなしで行い、x⁶⁴ を x⁴ + x³ + x + 1 に置き換えて簡約します。0 以外の元にはすべて逆元があります。整数の積の下位 64 ビットを使う畳み込みには [Convolution64bit](docs/convolution.ja.md#convolution64bit) を使います。
 
 例えば、二つの検査値から既知のデータの寄与を取り除くと、欠けた二つの値 a, b を復元できます。多項式 x に対応する元を α とすると、そのビット表現は 2 です。検査値が s = a + b と t = a + αb なら、s + t = (1 + α)b となります。1 + α のビット表現は 3 です。
@@ -232,7 +234,7 @@ assert C.autoconvolution([3, 2]) == [5, 0, 4]
 
 [Library Checker の使用例](../../test/library_checker/convolution_F_2_64.test.py) も同じ表現を使います。自己畳み込みでは、異なる添字の組が順序を入れ替えて 2 回ずつ現れ、互いに打ち消し合います。残るのは各係数の二乗だけです。
 
-## 二元拡大体の選び方
+## 2 元体の拡大体を選ぶ
 
 1 バイトの記号には [BinaryField8](docs/finite_field.ja.md#binaryfield8)（法は `0x11D`）、16 ビットの記号には [BinaryField16](docs/finite_field.ja.md#binaryfield16)（`0x1100B`）、64 ビットのワードには `BinaryField64`（`(1 << 64) | 0x1B`）を使います。各演算は入力の下位ビットを使います。別の表現を選ぶには、次数と、最高次の項を含む既約多項式のビット表現を `BinaryExtensionField` に渡します。一連の計算では同じ法を使ってください。型エイリアス `BinaryField` はこれらの選択肢をまとめたものです。
 
@@ -278,7 +280,7 @@ assert ReedSolomon(4, 2, systematic=True).encode([7, 12]) == word
 
 [ReedSolomon](docs/coding.ja.md#reedsolomon) は既定で `BinaryField8` 上の多項式の係数 k 個を低次から受け取り、0 から n-1 までの点で評価します。`points=` で n 個の異なる評価点を指定できます。`systematic=True` では先頭 k 個に元のデータを残します。符号化と復号で体、評価点、符号化方式を統一してください。体の範囲外の記号は受け付けません。誤りが E 個、消失（`None`）が S 個のとき、2E + S <= n - k なら復元できます。この範囲を超えると `ValueError` が発生したり、元と異なるデータが返ったりすることがあります。
 
-### 二元拡大体を使う AtCoder の解答例
+### 2 元体の拡大体を使う AtCoder の解答例
 
 - [競プロ典型 90 問 057](../../test/atcoder/typical90_057/switch_matrix.py) では GF(2) 上の連立方程式の解空間の次元から、スイッチの押し方を数えます。[ABC091 C](../../test/atcoder/abc091c/edmonds_matrix.py) では GF(2⁶⁴) 上のランダムな行列の階数を使って最大マッチングの大きさを推定します。
 - ABC009 D は GF(2) 上の独立な 32 本の漸化式に分けて解けます。[与えられた係数を使う方法](../../test/atcoder/abc009d/bitwise_recurrence.py)と[先頭 2K 項から漸化式を復元する方法](../../test/atcoder/abc009d/berlekamp_massey.py)を比較できます。
@@ -286,7 +288,7 @@ assert ReedSolomon(4, 2, systematic=True).encode([7, 12]) == word
 
 ## 有限体と楕円曲線
 
-[PrimeField](docs/finite_field.ja.md#primefield) は素数を法とする剰余で元を表し、二元拡大体は多項式の係数をビット列で表します。どちらも元の表現には Python の整数を使います。`trace` と `norm` は素体への写像です。`frobenius(x, k)` は標数を p として p 乗を k 回繰り返し、k が負のときは逆写像を適用します。二元拡大体の `sqrt(x)` はフロベニウス写像の逆写像です。素体では平方根のうち小さい方を返し、平方根が存在しない場合は -1 を返します。
+[PrimeField](docs/finite_field.ja.md#primefield) は素数を法とする剰余で元を表し、2 元体の拡大体は多項式の係数をビット列で表します。どちらも元の表現には Python の整数を使います。`trace` と `norm` は素体への写像です。`frobenius(x, k)` は標数を p として p 乗を k 回繰り返し、k が負のときは逆写像を適用します。2 元体の拡大体の `sqrt(x)` はフロベニウス写像の逆写像です。素体では平方根のうち小さい方を返し、平方根が存在しない場合は -1 を返します。
 
 `frobenius_orbit` は元の相異なる共役元を列挙します。`field_minimal_polynomial` は素体上の最小多項式の係数を低次から順に返します。
 
@@ -494,7 +496,7 @@ assert abs(perimeter-25.526998863398) < 1e-12
 
 ## 行列演算と状態遷移
 
-[MatrixMod](docs/matrix.ja.md#matrixmod) では任意の正の整数を法にできます。素数法では [LinearAlgebraFp](docs/matrix.ja.md#linearalgebrafp) を使うと行基本変形や連立一次方程式の求解もできます。法は使用するクラスに設定し、そのクラスの全インスタンスで共有します。セグメント木を使っている間は法を変更しないでください。
+[MatrixMod](docs/matrix.ja.md#matrixmod) では任意の正の整数を法にできます。法が素数のときは [LinearAlgebraFp](docs/matrix.ja.md#linearalgebrafp) を使うと行基本変形や連立一次方程式の求解もできます。法は使用するクラスに設定し、そのクラスの全インスタンスで共有します。セグメント木を使っている間は法を変更しないでください。
 
 [lgv](docs/matrix.ja.md#linearalgebrafplgv) では、始点 i から終点候補 j への経路数を行列の (i, j) 成分に入れます。正方行列ならすべての終点を使い、列が多いときは順序を保って終点を選ぶ各場合を合計します。頂点を共有しない経路の組を符号なしで数えるには、始点と終点の対応順が逆なら必ず経路が交わることを確認してください。[ABC216 H](../../test/atcoder/abc216h/lgv.py) では、2 台のロボットの前後関係が入れ替わるには必ず一度は同じ位置に来るので、この条件を満たします。
 
@@ -529,7 +531,7 @@ assert (p[0, 0], s[0, 0]) == (32, 31)
 
 列ベクトルに L、R の順に作用させると、積は R * L になります。Aᵏv には `pow_vec(k, v)`、素数法でスカラー値 uᵀAᵏv だけが必要なら `bilinear_power(k, u, v)` を使います。`power_sum(k)` の 2 番目の戻り値は 0 乗から k−1 乗までの和で、I−A が特異でも求められます。
 
-行を始点とするグラフでは、[MatrixBit](docs/matrix.ja.md#matrixbit) で歩道数の偶奇と到達可能性を区別できます。[score_power](docs/matrix.ja.md#score_power) には整数の辺重みを渡し、辺がない箇所は `None` とします。以下ではいずれもちょうど 2 辺を通る歩道を扱います。多重辺は最適値なら最小値または最大値、個数なら和で集約します。
+隣接行列の各行が始点を表すとき、[MatrixBit](docs/matrix.ja.md#matrixbit) で歩道数の偶奇と到達可能性を区別できます。[score_power](docs/matrix.ja.md#score_power) には整数の辺重みを渡し、辺がない箇所は `None` とします。以下ではいずれもちょうど 2 辺を通る歩道を扱います。多重辺は最適値なら最小値または最大値、個数なら和で集約します。
 
 ```python
 from cplib.mathematics import MatrixBit, score_power
@@ -654,7 +656,7 @@ assert orbit.sum_vec(6, mod=1001) == [368]
 
 以下の関数は `cplib.mathematics` からインポートできます。添字は 0 始まりです。漸化式や多項式を推定する関数は、`FormalPowerSeriesMod` に設定した素数（既定値は 998244353）を法として計算します。`find_affine_cycle` は通常の整数ベクトルを扱います。
 
-[coefficient_of_rational_polynomial](docs/polynomial.ja.md#coefficient_of_rational_polynomial) の `free_bits` は、指定した添字のうち 0 に変えてもよいビットを表します。例えば `k=5, free_bits=5` なら、5 は 2 進数で 101 なので、000、001、100、101 に対応する 0、1、4、5 次の係数を足します。[ABC300 Ex](../../test/atcoder/abc300ex/bostan_mori.py) に使用例があります。
+[coefficient_of_rational_polynomial](docs/polynomial.ja.md#coefficient_of_rational_polynomial) の `free_bits` は、添字 `k` のビットのうち 1 から 0 に変えてもよいものを表します。例えば `k=5, free_bits=5` なら、5 は 2 進数で 101 なので、000、001、100、101 に対応する 0、1、4、5 次の係数を足します。[ABC300 Ex](../../test/atcoder/abc300ex/bostan_mori.py) に使用例があります。
 
 ```python
 from cplib.mathematics import extrapolate_linear_recurrence
@@ -886,7 +888,7 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 
 | API | 種類 | 概要 |
 | --- | --- | --- |
-| [`ReedSolomon`](docs/coding.ja.md#reedsolomon) | class | 二元拡大体上の多項式の評価値を使う Reed–Solomon 符号です。 |
+| [`ReedSolomon`](docs/coding.ja.md#reedsolomon) | class | 2 元体の拡大体上の多項式の評価値を使う Reed–Solomon 符号です。 |
 
 ### [`combinatorics.py`](docs/combinatorics.ja.md)
 
@@ -927,7 +929,7 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 
 | API | 種類 | 概要 |
 | --- | --- | --- |
-| [`EllipticCurve`](docs/elliptic.ja.md#ellipticcurve) | class | 素体または二元拡大体上の非特異なワイエルシュトラス形の楕円曲線です。 |
+| [`EllipticCurve`](docs/elliptic.ja.md#ellipticcurve) | class | 素体または 2 元体の拡大体上の非特異なワイエルシュトラス形の楕円曲線です。 |
 | [`IntegralEllipticCurve`](docs/elliptic.ja.md#integralellipticcurve) | class | 整数係数のワイエルシュトラス方程式で与えられた有理数体上の楕円曲線です。 |
 | [`FermatCubic`](docs/elliptic.ja.md#fermatcubic) | class | 2 つの立方数の和または差で表される方程式と整数係数の楕円曲線の間で点を変換します。 |
 | [`PlaneCubic`](docs/elliptic.ja.md#planecubic) | class | 整数係数を総次数の高い項から指定する平面三次曲線です。 |
@@ -1049,7 +1051,7 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`LUFactorization`](docs/matrix.ja.md#lufactorization) | class | 素数体上の正則行列に対する行交換付き LU 分解。 |
 | [`SparseMatrixMod`](docs/matrix.ja.md#sparsematrixmod) | class | 法演算を行う疎行列。 |
 | [`BitSet`](docs/matrix.ja.md#bitset) | class | 固定幅の整数にビットを詰めて保持するビット集合。 |
-| [`MatrixBinaryField`](docs/matrix.ja.md#matrixbinaryfield) | class | 二元拡大体上の密行列です。既定の体は BinaryField64 です。 |
+| [`MatrixBinaryField`](docs/matrix.ja.md#matrixbinaryfield) | class | 2 元体の拡大体上の密行列です。既定の体は BinaryField64 です。 |
 | [`MatrixBit`](docs/matrix.ja.md#matrixbit) | class | ビット演算で mod 2 の演算を行う行列クラス。 |
 | [`score_product`](docs/matrix.ja.md#score_product) | function | 整数の min-plus または max-plus 演算で状態遷移を合成します。 |
 | [`score_power`](docs/matrix.ja.md#score_power) | function | ちょうど k 歩の歩道の最小費用または最大費用を求めます。 |
@@ -1091,7 +1093,7 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`polynomial_mul_naive`](docs/polynomial.ja.md#polynomial_mul_naive) | function | 二次時間のアルゴリズムで、低次から高次の係数順の多項式を乗算します。 |
 | [`polynomial_divmod_naive`](docs/polynomial.ja.md#polynomial_divmod_naive) | function | 二次時間のアルゴリズムで、低次から高次の係数順の多項式を割ります。 |
 | [`polynomial_is_zero`](docs/polynomial.ja.md#polynomial_is_zero) | function | ``mod`` を法としてすべての係数が 0 であるかどうかを判定します。 |
-| [`FormalPowerSeriesBinaryField`](docs/polynomial.ja.md#formalpowerseriesbinaryfield) | class | 二元拡大体上の多項式と打ち切り形式的冪級数です。係数は低次から並べます。 |
+| [`FormalPowerSeriesBinaryField`](docs/polynomial.ja.md#formalpowerseriesbinaryfield) | class | 2 元体の拡大体上の多項式と打ち切り形式的冪級数です。係数は低次から並べます。 |
 | [`FormalPowerSeriesMod`](docs/polynomial.ja.md#formalpowerseriesmod) | class | 法演算を行う形式的冪級数。 |
 | [`polynomial_product`](docs/polynomial.ja.md#polynomial_product) | function | 複数の多項式の積を効率的に計算します。 |
 | [`coefficient_of_rational_polynomial`](docs/polynomial.ja.md#coefficient_of_rational_polynomial) | function | P(x)/Q(x) の係数を 1 個求めるか、指定したビットを変えて得られる添字の係数を合計します。 |
@@ -1151,9 +1153,9 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`berlekamp_massey`](docs/recurrence.ja.md#berlekamp_massey) | function | Berlekamp–Massey 法で、与えられた整数列が満たす線形漸化式のうち、階数が最小のものの係数を求めます。`FormalPowerSeriesMod._mod`（既定値は 998244353）を法とする有限体上で計算します。 |
 | [`extrapolate_linear_recurrence`](docs/recurrence.ja.md#extrapolate_linear_recurrence) | function | 与えた先頭の項や、DP の結果を順に生成するジェネレータから、添字 k の項を求めます。 |
 | [`find_linear_recurrence`](docs/recurrence.ja.md#find_linear_recurrence) | function | 与えられた数列から、線形漸化式を直接評価する係数を求めます。 |
-| [`berlekamp_massey_binary`](docs/recurrence.ja.md#berlekamp_massey_binary) | function | 二元拡大体上で最短の線形漸化式を求め、[1, c1, ..., cd] を返します。 |
+| [`berlekamp_massey_binary`](docs/recurrence.ja.md#berlekamp_massey_binary) | function | 2 元体の拡大体上で最短の線形漸化式を求め、[1, c1, ..., cd] を返します。 |
 | [`evaluate_linear_recurrence_binary`](docs/recurrence.ja.md#evaluate_linear_recurrence_binary) | function | 直前の項から順に並べた係数と初期値を使って第 k 項を返します。 |
-| [`extrapolate_linear_recurrence_binary`](docs/recurrence.ja.md#extrapolate_linear_recurrence_binary) | function | 二元拡大体上の数列の先頭部分から第 k 項を予測します。 |
+| [`extrapolate_linear_recurrence_binary`](docs/recurrence.ja.md#extrapolate_linear_recurrence_binary) | function | 2 元体の拡大体上の数列の先頭部分から第 k 項を予測します。 |
 
 ### [`sieve.py`](docs/sieve.ja.md)
 

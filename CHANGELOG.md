@@ -55,8 +55,8 @@
 - Added `connected_grid_dp` to optimize or count nonempty
   4-connected cell sets with user-defined transitions and aggregation.
   Added the ABC296 Ex example.
-- Moved both APIs from `cplib.graph.frontier` to `cplib.graph.treewidth`.
-  Both remain available from `cplib.graph`.
+- Import both APIs from `cplib.graph` or `cplib.graph.treewidth`.
+  If you used the draft `cplib.graph.frontier` module, update that import.
 
 ### DAG orders, merge forests and sparse prefix maxima
 
@@ -197,10 +197,10 @@
 - Added `points_mod(m, affine_only=True)` to skip nonunit Z coordinates
   before lifting points on a cubic or quartic. Added AtCoder examples for
   ABC166 D, ABC397 D and High Rate 2025 B.
-- Moved `cplib.mathematics.elliptic.JacobiElliptic` to
-  `cplib.mathematics.floating.JacobiElliptic`. The package import
-  `from cplib.mathematics import JacobiElliptic` still works.
-- Removed `EllipticLattice`. There is no replacement for numerical
+- Added `JacobiElliptic` for real elliptic integrals and Jacobi elliptic
+  functions. Import it from `cplib.mathematics` or `cplib.mathematics.floating`.
+  The draft implementation was in `cplib.mathematics.elliptic`.
+- Omitted the draft `EllipticLattice` class. There is no replacement for numerical
   complex lattice evaluation. Use `j_invariant_series` for the integer
   coefficients of q·j(q) or `EllipticCurve.j_invariant` for a finite field.
 - Added `q_series_power`, `divisor_power_sums`, `sum_of_squares_series`,

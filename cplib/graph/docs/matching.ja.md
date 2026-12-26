@@ -530,7 +530,7 @@ solve() -> MatchingSuccess
 
 長方形の整数行列に対する最適な割り当てを求めます。
 
-頂点数の少ない側をすべてマッチさせます。欠辺がある場合は ``BipartiteMinimumWeightMaximumMatching`` または ``BipartiteMaximumWeightMatching`` を使います。
+頂点数が少ない側のすべての頂点をマッチさせます。辺のない頂点対がある場合は ``BipartiteMinimumWeightMaximumMatching`` または ``BipartiteMaximumWeightMatching`` を使います。
 
 ```python
 linear_sum_assignment(

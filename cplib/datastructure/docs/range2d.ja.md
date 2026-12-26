@@ -144,7 +144,7 @@ tree.prefix_max_lt(5, 4), tree.prefix_max_leq(5, 4)  # => (-7, 4)
 
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
-| [`chmax`](#compressedfenwickmax2dchmax) | 点 (x, y) に指定した値の最大値を保存します。 | O(log²(k + 1)) |
+| [`chmax`](#compressedfenwickmax2dchmax) | 点 (x, y) にこれまで指定した値のうち、最大のものを保存します。 | O(log²(k + 1)) |
 | [`prefix_max_lt`](#compressedfenwickmax2dprefix_max_lt) | x < x_upper かつ y < y_upper の範囲の最大値を返します。対象が空なら None を返します。 | O(log²(k + 1)) |
 | [`prefix_max_leq`](#compressedfenwickmax2dprefix_max_leq) | x <= x_max かつ y <= y_max の範囲の最大値を返します。対象が空なら None を返します。 | O(log²(k + 1)) |
 
@@ -156,7 +156,7 @@ tree.prefix_max_lt(5, 4), tree.prefix_max_leq(5, 4)  # => (-7, 4)
 chmax(x: int, y: int, value: int) -> None
 ```
 
-点 (x, y) に指定した値の最大値を保存します。
+点 (x, y) にこれまで指定した値のうち、最大のものを保存します。
 
 | 例外 | 説明 |
 | --- | --- |

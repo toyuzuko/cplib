@@ -283,15 +283,16 @@
   "Summarize one element in O(1) time.": "1 要素の要約を O(1) 時間で作ります。",
   "Summarize concatenation in O(1) time.": "連結後の要約を O(1) 時間で求めます。",
   "Merge just the total and maximum nonempty prefix in O(1) time.": "区間和と空でない接頭辞の最大和だけを O(1) 時間で結合します。",
-  "`rangeoffline` answers batches of inversion-count, mex and subset XOR queries. Use `OfflineStaticRangeXorBasisQuery` for membership, maximum XOR and binary rank.": "`rangeoffline` は区間転倒数、mex、部分集合 XOR の一括クエリを扱います。`OfflineStaticRangeXorBasisQuery` で指定値を作れるかの判定、最大 XOR、二進体上の階数を求められます。",
+  "`rangeoffline` answers batches of inversion-count, mex and subset XOR queries. Use `OfflineStaticRangeXorBasisQuery` for membership, maximum XOR and binary rank.": "`rangeoffline` では、区間ごとの転倒数、mex、部分集合の XOR に関するクエリを一括処理します。`OfflineStaticRangeXorBasisQuery` は、指定した値を XOR で作れるかどうかの判定、XOR の最大値の計算、2 元体上の階数の計算に対応します。",
   "Answer subset XOR queries on half-open ranges of a fixed array.": "固定配列の半開区間について、部分集合の XOR に関するクエリに答えます。",
-  "Each batch sweeps right endpoints once. Keeping the latest possible pivot positions lets a query ignore every pivot before its left endpoint. The empty subset has XOR zero. B is the maximum input bit width, at least one.": "一括処理ごとに右端を一度走査します。各基底ベクトルに対応する位置をできるだけ右に保つと、クエリの左端より前の基底ベクトルを無視できます。空集合の XOR は 0 です。B は入力値の最大ビット幅で、最小値を 1 とします。",
+  "Each batch sweeps right endpoints once. Keeping the latest possible pivot positions lets a query ignore every pivot before its left endpoint. The empty subset has XOR zero. B is the maximum input bit width, at least one.": "クエリを右端の位置でまとめ、配列を左から右へ 1 回走査します。各基底ベクトルに対応する位置をできるだけ右に保つと、クエリの左端より前の基底ベクトルを無視できます。空集合の XOR は 0 です。B は入力値の最大ビット幅で、最小値を 1 とします。",
   "Copy the nonnegative input values.": "入力された非負整数列をコピーします。",
   "If any value is negative.": "負の値が含まれる場合。",
   "Test whether a subset of arr[l:r] has XOR x for each (l, r, x).": "各 (l, r, x) について、arr[l:r] の要素を選んで XOR を x にできるかを判定します。",
   "Return the largest subset XOR of each valid range [l, r) in query order.": "各半開区間 [l, r) で作れる部分集合 XOR の最大値をクエリ順に返します。",
-  "Return the binary rank of each valid range [l, r) in query order.": "各半開区間 [l, r) の二進体上の階数をクエリ順に返します。",
+  "Return the binary rank of each valid range [l, r) in query order.": "各半開区間 [l, r) の要素をビット列とみなし、2 元体上の階数をクエリ順に返します。",
   "Membership flags in query order.": "指定された XOR を作れるかを表す真偽値の列。クエリ順に並びます。",
   "If a range is invalid or a target is negative.": "区間が不正、または目標値が負の場合。",
-  "[ABC223 H](../../test/atcoder/abc223h/range_xor_basis.py) converts each one-based inclusive range to a zero-based half-open range before calling `solve`. The empty subset always represents zero.": "[ABC223 H](../../test/atcoder/abc223h/range_xor_basis.py) では、1 始まりの閉区間を 0 始まりの半開区間に変換してから `solve` を呼び出します。空集合の XOR は常に 0 です。"
+  "[ABC223 H](../../test/atcoder/abc223h/range_xor_basis.py) converts each one-based inclusive range to a zero-based half-open range before calling `solve`. The empty subset always represents zero.": "[ABC223 H](../../test/atcoder/abc223h/range_xor_basis.py) では、1 始まりの閉区間を 0 始まりの半開区間に変換してから `solve` を呼び出します。空集合の XOR は常に 0 です。",
+  "The rank is the number of independent bit vectors in a basis for the range. For example, in `[3, 5, 6]`, the first two values are independent and `3 ^ 5 == 6`. The rank is 2, so the subsets give 2² distinct XOR values including zero.": "階数とは、区間内のすべての値を XOR で表すのに必要な基底ベクトルの本数です。例えば `[3, 5, 6]` では 3 と 5 は互いに独立で、`3 ^ 5 == 6` です。したがって階数は 2 で、部分集合の XOR として得られる値は 0 を含めて 2² = 4 通りです。"
 }

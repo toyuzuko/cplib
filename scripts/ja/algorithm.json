@@ -293,7 +293,7 @@
   "Expected O(n + m) with memoization, otherwise linear in the expanded game tree.": "メモ化ありなら期待 O(n + m)、なしなら展開したゲーム木の大きさに比例します。",
   "O(n) with memoization, otherwise O(depth), excluding callback storage.": "コールバックが使う領域を除き、メモ化ありなら O(n)、なしなら O(深さ)。",
   "Score for the player to move, or None at nonterminals.": "手番側から見た得点。終局以外は None。",
-  "States must be hashable and describe a finite acyclic game. Include the player to move where necessary. Keep callbacks stable until clear is called.": "局面はハッシュ可能で、ゲームは有限かつ閉路がないことが必要です。必要に応じて手番を状態に含めてください。clear を呼ぶまでコールバックの振る舞いを変えないでください。",
+  "States must be hashable and describe a finite acyclic game. Include the player to move where necessary. Keep callbacks stable until clear is called.": "ハッシュ可能な局面で表せる、有限で閉路のないゲームを対象とします。必要に応じて手番を状態に含めてください。clear を呼ぶまでコールバックの振る舞いを変えないでください。",
   "Configure the move and terminal callbacks.": "合法手と終局判定のコールバックを設定します。",
   "Generate (action, child) pairs in search order.": "探索順に (操作, 遷移先) を列挙します。",
   "Cache exact values and bounds across calls.": "呼び出しをまたいで確定値と上下界を保存します。",

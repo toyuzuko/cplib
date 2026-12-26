@@ -71,7 +71,7 @@ assert dp.count_covering(3, hits, 2) == 2  # aba, bab
 
 `AutomatonDP(rows)` は各行で同じ遷移先をまとめ、-1 の遷移を除きます。`counts(length, mod)` は指定した回数だけ遷移して各状態に到達する方法の数を返します。遷移回数が多く状態数が少ない場合は、`power=True` で行列累乗を使います。`transition_matrix()` の添字は [destination][source]（遷移先、遷移元）の順です。`count_covering` は開始時のマスクも含め、状態ごとに 2^bits 個の要素を使います。`count_avoiding` は禁止パターンに一致せずに到達できる状態だけを DP に使います。
 
-全状態の合計には `count_total(length, mod, power=True)` を使います。法が現在の FPS の素数法に一致し、歩数が大きい場合は、階数が状態数以下の漸化式を使います。その他の法では `counts` と同じ方法で計算します。
+全状態の合計には `count_total(length, mod, power=True)` を使います。歩数が大きく、指定した法が形式的冪級数（FPS）に設定された素数と一致する場合は、次数が状態数以下の線形漸化式を使います。その他の法では `counts` と同じ方法で計算します。
 
 ## 複数の入力文字列
 

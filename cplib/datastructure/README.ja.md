@@ -23,7 +23,7 @@
 
 これらの計算量は、値のサイズが固定で、コールバックの実行が定数時間であることを前提とします。
 
-疎な点集合に対し、[CompressedFenwickMax2D](docs/range2d.ja.md#compressedfenwickmax2d) で `chmax` と、上端を含む・含まない 2 種類の累積最大値を扱えます。更新する点はあらかじめ登録します。範囲に更新済みの点がなければ `None` を返します。[ABC266 Ex](../../test/atcoder/abc266ex/fenwick_max_2d.py) では、3 座標の大小関係で遷移する DP をこの構造で高速化します。
+疎な点集合に対し、[CompressedFenwickMax2D](docs/range2d.ja.md#compressedfenwickmax2d) を使うと、各点の値を増やす更新（`chmax`）と累積最大値の取得ができます。問い合わせでは、両方の座標の上限を含めるか、どちらも含めないかを選べます。更新する点はあらかじめ登録します。範囲に更新済みの点がなければ `None` を返します。[ABC266 Ex](../../test/atcoder/abc266ex/fenwick_max_2d.py) では、3 座標の大小関係で遷移する DP をこの構造で高速化します。
 
 [ABC255 Ex](../../test/atcoder/abc255ex/interval_map.py) では `IntervalMap.assign` が返す区間から更新前の値を取得します。[ABC256 Ex](../../test/atcoder/abc256ex/interval_map.py) では `IntervalMap.apply` と Fenwick 木を組み合わせ、区間の整数除算と区間和を処理します。
 

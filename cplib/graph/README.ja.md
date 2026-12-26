@@ -29,9 +29,9 @@ assert distance[2] == 6 and previous[2] == 1
 
 複数の始点を指定すると、[multi_source_dijkstra](docs/shortest.ja.md#multi_source_dijkstra) は各頂点までの最短距離、最寄りの始点、経路上の直前の頂点を返します。[ABC250 Ex](../../test/atcoder/abc250ex/multi_source_dijkstra.py) では最寄りの始点が異なる領域の境界から候補辺を作り、[boruvka](docs/spanning.ja.md#boruvka) で最小全域木を求めてから、始点同士の併合木を作ります。各段階で、外に出る辺のある連結成分ごとに、そのうち最も軽い辺を少なくとも 1 本渡します。
 
-[shortest_cycle_through](docs/shortest.ja.md#shortest_cycle_through) は指定頂点を通る最短閉路の重み、頂点列、辺 ID 列を返します。[ABC308 Ex](../../test/atcoder/abc308ex/shortest_cycle.py) では、Q のしっぽに使う辺を `exclude_edge` で閉路の候補から外します。
+[shortest_cycle_through](docs/shortest.ja.md#shortest_cycle_through) は指定頂点を通る最短閉路の重み、頂点列、辺 ID 列を返します。[ABC308 Ex](../../test/atcoder/abc308ex/shortest_cycle.py) では、文字 Q のしっぽに当たる辺を `exclude_edge` で閉路の候補から外します。
 
-[earliest_reachability](docs/reachability.ja.md#earliest_reachability) は、両端を含む経路が初めて使えるのが、指定順で何個の頂点を追加した時点かを求めます。例えば 0 から 2 を経由して 1 に行くには 3 頂点すべてが必要です。[ABC287 Ex](../../test/atcoder/abc287ex/earliest_reachability.py) では辺が多いため、各頂点の隣接先を整数 1 個で表します。
+[earliest_reachability](docs/reachability.ja.md#earliest_reachability) は、指定した順に頂点を追加したとき、始点から終点へ初めて到達できるようになるまでに追加した頂点数を返します。例えば 0 から 2 を経由して 1 に行くには 3 頂点すべてが必要です。[ABC287 Ex](../../test/atcoder/abc287ex/earliest_reachability.py) では辺が多いため、各頂点の隣接先を整数 1 個で表します。
 
 根付き木で指定した頂点へ向かうには [jump](docs/treedecomp.ja.md#heavylightdecompositionjump)、根へ向かうには [kth_ancestor](docs/treedecomp.ja.md#heavylightdecompositionkth_ancestor) を使います。どちらも移動する辺の本数を指定し、終点を越えると -1 を返します。[ABC267 F](../../test/atcoder/abc267f/jump.py) と [ABC298 Ex](../../test/atcoder/abc298ex/kth_ancestor.py) に使用例があります。
 
@@ -39,9 +39,11 @@ assert distance[2] == 6 and previous[2] == 1
 
 ## 半順序と Dilworth の定理
 
-u から v への長さ 1 以上の有向パスの存在が「u は v より小さい」を意味するときに [dilworth](docs/reachability.ja.md#dilworth) を使います。グラフが DAG かを検査し、間接的な比較も含めて処理します。鎖では途中の頂点を飛ばせます。連続する頂点の間に直接の辺が必要なパスを求める問題では、この違いに注意してください。
+u から v への長さ 1 以上の有向パスの存在が「u は v より小さい」を意味するときに [dilworth](docs/reachability.ja.md#dilworth) を使います。有向グラフに閉路がないことを確認し、複数の辺をたどって分かる順序関係も扱います。鎖では途中の頂点を飛ばせます。連続する頂点の間に直接の辺が必要なパスを求める問題では、この違いに注意してください。
 
 狭義の順序関係をすべて辺として列挙したか確認するには `require_transitive=True` を指定します。たとえば 0 → 1 と 1 → 2 があれば 0 → 2 も必要です。自分自身との比較は省きます。どちらのモードでも閉路があればエラーになります。
+
+集合から異なる 2 頂点を選んだとき、どの組も比較できるならその集合を「鎖」、どの組も比較できないなら「反鎖」と呼びます。次のグラフでは、すべての頂点を 2 本の鎖 (0, 2, 3) と (1, 4) に分けられます。後者では 1 → 2 → 4 というパスを使います。頂点 0 と 1 は反鎖をなすので、同じ鎖には入れられず、少なくとも 2 本の鎖が必要です。
 
 ```python
 from cplib.graph import Graph, dilworth
@@ -84,8 +86,8 @@ assert connected_grid_dp(['..X.'], 1, count, add) == 4
 - [ゲームグラフ](docs/game.ja.md)では引き分けのある交互手番ゲームと DAG 上の Grundy 数を扱います。[RetrogradeSolver](docs/tablebase.ja.md#retrogradesolver) は必要に応じて辺を生成します。
 - マッチさせる辺の本数を最大化するには、一般グラフでは [MaximumMatching](docs/matching.ja.md#maximummatching)、二部グラフでは [BipartiteMaximumMatching](docs/matching.ja.md#bipartitemaximummatching) を使います。
 - 重み付き一般グラフでは、[MaximumWeightMatching](docs/matching.ja.md#maximumweightmatching) は未マッチの頂点を許して重みの合計を最大化します。[MinimumWeightPerfectMatching](docs/matching.ja.md#minimumweightperfectmatching) は全頂点をマッチさせる条件で費用を最小化します。
-- `matching` の [linear_sum_assignment](docs/matching.ja.md#linear_sum_assignment) は、すべての要素が与えられた長方形行列の割り当て問題を解きます。欠辺がある場合は [BipartiteMinimumWeightMaximumMatching](docs/matching.ja.md#bipartiteminimumweightmaximummatching) または [BipartiteMaximumWeightMatching](docs/matching.ja.md#bipartitemaximumweightmatching) を使います。どちらもまずマッチする辺の本数を最大化します。
-- 辺被覆とは、各頂点に少なくとも 1 本ずつ選んだ辺が接するようにしたものです。[ABC231 H](../../test/atcoder/abc231h/edge_cover.py) では、マスを 1 個選ぶとその行と列を同時に覆えます。[minimum_weight_bipartite_edge_cover](docs/matching.ja.md#minimum_weight_bipartite_edge_cover) は最小費用と、選んだ辺の入力時の ID を返します。
+- `matching` の [linear_sum_assignment](docs/matching.ja.md#linear_sum_assignment) は、すべての要素が与えられた長方形行列の割り当て問題を解きます。辺のない頂点対がある場合は [BipartiteMinimumWeightMaximumMatching](docs/matching.ja.md#bipartiteminimumweightmaximummatching) または [BipartiteMaximumWeightMatching](docs/matching.ja.md#bipartitemaximumweightmatching) を使います。どちらもまずマッチする辺の本数を最大化します。
+- 辺被覆とは、どの頂点にも少なくとも 1 本の辺が接するように選んだ辺の集合です。[ABC231 H](../../test/atcoder/abc231h/edge_cover.py) では、マスを 1 個選ぶとその行と列を同時に覆えます。[minimum_weight_bipartite_edge_cover](docs/matching.ja.md#minimum_weight_bipartite_edge_cover) は最小費用と、選んだ辺の入力時の ID を返します。
 - `lowlink` では無向グラフの分解と、成分を縮約した森の構築を扱います。
 - `planarity` では平面性の判定、各頂点の周りの辺を時計回りに並べた平面埋め込み、面の境界の列挙、重み付き双対グラフの構築を扱います。
 - 静的な木の基本操作には `tree`、木の分解や最小共通祖先（LCA）の計算には `treedecomp`、木上のクエリには `treequery` を使います。`treedp` は全方位木 DP と根を固定した木 DP に対応します。
@@ -313,7 +315,7 @@ with Tablebase.load('stones.tb', moves) as saved:
 | [`topological_sort`](docs/reachability.ja.md#topological_sort) | function | 有向非巡回グラフのトポロジカル順序を 1 つ返します。 |
 | [`OfflineDagReachability`](docs/reachability.ja.md#offlinedagreachability) | class | DAG 上のオフライン到達可能性クエリ。 |
 | [`offline_reachability`](docs/reachability.ja.md#offline_reachability) | function | 有向グラフのオフライン到達可能性クエリ。 |
-| [`earliest_reachability`](docs/reachability.ja.md#earliest_reachability) | function | 両端を含む経路が初めて使えるのは、先頭から何頂点を追加した時点かを求めます。 |
+| [`earliest_reachability`](docs/reachability.ja.md#earliest_reachability) | function | 頂点を順に追加し、始点と終点の両方がそろって経路が初めてできるまでに追加した頂点数を求めます。 |
 | [`dominator_tree`](docs/reachability.ja.md#dominator_tree) | function | 1 つの根を起点として、各頂点の直接支配頂点を求めます。 |
 | [`complement_connected_components`](docs/reachability.ja.md#complement_connected_components) | function | 無向グラフの補グラフの連結成分を求めます。 |
 | [`DilworthResult`](docs/reachability.ja.md#dilworthresult) | class | 鎖の本数と反鎖の要素数が一致する最小鎖分解と最大反鎖。 |

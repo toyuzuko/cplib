@@ -216,7 +216,7 @@ range_mex([1, 0, 3], [(0, 3), (1, 3), (0, 0)])  # => [2, 1, 0]
 
 固定配列の半開区間について、部分集合の XOR に関するクエリに答えます。
 
-一括処理ごとに右端を一度走査します。各基底ベクトルに対応する位置をできるだけ右に保つと、クエリの左端より前の基底ベクトルを無視できます。空集合の XOR は 0 です。B は入力値の最大ビット幅で、最小値を 1 とします。
+クエリを右端の位置でまとめ、配列を左から右へ 1 回走査します。各基底ベクトルに対応する位置をできるだけ右に保つと、クエリの左端より前の基底ベクトルを無視できます。空集合の XOR は 0 です。B は入力値の最大ビット幅で、最小値を 1 とします。
 
 ```python
 OfflineStaticRangeXorBasisQuery(arr: Sequence[int])
@@ -247,7 +247,7 @@ solver.solve([(0, 2, 6), (1, 2, 6)])  # => [True, False]
 | --- | --- | --- |
 | [`solve`](#offlinestaticrangexorbasisquerysolve) | 各 (l, r, x) について、arr[l:r] の要素を選んで XOR を x にできるかを判定します。 | O((n + q) B) |
 | [`max_xor`](#offlinestaticrangexorbasisquerymax_xor) | 各半開区間 [l, r) で作れる部分集合 XOR の最大値をクエリ順に返します。 | O((n + q) B) |
-| [`rank`](#offlinestaticrangexorbasisqueryrank) | 各半開区間 [l, r) の二進体上の階数をクエリ順に返します。 | O((n + q) B) |
+| [`rank`](#offlinestaticrangexorbasisqueryrank) | 各半開区間 [l, r) の要素をビット列とみなし、2 元体上の階数をクエリ順に返します。 | O((n + q) B) |
 
 ### `OfflineStaticRangeXorBasisQuery.solve`
 
@@ -303,7 +303,7 @@ OfflineStaticRangeXorBasisQuery([1, 2, 4]).max_xor([(0, 3), (1, 1)])  # => [7, 0
 rank(queries: Sequence[tuple[int, int]]) -> list[int]
 ```
 
-各半開区間 [l, r) の二進体上の階数をクエリ順に返します。
+各半開区間 [l, r) の要素をビット列とみなし、2 元体上の階数をクエリ順に返します。
 
 **時間計算量** — O((n + q) B)
 

@@ -357,7 +357,7 @@ cd.centroid_lca(Node(0), Node(2))  # => 1
 | メンバー | 概要 | 時間計算量 |
 | --- | --- | --- |
 | [`build_with_callbacks`](#centroiddecompositionbuild_with_callbacks) | コールバックを呼び出しながら重心分解を構築します。 | ``O(n log n)`` に加え、コールバック呼び出しの合計コスト。 |
-| [`ancestors`](#centroiddecompositionancestors) | 重心木で ``v`` から ``root`` までのパス上の頂点を両端を含めて列挙します。 | O(log n) |
+| [`ancestors`](#centroiddecompositionancestors) | 重心木で ``v`` から ``root`` までのパスをたどり、両端を含むすべての頂点を順に列挙します。 | O(log n) |
 | [`centroid_lca`](#centroiddecompositioncentroid_lca) | 重心木上で 2 頂点の最小共通祖先を返します。 | O(log n) |
 
 ### `CentroidDecomposition.build_with_callbacks`
@@ -396,7 +396,7 @@ CentroidDecomposition.build_with_callbacks(
 ancestors(v: Node) -> Iterator[Node]
 ```
 
-重心木で ``v`` から ``root`` までのパス上の頂点を両端を含めて列挙します。
+重心木で ``v`` から ``root`` までのパスをたどり、両端を含むすべての頂点を順に列挙します。
 
 | 引数 | 型 | 説明 |
 | --- | --- | --- |

@@ -44,6 +44,11 @@ assert bit_lcs_length("abcde", "ace") == 3
   Use `OfflineStaticRangeXorBasisQuery` for membership, maximum XOR and binary rank.
 - `rangelis` answers LIS queries on subranges of a permutation.
 
+The rank is the number of independent bit vectors in a basis for the range.
+For example, in `[3, 5, 6]`, the first two values are independent and
+`3 ^ 5 == 6`. The rank is 2, so the subsets give 2² distinct XOR values
+including zero.
+
 [ABC223 H](../../test/atcoder/abc223h/range_xor_basis.py) converts each
 one-based inclusive range to a zero-based half-open range before calling
 `solve`. The empty subset always represents zero.

@@ -74,6 +74,12 @@ If the edges are meant to list every strict comparison, pass
 `require_transitive=True`. For example, edges 0 → 1 and 1 → 2 then require
 the edge 0 → 2. Omit self-comparisons. Both modes reject cycles.
 
+A chain is a group of vertices in which every pair is comparable. In an
+antichain no two distinct vertices are comparable. In the graph below,
+the chains (0, 2, 3) and (1, 4) cover every vertex exactly once. The second
+chain uses the path 1 → 2 → 4. Vertices 0 and 1 form an antichain, so at
+least two chains are needed.
+
 ```python
 from cplib.graph import Graph, dilworth
 

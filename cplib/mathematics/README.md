@@ -297,6 +297,13 @@ assert sum_of_all_pairs_of_xor([1, 2, 3]) == 6
 
 ## Binary field arithmetic and convolution
 
+A finite field is a finite set of numbers in which you can add, subtract,
+multiply and divide by any nonzero number. The smallest field, GF(2),
+has just 0 and 1, with 1 + 1 = 0. In a binary extension field we use these
+two numbers as polynomial coefficients. For example, the bits of 3
+represent x + 1. Its square is x² + 1 because the two x terms cancel,
+so the result is encoded by 5.
+
 [BinaryField64](docs/finite_field.md#binaryfield64) treats bit i as the
 coefficient of xⁱ. Addition and subtraction are XOR. Multiplication is
 carryless, with x⁶⁴ reduced to x⁴ + x³ + x + 1. Every nonzero value
