@@ -59,6 +59,7 @@ assert sa.compare_substrings(1, 4, 3, 6) == 0
 from cplib.string import AhoCorasick, AutomatonDP, count_avoiding
 
 assert count_avoiding(4, ["aa"], "ab", power=True) == 8
+assert AutomatonDP([[0, 1], [0, -1]]).count_total(4, power=True) == 8
 ac = AhoCorasick()
 for word in ("ab", "ba"):
     ac.insert(word)
@@ -69,6 +70,8 @@ assert dp.count_covering(3, hits, 2) == 2  # aba, bab
 ```
 
 `AutomatonDP(rows)` は各行で同じ遷移先をまとめ、-1 の遷移を除きます。`counts(length, mod)` は指定した回数だけ遷移して各状態に到達する方法の数を返します。遷移回数が多く状態数が少ない場合は、`power=True` で行列累乗を使います。`transition_matrix()` の添字は [destination][source]（遷移先、遷移元）の順です。`count_covering` は開始時のマスクも含め、状態ごとに 2^bits 個の要素を使います。`count_avoiding` は禁止パターンに一致せずに到達できる状態だけを DP に使います。
+
+全状態の合計には `count_total(length, mod, power=True)` を使います。法が現在の FPS の素数法に一致し、歩数が大きい場合は、階数が状態数以下の漸化式を使います。その他の法では `counts` と同じ方法で計算します。
 
 ## 複数の入力文字列
 
@@ -121,6 +124,26 @@ assert rh.lcs(1, 3) == 1
 
 文字列の長さや順序も変わる場合は `EditableRollingHash` を使ってください。1 文字の `insert`、`erase`、`set_char`、範囲の `reverse`、`move`、区間ハッシュの計算は、期待 O(log n) 時間です。`move(l, r, dest)` の dest は、[l, r) を切り取った後の短縮文字列における位置です。`str(rh)` は現在のテキストを O(n) 時間で取り出します。ハッシュ規約は固定長クラスと同じです。
 
+## 区間 XOR 更新に対応する列のハッシュ
+
+`RollingHashBinaryField64` は文字の Unicode コードポイントまたは整数の下位 64 ビットを使います。同じ長さ、同じ基数の 2 つの列では、要素ごとに XOR を取った列のハッシュは、元のハッシュ同士の XOR と一致します。既定の基数は同じプロセス内で共有します。実行ごとに同じ結果を得たいときは `base` を固定します。ハッシュと併せて長さも比較し、衝突の可能性に注意してください。
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64, RollingHashBinaryField64
+
+h = DynamicRollingHashBinaryField64([3, 5, 8])
+mask = RollingHashBinaryField64([7, 7, 0])
+expected = h.get_hash(0, 3) ^ mask.get_hash(0, 3)
+h.range_xor(0, 2, 7)
+assert h.get_hash(0, 3) == expected
+h.set(2, 4)
+assert h.is_palindrome(0, 3)
+```
+
+どちらも `concat`、逆順ハッシュ、回文判定、`lcp`、`lcs` に対応します。静的な区間ハッシュの取得は O(1) です。動的な区間ハッシュの取得、一点代入、区間 XOR 更新は O(log n) です。動的版は長さごとに基数の冪の和を保持し、区間全体のハッシュをまとめて更新します。
+
+[ABC150 F](../../test/atcoder/abc150f/xor_hash.py) では列を巡回シフトしながら多項式ハッシュを更新し、全要素に同じ値を XOR したときの変化を計算します。[ABC331 F](../../test/atcoder/abc331f/binary_field_hash.py) では、`BinaryField64` と XOR を集計する 2 本の Fenwick 木を組み合わせて、文字の更新と回文判定を処理します。どちらも基数をランダムに選ぶハッシュを使います。
+
 ## API リファレンス
 
 ### [`automaton.py`](docs/automaton.ja.md)
@@ -147,6 +170,8 @@ assert rh.lcs(1, 3) == 1
 | [`DynamicRollingHashMersenneMod`](docs/hashing.ja.md#dynamicrollinghashmersennemod) | class | メルセンヌ素数 2^61 - 1 を法とする動的ローリングハッシュを実装したクラスです。 |
 | [`find_2d_pattern`](docs/hashing.ja.md#find_2d_pattern) | function | 2D 文字パターンが現れるすべての左上位置を求めます。 |
 | [`EditableRollingHash`](docs/hashing.ja.md#editablerollinghash) | class | 暗黙的 Treap を使い、編集可能な文字列の順方向と逆方向のハッシュを管理します。 |
+| [`RollingHashBinaryField64`](docs/hashing.ja.md#rollinghashbinaryfield64) | class | 文字列や整数列を対象とする GF(2^64) 上の双方向多項式ハッシュです。 |
+| [`DynamicRollingHashBinaryField64`](docs/hashing.ja.md#dynamicrollinghashbinaryfield64) | class | 一点代入と区間 XOR 更新ができる GF(2^64) 上の双方向ハッシュです。 |
 
 ### [`matching.py`](docs/matching.ja.md)
 

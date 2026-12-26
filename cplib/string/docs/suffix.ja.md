@@ -10,7 +10,7 @@
 
 ## `SuffixArray`
 
-[メソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L182) · [Library Checker · number_of_substrings.interval_tree](../../../test/library_checker/number_of_substrings.interval_tree.test.py) · [Library Checker · suffixarray](../../../test/library_checker/suffixarray.test.py)
+[メソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L153) · [Library Checker · number_of_substrings.interval_tree](../../../test/library_checker/number_of_substrings.interval_tree.test.py) · [Library Checker · suffixarray](../../../test/library_checker/suffixarray.test.py)
 
 SA-IS アルゴリズムを採用した接尾辞配列クラス。最長共通接頭辞の計算を含む効率的な文字列処理機能を提供します。
 
@@ -69,25 +69,19 @@ sa.lcp  # LCP array  => [1, 3, 0, 0, 2]
 
 ### `SuffixArray.build_sa`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L231)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L202)
 
 ```python
 build_sa() -> list[int]
 ```
 
-SA-IS アルゴリズムを用いて接尾辞配列を構築します。実装には以下 3 つの手法が含まれています：
-- sa_naive: 小規模な文字列向けの O(n^2 log n) アルゴリズム実装
-- `sa_doubling` は中程度の長さの文字列向けで、時間計算量は `O(n (log n)^2)` です。
-- `sa_is` は長い文字列向けで、時間計算量は `O(n)` です。
+SA-IS アルゴリズムを使用して接尾辞配列を構築します。
 
 **戻り値** — list[int]: 文字列の接尾辞配列
 
 **注意点**
 
-この手法では、文字列の長さに応じて最適なアルゴリズムを自動的に選択します：
-- n < 10: sa_naive
-- n < 100: sa_doubling
-- n >= 100: sa_is
+長さが 32 未満の場合は接尾辞を直接ソートします。SA-IS では LMS 部分文字列がすべて異なる場合に再帰を省きます。
 
 **時間計算量** — 各文字が 1 バイトに収まる場合は O(n)、それ以外は O(n + sigma log sigma)。
 
@@ -101,7 +95,7 @@ SuffixArray('aba').build_sa()  # => [2, 0, 1]
 
 ### `SuffixArray.build_lcp`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L257)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L222)
 
 ```python
 build_lcp() -> tuple[list[int], list[int]]
@@ -129,7 +123,7 @@ sa.rnk  # Rank array  => [3, 2, 5, 1, 4, 0]
 
 ### `SuffixArray.get_lcp`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L280)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L245)
 
 ```python
 get_lcp(l: int, r: int) -> int
@@ -161,7 +155,7 @@ sa.get_lcp(1, 3)  # Length of LCP of "anana" and "ana"  => 3
 
 ### `SuffixArray.equal_range`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L313)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L278)
 
 ```python
 equal_range(pattern: str) -> tuple[int, int]
@@ -187,7 +181,7 @@ sa.arr[l:r]  # => [3, 1]
 
 ### `SuffixArray.compare_substrings`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L340)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L305)
 
 ```python
 compare_substrings(l1: int, r1: int, l2: int, r2: int) -> int
@@ -211,7 +205,7 @@ sa.compare_substrings(1, 3, 3, 6)  # => -1
 
 ### `SuffixArray.lcp_sums`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L362)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L327)
 
 ```python
 lcp_sums(weights: Sequence[int] | None = None) -> list[int]
@@ -236,7 +230,7 @@ SuffixArray('aaa').lcp_sums([1, 0, 0])  # => [3, 2, 1]
 
 ### `SuffixArray.count_distinct_substrings`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L405)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L370)
 
 ```python
 count_distinct_substrings() -> int
@@ -256,7 +250,7 @@ SuffixArray('aba').count_distinct_substrings()  # => 5
 
 ### `SuffixArray.kth_substring_range`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L417)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L382)
 
 ```python
 kth_substring_range(k: int) -> tuple[int, int]
@@ -278,7 +272,7 @@ SuffixArray('banana').kth_substring_range(2)  # => (3, 6)
 
 ### `SuffixArray.kth_substring`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L437)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L402)
 
 ```python
 kth_substring(k: int) -> str
@@ -299,7 +293,7 @@ sa = SuffixArray('aba')
 
 ### `SuffixArray.substring_rank`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L451)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L416)
 
 ```python
 substring_rank(pattern: str) -> int
@@ -319,7 +313,7 @@ SuffixArray('banana').substring_rank('ana')  # => 2
 
 ### `SuffixArray.longest_repeated_substring`
 
-[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L467)
+[SuffixArray のメソッド](#suffixarray-メソッド) · [ソース](../suffix.py#L432)
 
 ```python
 longest_repeated_substring(k: int = 2) -> str
@@ -344,7 +338,7 @@ SuffixArray('aaaa').longest_repeated_substring(3)  # => 'aa'
 
 ## `LCPIntervalTree`
 
-[メソッド](#lcpintervaltree-メソッド) · [ソース](../suffix.py#L498) · [Library Checker · number_of_substrings.interval_tree](../../../test/library_checker/number_of_substrings.interval_tree.test.py)
+[メソッド](#lcpintervaltree-メソッド) · [ソース](../suffix.py#L463) · [Library Checker · number_of_substrings.interval_tree](../../../test/library_checker/number_of_substrings.interval_tree.test.py)
 
 既存の接尾辞配列から圧縮接尾辞木を構築します。
 
@@ -378,7 +372,7 @@ sum(tree.depth[v] - tree.depth[tree.parent[v]] for v in tree.postorder if v)  # 
 
 ### `LCPIntervalTree.children`
 
-[LCPIntervalTree のメソッド](#lcpintervaltree-メソッド) · [ソース](../suffix.py#L564)
+[LCPIntervalTree のメソッド](#lcpintervaltree-メソッド) · [ソース](../suffix.py#L529)
 
 ```python
 children: list[list[int]]
@@ -399,7 +393,7 @@ tree.children[0] == [tree.leaf[1], tree.leaf[0]]  # => True
 
 ### `LCPIntervalTree.__len__`
 
-[LCPIntervalTree のメソッド](#lcpintervaltree-メソッド) · [ソース](../suffix.py#L560)
+[LCPIntervalTree のメソッド](#lcpintervaltree-メソッド) · [ソース](../suffix.py#L525)
 
 ```python
 __len__() -> int
@@ -407,7 +401,7 @@ __len__() -> int
 
 ## `count_distinct_substrings_by_sa`
 
-[ソース](../suffix.py#L584) · [Library Checker · number_of_substrings](../../../test/library_checker/number_of_substrings.test.py)
+[ソース](../suffix.py#L549) · [Library Checker · number_of_substrings](../../../test/library_checker/number_of_substrings.test.py)
 
 接尾辞配列を使用して、指定された文字列内の異なる部分文字列の数を計算します。
 
@@ -437,7 +431,7 @@ count_distinct_substrings_by_sa("banana")  # => 15
 
 ## `longest_common_substring`
 
-[ソース](../suffix.py#L612) · [Library Checker · longest_common_substring](../../../test/library_checker/longest_common_substring.test.py)
+[ソース](../suffix.py#L577) · [Library Checker · longest_common_substring](../../../test/library_checker/longest_common_substring.test.py)
 
 2 つの文字列間で最長共通部分文字列を求めます。
 
@@ -490,7 +484,7 @@ longest_common_substring("programming", "grammars")  # => ('gramm', 3, 8, 0, 5)
 
 ## `GeneralizedSuffixArray`
 
-[メソッド](#generalizedsuffixarray-メソッド) · [ソース](../suffix.py#L693) · [Library Checker · longest_common_substring.generalized](../../../test/library_checker/longest_common_substring.generalized.test.py)
+[メソッド](#generalizedsuffixarray-メソッド) · [ソース](../suffix.py#L658) · [Library Checker · longest_common_substring.generalized](../../../test/library_checker/longest_common_substring.generalized.test.py)
 
 複数の Unicode 文字列の非空接尾辞を索引化します。
 
@@ -524,7 +518,7 @@ index.arr, index.lcp  # => ([(0, 0), (0, 1), (1, 0)], [0, 1])
 
 ### `GeneralizedSuffixArray.equal_range`
 
-[GeneralizedSuffixArray のメソッド](#generalizedsuffixarray-メソッド) · [ソース](../suffix.py#L732)
+[GeneralizedSuffixArray のメソッド](#generalizedsuffixarray-メソッド) · [ソース](../suffix.py#L697)
 
 ```python
 equal_range(pattern: str) -> tuple[int, int]
@@ -546,7 +540,7 @@ index.arr[l:r]  # => [(0, 1), (1, 0)]
 
 ### `GeneralizedSuffixArray.longest_common_substring`
 
-[GeneralizedSuffixArray のメソッド](#generalizedsuffixarray-メソッド) · [ソース](../suffix.py#L753)
+[GeneralizedSuffixArray のメソッド](#generalizedsuffixarray-メソッド) · [ソース](../suffix.py#L718)
 
 ```python
 longest_common_substring(k: int | None = None) -> str

@@ -16,7 +16,7 @@ class StringBoundariesTest(unittest.TestCase):
     def test_suffix_arrays_and_lcp_for_unicode(self) -> None:
         rng = random.Random(0)
         alphabet = 'ab\0\1\2あ😀\U0010ffff'
-        for n in (0, 1, 2, 9, 10, 99, 100, 101, 200):
+        for n in (0, 1, 2, 9, 10, 31, 32, 33, 99, 100, 101, 200):
             for _ in range(10):
                 s = ''.join(rng.choice(alphabet) for _ in range(n))
                 sa = SuffixArray(s)
@@ -31,6 +31,27 @@ class StringBoundariesTest(unittest.TestCase):
                 for l, r in ((-1, 0), (0, n + 1)):
                     with self.assertRaises(IndexError):
                         sa.get_lcp(l, r)
+
+    def test_suffix_array_induced_sorting(self) -> None:
+        # No LMS, one LMS, distinct LMS substrings, and repeated LMS substrings.
+        increasing = ''.join(map(chr, range(80)))
+        for s in (
+            'a' * 80, increasing, increasing[::-1], 'b' * 20 + 'a' * 20 + 'b' * 20,
+            ''.join('z' + c for c in increasing), 'ab' * 80, 'abacaba' * 80,
+            'mississippi' * 40 + 'mississ', '\0😀あ' * 100 + '\0',
+        ):
+            with self.subTest(s=s):
+                sa = SuffixArray(s)
+                expected = sorted(range(len(s)), key=lambda i: s[i:])
+                self.assertEqual(sa.arr, expected)
+                self.assertEqual(sa.build_sa(), expected)
+                self.assertEqual(sa.str, list(map(ord, s)))
+                self.assertEqual([sa.rnk[i] for i in expected], list(range(len(s))))
+                for k, (i, j) in enumerate(zip(expected, expected[1:])):
+                    h = 0
+                    while max(i, j) + h < len(s) and s[i + h] == s[j + h]:
+                        h += 1
+                    self.assertEqual(sa.lcp[k], h)
 
     def test_automaton_positions_counts_and_extensions(self) -> None:
         rng = random.Random(0)

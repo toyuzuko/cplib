@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../hashing.py)
 
-[`RollingHashMersenneMod`](#rollinghashmersennemod) · [`DynamicRollingHashMersenneMod`](#dynamicrollinghashmersennemod) · [`find_2d_pattern`](#find_2d_pattern) · [`EditableRollingHash`](#editablerollinghash)
+[`RollingHashMersenneMod`](#rollinghashmersennemod) · [`DynamicRollingHashMersenneMod`](#dynamicrollinghashmersennemod) · [`find_2d_pattern`](#find_2d_pattern) · [`EditableRollingHash`](#editablerollinghash) · [`RollingHashBinaryField64`](#rollinghashbinaryfield64) · [`DynamicRollingHashBinaryField64`](#dynamicrollinghashbinaryfield64)
 
 ## `RollingHashMersenneMod`
 
-[Methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L155) · [AOJ · ALDS1_14_B](../../../test/aoj/ALDS1_14_B.test.py)
+[Methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L166) · [AOJ · ALDS1_14_B](../../../test/aoj/ALDS1_14_B.test.py)
 
 A class implementing rolling hash with Mersenne prime modulo (2^61 - 1).
 Hash equality can have collisions. ``search_substring`` checks the actual
@@ -76,7 +76,7 @@ rh.search_substring("abc", 1)  # Find "abc" starting from index 1  => 3
 
 ### `RollingHashMersenneMod.get_reverse_hash`
 
-[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L227)
+[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L238)
 
 ```python
 get_reverse_hash(l: int, r: int) -> int
@@ -97,7 +97,7 @@ rh.get_reverse_hash(0, 2) == rh.get_hash(2, 4)  # => True
 
 ### `RollingHashMersenneMod.search_substring`
 
-[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L248)
+[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L259)
 
 ```python
 search_substring(substring: str, l: int = 0, r: int | None = None) -> int
@@ -140,7 +140,7 @@ checked before returning. Hash collisions can make this O(w * m + m).
 
 ### `RollingHashMersenneMod.get_hash`
 
-[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L295)
+[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L306)
 
 ```python
 get_hash(l: int, r: int) -> int
@@ -174,7 +174,7 @@ h1 == h2  # => True
 
 ### `RollingHashMersenneMod.search_hash`
 
-[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L322)
+[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L333)
 
 ```python
 search_hash(substring_length: int, substring_hash: int, l: int = 0, r: int | None = None) -> int
@@ -211,7 +211,7 @@ rh.search_hash(3, h, 1)  # find "abc" by hash starting from index 1  => 3
 
 ### `RollingHashMersenneMod.mul`
 
-[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L41)
+[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L128)
 
 ```python
 RollingHashMersenneMod.mul(x: int, y: int) -> int
@@ -241,7 +241,7 @@ RollingHashMersenneMod.mul(-1, -2)  # => 2
 
 ### `RollingHashMersenneMod.concat`
 
-[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L67)
+[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L148)
 
 ```python
 concat(left: int, right: int, left_length: int) -> int
@@ -264,7 +264,7 @@ rh.concat(rh.get_hash(0, 1), rh.get_hash(1, 3), 1) == rh.get_hash(0, 3)  # => Tr
 
 ### `RollingHashMersenneMod.is_palindrome`
 
-[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L84)
+[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L26)
 
 ```python
 is_palindrome(l: int, r: int) -> bool
@@ -286,10 +286,10 @@ rh.is_palindrome(0, 3)  # => True
 
 ### `RollingHashMersenneMod.lcp`
 
-[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L121)
+[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L63)
 
 ```python
-lcp(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcp(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 Hash-based common prefix length starting at i and j, capped by limit.
@@ -311,10 +311,10 @@ rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)  # => 4
 
 ### `RollingHashMersenneMod.lcs`
 
-[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L139)
+[RollingHashMersenneMod methods](#rollinghashmersennemod-methods) · [Source](../hashing.py#L81)
 
 ```python
-lcs(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcs(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 Hash-based common suffix length of self[:i] and other[:j], capped by limit.
@@ -334,7 +334,7 @@ RollingHashMersenneMod('banana').lcs(4, 6)  # => 3
 
 ## `DynamicRollingHashMersenneMod`
 
-[Methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L367)
+[Methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L378)
 
 A class implementing dynamic rolling hash with Mersenne prime modulo (2^61 - 1).
 This implementation allows for character modifications and uses a segment tree
@@ -404,7 +404,7 @@ drh.search_substring("abc")  # Now first "abc" starts at index 3  => 3
 
 ### `DynamicRollingHashMersenneMod.set_char`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L442)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L453)
 
 ```python
 set_char(i: int, c: str) -> None
@@ -439,7 +439,7 @@ drh.search_substring("xbc")  # => 0
 
 ### `DynamicRollingHashMersenneMod.get_reverse_hash`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L474)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L485)
 
 ```python
 get_reverse_hash(l: int, r: int) -> int
@@ -461,7 +461,7 @@ rh.get_reverse_hash(1, 3) == rh.get_hash(1, 3)  # => True
 
 ### `DynamicRollingHashMersenneMod.get_hash`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L489)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L500)
 
 ```python
 get_hash(l: int, r: int) -> int
@@ -497,7 +497,7 @@ h1 == h2  # => True
 
 ### `DynamicRollingHashMersenneMod.search_substring`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L519)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L530)
 
 ```python
 search_substring(substring: str, l: int = 0, r: int | None = None) -> int
@@ -541,7 +541,7 @@ checked before returning.
 
 ### `DynamicRollingHashMersenneMod.search_hash`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L568)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L579)
 
 ```python
 search_hash(substring_length: int, substring_hash: int, l: int = 0, r: int | None = None) -> int
@@ -578,7 +578,7 @@ drh.search_hash(3, h, 1)  # find "abc" by hash starting from index 1  => 3
 
 ### `DynamicRollingHashMersenneMod.mul`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L41)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L128)
 
 ```python
 DynamicRollingHashMersenneMod.mul(x: int, y: int) -> int
@@ -608,7 +608,7 @@ RollingHashMersenneMod.mul(-1, -2)  # => 2
 
 ### `DynamicRollingHashMersenneMod.concat`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L67)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L148)
 
 ```python
 concat(left: int, right: int, left_length: int) -> int
@@ -631,7 +631,7 @@ rh.concat(rh.get_hash(0, 1), rh.get_hash(1, 3), 1) == rh.get_hash(0, 3)  # => Tr
 
 ### `DynamicRollingHashMersenneMod.is_palindrome`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L84)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L26)
 
 ```python
 is_palindrome(l: int, r: int) -> bool
@@ -653,10 +653,10 @@ rh.is_palindrome(0, 3)  # => True
 
 ### `DynamicRollingHashMersenneMod.lcp`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L121)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L63)
 
 ```python
-lcp(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcp(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 Hash-based common prefix length starting at i and j, capped by limit.
@@ -678,10 +678,10 @@ rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)  # => 4
 
 ### `DynamicRollingHashMersenneMod.lcs`
 
-[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L139)
+[DynamicRollingHashMersenneMod methods](#dynamicrollinghashmersennemod-methods) · [Source](../hashing.py#L81)
 
 ```python
-lcs(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcs(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 Hash-based common suffix length of self[:i] and other[:j], capped by limit.
@@ -701,7 +701,7 @@ RollingHashMersenneMod('banana').lcs(4, 6)  # => 3
 
 ## `find_2d_pattern`
 
-[Source](../hashing.py#L607) · [AOJ · ALDS1_14_C](../../../test/aoj/ALDS1_14_C.test.py)
+[Source](../hashing.py#L618) · [AOJ · ALDS1_14_C](../../../test/aoj/ALDS1_14_C.test.py)
 
 Find all top-left positions where a 2D character pattern appears.
 
@@ -750,7 +750,7 @@ find_2d_pattern(['ababc', 'cdcdc'], ['ab', 'cd'])  # => [(0, 0), (0, 2)]
 
 ## `EditableRollingHash`
 
-[Methods](#editablerollinghash-methods) · [Source](../hashing.py#L691)
+[Methods](#editablerollinghash-methods) · [Source](../hashing.py#L702)
 
 Bidirectional hash of an editable string using an implicit treap.
 
@@ -799,7 +799,7 @@ rh.is_palindrome(1, 4)  # => True
 
 ### `EditableRollingHash.insert`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L737)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L748)
 
 ```python
 insert(i: int, c: str) -> None
@@ -821,7 +821,7 @@ str(rh)  # => 'axb'
 
 ### `EditableRollingHash.erase`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L758)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L769)
 
 ```python
 erase(i: int) -> None
@@ -843,7 +843,7 @@ str(rh)  # => 'ac'
 
 ### `EditableRollingHash.set_char`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L773)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L784)
 
 ```python
 set_char(i: int, c: str) -> None
@@ -865,7 +865,7 @@ str(rh)  # => 'aba'
 
 ### `EditableRollingHash.reverse`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L790)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L801)
 
 ```python
 reverse(l: int, r: int) -> None
@@ -887,7 +887,7 @@ str(rh)  # => 'bac'
 
 ### `EditableRollingHash.move`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L804)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L815)
 
 ```python
 move(l: int, r: int, dest: int) -> None
@@ -909,7 +909,7 @@ str(rh)  # => 'adefbc'
 
 ### `EditableRollingHash.get_hash`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L826)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L837)
 
 ```python
 get_hash(l: int, r: int) -> int
@@ -929,7 +929,7 @@ EditableRollingHash('abc').get_hash(1, 2) == ord('b')  # => True
 
 ### `EditableRollingHash.get_reverse_hash`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L838)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L849)
 
 ```python
 get_reverse_hash(l: int, r: int) -> int
@@ -950,7 +950,7 @@ rh.get_reverse_hash(0, 2) == rh.get_hash(2, 4)  # => True
 
 ### `EditableRollingHash.mul`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L41)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L128)
 
 ```python
 EditableRollingHash.mul(x: int, y: int) -> int
@@ -980,7 +980,7 @@ RollingHashMersenneMod.mul(-1, -2)  # => 2
 
 ### `EditableRollingHash.concat`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L67)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L148)
 
 ```python
 concat(left: int, right: int, left_length: int) -> int
@@ -1003,7 +1003,7 @@ rh.concat(rh.get_hash(0, 1), rh.get_hash(1, 3), 1) == rh.get_hash(0, 3)  # => Tr
 
 ### `EditableRollingHash.is_palindrome`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L84)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L26)
 
 ```python
 is_palindrome(l: int, r: int) -> bool
@@ -1025,10 +1025,10 @@ rh.is_palindrome(0, 3)  # => True
 
 ### `EditableRollingHash.lcp`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L121)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L63)
 
 ```python
-lcp(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcp(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 Hash-based common prefix length starting at i and j, capped by limit.
@@ -1050,10 +1050,10 @@ rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)  # => 4
 
 ### `EditableRollingHash.lcs`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L139)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L81)
 
 ```python
-lcs(i: int, j: int, other: _RollingHashBase | None = None, limit: int | None = None) -> int
+lcs(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
 ```
 
 Hash-based common suffix length of self[:i] and other[:j], capped by limit.
@@ -1073,7 +1073,7 @@ RollingHashMersenneMod('banana').lcs(4, 6)  # => 3
 
 ### `EditableRollingHash.__len__`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L731)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L742)
 
 ```python
 __len__() -> int
@@ -1081,8 +1081,307 @@ __len__() -> int
 
 ### `EditableRollingHash.__str__`
 
-[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L734)
+[EditableRollingHash methods](#editablerollinghash-methods) · [Source](../hashing.py#L745)
 
 ```python
 __str__() -> str
+```
+
+## `RollingHashBinaryField64`
+
+[Methods](#rollinghashbinaryfield64-methods) · [Source](../hashing.py#L863)
+
+Bidirectional polynomial hashes of strings or integer sequences over GF(2^64).
+
+Strings use Unicode code points. Integers use their low 64 bits. The
+first element has exponent zero. Equal-length sequences with a common
+base satisfy H(a XOR b) = H(a) XOR H(b) for elementwise XOR. Compare
+lengths too, since zeros can have no effect. Hash collisions are possible.
+The default base is sampled once per process and shared with the dynamic
+version. Supply an explicit base for reproducible hashes.
+
+```python
+RollingHashBinaryField64(values: str | Sequence[int], base: int | None = None)
+```
+
+**Time** — O(n) construction.
+
+**Space** — O(n)
+
+**Examples**
+
+```python
+from cplib.string import RollingHashBinaryField64
+
+a = RollingHashBinaryField64([3, 5])
+b = RollingHashBinaryField64([2, 6])
+(a.get_hash(0, 2) ^ b.get_hash(0, 2)) == RollingHashBinaryField64([1, 3]).get_hash(0, 2)  # => True
+RollingHashBinaryField64('banana').lcp(1, 3)  # => 3
+```
+
+### `RollingHashBinaryField64` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`get_hash`](#rollinghashbinaryfield64get_hash) | Return the forward hash of [l, r). | O(1) |
+| [`get_reverse_hash`](#rollinghashbinaryfield64get_reverse_hash) | Return the hash of [l, r) read from right to left. | O(1) |
+| [`concat`](#rollinghashbinaryfield64concat) | Combine two hashes with this base, given the left length in [0, n]. | O(1) |
+| [`is_palindrome`](#rollinghashbinaryfield64is_palindrome) | Compare forward and reverse hashes of [l, r). | O(1) static, O(log(n + 1)) dynamic |
+| [`lcp`](#rollinghashbinaryfield64lcp) | Hash-based common prefix length starting at i and j, capped by limit. | O(log n) static, O(log^2 n) with updates for maximum size n |
+| [`lcs`](#rollinghashbinaryfield64lcs) | Hash-based common suffix length of self[:i] and other[:j], capped by limit. | O(log n) static, O(log^2 n) with updates for maximum size n |
+
+### `RollingHashBinaryField64.get_hash`
+
+[RollingHashBinaryField64 methods](#rollinghashbinaryfield64-methods) · [Source](../hashing.py#L922)
+
+```python
+get_hash(l: int, r: int) -> int
+```
+
+Return the forward hash of [l, r).
+
+**Time** — O(1)
+
+**Examples**
+
+```python
+from cplib.string import RollingHashBinaryField64
+
+RollingHashBinaryField64([4, 5, 6], base=2).get_hash(0, 2)  # => 14
+```
+
+### `RollingHashBinaryField64.get_reverse_hash`
+
+[RollingHashBinaryField64 methods](#rollinghashbinaryfield64-methods) · [Source](../hashing.py#L935)
+
+```python
+get_reverse_hash(l: int, r: int) -> int
+```
+
+Return the hash of [l, r) read from right to left.
+
+**Time** — O(1)
+
+**Examples**
+
+```python
+from cplib.string import RollingHashBinaryField64
+
+RollingHashBinaryField64('abc').get_reverse_hash(0, 2) == RollingHashBinaryField64('ba').get_hash(0, 2)  # => True
+```
+
+### `RollingHashBinaryField64.concat`
+
+[RollingHashBinaryField64 methods](#rollinghashbinaryfield64-methods) · [Source](../hashing.py#L948)
+
+```python
+concat(left: int, right: int, left_length: int) -> int
+```
+
+Combine two hashes with this base, given the left length in [0, n].
+
+**Time** — O(1)
+
+**Examples**
+
+```python
+from cplib.string import RollingHashBinaryField64
+
+h = RollingHashBinaryField64('abc')
+h.concat(h.get_hash(0, 1), h.get_hash(1, 3), 1) == h.get_hash(0, 3)  # => True
+```
+
+### `RollingHashBinaryField64.is_palindrome`
+
+[RollingHashBinaryField64 methods](#rollinghashbinaryfield64-methods) · [Source](../hashing.py#L26)
+
+```python
+is_palindrome(l: int, r: int) -> bool
+```
+
+Compare forward and reverse hashes of [l, r). Collisions are possible.
+
+**Time** — O(1) static, O(log(n + 1)) dynamic
+
+**Examples**
+
+```python
+from cplib.string import DynamicRollingHashMersenneMod
+
+rh = DynamicRollingHashMersenneMod('abc')
+rh.set_char(2, 'a')
+rh.is_palindrome(0, 3)  # => True
+```
+
+### `RollingHashBinaryField64.lcp`
+
+[RollingHashBinaryField64 methods](#rollinghashbinaryfield64-methods) · [Source](../hashing.py#L63)
+
+```python
+lcp(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
+```
+
+Hash-based common prefix length starting at i and j, capped by limit.
+
+Position j refers to other (default self). Bases must agree. Collisions
+can overestimate the result. Use SuffixArray for exact static queries.
+
+**Time** — O(log n) static, O(log^2 n) with updates for maximum size n
+
+**Examples**
+
+```python
+from cplib.string import RollingHashMersenneMod
+
+rh = RollingHashMersenneMod('banana')
+rh.lcp(1, 3)  # => 3
+rh.lcp(1, 0, RollingHashMersenneMod('ananas'), limit=4)  # => 4
+```
+
+### `RollingHashBinaryField64.lcs`
+
+[RollingHashBinaryField64 methods](#rollinghashbinaryfield64-methods) · [Source](../hashing.py#L81)
+
+```python
+lcs(i: int, j: int, other: _SubstringHash | None = None, limit: int | None = None) -> int
+```
+
+Hash-based common suffix length of self[:i] and other[:j], capped by limit.
+
+Both ends are exclusive. The default other is self. Bases must agree.
+Hash collisions can overestimate the result.
+
+**Time** — O(log n) static, O(log^2 n) with updates for maximum size n
+
+**Examples**
+
+```python
+from cplib.string import RollingHashMersenneMod
+
+RollingHashMersenneMod('banana').lcs(4, 6)  # => 3
+```
+
+## `DynamicRollingHashBinaryField64`
+
+[Methods](#dynamicrollinghashbinaryfield64-methods) · [Source](../hashing.py#L964)
+
+Bidirectional GF(2^64) hashes with point assignment and range XOR.
+
+Use the same base as RollingHashBinaryField64 for cross-comparisons.
+Hash collisions are possible.
+
+```python
+DynamicRollingHashBinaryField64(values: str | Sequence[int], base: int | None = None)
+```
+
+**Time**
+
+O(n) construction and O(log(n+1)) per query or update.
+Common prefix and suffix queries take O(log²(n+1)).
+
+**Space** — O(n)
+
+**Examples**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+h = DynamicRollingHashBinaryField64([1, 2, 3])
+h.range_xor(1, 3, 2)
+h.is_palindrome(0, 3)  # => True
+```
+
+### `DynamicRollingHashBinaryField64` methods
+
+Inherits methods from [`RollingHashBinaryField64`](#rollinghashbinaryfield64).
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`set`](#dynamicrollinghashbinaryfield64set) | Assign one integer or character at position i. | O(log(n+1)) |
+| [`range_xor`](#dynamicrollinghashbinaryfield64range_xor) | XOR every element in [l, r) with the low 64 bits of mask. | O(log(n+1)) |
+| [`get_hash`](#dynamicrollinghashbinaryfield64get_hash) | Return the forward hash of [l, r). | O(log(n+1)) |
+| [`get_reverse_hash`](#dynamicrollinghashbinaryfield64get_reverse_hash) | Return the hash of [l, r) read from right to left. | O(log(n+1)) |
+
+### `DynamicRollingHashBinaryField64.set`
+
+[DynamicRollingHashBinaryField64 methods](#dynamicrollinghashbinaryfield64-methods) · [Source](../hashing.py#L1007)
+
+```python
+set(i: int, value: int | str) -> None
+```
+
+Assign one integer or character at position i.
+
+**Time** — O(log(n+1))
+
+**Examples**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+h = DynamicRollingHashBinaryField64('abc')
+h.set(2, 'a')
+h.is_palindrome(0, 3)  # => True
+```
+
+### `DynamicRollingHashBinaryField64.range_xor`
+
+[DynamicRollingHashBinaryField64 methods](#dynamicrollinghashbinaryfield64-methods) · [Source](../hashing.py#L1023)
+
+```python
+range_xor(l: int, r: int, mask: int) -> None
+```
+
+XOR every element in [l, r) with the low 64 bits of mask.
+
+**Time** — O(log(n+1))
+
+**Examples**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+h = DynamicRollingHashBinaryField64([3, 7])
+h.range_xor(0, 1, 4)
+h.get_hash(0, 1)  # => 7
+```
+
+### `DynamicRollingHashBinaryField64.get_hash`
+
+[DynamicRollingHashBinaryField64 methods](#dynamicrollinghashbinaryfield64-methods) · [Source](../hashing.py#L1038)
+
+```python
+get_hash(l: int, r: int) -> int
+```
+
+Return the forward hash of [l, r).
+
+**Time** — O(log(n+1))
+
+**Examples**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+DynamicRollingHashBinaryField64('abc').get_hash(1, 2)  # => 98
+```
+
+### `DynamicRollingHashBinaryField64.get_reverse_hash`
+
+[DynamicRollingHashBinaryField64 methods](#dynamicrollinghashbinaryfield64-methods) · [Source](../hashing.py#L1051)
+
+```python
+get_reverse_hash(l: int, r: int) -> int
+```
+
+Return the hash of [l, r) read from right to left.
+
+**Time** — O(log(n+1))
+
+**Examples**
+
+```python
+from cplib.string import DynamicRollingHashBinaryField64
+
+DynamicRollingHashBinaryField64([4, 5], base=2).get_reverse_hash(0, 2)  # => 13
 ```
