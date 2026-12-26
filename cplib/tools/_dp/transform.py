@@ -4,7 +4,6 @@ from collections.abc import Callable, Iterator, Sequence
 from functools import cache
 from itertools import combinations
 from math import comb
-from operator import index
 from typing import Literal
 
 WeightDomain = Literal['positive', 'nonnegative', 'increasing', 'nondecreasing', 'distinct'] | Callable[[int, int], Sequence[int]]
@@ -24,8 +23,8 @@ def domain_probes(domain: WeightDomain, degree: int, length: int) -> Iterator[tu
             yield (gap,)*n
 
 
-def extend_domain(oracle: Callable[[tuple[int, ...]], int], domain: WeightDomain,
-                  degree: int, mod: int) -> Callable[[tuple[int, ...]], int]:
+def extend_domain(oracle: Callable[[tuple[int, ...]], tuple[int, ...]], domain: WeightDomain,
+                  degree: int, mod: int) -> Callable[[tuple[int, ...]], tuple[int, ...]]:
     """Tensor interpolation on a product of legal per-position grids."""
     @cache
     def nodes(i: int) -> tuple[int, ...]:
@@ -54,12 +53,13 @@ def extend_domain(oracle: Callable[[tuple[int, ...]], int], domain: WeightDomain
         return tuple(out)
 
     @cache
-    def extended(w: tuple[int, ...]) -> int:
+    def extended(w: tuple[int, ...]) -> tuple[int, ...]:
         for i, a in enumerate(w):
             if a not in nodes(i):
-                return sum(z*extended(w[:i]+(x,)+w[i+1:]) for x, z in
-                           zip(nodes(i), coefficients(i, a)) if z) % mod
-        return index(oracle(w)) % mod
+                terms = [(z, extended(w[:i]+(x,)+w[i+1:]))
+                         for x, z in zip(nodes(i), coefficients(i, a)) if z]
+                return tuple(sum(z*row[j] for z, row in terms) % mod for j in range(len(terms[0][1])))
+        return oracle(w)
     return extended
 
 

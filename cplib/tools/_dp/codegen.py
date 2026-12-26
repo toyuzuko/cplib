@@ -9,6 +9,7 @@ from typing import Any, Literal
 
 from cplib.mathematics import MaxPlusAutomaton, PolynomialTransition, TreeAutomaton, WeightedAutomaton
 from cplib.mathematics._alphabet import Symbol
+from cplib.mathematics._hankel import Columns
 from cplib.tools._dp.choices import choice_edges, choice_steps
 from cplib.tools._dp.digits import exclusive_mask
 
@@ -30,12 +31,11 @@ def word_input(symbols: Iterable[Symbol], text: bool) -> tuple[str, str]:
     return 'from ast import literal_eval\n', "literal_eval(input() or '[]')"
 
 
-def automaton_source(machine: WeightedAutomaton[Symbol], digits: bool, text: bool = True) -> str:
+def automaton_source(machine: WeightedAutomaton[Symbol], text: bool) -> str:
     prelude, word = word_input(machine.matrices, text)
-    expr = 'evaluate_index(int(input()))' if digits else f'evaluate({word})'
     return (prelude + 'from cplib.mathematics import WeightedAutomaton\n\n'
             f'machine = WeightedAutomaton({machine.initial!r}, {machine.matrices!r}, '
-            f'{machine.final!r}, {machine.mod})\nprint(machine.{expr})\n')
+            f'{machine.final!r}, {machine.mod})\nprint(machine.evaluate({word}))\n')
 
 
 def compact_word_source(
@@ -181,13 +181,18 @@ for (_, b), row in dp.items():
 '''
 
 
-def compact_weights_source(model: PolynomialTransition) -> str:
+def _print_fold(model: TreeAutomaton[Any] | PolynomialTransition, outputs: Columns | None) -> str:
+    if outputs is None:
+        return f'print(sum(x * y for x, y in zip(state, {model.final!r})) % mod)\n'
+    return f'print(*(sum(x * y for x, y in zip(state, col)) % mod for col in {outputs!r}))\n'
+
+
+def compact_weights_source(model: PolynomialTransition, outputs: Columns | None = None) -> str:
     edges = [(i, j, poly) for i, row in enumerate(model.coefficients)
              for j, poly in enumerate(row) if any(poly)]
     return f'''mod = {model.mod}
 state = {model.initial!r}
 edges = {edges!r}
-final = {model.final!r}
 for x in map(int, input().split()):
     x %= mod
     nxt = [0] * len(state)
@@ -197,8 +202,7 @@ for x in map(int, input().split()):
             value = (value * x + c) % mod
         nxt[j] += state[i] * value
     state = [v % mod for v in nxt]
-print(sum(x * y for x, y in zip(state, final)) % mod)
-'''
+''' + _print_fold(model, outputs)
 
 
 def compact_scores_source(model: MaxPlusAutomaton[Any], prelude: str, word: str, minimize: bool) -> str:
@@ -260,16 +264,46 @@ print({"None if best is None else -best" if minimize else "best"})
 '''
 
 
-def compact_tree_source(model: TreeAutomaton[Any], prelude: str, word: str) -> str:
+def graph_input(fmt: str, word: str, vertices: int, labelled: bool) -> str:
+    source = ''
+    if fmt == 'parent':
+        source += 'tree: list[tuple[int, object]]\n' if labelled else 'tree: list[int]\n'
+    elif fmt == 'edges':
+        source += 'tree: list[tuple[int, int, object]]\n' if labelled else 'tree: list[tuple[int, int]]\n'
+    source += f'{"tree, labels" if vertices > 1 else "tree"} = {word}\nroot = 0\n'
+    if not labelled:
+        source += 'op = next(iter(edges))\n'
+    if fmt == 'adjacency':
+        source += 'graph: list[list[tuple[int, object]]] = '
+        source += 'tree\n' if labelled else '[[(v, op) for v in row] for row in tree]\n'
+    elif fmt == 'parent':
+        source += 'graph: list[list[tuple[int, object]]] = [[] for _ in tree]\n'
+        source += f'for v, {"(u, op)" if labelled else "u"} in enumerate(tree):\n'
+        source += '''    if u == -1:
+        root = v
+    else:
+        graph[u].append((v, op))
+'''
+    else:
+        source += 'graph: list[list[tuple[int, object]]] = [[] for _ in range(len(tree) + 1)]\n'
+        source += f'for {"u, v, op" if labelled else "u, v"} in tree:\n'
+        source += '''    graph[u].append((v, op))
+    graph[v].append((u, op))
+'''
+    if vertices == 1:
+        source += 'labels = [next(iter(leaves))] * len(graph)\n'
+    return source
+
+
+def compact_tree_source(model: TreeAutomaton[Any], prelude: str, word: str, outputs: Columns | None = None) -> str:
     edges = {c: [(i, j, k, x) for i, row in enumerate(tensor) for j, col in enumerate(row)
                  for k, x in enumerate(col) if x] for c, tensor in model.tensors.items()}
     source = prelude + f'''mod = {model.mod}
 leaves: dict[object, tuple[int, ...]] = {model.leaves!r}
 edges: dict[object, list[tuple[int, int, int, int]]] = {edges!r}
-final = {model.final!r}
 
 def merge(left: tuple[int, ...], right: tuple[int, ...], op: object) -> tuple[int, ...]:
-    out = [0] * len(final)
+    out = [0] * {model.dimension}
     for i, j, k, x in edges[op]:
         out[k] += left[i] * right[j] * x
     return tuple(x % mod for x in out)
@@ -287,33 +321,7 @@ for c in {word}:
 state, = stack
 '''
     else:
-        labelled = len(edges) > 1
-        if fmt == 'parent':
-            source += 'tree: list[tuple[int, object]]\n' if labelled else 'tree: list[int]\n'
-        elif fmt == 'edges':
-            source += 'tree: list[tuple[int, int, object]]\n' if labelled else 'tree: list[tuple[int, int]]\n'
-        source += f'{"tree, labels" if len(model.leaves) > 1 else "tree"} = {word}\nroot = 0\n'
-        if not labelled:
-            source += 'op = next(iter(edges))\n'
-        if fmt == 'adjacency':
-            source += 'graph: list[list[tuple[int, object]]] = '
-            source += 'tree\n' if labelled else '[[(v, op) for v in row] for row in tree]\n'
-        elif fmt == 'parent':
-            source += 'graph: list[list[tuple[int, object]]] = [[] for _ in tree]\n'
-            source += f'for v, {"(u, op)" if labelled else "u"} in enumerate(tree):\n'
-            source += '''    if u == -1:
-        root = v
-    else:
-        graph[u].append((v, op))
-'''
-        else:
-            source += 'graph: list[list[tuple[int, object]]] = [[] for _ in range(len(tree) + 1)]\n'
-            source += f'for {"u, v, op" if labelled else "u, v"} in tree:\n'
-            source += '''    graph[u].append((v, op))
-    graph[v].append((u, op))
-'''
-        if len(model.leaves) == 1:
-            source += 'labels = [next(iter(leaves))] * len(graph)\n'
+        source += graph_input(fmt, word, len(model.leaves), len(edges) > 1)
         # Visit each vertex once, then combine its children in input order.
         source += '''order = [root]
 parent = [-2] * len(graph)
@@ -330,4 +338,29 @@ for u in reversed(order):
             dp[u] = merge(dp[u], dp[v], op)
 state = dp[root]
 '''
-    return source + 'print(sum(x * y for x, y in zip(state, final)) % mod)\n'
+    return source + _print_fold(model, outputs)
+
+
+def fold_source(
+    model: TreeAutomaton[Any] | PolynomialTransition, text: bool, outputs: Columns | None,
+    standalone: bool, minimal: bool,
+) -> str:
+    if isinstance(model, TreeAutomaton):
+        prelude, word = word_input((*model.leaves, *model.tensors), text)
+        if model.tree_format != 'postfix':
+            prelude, word = 'from ast import literal_eval\n', 'literal_eval(input())'
+        if minimal:
+            return compact_tree_source(model, prelude, word, outputs)
+        args = model.leaves, model.tensors, model.final, model.mod, model.tree_format
+    else:
+        if minimal:
+            return compact_weights_source(model, outputs)
+        prelude, word = '', 'map(int, input().split())'
+        args = model.initial, model.coefficients, model.final, model.mod
+    cls = type(model).__name__
+    source = prelude + f'from cplib.mathematics import {cls}\n\nmodel = {cls}{args!r}\n'
+    if outputs is None:
+        source += f'print(model.evaluate({word}))\n'
+    else:
+        source += f'mod = model.mod\nstate = model.fold({word})\n' + _print_fold(model, outputs)
+    return export_dp_source(source, standalone)

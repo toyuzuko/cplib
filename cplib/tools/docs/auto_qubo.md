@@ -46,7 +46,7 @@ Explain the selected solver or the remaining obstacle.
 
 ## `auto_qubo`
 
-[Source](../auto_qubo.py#L84)
+[Source](../auto_qubo.py#L42)
 
 Optimize additive integer scores on n bits with optional fixed values.
 

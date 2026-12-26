@@ -1,7 +1,7 @@
 """Search for fast evaluators of sequences, words, trees and range queries."""
 
 from collections import Counter
-from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Generator, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from functools import cache
@@ -17,6 +17,7 @@ from cplib.mathematics import (
     FPSAutomaton,
     MaxPlusAutomaton,
     PolynomialTransition,
+    PrimeFactor,
     TreeAutomaton,
     WeightedAutomaton,
     WeightedFPSAutomaton,
@@ -38,13 +39,14 @@ from cplib.mathematics._alphabet import Symbol, distinct_symbols, tree_layers, t
 from cplib.mathematics._tree_input import GraphCodec, GraphFormat, GraphTree, TreeFormat
 from cplib.sequence.rangeoffline import range_frequency_sums
 from cplib.sequence.window import SubarraySummary
-from cplib.tools._dp.active import ActiveModel, WordValidation, independent_checks, learn_active
+from cplib.tools._dp.active import ActiveModel, WordValidation, independent_checks, learn_active, word_challenges
 from cplib.tools._dp.choices import ChoiceOracle, choice_optimum
 from cplib.tools._dp.codegen import (
     WordOperation, automaton_source, compact_choices_source, compact_digits_source, compact_scores_source,
-    compact_tree_source, compact_weights_source, compact_word_source, export_dp_source, word_input,
+    compact_word_source, export_dp_source, fold_source, word_input,
 )
 from cplib.tools._dp.digits import decode_digits, digit_box_state, encode_digits
+from cplib.tools._dp.elements import ElementFit, ElementShape, active_elements, fit_elements
 from cplib.tools._dp.sequence import (
     IntegerSequenceFit, SequenceCandidate, disagreement, integer_sequence_search,
     polynomial_model, reject_model, sequence_candidates,
@@ -52,6 +54,7 @@ from cplib.tools._dp.sequence import (
 from cplib.tools._dp.states import CycleFit, StateFit, simulate_vectors, state_graph
 from cplib.tools._dp.transform import WeightDomain, domain_probes, extend_domain, padded_subsets, subset_counts
 from cplib.tools._dp.trials import Trial, trial_schedule, validation_words, weighted_trials
+from cplib.tools._dp.vectors import FoldFit, VectorShape, fit_fold
 from cplib.tools._search import SearchDeadline as _Deadline, SearchRun, SearchStatus as _Status, search_report
 
 
@@ -136,6 +139,11 @@ class GuessResult:
         if self.algebraic_relation is not None:
             lines.append(f'Algebraic equation: {self.algebraic_relation}')
         return '\n'.join(lines)
+
+    @property
+    def expression(self) -> tuple[str, str]:
+        """Return setup code and an expression in n for use alongside other fitted sequences."""
+        return self._selected().expression(self.mod)
 
     def generate_code(self, *, standalone: bool = False, minimal: bool = False) -> str:
         """Generate a solver for one index. Use minimal=True for a compact standalone program."""
@@ -316,7 +324,7 @@ class WordGuessResult(Generic[Symbol]):
         model = self._selected()
         if minimal or operation != 'evaluate' or choices is not None:
             return compact_word_source(model, self._text, (model.final,), operation, choices)
-        return export_dp_source(automaton_source(model, False, self._text), standalone)
+        return export_dp_source(automaton_source(model, self._text), standalone)
 
 
 @overload
@@ -415,6 +423,21 @@ def _word_status(d: int, dimension_bound: int | None, max_length: int, external:
     return ('VALIDATED' if external else 'CONJECTURED'), 'finite samples agree'
 
 
+def _weight_status(d: int, bound: int | None, length: int, external: int, degree: int) -> tuple[_Status, str]:
+    status, reason = _word_status(d, bound, length, external)
+    if status == 'PROVEN':
+        reason += f' and degree <= {degree}'
+    return status, reason
+
+
+def _tree_status(d: int, bound: int | None, external: int) -> tuple[_Status, str]:
+    if bound is None:
+        return ('VALIDATED' if external else 'CONJECTURED'), 'finite samples agree'
+    if d != bound:
+        return 'FAILED', 'observed tree rank does not match dimension_bound'
+    return 'PROVEN', f'assuming bilinear dimension <= {bound}'
+
+
 @dataclass(frozen=True)
 class WeightGuessResult:
     """Search result for integer weights with polynomial transitions.
@@ -448,13 +471,7 @@ class WeightGuessResult:
 
     def generate_code(self, *, standalone: bool = False, minimal: bool = False) -> str:
         """Generate a solver reading a line of space-separated weights."""
-        m = self._selected()
-        if minimal:
-            return compact_weights_source(m)
-        source = ('from cplib.mathematics import PolynomialTransition\n\n'
-                  f'model = PolynomialTransition({m.initial!r}, {m.coefficients!r}, '
-                  f'{m.final!r}, {m.mod})\nprint(model.evaluate(map(int, input().split())))\n')
-        return export_dp_source(source, standalone)
+        return fold_source(self._selected(), False, None, standalone, minimal)
 
 
 def auto_guess_weights(
@@ -502,9 +519,7 @@ def auto_guess_weights(
         if model.evaluate(weights) != y % mod:
             return WeightGuessResult('FAILED', None, f'check mismatch on {weights}')
         external += int(len(weights) > max_length or any(x % mod not in grid for x in weights))
-    status, reason = _word_status(model.dimension, dimension_bound, max_length, external)
-    if status == 'PROVEN':
-        reason += f' and degree <= {max_degree}'
+    status, reason = _weight_status(model.dimension, dimension_bound, max_length, external, max_degree)
     return WeightGuessResult(status, None if status == 'FAILED' else model, reason)
 
 
@@ -584,22 +599,16 @@ class StructuredGuessResult(Generic[_Machine, Symbol]):
         """Read one line and print the score, None or space-separated coefficients."""
         model = self._selected()
         if isinstance(model, TreeAutomaton):
-            args = model.leaves, model.tensors, model.final, model.mod, model.tree_format
-        elif isinstance(model, MaxPlusAutomaton):
+            return fold_source(model, self._text, None, standalone, minimal)
+        prelude, word = word_input(model.matrices, self._text)
+        if isinstance(model, MaxPlusAutomaton):
             if self._choice_rows:
                 return compact_choices_source(model, self._minimize)
+            if minimal:
+                return compact_scores_source(model, prelude, word, self._minimize)
             args = model.initial, model.matrices, model.final
         else:
             args = model.matrices, model.final, model.mod
-        labels = (*model.leaves, *model.tensors) if isinstance(model, TreeAutomaton) else model.matrices
-        prelude, word = word_input(labels, self._text)
-        if isinstance(model, TreeAutomaton) and model.tree_format != 'postfix':
-            prelude, word = 'from ast import literal_eval\n', 'literal_eval(input())'
-        if minimal:
-            if isinstance(model, TreeAutomaton):
-                return compact_tree_source(model, prelude, word)
-            if isinstance(model, MaxPlusAutomaton):
-                return compact_scores_source(model, prelude, word, self._minimize)
         cls = type(model).__name__
         unpack = '*' if isinstance(model, FPSAutomaton) else ''
         source = prelude + f'from cplib.mathematics import {cls}\n\nmachine = {cls}{args!r}\n'
@@ -640,19 +649,22 @@ def _check_structured(
             return failed(f'check mismatch on {word!r}')
     status: _Status = 'VALIDATED' if external else 'CONJECTURED'
     reason = 'finite samples agree'
-    if bound is not None:
-        if model.dimension != bound:
-            return failed('observed tree rank does not match dimension_bound')
-        status, reason = 'PROVEN', f'assuming bilinear dimension <= {bound}'
+    if isinstance(model, TreeAutomaton):
+        status, reason = _tree_status(model.dimension, bound, external)
+        if status == 'FAILED':
+            return failed(reason)
     return StructuredGuessResult(status, model, train, tested, external, reason, text)
+
+
+def _graph_model(m: TreeAutomaton[int], codec: GraphCodec[Symbol]) -> TreeAutomaton[Symbol]:
+    return TreeAutomaton(codec.restore(m.leaves), codec.restore(m.tensors), m.final, m.mod, codec.fmt)
 
 
 def _graph_result(
     fit: StructuredGuessResult[TreeAutomaton[int], int], codec: GraphCodec[Symbol],
 ) -> StructuredGuessResult[TreeAutomaton[Symbol], Symbol]:
     m = fit.automaton
-    model = None if m is None else TreeAutomaton(codec.restore(m.leaves), codec.restore(m.tensors),
-                                                m.final, m.mod, codec.fmt)
+    model = None if m is None else _graph_model(m, codec)
     return StructuredGuessResult(fit.status, model, fit.training_cases, fit.validation_cases,
                                  fit.external_checks, fit.reason, False)
 
@@ -1069,12 +1081,42 @@ class _SubsetFit:
         return export_dp_source(source, standalone or minimal)
 
 
+_IndexModel = GuessResult | IntegerSequenceFit | StateFit
+
+
+@dataclass(frozen=True)
+class _IndexedFit:
+    models: tuple[_IndexModel, ...]
+    mod: int
+
+    @property
+    def status(self) -> _Status:
+        # All components use the same prefix, checks and certificate.
+        return self.models[0].status
+
+    def evaluate(self, n: int) -> list[int]:
+        return [model.evaluate(n) for model in self.models]
+
+    def validate(self, checks: Iterable[tuple[int, Iterable[int]]]) -> bool:
+        return all(self.evaluate(n) == [index(x) % self.mod if self.mod else index(x) for x in y]
+                   for n, y in checks)
+
+    def report(self) -> str:
+        return '\n'.join(f'output[{i}] {m.report()}' for i, m in enumerate(self.models))
+
+    def generate_code(self, *, standalone: bool = False, minimal: bool = False) -> str:
+        setups, expressions = zip(*(m.expression for m in self.models))
+        setup = ''.join(dict.fromkeys(setups))
+        source = setup + 'n = int(input())\nprint(' + ', '.join(expressions) + ')\n'
+        return export_dp_source(source, bool(setup) and (standalone or minimal))
+
+
 _Kind = Literal['auto', 'sequence', 'word', 'weights', 'tree', 'digits', 'states', 'simulation']
 _Objective = Literal['auto', 'sum', 'max', 'min']
-_Output = Literal['auto', 'scalar', 'vector', 'fps']
+_Output = Literal['auto', 'scalar', 'vector', 'per_element', 'fps']
 _WordMode = Literal['auto', 'word', 'weights', 'tree', 'max_plus', 'min_plus', 'fps', 'weighted_fps']
-_WordFit = WordGuessResult[Any] | WeightGuessResult | StructuredGuessResult[Any, Any]
-_Fit = GuessResult | IntegerSequenceFit | _WordFit | OrderStatisticResult | _DigitFit | _VectorFit | _SubsetFit | StateFit | CycleFit
+_WordFit = WordGuessResult[Any] | WeightGuessResult | StructuredGuessResult[Any, Any] | FoldFit | ElementFit
+_Fit = _IndexModel | _IndexedFit | _WordFit | OrderStatisticResult | _DigitFit | _VectorFit | _SubsetFit | CycleFit
 _Word = tuple[Any, ...]
 
 
@@ -1238,16 +1280,19 @@ class DPSearchResult:
 
         Use isinstance to select the operations of a particular model. A min-plus
         fit stores negated scores. With choice_scores the automaton reads actions.
+        For a vector tree, the automaton projects the first component. Use the search result for all components.
         """
         if isinstance(self.fit, (WordGuessResult, StructuredGuessResult)):
             return self.fit.automaton
+        if isinstance(self.fit, FoldFit) and isinstance(self.fit.model, TreeAutomaton):
+            return self.fit.model
         return None
 
     def evaluate(self, x: Any, *, tree_format: TreeFormat | None = None,
                  root: int | None = None, labels: Iterable[Any] | None = None) -> int | None | list[int]:
         """Evaluate an index, word, tree or choice score table. Graph inputs accept vertex labels in vertex order."""
         fit = self._selected()
-        if isinstance(fit, StructuredGuessResult):
+        if isinstance(fit, (StructuredGuessResult, FoldFit, ElementFit)):
             return fit.evaluate(x, tree_format=tree_format, root=root, labels=labels)
         if tree_format is not None or root is not None or labels is not None:
             raise ValueError('tree options require a tree automaton')
@@ -1567,25 +1612,74 @@ def _normalized_sequence(values: list[int], expected: dict[int, int], mod: int,
                        tuple(accepted), tuple(notes))
 
 
-def _sequence_search(
-    run: _Search, sequence: Iterable[int], checks: Iterable[tuple[int, int]], mod: int,
-    max_n: int | None, order_bound: int | None, equation: Sequence[Sequence[int]] | None,
-) -> GuessResult | None:
+def _indexed_checks(
+    checks: Iterable[tuple[int, Any]], shape: VectorShape, vector: bool,
+) -> dict[int, tuple[int, ...]]:
+    expected: dict[int, tuple[int, ...]] = {}
+    for n, y in checks:
+        n = index(n)
+        row = shape(y if vector else (y,))
+        if n < 0 or expected.setdefault(n, row) != row:
+            raise ValueError(f'invalid or conflicting checks at n={n}')
+    return expected
+
+
+def _fit_column(
+    run: _Search, values: list[int], expected: dict[int, int], mod: int, max_n: int | None,
+    order_bound: int | None, equation: Sequence[Sequence[int]] | None, last: bool,
+) -> GuessResult | IntegerSequenceFit | None:
     opt = run.options
-    expected = _samples(checks, mod)
-    source = iter(sequence)
-    values: list[int] = []
+    if not mod:
+        return integer_sequence_search(run, values, expected, max_degree=opt.max_degree,
+                                       max_period=opt.max_period, probes=opt.probes)
     trusted = equation is not None or order_bound is not None
-    # Give auto_guess a materialized prefix so it performs exactly one
-    # round. Only this outer loop advances the caller's iterator.
-    target = 1 if equation is not None else 2*order_bound if order_bound is not None else 20
-    if isinstance(sequence, Sequence):
-        target = len(sequence)
-    target = min(target, opt.max_terms)
-    while True:
+    n = len(values)
+    # A short prefix may identify an equation before a direct
+    # polynomial recurrence. Try that before paying for more terms.
+    order = min(opt.max_order, max(4, n//16))
+    degree = min(opt.max_degree, max(3, n//8))
+    period = min(opt.max_period, max(1, n//2))
+    if last:
+        order, degree = opt.max_order, opt.max_degree
+    fits = [(order, degree, 0)]
+    if opt.max_power and not trusted:
+        fits.append((order, degree, opt.max_power))
+    fit = None
+    for d, h, power in fits:
         run.tick()
-        for _ in range(target-len(values)):
-            if not trusted and not run.affordable(2):
+        fit = auto_guess(values, checks=expected.items(), mod=mod, max_n=max_n,
+                         max_terms=opt.max_terms, order_bound=order_bound,
+                         equation=equation, bases=opt.bases, max_dimension=opt.max_dimension,
+                         max_order=d, max_degree=h, max_period=period, max_power=power)
+        run.tick()
+        detail = fit.method or (fit.diagnostics[-1] if fit.diagnostics else '')
+        run.log(f'terms={n} order={d} degree={h} power={power}  {fit.status} {detail}')
+        run.ambiguous = fit.status == 'AMBIGUOUS'
+        if fit.method is not None or run.ambiguous:
+            break
+    assert fit is not None
+    if fit.status == 'FAILED' and not trusted:
+        normalized = _normalized_sequence(values, expected, mod, max_n, min(order, degree))
+        if normalized is not None:
+            fit = normalized
+            run.log(normalized.diagnostics[0])
+    return fit if fit.method is not None else None
+
+
+def _sequence_search(
+    run: _Search, sequence: Iterable[Any], checks: Iterable[tuple[int, Any]], mod: int,
+    max_n: int | None, order_bound: int | None, equation: Sequence[Sequence[int]] | None, vector: bool,
+) -> tuple[str, _IndexModel | _IndexedFit] | None:
+    opt = run.options
+    shape = VectorShape(mod)
+    expected = _indexed_checks(checks, shape, vector)
+    source = iter(sequence)
+    rows: list[tuple[int, ...]] = []
+    trusted = equation is not None or order_bound is not None
+
+    def extend(target: int, *, probing: bool = False) -> bool:
+        for n in range(len(rows), target):
+            if mod and not trusted and not probing and not run.affordable(2):
                 run.log('reserving time to fit the current prefix')
                 break
             run.tick()
@@ -1594,77 +1688,60 @@ def _sequence_search(
             except StopIteration:
                 break
             run.calls += 1
-            values.append(index(x) % mod)
+            row = shape(x if vector else (x,))
+            if expected.get(n, row) != row:
+                run.log(f'check contradicts the DP at n={n}')
+                return False
+            rows.append(row)
         run.tick()
-        n = len(values)
-        if any(i < n and values[i] != y for i, y in expected.items()):
-            run.log('check contradicts the DP prefix')
-            return None
-        # A short prefix may identify an equation before a direct
-        # polynomial recurrence. Try that before paying for more terms.
-        order = min(opt.max_order, max(4, n//16))
-        degree = min(opt.max_degree, max(3, n//8))
-        period = min(opt.max_period, max(1, n//2))
+        return True
+
+    # Share the prefix and all validation terms across components, even for
+    # one-shot streams. Retry every column if any of the predictions fails.
+    target = 1 if equation is not None else 2*order_bound if order_bound is not None else 20
+    if not mod:
+        target = opt.max_terms
+    elif isinstance(sequence, Sequence):
+        target = len(sequence)
+    target = min(target, opt.max_terms)
+    while extend(target) and rows:
+        n = len(rows)
         last = n < target or target == opt.max_terms or isinstance(sequence, Sequence) or trusted
-        if last:
-            order, degree = opt.max_order, opt.max_degree
-        fits = [(order, degree, 0)]
-        if opt.max_power and not trusted:
-            fits.append((order, degree, opt.max_power))
-        fit = None
-        for d, h, power in fits:
-            run.tick()
-            fit = auto_guess(values, checks=expected.items(), mod=mod, max_n=max_n,
-                             max_terms=opt.max_terms, order_bound=order_bound,
-                             equation=equation, bases=opt.bases, max_dimension=opt.max_dimension,
-                             max_order=d, max_degree=h, max_period=period, max_power=power)
-            run.tick()
-            detail = fit.method or (fit.diagnostics[-1] if fit.diagnostics else '')
-            run.log(f'terms={n} order={d} degree={h} power={power}  {fit.status} {detail}')
-            run.ambiguous = fit.status == 'AMBIGUOUS'
-            if fit.method is not None or run.ambiguous:
+        models: list[_IndexModel] = []
+        methods: set[str] = set()
+        for j, column in enumerate(zip(*rows)):
+            fit = _fit_column(run, list(column), {i: y[j] for i, y in expected.items()},
+                              mod, max_n, order_bound, equation, last)
+            if fit is None:
                 break
-        assert fit is not None
-        if fit.status == 'FAILED' and not trusted:
-            normalized = _normalized_sequence(values, expected, mod, max_n, min(order, degree))
-            if normalized is not None:
-                fit = normalized
-                run.log(normalized.diagnostics[0])
-        if fit.method is not None:
-            if not trusted and not last:
-                # Keep these terms out of the fit. A counterexample becomes
-                # part of the next prefix without restarting the iterator.
-                fresh: list[tuple[int, int]] = []
-                for _ in range(min(opt.probes, opt.max_terms-n)):
-                    run.tick()
-                    try:
-                        value = index(next(source)) % mod
-                    except StopIteration:
-                        break
-                    run.calls += 1
-                    i = len(values)
-                    values.append(value)
-                    if expected.get(i, value) != value:
-                        run.log(f'check contradicts the DP at n={i}')
-                        return None
-                    fresh.append((i, value))
-                run.log(f'extra terms={len(fresh)}')
+            assert fit.method is not None
+            models.append(fit)
+            methods.add(fit.method)
+        if len(models) == shape.width:
+            if not last:
+                if not extend(min(n+opt.probes, opt.max_terms), probing=True):
+                    return None
+                run.log(f'extra terms={len(rows)-n}')
                 try:
-                    valid = fit.validate(fresh)
+                    valid = all(tuple(m.evaluate(i) for m in models) == rows[i] for i in range(n, len(rows)))
                 except ValueError:
                     # An extra term may cross a singular index.
                     valid = False
                 if not valid:
                     run.log('counterexample or singularity in extra terms')
-                    target = min(opt.max_terms, max(2*target, len(values)))
+                    target = min(opt.max_terms, max(2*target, len(rows)))
                     continue
-                outside = sum(i >= len(values) for i in expected)
-                fit = replace(fit, external_checks=outside, status='VALIDATED' if outside else 'CONJECTURED')
-            run.tick()
-            return fit
+                outside = sum(i >= len(rows) for i in expected)
+                for j, model in enumerate(models):
+                    assert isinstance(model, GuessResult)
+                    models[j] = replace(model, external_checks=outside,
+                                        status='VALIDATED' if outside else 'CONJECTURED')
+            method = next(iter(methods)) if len(methods) == 1 else 'sequence'
+            return method, _IndexedFit(tuple(models), mod) if vector else models[0]
         if last:
-            return None
+            break
         target = min(opt.max_terms, 2*target)
+    return None
 
 
 class _Unreachable(Exception):
@@ -1672,10 +1749,13 @@ class _Unreachable(Exception):
 
 
 class _Oracle:
-    def __init__(self, run: _Search, naive: Callable[[Any], Any], text: bool) -> None:
+    def __init__(self, run: _Search, naive: Callable[[Any], Any], text: bool,
+                 vector: VectorShape | ElementShape | None = None, observed: Collection[_Word] = ()) -> None:
         self.run = run
         self.naive = naive
         self.text = text
+        self.vector = vector
+        self.observed = observed
         self.cache: dict[_Word, Any] = {}
 
     def __call__(self, word: Iterable[Any]) -> Any:
@@ -1685,8 +1765,12 @@ class _Oracle:
             value = self.naive(''.join(key) if self.text else key)
             self.run.calls += 1
             self.run.tick()
-            # Copy coefficient lists in case the oracle reuses its buffer.
-            self.cache[key] = tuple(cast(Sequence[int], value)) if isinstance(value, Sequence) else value
+            if self.vector is not None:
+                value = self.vector.normalize(key, value)
+            elif isinstance(value, Sequence):
+                # Copy coefficient lists in case the oracle reuses its buffer.
+                value = tuple(cast(Sequence[int], value))
+            self.cache[key] = value
         return self.cache[key]
 
     def scalar(self, word: Iterable[Any]) -> int:
@@ -1699,9 +1783,33 @@ class _Oracle:
 def _fit_trial(
     trial: Trial, oracle: _Oracle, alphabet: _Word, ops: _Word, checks: list[tuple[_Word, Any]],
     mod: int, dimension_bound: int | None,
-) -> _WordFit:
+) -> _WordFit | None:
     opt = oracle.run.options
     method, length, h = trial.method, trial.length, trial.degree
+    if oracle.vector is not None:
+        if isinstance(oracle.vector, ElementShape):
+            vector = fit_elements(trial, oracle, oracle.vector, alphabet, ops, oracle.text, mod, opt)
+        else:
+            vector = fit_fold(trial, oracle, alphabet, ops, oracle.text, mod, opt)
+        if vector is None or vector.status == 'FAILED':
+            return vector
+        for w, y in checks:
+            if tuple(vector.evaluate(w)) != y:
+                return replace(vector, status='FAILED', reason=f'check mismatch on {w!r}')
+        if method == 'weights':
+            grid = {x % mod for x in alphabet[:h+1]}
+            external = sum(len(w) > length or any(x % mod not in grid for x in w) for w, _ in checks)
+        else:
+            cutoff = 2*length+1 if method == 'tree' else length
+            external = sum(len(w) > cutoff for w, _ in checks)
+        if isinstance(vector, ElementFit):
+            return vector.checked(dimension_bound, external, length)
+        d = vector.model.dimension
+        if method == 'tree':
+            status, reason = _tree_status(d, dimension_bound, external)
+        else:
+            status, reason = _weight_status(d, dimension_bound, length, external, h)
+        return replace(vector, status=status, reason=reason, external_checks=external)
     symbols = ''.join(alphabet) if oracle.text else alphabet
     if method == 'tree':
         operations = ''.join(ops) if oracle.text else ops
@@ -1735,11 +1843,13 @@ def _fit_trial(
 
 def _cost(fit: _WordFit) -> int:
     # Approximate per-symbol work for comparing fits on the same domain.
-    if isinstance(fit, WeightGuessResult):
-        assert fit.model is not None
-        return sum(len(p) for row in fit.model.coefficients for p in row if any(p))
-    m: _Structured | WeightedAutomaton[Any] | None = fit.automaton
+    if isinstance(fit, ElementFit):
+        return fit.cost
+    m: _Structured | WeightedAutomaton[Any] | PolynomialTransition | None
+    m = fit.model if isinstance(fit, (WeightGuessResult, FoldFit)) else fit.automaton
     assert m is not None
+    if isinstance(m, PolynomialTransition):
+        return sum(len(p) for row in m.coefficients for p in row if any(p))
     if isinstance(m, TreeAutomaton):
         return m.dimension**3
     if isinstance(m, FPSAutomaton):
@@ -1833,16 +1943,11 @@ def _active_search(
     symbols = distinct_symbols(alphabet)
     text = isinstance(alphabet, str)
     opt = run.options
-    width = 0
+    shape = VectorShape(prime)
     raw = oracle if oracle is not None else _Oracle(run, naive, text)
 
     def vector(y: Any) -> tuple[int, ...]:
-        nonlocal width
-        row = (index(y) % prime,) if kind == 'word' else tuple(index(v) % prime for v in y)
-        if not row or (width and width != len(row)):
-            raise ValueError('expected nonempty outputs of constant width')
-        width = len(row)
-        return row
+        return (index(y) % prime,) if kind == 'word' else shape(y)
 
     expected: dict[_Word, tuple[int, ...]] = {}
     for word, answer in checks:
@@ -1902,6 +2007,7 @@ def _word_search(
     operations: Iterable[Any], checks: Iterable[tuple[Any, Any]], mod: int | None,
     dimension_bound: int | None, degree_bound: int | None, rng: Random,
     weights: Iterable[int] | None, *, oracle: _Oracle | None = None, output: _Output = 'auto',
+    elements: ElementShape | None = None,
 ) -> tuple[str, _WordFit] | None:
     opt = run.options
     prime = 998244353 if mod is None else mod
@@ -1922,20 +2028,54 @@ def _word_search(
         raise ValueError('expected distinct integer nodes modulo the prime')
     if set(symbols).intersection(ops):
         raise ValueError('tree leaves and operations must be disjoint')
-    expected: list[tuple[_Word, Any]] = [(tuple(w), y) for w, y in checks]
     weighted = weights is not None or kind == 'weighted_fps'
+    if oracle is None:
+        vector = VectorShape(prime) if output == 'vector' else elements
+        oracle = _Oracle(run, naive, text and not weighted, vector)
+    expected: list[tuple[_Word, Any]]
+    if oracle.vector is not None:
+        normalized: dict[_Word, tuple[int, ...]] = {}
+        for word, y in checks:
+            w = tuple(word)
+            row = oracle.vector.normalize(w, y)
+            if normalized.setdefault(w, row) != row:
+                raise ValueError(f'conflicting checks for {w!r}')
+        expected = list(normalized.items())
+    else:
+        expected = [(tuple(w), y) for w, y in checks]
     if kind != 'weights' and not weighted:
         domain = set(symbols).union(ops)
         if any(c not in domain for w, _ in expected for c in w):
             raise ValueError('check outside the alphabet')
-    if oracle is None:
-        oracle = _Oracle(run, naive, text and not weighted)
     if degree_bound is not None:
         if len(symbols) <= degree_bound:
             raise ValueError('insufficient nodes for degree_bound')
         opt = replace(opt, max_degree=degree_bound)
     weight_domain: tuple[int, ...] = ()
-    if weighted:
+    if isinstance(oracle.vector, ElementShape):
+        if kind == 'word' and (run.strategy == 'active' or (
+            run.strategy == 'auto' and len(symbols)**min(5, opt.max_length) > opt.max_cases
+        )):
+            def read(w: _Word) -> tuple[int, ...]:
+                if len(w) > opt.max_length or (w not in oracle.cache and run.calls >= opt.max_cases):
+                    raise _QueryLimit
+                return oracle(w)
+
+            depth = opt.max_length if opt.probes else min(opt.max_length, 3)
+            tests = word_challenges(symbols, depth, opt.probes, rng)
+            try:
+                active_fit = active_elements(read, symbols, text, prime, opt, oracle.cache, dict(expected),
+                                             tests, dimension_bound,
+                                             lambda: run.calls < opt.max_cases and run.affordable(1), run.log)
+                if active_fit is not None:
+                    return kind, active_fit
+            except _QueryLimit:
+                run.log('active search exceeds max_length or max_cases')
+            if run.strategy == 'active':
+                return None
+        methods = (kind,)
+        agenda = [t for t in trial_schedule(methods, symbols, ops, opt) if t.length >= 3]
+    elif weighted:
         if not opt.max_dimension:
             raise ValueError('expected a positive dimension limit')
         agenda, weight_domain = weighted_trials(symbols, weights, expected, opt, prime, kind == 'auto')
@@ -2028,7 +2168,7 @@ def _scheduled_search(
                     continue
                 # If two singletons already differ, no transition of
                 # degree zero can explain them, even at a larger depth.
-                if trial.degree == 0 and len({y % prime for w, y in oracle.cache.items()
+                if trial.degree == 0 and len({y if oracle.vector else y % prime for w, y in oracle.cache.items()
                                               if len(w) == 1 and y is not None}) > 1:
                     continue
                 grid = set(symbols[:trial.degree+1])
@@ -2048,6 +2188,9 @@ def _scheduled_search(
                     raise ValueError('unreachable scores require objective="max" or "min"') from None
                 continue
             run.tick()
+            if fit is None:
+                run.log(f'{desc}  FAILED no consistent vector fit')
+                continue
             run.log(f'{desc}  {fit.status}  {fit.reason}')
             if fit.status == 'FAILED':
                 continue
@@ -2115,15 +2258,16 @@ def _scheduled_search(
             elif best.status == 'VALIDATED':
                 # The fit only knows about its own grid. Earlier trials and
                 # extra probes may already have queried a supplied check.
-                unseen = {w for w, _ in expected if w not in oracle.cache}
+                unseen = {w for w, _ in expected if w not in oracle.cache and w not in oracle.observed}
                 if winner.method == 'weighted_fps':
                     residues = {x % prime for x in winner.nodes}
                     unseen = {w for w in unseen if len(w) > winner.length
                               or any(x % prime not in residues for _, x in w)}
-                if isinstance(best, WeightGuessResult):
+                if winner.method == 'weights':
                     residues = {x % prime for x in symbols[:winner.degree + 1]}
-                    if not any(len(w) > winner.length or any(x % prime not in residues for x in w)
-                               for w in unseen):
+                    unseen = {w for w in unseen if len(w) > winner.length or any(x % prime not in residues for x in w)}
+                if isinstance(best, WeightGuessResult):
+                    if not unseen:
                         best = replace(best, status='CONJECTURED')
                 else:
                     best = replace(best, external_checks=len(unseen),
@@ -2262,48 +2406,60 @@ class _QueryLimit(Exception):
 
 
 def _transformed_search(
-    run: _Search, naive: Callable[[Any], int], checks: Iterable[tuple[Any, Any]],
+    run: _Search, naive: Callable[[Any], Any], checks: Iterable[tuple[Any, Any]],
     prime: int, dimension: int | None, degree: int | None, rng: Random,
-    domain: WeightDomain | None, size: int | None, choose: int | None,
-) -> tuple[str, WeightGuessResult | _SubsetFit] | None:
+    domain: WeightDomain | None, size: int | None, choose: int | None, output: _Output,
+) -> tuple[str, WeightGuessResult | FoldFit | ElementFit | _SubsetFit] | None:
     opt = run.options
-    samples = [(tuple(w), y) for w, y in checks]
+    shape: VectorShape | ElementShape | None = None
+    if output == 'vector':
+        shape = VectorShape(prime)
+    elif output == 'per_element':
+        shape = ElementShape(prime)
+    samples: list[tuple[tuple[int, ...], Any]] = []
+    for word, y in checks:
+        w = tuple(word)
+        samples.append((w, shape.normalize(w, y) if shape else y))
     # Count real queries separately from synthetic interpolation probes.
-    observed: dict[tuple[int, ...], int] = {}
+    observed: dict[tuple[int, ...], tuple[int, ...]] = {}
 
-    def query(w: tuple[int, ...]) -> int:
+    def observe(w: tuple[int, ...]) -> tuple[int, ...]:
         run.tick()
         if w not in observed:
             if len(observed) >= opt.max_cases:
                 raise _QueryLimit
-            observed[w] = index(naive(w)) % prime
+            observed[w] = shape.normalize(w, naive(w)) if shape else (index(naive(w)) % prime,)
             run.tick()
         return observed[w]
+
+    def query(w: tuple[int, ...]) -> int:
+        return observe(w)[0]
 
     try:
         if domain is not None:
             degrees = [degree] if degree is not None else range(min(prime, opt.max_degree+1))
             for d in degrees:
                 run.calls = 0
-                extended = extend_domain(query, domain, d, prime)
+                extended = extend_domain(observe, domain, d, prime)
                 if degree is None:
                     if callable(domain):
                         raise ValueError('custom grids require degree_bound')
                     # Check the actual oracle on legal, off-grid inputs.
                     # Vary first, interior and final coordinates independently.
-                    if any(extended(w) != query(w) for w in domain_probes(domain, d, opt.max_length)):
+                    if any(extended(w) != observe(w) for w in domain_probes(domain, d, opt.max_length)):
                         run.log(f'degree={d} contradicted on legal inputs')
                         continue
-                candidate = _word_search(run, extended, 'weights', None, '*', samples, prime,
-                                         dimension, d, rng, None)
+                oracle = _Oracle(run, extended if shape else lambda w: extended(w)[0], False, shape, observed)
+                candidate = _word_search(run, oracle.naive, 'weights', None, '*', samples, prime,
+                                         dimension, d, rng, None, oracle=oracle)
                 if candidate is not None:
                     result = candidate[1]
-                    assert isinstance(result, WeightGuessResult)
-                    if not result.validate(observed.items()):
+                    assert isinstance(result, (WeightGuessResult, FoldFit, ElementFit))
+                    valid = (result.validate(observed.items()) if isinstance(result, (FoldFit, ElementFit))
+                             else result.validate((w, y[0]) for w, y in observed.items()))
+                    if not valid:
                         run.log('rejected by an earlier legal input')
                         continue
-                    if result.status == 'VALIDATED' and all(w in observed for w, _ in samples):
-                        result = replace(result, status='CONJECTURED', reason='no independent external check')
                     return 'weights', result
             return None
         if choose is not None:
@@ -2353,10 +2509,17 @@ def _transformed_search(
 
 def _states_search(
     run: _Search, transitions: Callable[[Any], Iterable[Any]], initial: Any,
-    accept: Callable[[Any], int] | None, canonicalize: Callable[[Any], Any] | None,
-    checks: Iterable[tuple[int, int]], mod: int, max_n: int | None,
-) -> tuple[str, StateFit | GuessResult] | None:
-    expected = _samples(checks, mod)
+    accept: Callable[[Any], Any] | None, canonicalize: Callable[[Any], Any] | None,
+    checks: Iterable[tuple[int, Any]], mod: int, max_n: int | None, vector: bool,
+) -> tuple[str, _IndexModel | _IndexedFit] | None:
+    shape = VectorShape(mod)
+    expected = _indexed_checks(checks, shape, vector)
+
+    def terminal(state: Any) -> tuple[int, ...]:
+        if accept is None:
+            return shape((1,))
+        y = accept(state)
+        return shape(y if vector else (y,))
 
     def successors(s: Any) -> Iterable[Any]:
         run.calls += 1
@@ -2365,35 +2528,41 @@ def _states_search(
     horizon = None if max_n is None else max([max_n, *expected])
     limit = run.options.max_terms
     cutoff = horizon if horizon is not None and horizon < limit else None
-    graph = state_graph(successors, initial, accept, canonicalize, run.options.max_cases, mod, run.tick, cutoff)
+    graph = state_graph(successors, initial, terminal, canonicalize, run.options.max_cases, mod, run.tick, cutoff)
     if graph is None:
         run.log('reachable states exceed max_cases')
         return None
     size = len(graph.edges)
     run.log(f'states={size} edges={sum(map(len, graph.edges))}')
     # If BFS was cut off, size >= horizon+1, so only use the prefix.
+    models: list[_IndexModel] = []
     if cutoff is not None and cutoff < 2*size:
-        table: list[int] = []
-        for value in islice(graph.terms(), cutoff+1):
-            run.tick()
-            table.append(value)
-        method, model = 'direct', StateFit(table, mod)
+        method, length = 'direct', cutoff+1
     elif size <= 3:
-        method, model = 'matrix', StateFit([], mod, graph.machine())
+        method, length = 'matrix', 0
+        models.extend(StateFit([], mod, graph.machine(j)) for j in range(shape.width))
     elif 2*size <= limit:
+        # Cayley-Hamilton gives the same order bound for every terminal weight.
         run.log(f'order <= {size}')
-        # Cayley-Hamilton certifies the bound even for repeated edges.
-        prefix: list[int] = []
-        for value in islice(graph.terms(), 2*size):
-            run.tick()
-            prefix.append(value)
-        fit = auto_guess(prefix, checks=expected.items(), mod=mod, max_terms=limit, order_bound=size)
-        return ('linear', fit) if fit.status == 'PROVEN' else None
+        method, length = 'linear', 2*size
     else:
         run.log(f'need max_terms >= {2*size} for a certified recurrence')
         return None
-    if model.validate(expected.items()):
-        return method, model
+    prefix: list[tuple[int, ...]] = []
+    for row in islice(graph.terms(), length):
+        run.tick()
+        prefix.append(row)
+    for column in zip(*prefix):
+        run.tick()
+        if method == 'direct':
+            models.append(StateFit(list(column), mod))
+        else:
+            fit = auto_guess(column, mod=mod, max_terms=limit, order_bound=size)
+            if fit.status != 'PROVEN':
+                return None
+            models.append(fit)
+    if all(tuple(m.evaluate(n) for m in models) == y for n, y in expected.items()):
+        return method, _IndexedFit(tuple(models), mod) if vector else models[0]
     run.log('state DP check mismatch')
     return None
 
@@ -2508,14 +2677,14 @@ _NO_STATE = object()
 
 
 def auto_dp(
-    naive: Iterable[int] | Callable[..., Any], alphabet: Iterable[Any] | None = None, *,
+    naive: Iterable[int | Sequence[int]] | Callable[..., Any], alphabet: Iterable[Any] | None = None, *,
     checks: Iterable[tuple[Any, Any]] = (), kind: _Kind = 'auto',
     objective: _Objective = 'auto', output: _Output = 'auto', mod: int | None = None,
     max_n: int | None = None, time_limit: float = 10.0, order_bound: int | None = None,
     dimension_bound: int | None = None, degree_bound: int | None = None,
     equation: Sequence[Sequence[int]] | None = None, operations: Iterable[Any] = '*',
     tree_format: TreeFormat = 'postfix', weights: Iterable[int] | None = None,
-    initial: Any = _NO_STATE, accept: Callable[[Any], int] | None = None,
+    initial: Any = _NO_STATE, accept: Callable[[Any], int | Sequence[int]] | None = None,
     canonicalize: Callable[[Any], Any] | None = None, affine: bool = False,
     domain: WeightDomain | None = None, subsets: bool = False,
     size: int | None = None, choose: int | None = None,
@@ -2533,26 +2702,26 @@ def auto_dp(
         checks: Trusted input and output pairs. A check already queried during fitting or validation does not count as external.
         kind: Input structure. Choose auto, sequence, word, weights, tree, digits, states or simulation.
         objective: Use sum for modular counting or max or min for integer optimization on words. The default is auto.
-        output: Use scalar for a single score, vector for fixed-width scores or fps for polynomial coefficients. The default is auto.
+        output: Use scalar for one score, vector for a nonempty fixed-length integer vector or fps for polynomial coefficients. Use per_element for one integer per word or weight position, or per tree vertex in vertex number order. For postfix trees return one score per leaf or one per token. Both vector and per_element preserve trailing zeros. The default is auto.
         mod: Prime for counting, default 998244353. Set zero for exact integer sequence search. Specifying a modulus disables automatic integer optimization.
         max_n: Largest required index for a sequence or step for states. Reject singular recurrences in this range. A direct state DP only stores values through the larger of max_n and the supplied check indices.
         time_limit: Positive seconds, checked between calls. One oracle call or fit can overrun.
         order_bound: Trusted upper bound on the order of a constant-coefficient recurrence valid from the start. Raises the default term limit to at least twice this bound.
-        dimension_bound: Trusted upper bound on the state dimension, shared across all outputs. Raises the default dimension limit if necessary.
+        dimension_bound: Trusted upper bound on the state dimension, shared across all outputs. For per_element it bounds each of the two state dimensions. Raises the default dimension limit if necessary.
         degree_bound: Trusted degree in one weight for weights or fixed-size subsets. Raises the default degree limit and expands automatic interpolation nodes if necessary.
         equation: Trusted scalar generating function equation as in auto_guess.
         operations: Binary postfix operations or the finite edge label set in graph formats.
         tree_format: Selecting adjacency, edges or parent implies kind="tree". With multiple vertex symbols use naive(tree, labels) and ((tree, labels), answer) checks.
         weights: Integer probes for (label, weight) words. Set output="fps" to require interpolation in the weight.
         initial: Starting state for states or integer vector for simulation.
-        accept: Terminal weight per state, default one. Yield a successor once per choice.
+        accept: Terminal weight per state, default one. For vector output return a fixed-length vector of weights. Yield a successor once per choice.
         canonicalize: Merge states preserving terminal weights and successor multiplicities.
         affine: Assert the deterministic step commutes with uniform integer shifts.
         domain: Legal weight grids for polynomial extension. Custom grids take position and node count.
         subsets: Sum scores over subsets by cardinality. Supplying size and choose also enables this transformation.
         size: Fixed input length for subsets with a specified selection count.
         choose: Number of selected positions. With subsets=True, omit size and choose for all counts.
-        strategy: For scalar word and digit outputs, auto combines active learning with exhaustive checks when the budget permits. Vector outputs support auto and active only.
+        strategy: For word and digits, auto combines active learning with exhaustive checks for scalar scores when the budget permits. Fixed-width vectors use active learning. For per_element words, auto favors active learning on large alphabets. Other kinds require auto.
         moments: Learn powers zero through this exponent of a scalar word or digit score.
         base: Radix of at least 2 for kind="digits". String inputs require a base up to 36. The oracle receives integers, including zero.
         arity: Number of nonnegative integer arguments read in parallel.
@@ -2564,6 +2733,17 @@ def auto_dp(
     Examples:
         >>> r = auto_dp(sum, [1, 3], checks=[([3] * 20, 60)])
         >>> assert (r.status, r.evaluate([3, 1, 3])) == ('VALIDATED', 7)
+        >>> r = auto_dp(lambda t: (t.count('x'), t.count('*')), kind='tree', output='vector')
+        >>> r.evaluate('xxx**')
+        [3, 2]
+        >>> r = auto_dp(lambda w: (sum(w), len(w), 0), kind='weights', output='vector')
+        >>> r.evaluate([4, -1, 5])
+        [8, 3, 0]
+        >>> r = auto_dp(lambda w: [sum(w)-x for x in w], kind='weights', output='per_element')
+        >>> r.evaluate([4, -1, 5])
+        [4, 9, 3]
+        >>> r.evaluate([])
+        []
         >>> def total(word: tuple[tuple[str, int], ...]) -> list[int]:
         ...     return [sum(v for _, v in word)]
         >>> r = auto_dp(total, 'a', weights=range(10))
@@ -2580,7 +2760,7 @@ def auto_dp(
         raise ValueError('unknown DP kind')
     if objective not in ('auto', 'sum', 'max', 'min'):
         raise ValueError('unknown DP objective')
-    if output not in ('auto', 'scalar', 'vector', 'fps'):
+    if output not in ('auto', 'scalar', 'vector', 'per_element', 'fps'):
         raise ValueError('unknown DP output')
     limits = _SearchLimits.resolve(options or DPSearchOptions(), order_bound, dimension_bound, degree_bound)
     run = _Search(time_limit, limits, verbose)
@@ -2604,6 +2784,8 @@ def auto_dp(
         else:
             kind = 'word'
 
+    if output == 'per_element' and kind not in ('word', 'tree', 'weights'):
+        raise ValueError('per_element requires word, weights or tree')
     if strategy not in ('active', 'exhaustive', 'auto'):
         raise ValueError('unknown strategy')
     if strategy != 'auto' and kind not in ('word', 'digits'):
@@ -2658,10 +2840,15 @@ def auto_dp(
             raise ValueError('subset certificates require a fixed size and a degree bound')
         if output != 'auto' and output != ('fps' if choose is None else 'scalar'):
             raise ValueError('subsets returns all coefficients or one scalar for a fixed selection count')
-    elif output == 'vector' and kind not in ('word', 'digits', 'simulation'):
-        raise ValueError('vector scores require words, digits or simulation')
+    elif output == 'vector' and equation is not None:
+        raise ValueError('equation requires a scalar sequence')
+    elif output == 'vector' and kind == 'states' and accept is None:
+        raise ValueError('vector state scores require a vector-valued accept')
     elif output == 'fps' and kind != 'word':
         raise ValueError('polynomial output requires words')
+    field_output = output == 'per_element' or (output == 'vector' and kind in ('tree', 'weights'))
+    if field_output and not PrimeFactor.is_prime(prime):
+        raise ValueError('expected a prime modulus')
     if kind in ('states', 'simulation'):
         if (initial is _NO_STATE or alphabet is not None or order_bound is not None or equation is not None
                 or dimension_bound is not None or (max_n is not None and max_n < 0)):
@@ -2702,7 +2889,7 @@ def auto_dp(
             if not callable(naive):
                 raise ValueError('expected an oracle')
             transformed = _transformed_search(run, naive, checks, prime, dimension_bound,
-                                              degree_bound, Random(seed), domain, size, choose)
+                                              degree_bound, Random(seed), domain, size, choose, output)
             if transformed is not None:
                 method, fit = transformed
         elif kind in ('states', 'simulation'):
@@ -2710,7 +2897,8 @@ def auto_dp(
                 raise ValueError('expected a transition function')
             if kind == 'states':
                 with _field(prime):
-                    state_fit = _states_search(run, naive, initial, accept, canonicalize, checks, prime, max_n)
+                    state_fit = _states_search(run, naive, initial, accept, canonicalize, checks, prime,
+                                               max_n, output == 'vector')
                 if state_fit is not None:
                     method, fit = state_fit
             else:
@@ -2733,18 +2921,16 @@ def auto_dp(
                 method = 'digits'
         elif kind == 'sequence':
             source = map(naive, count()) if callable(naive) else naive
-            if prime == 0:
-                scalar = integer_sequence_search(
-                    run, source, _samples(checks, 0), max_terms=limits.max_terms,
-                    max_degree=limits.max_degree, max_period=limits.max_period, probes=limits.probes)
-            else:
-                scalar = _sequence_search(run, source, checks, prime, max_n, order_bound, equation)
-            if scalar is not None:
-                method, fit = scalar.method, scalar
+            indexed_fit = _sequence_search(run, source, checks, prime, max_n, order_bound, equation,
+                                           output == 'vector')
+            if indexed_fit is not None:
+                method, fit = indexed_fit
         else:
             if not callable(naive):
                 raise ValueError('expected a callable oracle')
             codec = None
+            elements = (ElementShape(prime, tree=kind == 'tree', graph=tree_format != 'postfix')
+                        if output == 'per_element' else None)
             if choice_scores is not None:
                 assert isinstance(alphabet, tuple)
                 naive = ChoiceOracle(naive, alphabet, choice_scores, objective == 'min', checks)
@@ -2753,7 +2939,8 @@ def auto_dp(
                 codec = GraphCodec(tree_format, 'x' if alphabet is None else alphabet, operations)
                 naive = codec.oracle(naive)
                 alphabet, operations = codec.vertices.values(), codec.edges.values()
-                checks = ((codec.encode(tree), y) for tree, y in checks)
+                checks = (elements.graph_checks(codec, checks) if elements is not None
+                          else ((codec.encode(tree), y) for tree, y in checks))
             mode: _WordMode
             if kind in ('weights', 'tree'):
                 mode = kind
@@ -2763,19 +2950,25 @@ def auto_dp(
                 mode = 'weighted_fps' if output == 'fps' else 'auto'
             elif output == 'fps':
                 mode = 'fps'
-            elif automatic and strategy == 'auto':
+            elif automatic and strategy == 'auto' and elements is None:
                 mode = 'auto'
             else:
                 mode = 'word'
             found = _word_search(run, naive, mode, alphabet, operations, checks,
                                  prime if objective == 'sum' else mod,
-                                 dimension_bound, degree_bound, Random(seed), weights, output=output)
+                                 dimension_bound, degree_bound, Random(seed), weights, output=output, elements=elements)
             if found is not None:
                 method, fit = found
                 # All cached probes and checks use postfix until selection is complete.
                 if codec is not None:
-                    assert isinstance(fit, StructuredGuessResult)
-                    fit = _graph_result(fit, codec)
+                    if isinstance(fit, ElementFit):
+                        fit = fit.graph(codec)
+                    elif isinstance(fit, FoldFit):
+                        assert isinstance(fit.model, TreeAutomaton)
+                        fit = replace(fit, model=_graph_model(fit.model, codec))
+                    else:
+                        assert isinstance(fit, StructuredGuessResult)
+                        fit = _graph_result(fit, codec)
         run.tick()
     except _Deadline:
         return run.finish(None, None, timed_out=True)

@@ -46,7 +46,7 @@ report() -> str
 
 ## `auto_qubo`
 
-[ソース](../auto_qubo.py#L84)
+[ソース](../auto_qubo.py#L42)
 
 n 個の二値変数の整数得点の和を最適化します。一部の値を固定できます。
 

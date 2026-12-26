@@ -10,6 +10,7 @@ from typing import Any
 from cplib.mathematics._row_span import RowSpan
 from cplib.mathematics.weighted_automaton import WeightedAutomaton, find_weighted_automaton
 from cplib.tools._dp.trials import WordSearchLimits
+from cplib.tools._dp.vectors import project
 
 _Word = tuple[Any, ...]
 _Vector = tuple[int, ...]
@@ -22,7 +23,7 @@ class ActiveModel:
     outputs: list[_Vector]
 
     def output(self, state: Sequence[int]) -> list[int]:
-        return [sum(x*y for x, y in zip(state, col)) % self.machine.mod for col in self.outputs]
+        return project(state, self.outputs, self.machine.mod)
 
     def evaluate(self, word: Iterable[Any]) -> list[int]:
         state: Sequence[int] = self.machine.initial
@@ -31,7 +32,7 @@ class ActiveModel:
         return self.output(state)
 
 
-def _challenges(symbols: _Word, length: int, probes: int, rng: Random) -> Iterable[_Word]:
+def word_challenges(symbols: _Word, length: int, probes: int, rng: Random) -> Iterable[_Word]:
     # Try short exhaustive layers when cheap, then runs, periodic and random inputs.
     yield ()
     for n in range(1, length+1):
@@ -267,7 +268,7 @@ def learn_active(query: Callable[[_Word], _Vector], symbols: _Word, mod: int,
 
     # Reuse challenges after refinement. A failed prediction is never
     # treated as an independent validation sample in a later round.
-    challenges = iter(_challenges(symbols, max_length, probes, rng))
+    challenges = iter(word_challenges(symbols, max_length, probes, rng))
     grids = 0
     while True:
         tick()
@@ -350,7 +351,7 @@ def learn_active(query: Callable[[_Word], _Vector], symbols: _Word, mod: int,
             if validation_plan is not None:
                 depth = validation_plan.depth
             else:
-                # Skip the short words already exhausted by _challenges.
+                # Skip the short words already exhausted by word_challenges.
                 depth = 1
                 if len(symbols) > 1:
                     while depth < max_length and len(symbols) ** (depth + 1) <= 64:

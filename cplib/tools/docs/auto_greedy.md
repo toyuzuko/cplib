@@ -135,7 +135,7 @@ Apply the unique survivor. Ambiguity or failure raises ValueError.
 
 ## `auto_greedy`
 
-[Source](../auto_greedy.py#L119)
+[Source](../auto_greedy.py#L107)
 
 Search stable orders, repeated greedy choices and named candidate solvers.
 

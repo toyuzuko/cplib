@@ -39,48 +39,6 @@ class BinaryOptimizationResult:
         return f'PROVEN method={self.method} remaining={self.remaining} after degree-two elimination{detail}'
 
 
-def _treewidth_dp(model: BinaryQuadraticReduction, max_width: int, max_states: int) -> EliminationResult | None:
-    n = len(model.linear)
-    # Every surviving vertex has at least three neighbors. Decompose first
-    # so a wide core never needs a copy of all the local score tables.
-    if max_width < 3 or 2*n > max_states:
-        return None
-    edges = ((i, j) for i, j, _ in model.quadratic)
-    tree = tree_decomposition(n, edges, max_width=max_width)
-    if tree is None:
-        return None
-
-    def factors() -> Iterable[tuple[tuple[int, ...], tuple[int, ...]]]:
-        for i, a in enumerate(model.linear):
-            if a:
-                yield (i,), (0, a)
-        for i, j, w in model.quadratic:
-            yield (i, j), (0, 0, 0, w)
-
-    return variable_elimination([2]*n, factors(), decomposition=tree,
-                                max_width=max_width, max_states=max_states)
-
-
-def _max_sat(model: BinaryQuadraticReduction) -> tuple[int, list[int]]:
-    solver = MaxSatSolver(len(model.linear))
-    linear = model.linear.copy()
-    offset = 0
-    for i, j, w in model.quadratic:
-        # A positive cost penalizes (1,1). For w < 0, rewrite
-        # w*x*y as w*x + (-w)*x*(1-y), penalizing (1,0) instead.
-        if w < 0:
-            linear[i] += w
-        solver.add_soft_clause([(i, False), (j, w < 0)], abs(w))
-        offset += abs(w)
-    for i, a in enumerate(linear):
-        if a:
-            solver.add_soft_clause([(i, a < 0)], abs(a))
-            offset += max(0, a)
-    result = solver.solve()
-    assert result.value is not None and result.assignment is not None
-    return offset - result.value, list(map(int, result.assignment))
-
-
 def auto_qubo(
     n: int, *, fixed: Mapping[int, int] | None = None,
     unary: Iterable[tuple[int, Callable[[int], int]]] = (),
@@ -117,6 +75,47 @@ def auto_qubo(
         >>> auto_qubo(2, fixed={0: 1}, pairwise=[(0, 1, lambda x, y: x != y)]).assignment
         [1, 0]
     """
+
+    def _treewidth_dp(model: BinaryQuadraticReduction, max_width: int, max_states: int) -> EliminationResult | None:
+        n = len(model.linear)
+        # Every surviving vertex has at least three neighbors. Decompose first
+        # so a wide core never needs a copy of all the local score tables.
+        if max_width < 3 or 2*n > max_states:
+            return None
+        edges = ((i, j) for i, j, _ in model.quadratic)
+        tree = tree_decomposition(n, edges, max_width=max_width)
+        if tree is None:
+            return None
+
+        def factors() -> Iterable[tuple[tuple[int, ...], tuple[int, ...]]]:
+            for i, a in enumerate(model.linear):
+                if a:
+                    yield (i,), (0, a)
+            for i, j, w in model.quadratic:
+                yield (i, j), (0, 0, 0, w)
+
+        return variable_elimination([2]*n, factors(), decomposition=tree,
+                                    max_width=max_width, max_states=max_states)
+
+    def _max_sat(model: BinaryQuadraticReduction) -> tuple[int, list[int]]:
+        solver = MaxSatSolver(len(model.linear))
+        linear = model.linear.copy()
+        offset = 0
+        for i, j, w in model.quadratic:
+            # A positive cost penalizes (1,1). For w < 0, rewrite
+            # w*x*y as w*x + (-w)*x*(1-y), penalizing (1,0) instead.
+            if w < 0:
+                linear[i] += w
+            solver.add_soft_clause([(i, False), (j, w < 0)], abs(w))
+            offset += abs(w)
+        for i, a in enumerate(linear):
+            if a:
+                solver.add_soft_clause([(i, a < 0)], abs(a))
+                offset += max(0, a)
+        result = solver.solve()
+        assert result.value is not None and result.assignment is not None
+        return offset - result.value, list(map(int, result.assignment))
+
     if min(max_width, max_states, max_sat_variables) < 0:
         raise ValueError('negative solver limit')
     if n < 0 or objective not in ('min', 'max'):

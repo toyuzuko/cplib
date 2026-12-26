@@ -104,18 +104,6 @@ class GreedyResult(Generic[_T]):
         return self.fit(items)
 
 
-def _keys(item: Any) -> dict[str, Callable[[Any], int]]:
-    if isinstance(item, int):
-        return {'value': index}
-    keys: dict[str, Callable[[Any], int]] = {}
-    for i in range(len(item)):
-        keys[f'x[{i}]'] = lambda x, i=i: x[i]
-        for j in range(i):
-            keys[f'x[{j}]+x[{i}]'] = lambda x, i=i, j=j: x[j] + x[i]
-            keys[f'x[{j}]-x[{i}]'] = lambda x, i=i, j=j: x[j] - x[i]
-    return keys
-
-
 def auto_greedy(
     naive: _Rule[_T], cases: Iterable[Sequence[_T]], *,
     score: _Rule[_T] | None = None,
@@ -156,6 +144,18 @@ def auto_greedy(
         >>> r.method, r.evaluate([1, 2, 4, 8])
         ('value min', 25)
     """
+
+    def candidate_keys(item: Any) -> dict[str, Callable[[Any], int]]:
+        if isinstance(item, int):
+            return {'value': index}
+        keys: dict[str, Callable[[Any], int]] = {}
+        for i in range(len(item)):
+            keys[f'x[{i}]'] = lambda x, i=i: x[i]
+            for j in range(i):
+                keys[f'x[{j}]+x[{i}]'] = lambda x, i=i, j=j: x[j] + x[i]
+                keys[f'x[{j}]-x[{i}]'] = lambda x, i=i, j=j: x[j] - x[i]
+        return keys
+
     if max_cases < 1 or max_size < 0:
         raise ValueError('invalid case limits')
     run = SearchRun(time_limit, verbose)
@@ -180,7 +180,7 @@ def auto_greedy(
             sample = next((case[0] for case in training if case), None)
             if sample is None:
                 raise ValueError('need a nonempty case to infer keys')
-            keys = _keys(sample)
+            keys = candidate_keys(sample)
         for name, key in keys.items():
             for reverse in (False, True):
                 priority = GreedyPriority(key, reverse)
