@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
+from typing import Generic
+
 from cplib.datastructure.treap import Treap
+from cplib.tools.type import ValueT
 
 
 class IntervalSet:
@@ -275,3 +279,182 @@ class IntervalSet:
         if r <= p:
             return p
         return r
+
+
+class IntervalMap(Generic[ValueT]):
+    """Store maximal constant runs on a fixed half-open integer interval.
+
+    Updates return the old runs clipped to the updated range, in order.
+    Equal neighbors coalesce. Values are stored by reference and must have
+    stable equality. Let m be the peak number of runs and k the number touched.
+
+    Space Complexity:
+        O(m)
+
+    Examples:
+        >>> a = IntervalMap(0, 8, initial=2)
+        >>> a.assign(4, 8, 5)
+        [(4, 8, 2)]
+        >>> a.assign(2, 6, 9)
+        [(2, 4, 2), (4, 6, 5)]
+    """
+
+    def __init__(self, left: int, right: int, initial: ValueT) -> None:
+        """Set every point in [left, right) to initial. Allow an empty domain.
+
+        Raises:
+            ValueError: If left exceeds right.
+
+        Time Complexity:
+            O(1)
+        """
+        if left > right:
+            raise ValueError('left must not exceed right')
+        self._left = left
+        self._right = right
+        self._starts = Treap[int]()
+        self._values: dict[int, ValueT] = {}
+        if left < right:
+            self._starts.add(left)
+            self._values[left] = initial
+
+    def __len__(self) -> int:
+        """Return the number of maximal runs.
+
+        Time Complexity:
+            O(1)
+
+        Examples:
+            >>> len(IntervalMap(0, 10, None))
+            1
+        """
+        return self._starts.size()
+
+    def build(self, values: Sequence[ValueT]) -> None:
+        """Replace the domain with consecutive values starting at its left endpoint.
+
+        Raises:
+            ValueError: If the sequence length differs from the domain size.
+
+        Time Complexity:
+            O(n) for n input values.
+
+        Examples:
+            >>> a = IntervalMap(-2, 2, 0)
+            >>> a.build([1, 1, 3, 3])
+            >>> a.intervals(-2, 2)
+            [(-2, 0, 1), (0, 2, 3)]
+        """
+        if len(values) != self._right - self._left:
+            raise ValueError('length must match the domain size')
+        runs: dict[int, ValueT] = {}
+        for i, value in enumerate(values):
+            if i == 0 or value != values[i - 1]:
+                runs[self._left + i] = value
+        self._starts.build(list(runs), is_sorted=True)
+        self._values = runs
+
+    def get(self, p: int) -> ValueT:
+        """Return the value at integer point p.
+
+        Raises:
+            IndexError: If p is outside the domain.
+
+        Time Complexity:
+            Expected O(log(m + 1)).
+
+        Examples:
+            >>> IntervalMap(-3, 2, 'red').get(-1)
+            'red'
+        """
+        if not self._left <= p < self._right:
+            raise IndexError('point outside interval map')
+        start = self._starts.predecessor(p)
+        assert start is not None
+        return self._values[start]
+
+    def intervals(self, l: int, r: int) -> list[tuple[int, int, ValueT]]:
+        """List the runs within [l, r) as clipped (start, end, value) triples.
+
+        Raises:
+            ValueError: If the interval is reversed or outside the domain.
+
+        Time Complexity:
+            Expected O(log(m + 1) + k).
+
+        Examples:
+            >>> IntervalMap(0, 8, 7).intervals(1, 5)
+            [(1, 5, 7)]
+        """
+        if not self._left <= l <= r <= self._right:
+            raise ValueError('range must satisfy left <= l <= r <= right')
+        if l == r:
+            return []
+        result: list[tuple[int, int, ValueT]] = []
+        value = self.get(l)
+        for start in self._starts.iter_range(l + 1, r - 1):
+            result.append((l, start, value))
+            l, value = start, self._values[start]
+        result.append((l, r, value))
+        return result
+
+    def _boundary(self, p: int, value: ValueT, needed: bool) -> None:
+        if needed:
+            if p not in self._values:
+                self._starts.add(p, validity_check=False)
+            self._values[p] = value
+        elif p in self._values:
+            self._starts.remove(p)
+            del self._values[p]
+
+    def assign(self, l: int, r: int, value: ValueT) -> list[tuple[int, int, ValueT]]:
+        """Assign value to [l, r) and return the previous clipped runs.
+
+        Raises:
+            ValueError: If the interval is reversed or outside the domain.
+
+        Time Complexity:
+            Expected O((k + 1) log(m + 1)), amortized O(log(m + 1)) for assignments alone.
+
+        Examples:
+            >>> a = IntervalMap(0, 10, 0)
+            >>> a.assign(3, 6, 1)
+            [(3, 6, 0)]
+            >>> a.assign(2, 7, 0)
+            [(2, 3, 0), (3, 6, 1), (6, 7, 0)]
+            >>> len(a)
+            1
+        """
+        return self.apply(l, r, lambda _: value)
+
+    def apply(self, l: int, r: int, f: Callable[[ValueT], ValueT]) -> list[tuple[int, int, ValueT]]:
+        """Map each run in [l, r) through f and return the previous clipped runs.
+
+        Call f once per run from left to right before changing the map.
+        The callback must not mutate the map or its stored values.
+
+        Raises:
+            ValueError: If the interval is reversed or outside the domain.
+
+        Time Complexity:
+            Expected O((k + 1) log(m + 1)) plus k calls to f.
+
+        Examples:
+            >>> a = IntervalMap(0, 5, 4)
+            >>> a.apply(2, 5, lambda x: x // 2)
+            [(2, 5, 4)]
+            >>> a.intervals(0, 5)
+            [(0, 2, 4), (2, 5, 2)]
+        """
+        old = self.intervals(l, r)
+        if not old:
+            return old
+        values = [f(value) for _, _, value in old]
+        # Preserve the untouched suffix before changing its predecessor.
+        if r < self._right:
+            after = self.get(r)
+            self._boundary(r, after, values[-1] != after)
+        self._boundary(l, values[0], l == self._left or self.get(l - 1) != values[0])
+        for i in range(1, len(old)):
+            self._boundary(old[i][0], values[i], values[i - 1] != values[i])
+        return old

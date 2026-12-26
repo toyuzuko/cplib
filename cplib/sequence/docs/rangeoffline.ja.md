@@ -6,7 +6,7 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../rangeoffline.py)
 
-[`OfflineStaticRangeInversionsQuery`](#offlinestaticrangeinversionsquery) · [`range_inversions`](#range_inversions) · [`OfflineStaticRangeMexQuery`](#offlinestaticrangemexquery) · [`range_mex`](#range_mex) · [`range_frequency_sums`](#range_frequency_sums)
+[`OfflineStaticRangeInversionsQuery`](#offlinestaticrangeinversionsquery) · [`range_inversions`](#range_inversions) · [`OfflineStaticRangeMexQuery`](#offlinestaticrangemexquery) · [`range_mex`](#range_mex) · [`OfflineStaticRangeXorBasisQuery`](#offlinestaticrangexorbasisquery) · [`range_frequency_sums`](#range_frequency_sums)
 
 ## `OfflineStaticRangeInversionsQuery`
 
@@ -210,9 +210,114 @@ from cplib.sequence import range_mex
 range_mex([1, 0, 3], [(0, 3), (1, 3), (0, 0)])  # => [2, 1, 0]
 ```
 
+## `OfflineStaticRangeXorBasisQuery`
+
+[メソッド](#offlinestaticrangexorbasisquery-メソッド) · [ソース](../rangeoffline.py#L250)
+
+固定配列の半開区間について、部分集合の XOR に関するクエリに答えます。
+
+一括処理ごとに右端を一度走査します。各基底ベクトルに対応する位置をできるだけ右に保つと、クエリの左端より前の基底ベクトルを無視できます。空集合の XOR は 0 です。B は入力値の最大ビット幅で、最小値を 1 とします。
+
+```python
+OfflineStaticRangeXorBasisQuery(arr: Sequence[int])
+```
+
+入力された非負整数列をコピーします。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 負の値が含まれる場合。 |
+
+**構築時間** — O(n)
+
+**空間計算量** — O(n + q + B)
+
+**使用例**
+
+```python
+from cplib.sequence import OfflineStaticRangeXorBasisQuery
+
+solver = OfflineStaticRangeXorBasisQuery([3, 5, 6])
+solver.solve([(0, 2, 6), (1, 2, 6)])  # => [True, False]
+```
+
+### `OfflineStaticRangeXorBasisQuery` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`solve`](#offlinestaticrangexorbasisquerysolve) | 各 (l, r, x) について、arr[l:r] の要素を選んで XOR を x にできるかを判定します。 | O((n + q) B) |
+| [`max_xor`](#offlinestaticrangexorbasisquerymax_xor) | 各半開区間 [l, r) で作れる部分集合 XOR の最大値をクエリ順に返します。 | O((n + q) B) |
+| [`rank`](#offlinestaticrangexorbasisqueryrank) | 各半開区間 [l, r) の二進体上の階数をクエリ順に返します。 | O((n + q) B) |
+
+### `OfflineStaticRangeXorBasisQuery.solve`
+
+[OfflineStaticRangeXorBasisQuery のメソッド](#offlinestaticrangexorbasisquery-メソッド) · [ソース](../rangeoffline.py#L311)
+
+```python
+solve(queries: Sequence[tuple[int, int, int]]) -> list[bool]
+```
+
+各 (l, r, x) について、arr[l:r] の要素を選んで XOR を x にできるかを判定します。
+
+**戻り値** — 指定された XOR を作れるかを表す真偽値の列。クエリ順に並びます。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 区間が不正、または目標値が負の場合。 |
+
+**時間計算量** — O((n + q) B)
+
+**使用例**
+
+```python
+from cplib.sequence import OfflineStaticRangeXorBasisQuery
+
+OfflineStaticRangeXorBasisQuery([2, 3]).solve([(0, 2, 1), (1, 1, 0)])  # => [True, True]
+```
+
+### `OfflineStaticRangeXorBasisQuery.max_xor`
+
+[OfflineStaticRangeXorBasisQuery のメソッド](#offlinestaticrangexorbasisquery-メソッド) · [ソース](../rangeoffline.py#L340)
+
+```python
+max_xor(queries: Sequence[tuple[int, int]]) -> list[int]
+```
+
+各半開区間 [l, r) で作れる部分集合 XOR の最大値をクエリ順に返します。
+
+**時間計算量** — O((n + q) B)
+
+**使用例**
+
+```python
+from cplib.sequence import OfflineStaticRangeXorBasisQuery
+
+OfflineStaticRangeXorBasisQuery([1, 2, 4]).max_xor([(0, 3), (1, 1)])  # => [7, 0]
+```
+
+### `OfflineStaticRangeXorBasisQuery.rank`
+
+[OfflineStaticRangeXorBasisQuery のメソッド](#offlinestaticrangexorbasisquery-メソッド) · [ソース](../rangeoffline.py#L359)
+
+```python
+rank(queries: Sequence[tuple[int, int]]) -> list[int]
+```
+
+各半開区間 [l, r) の二進体上の階数をクエリ順に返します。
+
+**時間計算量** — O((n + q) B)
+
+**使用例**
+
+```python
+from cplib.sequence import OfflineStaticRangeXorBasisQuery
+
+OfflineStaticRangeXorBasisQuery([3, 5, 6]).rank([(0, 3), (1, 2)])  # => [2, 1]
+```
+
 ## `range_frequency_sums`
 
-[ソース](../rangeoffline.py#L250)
+[ソース](../rangeoffline.py#L375)
 
 Mo 法で各半開区間の値ごとの出現回数を求め、異なる値について f(出現回数) を合計します。
 

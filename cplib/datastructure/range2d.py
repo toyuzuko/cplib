@@ -2,13 +2,13 @@
 
 """Offline orthogonal range-query helpers on integer grids.
 
-This module provides reusable data structures for two standard competitive
-programming tasks:
+This module provides reusable data structures for sparse update points:
 
 - point-add rectangle-sum queries
 - rectangle-add point-get queries
+- point-chmax prefix-maximum queries
 
-Both wrappers are built on top of an offline 2D Fenwick tree. All update
+The compressed 2D Fenwick trees use offline registration. All update
 coordinates must be known when the structure is created, but after that the
 operations themselves are processed online in ``O(log^2 n)`` time.
 """
@@ -23,6 +23,7 @@ from cplib.datastructure.fenwicktree import FenwickTree
 from cplib.tools.type import ValueT, ActionT
 
 __all__ = [
+    "CompressedFenwickMax2D",
     "CompressedFenwickTree2D",
     "KDTree2D",
     "LazyKDTree2D",
@@ -33,7 +34,27 @@ __all__ = [
 ]
 
 
-class CompressedFenwickTree2D:
+class _CompressedFenwickLayout:
+    """Coordinate index shared by the sum and maximum trees."""
+
+    __slots__ = ('_size', '_x_index', '_xs', '_ys', '_registered')
+
+    def __init__(self, points: Iterable[tuple[int, int]]) -> None:
+        self._registered = set(points)
+        self._xs = sorted({x for x, _ in self._registered})
+        self._size = len(self._xs)
+        self._ys: list[list[int]] = [[] for _ in range(self._size + 1)]
+        self._x_index = {x: i + 1 for i, x in enumerate(self._xs)}
+        for x, y in sorted(self._registered, key=lambda point: point[1]):
+            idx = self._x_index[x]
+            while idx <= self._size:
+                ys = self._ys[idx]
+                if not ys or ys[-1] != y:
+                    ys.append(y)
+                idx += idx & -idx
+
+
+class CompressedFenwickTree2D(_CompressedFenwickLayout):
     """
     Offline 2D Fenwick tree on sparse integer coordinates.
 
@@ -57,7 +78,7 @@ class CompressedFenwickTree2D:
         12
     """
 
-    __slots__ = ('_data', '_size', '_x_index', '_xs', '_ys', '_registered')
+    __slots__ = ('_data',)
 
     def __init__(self, points: Iterable[tuple[int, int]]) -> None:
         """
@@ -72,18 +93,7 @@ class CompressedFenwickTree2D:
         Time Complexity:
             O(k log k)
         """
-        self._registered = set(points)
-        self._xs = sorted({x for x, _ in self._registered})
-        self._size = len(self._xs)
-        self._ys: list[list[int]] = [[] for _ in range(self._size + 1)]
-        self._x_index = {x: i + 1 for i, x in enumerate(self._xs)}
-        for x, y in sorted(self._registered, key=lambda point: point[1]):
-            idx = self._x_index[x]
-            while idx <= self._size:
-                ys = self._ys[idx]
-                if not ys or ys[-1] != y:
-                    ys.append(y)
-                idx += idx & -idx
+        super().__init__(points)
         self._data = [[0] * (len(ys) + 1) for ys in self._ys]
 
     def add(self, x: int, y: int, delta: int) -> None:
@@ -173,6 +183,106 @@ class CompressedFenwickTree2D:
             result += bit[end]
             end -= end & -end
         return result
+
+
+class CompressedFenwickMax2D(_CompressedFenwickLayout):
+    """Maintain prefix maxima under point chmax on sparse integer coordinates.
+
+    Register the k possible update points once. Queries accept arbitrary
+    integer bounds. Untouched points are absent, so negative values work
+    without a numeric sentinel. Updates can only increase a point's value.
+
+    Space Complexity:
+        O(k log(k + 1))
+
+    Examples:
+        >>> tree = CompressedFenwickMax2D([(1, 3), (5, 2)])
+        >>> tree.chmax(1, 3, -7)
+        >>> tree.chmax(5, 2, 4)
+        >>> tree.prefix_max_lt(5, 4), tree.prefix_max_leq(5, 4)
+        (-7, 4)
+    """
+
+    __slots__ = ('_data',)
+
+    def __init__(self, points: Iterable[tuple[int, int]]) -> None:
+        """Register the update coordinates, combining duplicates.
+
+        Time Complexity:
+            O(k log(k + 1))
+        """
+        super().__init__(points)
+        self._data: list[list[int | None]] = [[None] * (len(ys) + 1) for ys in self._ys]
+
+    def chmax(self, x: int, y: int, value: int) -> None:
+        """Store the maximum of all values supplied at (x, y).
+
+        Raises:
+            ValueError: If the point was not registered.
+
+        Time Complexity:
+            O(log²(k + 1))
+
+        Examples:
+            >>> tree = CompressedFenwickMax2D([(1, 2)])
+            >>> tree.chmax(1, 2, 8)
+            >>> tree.chmax(1, 2, 3)
+            >>> tree.prefix_max_leq(1, 2)
+            8
+        """
+        if (x, y) not in self._registered:
+            raise ValueError('point was not registered')
+        i = self._x_index[x]
+        while i < len(self._data):
+            row = self._data[i]
+            j = bisect_left(self._ys[i], y) + 1
+            while j < len(row):
+                old = row[j]
+                if old is not None and old >= value:
+                    # Every ancestor in this row already covers this cell.
+                    break
+                row[j] = value
+                j += j & -j
+            i += i & -i
+
+    def prefix_max_lt(self, x_upper: int, y_upper: int) -> int | None:
+        """Return the maximum for x < x_upper and y < y_upper, or None if empty.
+
+        Time Complexity:
+            O(log²(k + 1))
+
+        Examples:
+            >>> tree = CompressedFenwickMax2D([(1, 3)])
+            >>> tree.chmax(1, 3, 8)
+            >>> tree.prefix_max_lt(1, 4) is None
+            True
+        """
+        return self.prefix_max_leq(x_upper - 1, y_upper - 1)
+
+    def prefix_max_leq(self, x_max: int, y_max: int) -> int | None:
+        """Return the maximum for x <= x_max and y <= y_max, or None if empty.
+
+        Time Complexity:
+            O(log²(k + 1))
+
+        Examples:
+            >>> tree = CompressedFenwickMax2D([(1, 3)])
+            >>> tree.chmax(1, 3, -8)
+            >>> tree.prefix_max_leq(1, 3)
+            -8
+        """
+        best = None
+        i = bisect_right(self._xs, x_max)
+        while i:
+            row = self._data[i]
+            j = bisect_right(self._ys[i], y_max)
+            while j:
+                value = row[j]
+                if value is not None and (best is None or value > best):
+                    best = value
+                j -= j & -j
+            i -= i & -i
+        return best
 
 
 class KDTree2D:

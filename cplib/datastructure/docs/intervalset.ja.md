@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../intervalset.py)
 
-[`IntervalSet`](#intervalset)
+[`IntervalSet`](#intervalset) · [`IntervalMap`](#intervalmap)
 
 ## `IntervalSet`
 
-[メソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L8)
+[メソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L12)
 
 追加・削除と点クエリに対応する互いに素な区間集合。
 
@@ -62,7 +62,7 @@ s.mex(2)  # => 3
 
 ### `IntervalSet.covered_count`
 
-[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L63)
+[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L67)
 
 ```python
 covered_count() -> int
@@ -76,7 +76,7 @@ covered_count() -> int
 
 ### `IntervalSet.get`
 
-[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L75)
+[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L79)
 
 ```python
 get(i: int) -> tuple[int, int] | None
@@ -94,7 +94,7 @@ get(i: int) -> tuple[int, int] | None
 
 ### `IntervalSet.find_point`
 
-[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L93)
+[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L97)
 
 ```python
 find_point(p: int) -> int
@@ -112,7 +112,7 @@ p を含む区間の添字。なければ -1。
 
 ### `IntervalSet.contains`
 
-[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L115)
+[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L119)
 
 ```python
 contains(p: int) -> bool
@@ -130,7 +130,7 @@ contains(p: int) -> bool
 
 ### `IntervalSet.add`
 
-[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L130)
+[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L134)
 
 ```python
 add(l: int, r: int) -> None
@@ -151,7 +151,7 @@ add(l: int, r: int) -> None
 
 ### `IntervalSet.remove`
 
-[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L175)
+[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L179)
 
 ```python
 remove(l: int, r: int) -> None
@@ -172,7 +172,7 @@ remove(l: int, r: int) -> None
 
 ### `IntervalSet.is_disjoint`
 
-[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L220)
+[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L224)
 
 ```python
 is_disjoint(l: int, r: int) -> bool
@@ -191,7 +191,7 @@ is_disjoint(l: int, r: int) -> bool
 
 ### `IntervalSet.mex`
 
-[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L247)
+[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L251)
 
 ```python
 mex(p: int) -> int
@@ -209,7 +209,7 @@ mex(p: int) -> int
 
 ### `IntervalSet.__len__`
 
-[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L51)
+[IntervalSet のメソッド](#intervalset-メソッド) · [ソース](../intervalset.py#L55)
 
 ```python
 __len__() -> int
@@ -220,3 +220,195 @@ __len__() -> int
 **戻り値** — 保存されている非重複区間の数。
 
 **時間計算量** — O(1)
+
+## `IntervalMap`
+
+[メソッド](#intervalmap-メソッド) · [ソース](../intervalset.py#L284)
+
+固定の半開整数区間を、同じ値が続く極大区間に分けて管理します。
+
+更新時は、更新範囲に切り詰めた変更前の区間を左から順に返します。同じ値の隣接区間は併合します。値は参照で保持するため、格納中に等値判定の結果が変わらないようにします。m は同時に保持する区間数の最大値、k は操作対象の区間数です。
+
+```python
+IntervalMap(left: int, right: int, initial: ValueT)
+```
+
+[left, right) の全要素を initial にします。空の範囲も指定できます。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | left が right より大きい場合。 |
+
+**構築時間** — O(1)
+
+**空間計算量** — O(m)
+
+**使用例**
+
+```python
+from cplib.datastructure import IntervalMap
+
+a = IntervalMap(0, 8, initial=2)
+a.assign(4, 8, 5)  # => [(4, 8, 2)]
+a.assign(2, 6, 9)  # => [(2, 4, 2), (4, 6, 5)]
+```
+
+### `IntervalMap` メソッド
+
+| メンバー | 概要 | 時間計算量 |
+| --- | --- | --- |
+| [`build`](#intervalmapbuild) | 管理範囲全体を、左端から順に与えられた値で置き換えます。 | 入力の要素数を n として O(n)。 |
+| [`get`](#intervalmapget) | 整数座標 p の値を返します。 | 期待 O(log(m + 1))。 |
+| [`intervals`](#intervalmapintervals) | [l, r) と交わる区間を範囲内に切り詰め、(始点, 終点, 値) の組として列挙します。 | 期待 O(log(m + 1) + k)。 |
+| [`assign`](#intervalmapassign) | [l, r) に value を代入し、更新範囲に切り詰めた変更前の区間を返します。 | 期待 O((k + 1) log(m + 1))。区間代入だけを繰り返す場合は期待償却 O(log(m + 1))。 |
+| [`apply`](#intervalmapapply) | [l, r) 内の各区間の値に f を適用し、更新範囲に切り詰めた変更前の区間を返します。 | 期待 O((k + 1) log(m + 1)) に加えて f を k 回呼び出します。 |
+| [`__len__`](#intervalmap__len__) | 同じ値が続く極大区間の個数を返します。 | O(1) |
+
+### `IntervalMap.build`
+
+[IntervalMap のメソッド](#intervalmap-メソッド) · [ソース](../intervalset.py#L333)
+
+```python
+build(values: Sequence[ValueT]) -> None
+```
+
+管理範囲全体を、左端から順に与えられた値で置き換えます。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 列の長さが管理範囲の長さと異なる場合。 |
+
+**時間計算量** — 入力の要素数を n として O(n)。
+
+**使用例**
+
+```python
+from cplib.datastructure import IntervalMap
+
+a = IntervalMap(-2, 2, 0)
+a.build([1, 1, 3, 3])
+a.intervals(-2, 2)  # => [(-2, 0, 1), (0, 2, 3)]
+```
+
+### `IntervalMap.get`
+
+[IntervalMap のメソッド](#intervalmap-メソッド) · [ソース](../intervalset.py#L357)
+
+```python
+get(p: int) -> ValueT
+```
+
+整数座標 p の値を返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `IndexError` | p が管理範囲外の場合。 |
+
+**時間計算量** — 期待 O(log(m + 1))。
+
+**使用例**
+
+```python
+from cplib.datastructure import IntervalMap
+
+IntervalMap(-3, 2, 'red').get(-1)  # => 'red'
+```
+
+### `IntervalMap.intervals`
+
+[IntervalMap のメソッド](#intervalmap-メソッド) · [ソース](../intervalset.py#L376)
+
+```python
+intervals(l: int, r: int) -> list[tuple[int, int, ValueT]]
+```
+
+[l, r) と交わる区間を範囲内に切り詰め、(始点, 終点, 値) の組として列挙します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 区間の左右が逆、または管理範囲外の場合。 |
+
+**時間計算量** — 期待 O(log(m + 1) + k)。
+
+**使用例**
+
+```python
+from cplib.datastructure import IntervalMap
+
+IntervalMap(0, 8, 7).intervals(1, 5)  # => [(1, 5, 7)]
+```
+
+### `IntervalMap.assign`
+
+[IntervalMap のメソッド](#intervalmap-メソッド) · [ソース](../intervalset.py#L410)
+
+```python
+assign(l: int, r: int, value: ValueT) -> list[tuple[int, int, ValueT]]
+```
+
+[l, r) に value を代入し、更新範囲に切り詰めた変更前の区間を返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 区間の左右が逆、または管理範囲外の場合。 |
+
+**時間計算量** — 期待 O((k + 1) log(m + 1))。区間代入だけを繰り返す場合は期待償却 O(log(m + 1))。
+
+**使用例**
+
+```python
+from cplib.datastructure import IntervalMap
+
+a = IntervalMap(0, 10, 0)
+a.assign(3, 6, 1)  # => [(3, 6, 0)]
+a.assign(2, 7, 0)  # => [(2, 3, 0), (3, 6, 1), (6, 7, 0)]
+len(a)  # => 1
+```
+
+### `IntervalMap.apply`
+
+[IntervalMap のメソッド](#intervalmap-メソッド) · [ソース](../intervalset.py#L430)
+
+```python
+apply(l: int, r: int, f: Callable[[ValueT], ValueT]) -> list[tuple[int, int, ValueT]]
+```
+
+[l, r) 内の各区間の値に f を適用し、更新範囲に切り詰めた変更前の区間を返します。
+
+更新の前に左から順に各区間で f を 1 回ずつ呼び出します。f の中ではマップや格納された値を変更しないでください。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 区間の左右が逆、または管理範囲外の場合。 |
+
+**時間計算量** — 期待 O((k + 1) log(m + 1)) に加えて f を k 回呼び出します。
+
+**使用例**
+
+```python
+from cplib.datastructure import IntervalMap
+
+a = IntervalMap(0, 5, 4)
+a.apply(2, 5, lambda x: x // 2)  # => [(2, 5, 4)]
+a.intervals(0, 5)  # => [(0, 2, 4), (2, 5, 2)]
+```
+
+### `IntervalMap.__len__`
+
+[IntervalMap のメソッド](#intervalmap-メソッド) · [ソース](../intervalset.py#L321)
+
+```python
+__len__() -> int
+```
+
+同じ値が続く極大区間の個数を返します。
+
+**時間計算量** — O(1)
+
+**使用例**
+
+```python
+from cplib.datastructure import IntervalMap
+
+len(IntervalMap(0, 10, None))  # => 1
+```

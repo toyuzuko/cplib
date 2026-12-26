@@ -21,6 +21,7 @@ from cplib.sequence.rangelis import StaticRangeLISQuery, range_lis
 from cplib.sequence.rangeoffline import (
     OfflineStaticRangeInversionsQuery,
     OfflineStaticRangeMexQuery,
+    OfflineStaticRangeXorBasisQuery,
     range_frequency_sums,
     range_inversions,
     range_mex,
@@ -80,6 +81,7 @@ from cplib.sequence.window import (
 __all__ = [
     'OfflineStaticRangeInversionsQuery',
     'OfflineStaticRangeMexQuery',
+    'OfflineStaticRangeXorBasisQuery',
     'StaticRangeCountDistinctQuery',
     'StaticRangeLISQuery',
     'StaticRangeMajorityQuery',

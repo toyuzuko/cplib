@@ -40,8 +40,13 @@ assert bit_lcs_length("abcde", "ace") == 3
 - `rangestat` answers order, distinct-count, majority, and mode queries.
   On nonnegative arrays, `StaticRangeOrderQuery.sum_k_smallest(l, r, k)` and
   `sum_k_largest(l, r, k)` sum exactly `k` elements of `arr[l:r]` in O(log V).
-- `rangeoffline` answers batches of inversion-count and mex queries.
+- `rangeoffline` answers batches of inversion-count, mex and subset XOR queries.
+  Use `OfflineStaticRangeXorBasisQuery` for membership, maximum XOR and binary rank.
 - `rangelis` answers LIS queries on subranges of a permutation.
+
+[ABC223 H](../../test/atcoder/abc223h/range_xor_basis.py) converts each
+one-based inclusive range to a zero-based half-open range before calling
+`solve`. The empty subset always represents zero.
 
 ## Migrating older solutions
 
@@ -122,6 +127,7 @@ window. The new function returns 1 if a single element meets the bound and 0 oth
 | [`range_inversions`](docs/rangeoffline.md#range_inversions) | function | Answer static range inversion-count queries offline. |
 | [`OfflineStaticRangeMexQuery`](docs/rangeoffline.md#offlinestaticrangemexquery) | class | Offline static range mex queries on an immutable integer array. |
 | [`range_mex`](docs/rangeoffline.md#range_mex) | function | Answer static range mex queries offline on an immutable integer array. |
+| [`OfflineStaticRangeXorBasisQuery`](docs/rangeoffline.md#offlinestaticrangexorbasisquery) | class | Answer subset XOR queries on half-open ranges of a fixed array. |
 | [`range_frequency_sums`](docs/rangeoffline.md#range_frequency_sums) | function | Sum f(count) over distinct values in each half-open interval with Mo's algorithm. |
 
 ### [`rangestat.py`](docs/rangestat.md)

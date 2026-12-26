@@ -18,9 +18,14 @@
 | 1 点加算と区間和 | [`FenwickTree`](docs/fenwicktree.ja.md#fenwicktree) | `O(n)` の領域で、更新と和の計算を `O(log n)` で行えます。 |
 | 1 点代入と区間積 | [`SegmentTree`](docs/segtree.ja.md#segmenttree) | 更新とクエリを `O(log n)` で行えます。結合的な演算と単位元を指定します。 |
 | 区間更新と区間積 | [`LazySegmentTree`](docs/segtree.ja.md#lazysegmenttree) | 更新を合成し、集約値に `O(1)` で適用できる場合、各操作を `O(log n)` で行えます。 |
+| 更新前の値を取得する区間代入 | [`IntervalMap`](docs/intervalset.ja.md#intervalmap) | 上書きした区間と旧値を返し、値の等しい隣接区間を併合します。 |
 | 更新のない配列で区間内の順位や k 番目に小さい値を求める | [`WaveletMatrix`](docs/wavelet.ja.md#waveletmatrix) | 値域が `0` 以上 `V` 未満の整数なら、各クエリに `O(log V)` で答えられます。 |
 
 これらの計算量は、値のサイズが固定で、コールバックの実行が定数時間であることを前提とします。
+
+疎な点集合に対し、[CompressedFenwickMax2D](docs/range2d.ja.md#compressedfenwickmax2d) で `chmax` と、上端を含む・含まない 2 種類の累積最大値を扱えます。更新する点はあらかじめ登録します。範囲に更新済みの点がなければ `None` を返します。[ABC266 Ex](../../test/atcoder/abc266ex/fenwick_max_2d.py) では、3 座標の大小関係で遷移する DP をこの構造で高速化します。
+
+[ABC255 Ex](../../test/atcoder/abc255ex/interval_map.py) では `IntervalMap.assign` が返す区間から更新前の値を取得します。[ABC256 Ex](../../test/atcoder/abc256ex/interval_map.py) では `IntervalMap.apply` と Fenwick 木を組み合わせ、区間の整数除算と区間和を処理します。
 
 ### 連結性・順序付き多重集合・長方形領域のクエリ
 
@@ -138,6 +143,7 @@ assert tree.prod(2, 2) == 10**9  # Empty range
 | API | 種類 | 概要 |
 | --- | --- | --- |
 | [`IntervalSet`](docs/intervalset.ja.md#intervalset) | class | 追加・削除と点クエリに対応する互いに素な区間集合。 |
+| [`IntervalMap`](docs/intervalset.ja.md#intervalmap) | class | 固定の半開整数区間を、同じ値が続く極大区間に分けて管理します。 |
 
 ### [`linkedlist.py`](docs/linkedlist.ja.md)
 
@@ -176,6 +182,7 @@ assert tree.prod(2, 2) == 10**9  # Empty range
 | API | 種類 | 概要 |
 | --- | --- | --- |
 | [`CompressedFenwickTree2D`](docs/range2d.ja.md#compressedfenwicktree2d) | class | 疎な整数座標系におけるオフライン 2 次元 Fenwick 木。 |
+| [`CompressedFenwickMax2D`](docs/range2d.ja.md#compressedfenwickmax2d) | class | 疎な整数座標で点の chmax と累積最大値を扱います。 |
 | [`KDTree2D`](docs/range2d.ja.md#kdtree2d) | class | 点更新、矩形和クエリ、矩形内の点列挙に対応する静的 2 次元 k-d 木。 |
 | [`LazyKDTree2D`](docs/range2d.ja.md#lazykdtree2d) | class | 矩形遅延更新と矩形クエリに対応する静的 2 次元 k-d 木。 |
 | [`PointAddRectangleSum`](docs/range2d.ja.md#pointaddrectanglesum) | class | 疎な点集合での一点加算・長方形領域和クエリ用のデータ構造。 |

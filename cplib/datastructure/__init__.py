@@ -24,9 +24,10 @@ from cplib.datastructure.fenwicktree import (
 )
 from cplib.datastructure.hash import SafeIntegerDict, SafeIntegerSet
 from cplib.datastructure.bst import BinarySearchTree
-from cplib.datastructure.intervalset import IntervalSet
+from cplib.datastructure.intervalset import IntervalMap, IntervalSet
 from cplib.datastructure.linkedlist import DoublyLinkedList, SpliceableLinkedLists
 from cplib.datastructure.range2d import (
+    CompressedFenwickMax2D,
     CompressedFenwickTree2D,
     KDTree2D,
     LazyKDTree2D,
@@ -76,6 +77,7 @@ __all__ = [
     'AVLTree',
     'BinaryTrie',
     'BinarySearchTree',
+    'CompressedFenwickMax2D',
     'CompressedFenwickTree2D',
     'Cumulative',
     'CumulativeSum2D',
@@ -100,6 +102,7 @@ __all__ = [
     'ImplicitAVLTree',
     'ImplicitTreap',
     'ImplicitWeightBalancedTree',
+    'IntervalMap',
     'IntervalSet',
     'KDTree2D',
     'KeyedPriorityQueue',

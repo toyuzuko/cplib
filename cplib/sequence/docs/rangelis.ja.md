@@ -51,7 +51,7 @@ solver.range_lis(0, 3)  # => 2
 
 ### `StaticRangeLISQuery.range_lis`
 
-[StaticRangeLISQuery のメソッド](#staticrangelisquery-メソッド) · [ソース](../rangelis.py#L60)
+[StaticRangeLISQuery のメソッド](#staticrangelisquery-メソッド) · [ソース](../rangelis.py#L203)
 
 ```python
 range_lis(l: int, r: int) -> int
@@ -82,7 +82,7 @@ StaticRangeLISQuery([2, 0, 1]).range_lis(0, 2)  # => 1
 
 ## `range_lis`
 
-[ソース](../rangelis.py#L86)
+[ソース](../rangelis.py#L229)
 
 順列に対する静的な区間 LIS クエリに答えます。
 

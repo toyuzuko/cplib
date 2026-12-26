@@ -20,9 +20,21 @@ the algebra of the operation determines how much preprocessing is worthwhile.
 | Point additions and range sums | [`FenwickTree`](docs/fenwicktree.md#fenwicktree) | O(log n) updates and sums with O(n) storage. |
 | Point assignments and range products | [`SegmentTree`](docs/segtree.md#segmenttree) | O(log n) updates and queries. Supply an associative operation and its identity. |
 | Range updates and range products | [`LazySegmentTree`](docs/segtree.md#lazysegmenttree) | O(log n) per operation when updates can be composed and applied to aggregates in O(1). |
+| Range assignments with old values | [`IntervalMap`](docs/intervalset.md#intervalmap) | Report overwritten runs and merge adjacent equal values. |
 | Static range ranks or k-th smallest values | [`WaveletMatrix`](docs/wavelet.md#waveletmatrix) | Query in O(log V) for nonnegative integers in a universe of size V. |
 
 These bounds assume fixed-size values and constant-time callbacks.
+
+For sparse points, [CompressedFenwickMax2D](docs/range2d.md#compressedfenwickmax2d)
+supports `chmax` and prefix maxima with strict or inclusive bounds. Register
+all update points in advance. An empty prefix returns `None`.
+[ABC266 Ex](../../test/atcoder/abc266ex/fenwick_max_2d.py) uses this structure
+to optimize a DP over points ordered by three coordinates.
+
+[ABC255 Ex](../../test/atcoder/abc255ex/interval_map.py) uses the runs
+returned by `IntervalMap.assign` to recover previous values.
+[ABC256 Ex](../../test/atcoder/abc256ex/interval_map.py) combines
+`IntervalMap.apply` with a Fenwick tree for range division and range sums.
 
 ### Connectivity, ordered keys and rectangles
 
@@ -160,6 +172,7 @@ store a segment length alongside a sum.
 | API | Kind | Purpose |
 | --- | --- | --- |
 | [`IntervalSet`](docs/intervalset.md#intervalset) | class | Disjoint interval set with add/remove and point queries. |
+| [`IntervalMap`](docs/intervalset.md#intervalmap) | class | Store maximal constant runs on a fixed half-open integer interval. |
 
 ### [`linkedlist.py`](docs/linkedlist.md)
 
@@ -198,6 +211,7 @@ store a segment length alongside a sum.
 | API | Kind | Purpose |
 | --- | --- | --- |
 | [`CompressedFenwickTree2D`](docs/range2d.md#compressedfenwicktree2d) | class | Offline 2D Fenwick tree on sparse integer coordinates. |
+| [`CompressedFenwickMax2D`](docs/range2d.md#compressedfenwickmax2d) | class | Maintain prefix maxima under point chmax on sparse integer coordinates. |
 | [`KDTree2D`](docs/range2d.md#kdtree2d) | class | Static 2D k-d tree with point updates, rectangle-sum queries, and rectangle point enumeration. |
 | [`LazyKDTree2D`](docs/range2d.md#lazykdtree2d) | class | Static 2D k-d tree with lazy rectangle updates and rectangle queries. |
 | [`PointAddRectangleSum`](docs/range2d.md#pointaddrectanglesum) | class | Sparse point-add rectangle-sum data structure. |
