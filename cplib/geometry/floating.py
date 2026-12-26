@@ -1864,24 +1864,6 @@ def closest_pair_distance(points: list[Point]) -> float:
     return best
 
 
-def _circle_from_two_points(a: Point, b: Point) -> Circle:
-    center = Point((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
-    return Circle(center, distance_pp(center, a))
-
-
-def _circle_from_three_points(a: Point, b: Point, c: Point) -> Circle:
-    try:
-        return triangle_circumcircle(a, b, c)
-    except ValueError:
-        pairs = ((a, b), (b, c), (c, a))
-        p, q = max(pairs, key=lambda pair: Point.squared_distance(pair[0], pair[1]))
-        return _circle_from_two_points(p, q)
-
-
-def _circle_contains(circle: Circle, point: Point) -> bool:
-    return distance_pp(circle.center, point) <= circle.radius + min(EPS, circle.radius * EPS)
-
-
 def minimum_enclosing_circle(points: list[Point]) -> Circle:
     """Return the minimum circle enclosing all points.
 
@@ -1907,10 +1889,26 @@ def minimum_enclosing_circle(points: list[Point]) -> Circle:
         >>> circle.center == Point(2, 0) and circle.on_circle(Point(4, 0))
         True
     """
+
+    def circle_from_two_points(a: Point, b: Point) -> Circle:
+        center = Point((a.x + b.x) * 0.5, (a.y + b.y) * 0.5)
+        return Circle(center, distance_pp(center, a))
+
+    def circle_from_three_points(a: Point, b: Point, c: Point) -> Circle:
+        try:
+            return triangle_circumcircle(a, b, c)
+        except ValueError:
+            pairs = ((a, b), (b, c), (c, a))
+            p, q = max(pairs, key=lambda pair: Point.squared_distance(pair[0], pair[1]))
+            return circle_from_two_points(p, q)
+
+    def circle_contains(circle: Circle, point: Point) -> bool:
+        return distance_pp(circle.center, point) <= circle.radius + min(EPS, circle.radius * EPS)
+
     pts = points.copy()
     Random().shuffle(pts)
-    circle = incremental_circle(pts, lambda p: Circle(p, 0.0), _circle_from_two_points,
-                                _circle_from_three_points, _circle_contains)
+    circle = incremental_circle(pts, lambda p: Circle(p, 0.0), circle_from_two_points,
+                                circle_from_three_points, circle_contains)
     # A rounded center may shift slightly after a large translation.
     circle.radius = max(distance_pp(circle.center, p) for p in pts)
     return circle
@@ -1959,36 +1957,6 @@ def circle_circle_intersection_area(circle1: Circle, circle2: Circle) -> float:
     return 0.5 * r1 * r1 * (theta1 - sin(theta1)) + 0.5 * r2 * r2 * (theta2 - sin(theta2))
 
 
-def _circle_triangle_intersection_area(a: Point, b: Point, radius: float) -> float:
-    direction = b - a
-    acoef = norm2(direction)
-    ts = [0.0, 1.0]
-    if acoef != 0.0:
-        signed_distance = cross(a, direction) / direction.abs()
-        h2 = (radius - signed_distance) * (radius + signed_distance)
-        if h2 > 0.0:
-            midpoint = -dot(a, direction) / acoef
-            half_chord = sqrt(h2 / acoef)
-            t1 = midpoint - half_chord
-            t2 = midpoint + half_chord
-            if 0.0 < t1 < 1.0:
-                ts.append(t1)
-            if 0.0 < t2 < 1.0:
-                ts.append(t2)
-    ts.sort()
-    area = 0.0
-    for t1, t2 in zip(ts, ts[1:]):
-        p = a + direction.scale(t1)
-        q = a + direction.scale(t2)
-        mid = a + direction.scale((t1 + t2) * 0.5)
-        if mid.norm2() < radius * radius:
-            area += cross(p, q) * 0.5
-        else:
-            # Outside the disk, use the signed area of the circular sector.
-            area += 0.5 * radius * radius * atan2(cross(p, q), dot(p, q))
-    return area
-
-
 def circle_polygon_intersection_area(circle: Circle, polygon: list[Point]) -> float:
     """Return the area common to a circle and a simple polygon.
 
@@ -2013,6 +1981,36 @@ def circle_polygon_intersection_area(circle: Circle, polygon: list[Point]) -> fl
         >>> round(circle_polygon_intersection_area(circle, triangle), 4)  # Quarter disk
         0.7854
     """
+
+    def triangle_area(a: Point, b: Point, radius: float) -> float:
+        direction = b - a
+        acoef = norm2(direction)
+        ts = [0.0, 1.0]
+        if acoef != 0.0:
+            signed_distance = cross(a, direction) / direction.abs()
+            h2 = (radius - signed_distance) * (radius + signed_distance)
+            if h2 > 0.0:
+                midpoint = -dot(a, direction) / acoef
+                half_chord = sqrt(h2 / acoef)
+                t1 = midpoint - half_chord
+                t2 = midpoint + half_chord
+                if 0.0 < t1 < 1.0:
+                    ts.append(t1)
+                if 0.0 < t2 < 1.0:
+                    ts.append(t2)
+        ts.sort()
+        area = 0.0
+        for t1, t2 in zip(ts, ts[1:]):
+            p = a + direction.scale(t1)
+            q = a + direction.scale(t2)
+            mid = a + direction.scale((t1 + t2) * 0.5)
+            if mid.norm2() < radius * radius:
+                area += cross(p, q) * 0.5
+            else:
+                # Outside the disk, use the signed area of the circular sector.
+                area += 0.5 * radius * radius * atan2(cross(p, q), dot(p, q))
+        return area
+
     n = len(polygon)
     if n < 3 or circle.radius == 0.0:
         return 0.0
@@ -2022,7 +2020,7 @@ def circle_polygon_intersection_area(circle: Circle, polygon: list[Point]) -> fl
     for i in range(n):
         a = polygon[i] - center
         b = polygon[(i + 1) % n] - center
-        area += _circle_triangle_intersection_area(a, b, radius)
+        area += triangle_area(a, b, radius)
     return area if area >= 0.0 else -area
 
 
@@ -2338,19 +2336,6 @@ def convex_polygon_distance(first: list[Point], second: list[Point]) -> float:
     return min(distance_sp(Segment(diff[i - 1], p), origin) for i, p in enumerate(diff))
 
 
-def _edge_direction_turn(p: Point, q: Point, a: Point, b: Point) -> int:
-    # Near parallelism, subtracting first can round a true crossing to zero.
-    left = (q.x - p.x) * (b.y - a.y)
-    right = (q.y - p.y) * (b.x - a.x)
-    det = left - right
-    if fabs(det) > 1e-15 * (fabs(left) + fabs(right)) and fabs(det) > 1e-300:
-        return (det > 0) - (det < 0)
-    exact = (Fraction(q.x) - Fraction(p.x)) * (Fraction(b.y) - Fraction(a.y)) - (
-        Fraction(q.y) - Fraction(p.y)
-    ) * (Fraction(b.x) - Fraction(a.x))
-    return (exact > 0) - (exact < 0)
-
-
 def _exact_point(p: Point) -> RationalPoint:
     return RationalPoint(Rational.from_finite(p.x), Rational.from_finite(p.y))
 
@@ -2370,6 +2355,19 @@ class ConvexPolygon(ConvexQueries[Point]):
         >>> polygon.max_dot(Point(1, 1))
         4.0
     """
+
+    @staticmethod
+    def _edge_direction_turn(p: Point, q: Point, a: Point, b: Point) -> int:
+        # Near parallelism, subtracting first can round a true crossing to zero.
+        left = (q.x - p.x) * (b.y - a.y)
+        right = (q.y - p.y) * (b.x - a.x)
+        det = left - right
+        if fabs(det) > 1e-15 * (fabs(left) + fabs(right)) and fabs(det) > 1e-300:
+            return (det > 0) - (det < 0)
+        exact = (Fraction(q.x) - Fraction(p.x)) * (Fraction(b.y) - Fraction(a.y)) - (
+            Fraction(q.y) - Fraction(p.y)
+        ) * (Fraction(b.x) - Fraction(a.x))
+        return (exact > 0) - (exact < 0)
 
     __slots__ = ('_original',)
 
@@ -2395,7 +2393,7 @@ class ConvexPolygon(ConvexQueries[Point]):
             O(log n)
         """
         a, b = line.start, line.end
-        contacts = self._line_contacts(a, b, lambda p, q: _edge_direction_turn(p, q, a, b))
+        contacts = self._line_contacts(a, b, lambda p, q: self._edge_direction_turn(p, q, a, b))
         if not contacts:
             return []
         axis = RationalLine(_exact_point(a), _exact_point(b))

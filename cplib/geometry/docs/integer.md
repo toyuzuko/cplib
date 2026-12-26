@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../integer.py)
 
-[`Point`](#point) · [`argsort`](#argsort) · [`closest_points`](#closest_points) · [`convex_hull`](#convex_hull) · [`convex_layers`](#convex_layers) · [`furthest_points`](#furthest_points) · [`minimum_enclosing_circle`](#minimum_enclosing_circle) · [`AffineTransform`](#affinetransform) · [`Line`](#line) · [`Segment`](#segment) · [`count_manhattan_intersections`](#count_manhattan_intersections) · [`Circle`](#circle) · [`manhattan_mst`](#manhattan_mst) · [`euclidean_mst`](#euclidean_mst) · [`delaunay_edges`](#delaunay_edges) · [`orient`](#orient) · [`ccw`](#ccw) · [`is_parallel`](#is_parallel) · [`is_orthogonal`](#is_orthogonal) · [`is_convex_polygon`](#is_convex_polygon) · [`contains_point_in_polygon`](#contains_point_in_polygon) · [`contains_point_in_convex_polygon`](#contains_point_in_convex_polygon) · [`polygon_signed_area2`](#polygon_signed_area2) · [`polygon_area2`](#polygon_area2) · [`primitive_direction`](#primitive_direction) · [`line_coefficients`](#line_coefficients) · [`lattice_points_on_segment`](#lattice_points_on_segment) · [`polygon_boundary_lattice_points`](#polygon_boundary_lattice_points) · [`polygon_interior_lattice_points`](#polygon_interior_lattice_points) · [`circle_relation`](#circle_relation) · [`manhattan_distance`](#manhattan_distance) · [`chebyshev_distance`](#chebyshev_distance) · [`manhattan_furthest_points`](#manhattan_furthest_points) · [`convex_polygon_diameter`](#convex_polygon_diameter) · [`minkowski_sum`](#minkowski_sum) · [`half_plane_intersection`](#half_plane_intersection) · [`squared_convex_polygon_distance`](#squared_convex_polygon_distance) · [`ConvexPolygon`](#convexpolygon) · [`squared_convex_polygon_width`](#squared_convex_polygon_width) · [`minimum_bounding_rectangle`](#minimum_bounding_rectangle) · [`delaunay_triangles`](#delaunay_triangles) · [`VoronoiEdge`](#voronoiedge) · [`VoronoiDiagram`](#voronoidiagram) · [`voronoi_diagram`](#voronoi_diagram) · [`DynamicConvexHull`](#dynamicconvexhull)
+[`Point`](#point) · [`argsort`](#argsort) · [`point_pairs_within_distance`](#point_pairs_within_distance) · [`closest_points`](#closest_points) · [`convex_hull`](#convex_hull) · [`convex_layers`](#convex_layers) · [`furthest_points`](#furthest_points) · [`minimum_enclosing_circle`](#minimum_enclosing_circle) · [`AffineTransform`](#affinetransform) · [`Line`](#line) · [`Segment`](#segment) · [`count_manhattan_intersections`](#count_manhattan_intersections) · [`Circle`](#circle) · [`manhattan_mst`](#manhattan_mst) · [`euclidean_mst`](#euclidean_mst) · [`delaunay_edges`](#delaunay_edges) · [`orient`](#orient) · [`ccw`](#ccw) · [`is_parallel`](#is_parallel) · [`is_orthogonal`](#is_orthogonal) · [`is_convex_polygon`](#is_convex_polygon) · [`contains_point_in_polygon`](#contains_point_in_polygon) · [`contains_point_in_convex_polygon`](#contains_point_in_convex_polygon) · [`polygon_signed_area2`](#polygon_signed_area2) · [`polygon_area2`](#polygon_area2) · [`primitive_direction`](#primitive_direction) · [`line_coefficients`](#line_coefficients) · [`lattice_points_on_segment`](#lattice_points_on_segment) · [`polygon_boundary_lattice_points`](#polygon_boundary_lattice_points) · [`polygon_interior_lattice_points`](#polygon_interior_lattice_points) · [`circle_relation`](#circle_relation) · [`manhattan_distance`](#manhattan_distance) · [`chebyshev_distance`](#chebyshev_distance) · [`manhattan_furthest_points`](#manhattan_furthest_points) · [`convex_polygon_diameter`](#convex_polygon_diameter) · [`minkowski_sum`](#minkowski_sum) · [`half_plane_intersection`](#half_plane_intersection) · [`squared_convex_polygon_distance`](#squared_convex_polygon_distance) · [`ConvexPolygon`](#convexpolygon) · [`squared_convex_polygon_width`](#squared_convex_polygon_width) · [`minimum_bounding_rectangle`](#minimum_bounding_rectangle) · [`delaunay_triangles`](#delaunay_triangles) · [`VoronoiEdge`](#voronoiedge) · [`VoronoiDiagram`](#voronoidiagram) · [`voronoi_diagram`](#voronoi_diagram) · [`DynamicConvexHull`](#dynamicconvexhull)
 
 ## `Point`
 
-[Methods](#point-methods) · [Source](../integer.py#L47)
+[Methods](#point-methods) · [Source](../integer.py#L48)
 
 2D point with integer coordinates.
 
@@ -97,7 +97,7 @@ p + q, p * q, p @ q  # Sum, dot product and cross product  => (Point(4, 6), 11, 
 
 ### `Point.scale`
 
-[Point methods](#point-methods) · [Source](../integer.py#L90)
+[Point methods](#point-methods) · [Source](../integer.py#L91)
 
 ```python
 scale(k: int) -> Point
@@ -107,7 +107,7 @@ Return the vector multiplied by k.
 
 ### `Point.norm2`
 
-[Point methods](#point-methods) · [Source](../integer.py#L94)
+[Point methods](#point-methods) · [Source](../integer.py#L95)
 
 ```python
 norm2() -> int
@@ -117,7 +117,7 @@ Return the squared Euclidean norm.
 
 ### `Point.is_zero`
 
-[Point methods](#point-methods) · [Source](../integer.py#L98)
+[Point methods](#point-methods) · [Source](../integer.py#L99)
 
 ```python
 is_zero() -> bool
@@ -127,7 +127,7 @@ Test whether both coordinates vanish.
 
 ### `Point.rotate90`
 
-[Point methods](#point-methods) · [Source](../integer.py#L102)
+[Point methods](#point-methods) · [Source](../integer.py#L103)
 
 ```python
 rotate90() -> Point
@@ -137,7 +137,7 @@ Rotate counterclockwise by a quarter turn.
 
 ### `Point.sgn`
 
-[Point methods](#point-methods) · [Source](../integer.py#L183)
+[Point methods](#point-methods) · [Source](../integer.py#L184)
 
 ```python
 sgn() -> int
@@ -164,7 +164,7 @@ Point(2, 0).sgn()  # => 0
 
 ### `Point.dot`
 
-[Point methods](#point-methods) · [Source](../integer.py#L213)
+[Point methods](#point-methods) · [Source](../integer.py#L214)
 
 ```python
 Point.dot(p1: 'Point', p2: 'Point') -> int
@@ -191,7 +191,7 @@ Point.dot(Point(1, 2), Point(3, 4))  # => 11
 
 ### `Point.cross`
 
-[Point methods](#point-methods) · [Source](../integer.py#L234)
+[Point methods](#point-methods) · [Source](../integer.py#L235)
 
 ```python
 Point.cross(p1: 'Point', p2: 'Point') -> int
@@ -218,7 +218,7 @@ Point.cross(Point(1, 0), Point(0, 1))  # => 1
 
 ### `Point.squared_distance`
 
-[Point methods](#point-methods) · [Source](../integer.py#L255)
+[Point methods](#point-methods) · [Source](../integer.py#L256)
 
 ```python
 Point.squared_distance(p1: 'Point', p2: 'Point') -> int
@@ -245,7 +245,7 @@ Point.squared_distance(Point(0, 0), Point(3, 4))  # => 25
 
 ### `Point.__repr__`
 
-[Point methods](#point-methods) · [Source](../integer.py#L106)
+[Point methods](#point-methods) · [Source](../integer.py#L107)
 
 ```python
 __repr__() -> str
@@ -253,7 +253,7 @@ __repr__() -> str
 
 ### `Point.__add__`
 
-[Point methods](#point-methods) · [Source](../integer.py#L109)
+[Point methods](#point-methods) · [Source](../integer.py#L110)
 
 ```python
 __add__(other: 'Point') -> 'Point'
@@ -269,7 +269,7 @@ Add two points (vector addition).
 
 ### `Point.__sub__`
 
-[Point methods](#point-methods) · [Source](../integer.py#L120)
+[Point methods](#point-methods) · [Source](../integer.py#L121)
 
 ```python
 __sub__(other: 'Point') -> 'Point'
@@ -285,7 +285,7 @@ Subtract two points (vector subtraction).
 
 ### `Point.__neg__`
 
-[Point methods](#point-methods) · [Source](../integer.py#L131)
+[Point methods](#point-methods) · [Source](../integer.py#L132)
 
 ```python
 __neg__() -> 'Point'
@@ -297,7 +297,7 @@ Negate a point (reverse direction).
 
 ### `Point.__eq__`
 
-[Point methods](#point-methods) · [Source](../integer.py#L139)
+[Point methods](#point-methods) · [Source](../integer.py#L140)
 
 ```python
 __eq__(other: object) -> bool
@@ -313,7 +313,7 @@ Check if two points are equal.
 
 ### `Point.__mul__`
 
-[Point methods](#point-methods) · [Source](../integer.py#L152)
+[Point methods](#point-methods) · [Source](../integer.py#L153)
 
 ```python
 __mul__(other: 'Point') -> int
@@ -329,7 +329,7 @@ Compute dot product of two points.
 
 ### `Point.__matmul__`
 
-[Point methods](#point-methods) · [Source](../integer.py#L163)
+[Point methods](#point-methods) · [Source](../integer.py#L164)
 
 ```python
 __matmul__(other: 'Point') -> int
@@ -351,7 +351,7 @@ from self, negative if clockwise, zero if collinear.
 
 ### `Point.__lt__`
 
-[Point methods](#point-methods) · [Source](../integer.py#L178)
+[Point methods](#point-methods) · [Source](../integer.py#L179)
 
 ```python
 __lt__(other: 'Point') -> bool
@@ -359,7 +359,7 @@ __lt__(other: 'Point') -> bool
 
 ### `Point.__hash__`
 
-[Point methods](#point-methods) · [Source](../integer.py#L206)
+[Point methods](#point-methods) · [Source](../integer.py#L207)
 
 ```python
 __hash__() -> int
@@ -367,7 +367,7 @@ __hash__() -> int
 
 ## `argsort`
 
-[Source](../integer.py#L278) · [Library Checker · sort_points_by_argument](../../../test/library_checker/sort_points_by_argument.test.py)
+[Source](../integer.py#L279) · [Library Checker · sort_points_by_argument](../../../test/library_checker/sort_points_by_argument.test.py)
 
 Sort points by angle around the origin.
 
@@ -402,9 +402,47 @@ ordered = argsort([Point(0, 1), Point(1, 0), Point(-1, 0)])
 [(p.x, p.y) for p in ordered]  # => [(1, 0), (0, 1), (-1, 0)]
 ```
 
+## `point_pairs_within_distance`
+
+[Source](../integer.py#L318)
+
+Enumerate index pairs at Euclidean distance at most radius.
+
+```python
+point_pairs_within_distance(points: Sequence[Point], radius: int) -> Iterator[tuple[int, int]]
+```
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `points` | `Sequence[Point]` | Integer points, possibly with repeated coordinates. |
+| `radius` | `int` | Nonnegative integer distance limit. |
+
+**Yields**
+
+Each pair ``(i, j)`` with ``i < j`` once, in unspecified order.
+Radius zero matches exactly the pairs at coincident coordinates.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If radius is negative. |
+
+**Time** — Expected O(n + p) for p reported pairs.
+
+**Space** — O(n)
+
+**Examples**
+
+```python
+from cplib.geometry.integer import Point, point_pairs_within_distance
+
+points = [Point(0, 0), Point(3, 4), Point(0, 0)]
+sorted(point_pairs_within_distance(points, 5))  # => [(0, 1), (0, 2), (1, 2)]
+list(point_pairs_within_distance(points, 0))  # => [(0, 2)]
+```
+
 ## `closest_points`
 
-[Source](../integer.py#L317) · [Library Checker · closest_pair](../../../test/library_checker/closest_pair.test.py)
+[Source](../integer.py#L364) · [Library Checker · closest_pair](../../../test/library_checker/closest_pair.test.py)
 
 Find the pair of points with minimum Euclidean distance.
 
@@ -445,7 +483,7 @@ closest_points(pts)  # => (0, 2)
 
 ## `convex_hull`
 
-[Source](../integer.py#L428) · [AOJ · CGL_4_A](../../../test/aoj/CGL_4_A.test.py) · [Library Checker · static_convex_hull](../../../test/library_checker/static_convex_hull.test.py)
+[Source](../integer.py#L475) · [AOJ · CGL_4_A](../../../test/aoj/CGL_4_A.test.py) · [Library Checker · static_convex_hull](../../../test/library_checker/static_convex_hull.test.py)
 
 Return CCW hull indices from the lexicographic minimum.
 
@@ -471,7 +509,7 @@ convex_hull(points)  # => [0, 2, 3]
 
 ## `convex_layers`
 
-[Source](../integer.py#L550) · [Library Checker · convex_layers](../../../test/library_checker/convex_layers.test.py)
+[Source](../integer.py#L495) · [Library Checker · convex_layers](../../../test/library_checker/convex_layers.test.py)
 
 Compute onion-decomposition layers of distinct integer points.
 
@@ -507,7 +545,7 @@ convex_layers(triangle + [Point(1, 1)])  # => [1, 1, 1, 2]
 
 ## `furthest_points`
 
-[Source](../integer.py#L611) · [Library Checker · furthest_pair](../../../test/library_checker/furthest_pair.test.py)
+[Source](../integer.py#L658) · [Library Checker · furthest_pair](../../../test/library_checker/furthest_pair.test.py)
 
 Find the pair of points with maximum Euclidean distance.
 
@@ -549,7 +587,7 @@ Point.squared_distance(points[i], points[j])  # => 25
 
 ## `minimum_enclosing_circle`
 
-[Source](../integer.py#L654) · [Library Checker · minimum_enclosing_circle.int](../../../test/library_checker/minimum_enclosing_circle.int.test.py)
+[Source](../integer.py#L701) · [Library Checker · minimum_enclosing_circle.int](../../../test/library_checker/minimum_enclosing_circle.int.test.py)
 
 Return the exact minimum enclosing circle of a nonempty point set.
 
@@ -574,7 +612,7 @@ circle.center == Point(2, 0) and circle.on_circle(Point(4, 0))  # => True
 
 ## `AffineTransform`
 
-[Methods](#affinetransform-methods) · [Source](../integer.py#L676)
+[Methods](#affinetransform-methods) · [Source](../integer.py#L723)
 
 Map (x, y) to (a*x + b*y + tx, c*x + d*y + ty).
 
@@ -619,7 +657,7 @@ move(Point(2, 1)) == Point(2, 3)  # => True
 
 ### `AffineTransform.apply_vector`
 
-[AffineTransform methods](#affinetransform-methods) · [Source](../integer.py#L700)
+[AffineTransform methods](#affinetransform-methods) · [Source](../integer.py#L747)
 
 ```python
 apply_vector(v: Coordinates[int]) -> Point
@@ -629,7 +667,7 @@ Transform a displacement, omitting the translation.
 
 ### `AffineTransform.inverse`
 
-[AffineTransform methods](#affinetransform-methods) · [Source](../integer.py#L704)
+[AffineTransform methods](#affinetransform-methods) · [Source](../integer.py#L751)
 
 ```python
 inverse() -> RationalTransform
@@ -679,7 +717,7 @@ Return the signed area multiplier.
 
 ### `AffineTransform.__call__`
 
-[AffineTransform methods](#affinetransform-methods) · [Source](../integer.py#L696)
+[AffineTransform methods](#affinetransform-methods) · [Source](../integer.py#L743)
 
 ```python
 __call__(p: Coordinates[int]) -> Point
@@ -699,7 +737,7 @@ Compose maps. (f @ g)(p) applies g first, then f.
 
 ## `Line`
 
-[Methods](#line-methods) · [Source](../integer.py#L709) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
+[Methods](#line-methods) · [Source](../integer.py#L756) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
 
 Directed infinite line through two distinct points.
 
@@ -725,7 +763,7 @@ Line(Point(0, 0), Point(2, 0)).direction()  # => Point(2, 0)
 
 ### `Line.direction`
 
-[Line methods](#line-methods) · [Source](../integer.py#L727)
+[Line methods](#line-methods) · [Source](../integer.py#L774)
 
 ```python
 direction() -> Point
@@ -735,7 +773,7 @@ Return end minus start.
 
 ## `Segment`
 
-[Methods](#segment-methods) · [Source](../integer.py#L732) · [AOJ · CGL_6_A](../../../test/aoj/CGL_6_A.test.py)
+[Methods](#segment-methods) · [Source](../integer.py#L779) · [AOJ · CGL_6_A](../../../test/aoj/CGL_6_A.test.py)
 
 Line segment defined by two endpoints.
 
@@ -790,7 +828,7 @@ s1.intersects(s2)  # True, they intersect at (1, 1)  => True
 
 ### `Segment.direction`
 
-[Segment methods](#segment-methods) · [Source](../integer.py#L751)
+[Segment methods](#segment-methods) · [Source](../integer.py#L798)
 
 ```python
 direction() -> Point
@@ -800,7 +838,7 @@ Return end minus start.
 
 ### `Segment.length`
 
-[Segment methods](#segment-methods) · [Source](../integer.py#L791)
+[Segment methods](#segment-methods) · [Source](../integer.py#L838)
 
 ```python
 length() -> float
@@ -822,7 +860,7 @@ Segment(Point(0, 0), Point(3, 4)).length()  # => 5.0
 
 ### `Segment.contains`
 
-[Segment methods](#segment-methods) · [Source](../integer.py#L807)
+[Segment methods](#segment-methods) · [Source](../integer.py#L854)
 
 ```python
 contains(point: Point) -> bool
@@ -848,7 +886,7 @@ Segment(Point(0, 0), Point(2, 2)).contains(Point(1, 1))  # => True
 
 ### `Segment.intersects`
 
-[Segment methods](#segment-methods) · [Source](../integer.py#L826)
+[Segment methods](#segment-methods) · [Source](../integer.py#L873)
 
 ```python
 intersects(other: 'Segment') -> bool
@@ -876,7 +914,7 @@ s1.intersects(s2)  # => True
 
 ### `Segment.__eq__`
 
-[Segment methods](#segment-methods) · [Source](../integer.py#L776)
+[Segment methods](#segment-methods) · [Source](../integer.py#L823)
 
 ```python
 __eq__(other: object) -> bool
@@ -894,7 +932,7 @@ Two segments are equal if they have the same endpoints (in any order).
 
 ## `count_manhattan_intersections`
 
-[Source](../integer.py#L848) · [AOJ · CGL_6_A](../../../test/aoj/CGL_6_A.test.py)
+[Source](../integer.py#L900) · [AOJ · CGL_6_A](../../../test/aoj/CGL_6_A.test.py)
 
 Count intersections between horizontal and vertical line segments.
 
@@ -932,7 +970,7 @@ count_manhattan_intersections([base, vertical])  # => 1
 
 ## `Circle`
 
-[Methods](#circle-methods) · [Source](../integer.py#L919)
+[Methods](#circle-methods) · [Source](../integer.py#L971)
 
 Circle represented exactly with scaled integer center coordinates.
 
@@ -998,7 +1036,7 @@ c1.intersects(c2)  # True
 
 ### `Circle.from_diameter`
 
-[Circle methods](#circle-methods) · [Source](../integer.py#L990)
+[Circle methods](#circle-methods) · [Source](../integer.py#L1042)
 
 ```python
 Circle.from_diameter(p1: Point, p2: Point) -> 'Circle'
@@ -1028,7 +1066,7 @@ c = Circle.from_diameter(Point(0, 0), Point(1, 1))
 
 ### `Circle.from_three_points`
 
-[Circle methods](#circle-methods) · [Source](../integer.py#L1021)
+[Circle methods](#circle-methods) · [Source](../integer.py#L1073)
 
 ```python
 Circle.from_three_points(p1: Point, p2: Point, p3: Point) -> 'Circle'
@@ -1065,7 +1103,7 @@ c = Circle.from_three_points(Point(0, 0), Point(2, 0), Point(0, 2))
 
 ### `Circle.center`
 
-[Circle methods](#circle-methods) · [Source](../integer.py#L1074)
+[Circle methods](#circle-methods) · [Source](../integer.py#L1126)
 
 ```python
 center: Point
@@ -1092,7 +1130,7 @@ c = Circle(Point(0, 0), 3)
 
 ### `Circle.radius`
 
-[Circle methods](#circle-methods) · [Source](../integer.py#L1097)
+[Circle methods](#circle-methods) · [Source](../integer.py#L1149)
 
 ```python
 radius: int
@@ -1118,7 +1156,7 @@ Circle(Point(0, 0), 3).radius  # => 3
 
 ### `Circle.contains`
 
-[Circle methods](#circle-methods) · [Source](../integer.py#L1138)
+[Circle methods](#circle-methods) · [Source](../integer.py#L1190)
 
 ```python
 contains(point: Point) -> bool
@@ -1144,7 +1182,7 @@ Circle(Point(0, 0), 5).contains(Point(3, 4))  # => True
 
 ### `Circle.on_circle`
 
-[Circle methods](#circle-methods) · [Source](../integer.py#L1159)
+[Circle methods](#circle-methods) · [Source](../integer.py#L1211)
 
 ```python
 on_circle(point: Point) -> bool
@@ -1170,7 +1208,7 @@ Circle.from_diameter(Point(0, 0), Point(2, 0)).on_circle(Point(0, 0))  # => True
 
 ### `Circle.intersects`
 
-[Circle methods](#circle-methods) · [Source](../integer.py#L1180)
+[Circle methods](#circle-methods) · [Source](../integer.py#L1232)
 
 ```python
 intersects(other: 'Circle') -> bool
@@ -1201,7 +1239,7 @@ Circle(Point(0, 0), 5).intersects(Circle(Point(8, 0), 3))  # => True
 
 ### `Circle.__eq__`
 
-[Circle methods](#circle-methods) · [Source](../integer.py#L1121)
+[Circle methods](#circle-methods) · [Source](../integer.py#L1173)
 
 ```python
 __eq__(other: object) -> bool
@@ -1217,7 +1255,7 @@ Check if two circles are equal.
 
 ## `manhattan_mst`
 
-[Source](../integer.py#L1209) · [Library Checker · manhattanmst](../../../test/library_checker/manhattanmst.test.py)
+[Source](../integer.py#L1261) · [Library Checker · manhattanmst](../../../test/library_checker/manhattanmst.test.py)
 
 Compute a minimum spanning tree under Manhattan distance.
 
@@ -1249,7 +1287,7 @@ manhattan_mst([Point(0, 0), Point(1, 0), Point(0, 1)])[1]  # => 2
 
 ## `euclidean_mst`
 
-[Source](../integer.py#L1285) · [Library Checker · euclidean_mst](../../../test/library_checker/euclidean_mst.test.py)
+[Source](../integer.py#L1337) · [Library Checker · euclidean_mst](../../../test/library_checker/euclidean_mst.test.py)
 
 Compute a minimum spanning tree under Euclidean distance.
 
@@ -1288,7 +1326,7 @@ euclidean_mst([Point(0, 0), Point(1, 0), Point(0, 1)])  # => [(0, 1), (0, 2)]
 
 ## `delaunay_edges`
 
-[Source](../integer.py#L1336)
+[Source](../integer.py#L1388)
 
 Return edges of a Delaunay triangulation, plus duplicate-point links.
 
@@ -1331,7 +1369,7 @@ sorted(tuple(sorted(edge)) for edge in delaunay_edges([Point(0, 0), Point(1, 0),
 
 ## `orient`
 
-[Source](../integer.py#L1658)
+[Source](../integer.py#L1710)
 
 Return +1 for left, -1 for right, 0 for collinear.
 
@@ -1351,7 +1389,7 @@ orient(Point(0, 0), Point(2, 0), Point(0, 2))  # => 1
 
 ## `ccw`
 
-[Source](../integer.py#L1672)
+[Source](../integer.py#L1724)
 
 Classify a turn or a collinear point behind, on, or beyond a-b.
 
@@ -1371,7 +1409,7 @@ ccw(Point(0, 0), Point(2, 0), Point(3, 0)) == ONLINE_FRONT  # => True
 
 ## `is_parallel`
 
-[Source](../integer.py#L1691)
+[Source](../integer.py#L1743)
 
 Test whether the direction vectors have zero cross product.
 
@@ -1392,7 +1430,7 @@ is_parallel(axis, Line(Point(0, 2), Point(3, 2)))  # => True
 
 ## `is_orthogonal`
 
-[Source](../integer.py#L1705)
+[Source](../integer.py#L1757)
 
 Test whether the direction vectors have zero dot product.
 
@@ -1413,7 +1451,7 @@ is_orthogonal(axis, Line(Point(1, 0), Point(1, 2)))  # => True
 
 ## `is_convex_polygon`
 
-[Source](../integer.py#L1734)
+[Source](../integer.py#L1777)
 
 Test a simple cyclic polygon for convexity in either orientation.
 
@@ -1442,7 +1480,7 @@ is_convex_polygon([Point(0, 0), Point(2, 0), Point(0, 2)])  # => True
 
 ## `contains_point_in_polygon`
 
-[Source](../integer.py#L1752)
+[Source](../integer.py#L1795)
 
 Classify a point as outside (0), boundary (1), or inside (2).
 
@@ -1463,7 +1501,7 @@ contains_point_in_polygon(triangle, Point(1, 1)) == POINT_INSIDE_POLYGON  # => T
 
 ## `contains_point_in_convex_polygon`
 
-[Source](../integer.py#L1774)
+[Source](../integer.py#L1817)
 
 Classify a point as outside (0), boundary (1), or inside (2).
 
@@ -1487,7 +1525,7 @@ contains_point_in_convex_polygon(triangle, Point(2, 0)) == POINT_ON_POLYGON  # =
 
 ## `polygon_signed_area2`
 
-[Source](../integer.py#L1791)
+[Source](../integer.py#L1834)
 
 Return twice the signed area, positive for CCW order.
 
@@ -1508,7 +1546,7 @@ polygon_signed_area2(triangle[::-1])  # => -12
 
 ## `polygon_area2`
 
-[Source](../integer.py#L1805)
+[Source](../integer.py#L1848)
 
 Return twice the absolute area of a simple polygon.
 
@@ -1529,7 +1567,7 @@ polygon_area2(triangle)  # => 12
 
 ## `primitive_direction`
 
-[Source](../integer.py#L1819)
+[Source](../integer.py#L1862)
 
 Reduce a nonzero vector by its coordinate gcd, preserving its sign.
 
@@ -1549,7 +1587,7 @@ primitive_direction(Point(6, -4))  # => Point(3, -2)
 
 ## `line_coefficients`
 
-[Source](../integer.py#L1835)
+[Source](../integer.py#L1878)
 
 Return primitive coefficients (a,b,c) for ax+by+c=0 with the first nonzero positive.
 
@@ -1569,7 +1607,7 @@ line_coefficients(Line(Point(0, 2), Point(3, 2)))  # => (0, 1, -2)
 
 ## `lattice_points_on_segment`
 
-[Source](../integer.py#L1851)
+[Source](../integer.py#L1894)
 
 Count lattice points including both endpoints, counting a singleton once.
 
@@ -1589,7 +1627,7 @@ lattice_points_on_segment(Segment(Point(0, 0), Point(4, 2)))  # => 3
 
 ## `polygon_boundary_lattice_points`
 
-[Source](../integer.py#L1865)
+[Source](../integer.py#L1908)
 
 Count lattice points on the boundary of a simple lattice polygon.
 
@@ -1610,7 +1648,7 @@ polygon_boundary_lattice_points(triangle)  # => 8
 
 ## `polygon_interior_lattice_points`
 
-[Source](../integer.py#L1879)
+[Source](../integer.py#L1922)
 
 Use Pick's theorem for a simple lattice polygon of positive area without holes.
 
@@ -1631,7 +1669,7 @@ polygon_interior_lattice_points(triangle)  # => 3
 
 ## `circle_relation`
 
-[Source](../integer.py#L1896)
+[Source](../integer.py#L1939)
 
 Classify containment (0), internal touch (1), crossing (2), external touch (3), separation (4).
 
@@ -1654,7 +1692,7 @@ circle_relation(circle, Circle(Point(2, 0), 1))  # External tangency  => 3
 
 ## `manhattan_distance`
 
-[Source](../integer.py#L1923)
+[Source](../integer.py#L1966)
 
 Return the L1 distance.
 
@@ -1674,7 +1712,7 @@ manhattan_distance(Point(0, 0), Point(3, -4))  # => 7
 
 ## `chebyshev_distance`
 
-[Source](../integer.py#L1936)
+[Source](../integer.py#L1979)
 
 Return the L-infinity distance.
 
@@ -1694,7 +1732,7 @@ chebyshev_distance(Point(0, 0), Point(3, -4))  # => 4
 
 ## `manhattan_furthest_points`
 
-[Source](../integer.py#L1949)
+[Source](../integer.py#L1992)
 
 Return distinct indices maximizing Manhattan distance.
 
@@ -1715,7 +1753,7 @@ sorted(manhattan_furthest_points(triangle))  # => [1, 2]
 
 ## `convex_polygon_diameter`
 
-[Source](../integer.py#L1972)
+[Source](../integer.py#L2015)
 
 Return two original indices and their squared distance on a nonempty convex polygon.
 
@@ -1741,7 +1779,7 @@ sorted((i, j)), distance2  # => ([1, 2], 25)
 
 ## `minkowski_sum`
 
-[Source](../integer.py#L2009)
+[Source](../integer.py#L2052)
 
 Return the convex Minkowski sum in CCW order from its lexicographic minimum.
 
@@ -1768,7 +1806,7 @@ len(hull), Point(8, 0) in hull  # => (3, True)
 
 ## `half_plane_intersection`
 
-[Source](../integer.py#L2030) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
+[Source](../integer.py#L2073) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
 
 Intersect closed left half-planes, returning rational vertices in CCW order.
 
@@ -1795,7 +1833,7 @@ len(region)  # => 3
 
 ## `squared_convex_polygon_distance`
 
-[Source](../integer.py#L2055)
+[Source](../integer.py#L2098)
 
 Return the exact squared minimum distance between two closed convex polygons.
 
@@ -1822,7 +1860,7 @@ squared_convex_polygon_distance(triangle, other)  # => Rational(4, 1)
 
 ## `ConvexPolygon`
 
-[Methods](#convexpolygon-methods) · [Source](../integer.py#L2091)
+[Methods](#convexpolygon-methods) · [Source](../integer.py#L2134)
 
 Index a strict convex polygon for tangent and maximum dot product queries.
 
@@ -1856,7 +1894,7 @@ polygon.max_dot(Point(1, 1))  # => 4
 
 ### `ConvexPolygon.max_dot_index`
 
-[ConvexPolygon methods](#convexpolygon-methods) · [Source](../integer.py#L2113)
+[ConvexPolygon methods](#convexpolygon-methods) · [Source](../integer.py#L2156)
 
 ```python
 max_dot_index(direction: Point) -> int
@@ -1866,7 +1904,7 @@ Return one index maximizing the dot product with direction.
 
 ### `ConvexPolygon.max_dot`
 
-[ConvexPolygon methods](#convexpolygon-methods) · [Source](../integer.py#L2117)
+[ConvexPolygon methods](#convexpolygon-methods) · [Source](../integer.py#L2160)
 
 ```python
 max_dot(direction: Point) -> int
@@ -1876,7 +1914,7 @@ Return the maximum dot product with direction.
 
 ### `ConvexPolygon.line_intersection`
 
-[ConvexPolygon methods](#convexpolygon-methods) · [Source](../integer.py#L2121)
+[ConvexPolygon methods](#convexpolygon-methods) · [Source](../integer.py#L2164)
 
 ```python
 line_intersection(line: Line) -> list[RationalPoint]
@@ -1907,7 +1945,7 @@ Interior or boundary points raise ValueError.
 
 ## `squared_convex_polygon_width`
 
-[Source](../integer.py#L2143)
+[Source](../integer.py#L2186)
 
 Return the minimum squared width of a nonempty convex polygon in cyclic order.
 
@@ -1930,7 +1968,7 @@ squared_convex_polygon_width(triangle)  # => Rational(144, 25)
 
 ## `minimum_bounding_rectangle`
 
-[Source](../integer.py#L2167)
+[Source](../integer.py#L2210)
 
 Return the CCW corners of a minimum-area rectangle enclosing a convex polygon.
 
@@ -1956,7 +1994,7 @@ len(minimum_bounding_rectangle(triangle))  # => 4
 
 ## `delaunay_triangles`
 
-[Source](../integer.py#L2218)
+[Source](../integer.py#L2261)
 
 Enumerate CCW faces of the triangulation used by delaunay_edges.
 
@@ -1983,7 +2021,7 @@ faces = delaunay_triangles(triangle)
 
 ## `VoronoiEdge`
 
-[Source](../integer.py#L2239)
+[Source](../integer.py#L2282)
 
 Dual of a site pair, parameterized by origin + t * direction.
 
@@ -2014,7 +2052,7 @@ edge.is_line, edge.end is None  # => (True, True)
 
 ## `VoronoiDiagram`
 
-[Source](../integer.py#L2262)
+[Source](../integer.py#L2305)
 
 Finite vertices, bisector edges and incident edge indices per input site.
 
@@ -2039,7 +2077,7 @@ diagram = voronoi_diagram(triangle)
 
 ## `voronoi_diagram`
 
-[Source](../integer.py#L2283)
+[Source](../integer.py#L2326)
 
 Construct the nearest-site Voronoi diagram with exact rational vertices.
 
@@ -2066,7 +2104,7 @@ len(diagram.vertices), len(diagram.edges)  # => (1, 3)
 
 ## `DynamicConvexHull`
 
-[Methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2421) · [Library Checker · static_convex_hull.dynamic](../../../test/library_checker/static_convex_hull.dynamic.test.py)
+[Methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2378) · [Library Checker · static_convex_hull.dynamic](../../../test/library_checker/static_convex_hull.dynamic.test.py)
 
 Maintain a multiset of integer points under arbitrary insertions and deletions.
 
@@ -2109,7 +2147,7 @@ hull.hull()  # => [Point(0, 0), Point(2, 0)]
 
 ### `DynamicConvexHull.count`
 
-[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2468)
+[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2515)
 
 ```python
 count(p: Point) -> int
@@ -2119,7 +2157,7 @@ Return the multiplicity of p.
 
 ### `DynamicConvexHull.add`
 
-[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2472)
+[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2519)
 
 ```python
 add(p: Point) -> None
@@ -2129,7 +2167,7 @@ Insert one copy of p.
 
 ### `DynamicConvexHull.discard`
 
-[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2480)
+[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2527)
 
 ```python
 discard(p: Point) -> bool
@@ -2139,7 +2177,7 @@ Remove one copy of p if present and report success.
 
 ### `DynamicConvexHull.max_dot_point`
 
-[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2494)
+[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2541)
 
 ```python
 max_dot_point(direction: Point) -> Point
@@ -2149,7 +2187,7 @@ Return one maximizing point. Empty input raises ValueError.
 
 ### `DynamicConvexHull.max_dot`
 
-[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2507)
+[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2554)
 
 ```python
 max_dot(direction: Point) -> int
@@ -2159,7 +2197,7 @@ Return the maximum dot product. Empty input raises ValueError.
 
 ### `DynamicConvexHull.locate`
 
-[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2511)
+[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2558)
 
 ```python
 locate(p: Point) -> int
@@ -2169,7 +2207,7 @@ Return the same outside/boundary/inside code as contains_point_in_polygon.
 
 ### `DynamicConvexHull.hull`
 
-[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2536)
+[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2583)
 
 ```python
 hull() -> list[Point]
@@ -2181,7 +2219,7 @@ List strict CCW vertices starting at the lexicographic minimum.
 
 ### `DynamicConvexHull.__len__`
 
-[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2465)
+[DynamicConvexHull methods](#dynamicconvexhull-methods) · [Source](../integer.py#L2512)
 
 ```python
 __len__() -> int

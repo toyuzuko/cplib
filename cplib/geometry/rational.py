@@ -640,7 +640,12 @@ class Segment:
 
     def intersects(self, other: Segment) -> bool:
         """Return whether two closed segments intersect."""
-        return _intersect(self, other)
+        a, b, c, d = self.start, self.end, other.start, other.end
+        if max(min(a.x, b.x), min(c.x, d.x)) > min(max(a.x, b.x), max(c.x, d.x)):
+            return False
+        if max(min(a.y, b.y), min(c.y, d.y)) > min(max(a.y, b.y), max(c.y, d.y)):
+            return False
+        return orient(a, b, c) * orient(a, b, d) <= 0 and orient(c, d, a) * orient(c, d, b) <= 0
 
 
 def orient(a: Point, b: Point, c: Point) -> int:
@@ -716,15 +721,6 @@ def _on_segment(a: Point, b: Point, p: Point) -> bool:
     return (min(a.x, b.x) <= p.x <= max(a.x, b.x)
             and min(a.y, b.y) <= p.y <= max(a.y, b.y)
             and orient(a, b, p) == 0)
-
-
-def _intersect(first: Segment, second: Segment) -> bool:
-    a, b, c, d = first.start, first.end, second.start, second.end
-    if max(min(a.x, b.x), min(c.x, d.x)) > min(max(a.x, b.x), max(c.x, d.x)):
-        return False
-    if max(min(a.y, b.y), min(c.y, d.y)) > min(max(a.y, b.y), max(c.y, d.y)):
-        return False
-    return orient(a, b, c) * orient(a, b, d) <= 0 and orient(c, d, a) * orient(c, d, b) <= 0
 
 
 def is_convex_polygon(points: list[Point], allow_collinear: bool = True, *,
@@ -1081,47 +1077,6 @@ def minkowski_sum(first: list[Point], second: list[Point]) -> list[Point]:
     return merge_convex_edges(first, second, orient, Point(0, 0))
 
 
-def _inside_chain(chain: list[Point], lower: list[Point], upper: list[Point]) -> list[Point]:
-    # Lexicographic order acts like a sweep along x + epsilon*y, so even
-    # vertical edges have a unique active interval.
-    result: list[Point] = []
-    i = j = 0
-    for p in chain:
-        if p < lower[0]:
-            continue
-        if lower[-1] < p:
-            break
-        while lower[i + 1] < p:
-            i += 1
-        while upper[j + 1] < p:
-            j += 1
-        if orient(lower[i], lower[i + 1], p) >= 0 and orient(upper[j], upper[j + 1], p) <= 0:
-            result.append(p)
-    return result
-
-
-def _chain_crossings(first: list[Point], second: list[Point]) -> list[Point]:
-    # Endpoints on the other boundary, including overlapping edges, were
-    # already handled by _inside_chain. Only strict crossings remain.
-    result: list[Point] = []
-    i = j = 0
-    while i + 1 < len(first) and j + 1 < len(second):
-        a, b = first[i], first[i + 1]
-        c, d = second[j], second[j + 1]
-        if (
-            a < d
-            and c < b
-            and orient(a, b, c) * orient(a, b, d) < 0
-            and orient(c, d, a) * orient(c, d, b) < 0
-        ):
-            result.append(cross_point(Line(a, b), Line(c, d)))
-        if b < d:
-            i += 1
-        else:
-            j += 1
-    return result
-
-
 def convex_polygon_intersection(first: list[Point], second: list[Point]) -> list[Point]:
     """Intersect two closed convex polygons in linear time.
 
@@ -1141,6 +1096,46 @@ def convex_polygon_intersection(first: list[Point], second: list[Point]) -> list
         >>> polygon_area(convex_polygon_intersection(triangle, inner))
         Rational(1, 1)
     """
+
+    def inside_chain(chain: list[Point], lower: list[Point], upper: list[Point]) -> list[Point]:
+        # Lexicographic order acts like a sweep along x + epsilon*y, so even
+        # vertical edges have a unique active interval.
+        result: list[Point] = []
+        i = j = 0
+        for p in chain:
+            if p < lower[0]:
+                continue
+            if lower[-1] < p:
+                break
+            while lower[i + 1] < p:
+                i += 1
+            while upper[j + 1] < p:
+                j += 1
+            if orient(lower[i], lower[i + 1], p) >= 0 and orient(upper[j], upper[j + 1], p) <= 0:
+                result.append(p)
+        return result
+
+    def chain_crossings(first: list[Point], second: list[Point]) -> list[Point]:
+        # Endpoints on the other boundary, including overlapping edges, were
+        # already handled by inside_chain. Only strict crossings remain.
+        result: list[Point] = []
+        i = j = 0
+        while i + 1 < len(first) and j + 1 < len(second):
+            a, b = first[i], first[i + 1]
+            c, d = second[j], second[j + 1]
+            if (
+                a < d
+                and c < b
+                and orient(a, b, c) * orient(a, b, d) < 0
+                and orient(c, d, a) * orient(c, d, b) < 0
+            ):
+                result.append(cross_point(Line(a, b), Line(c, d)))
+            if b < d:
+                i += 1
+            else:
+                j += 1
+        return result
+
     if not first or not second:
         return []
     a, b = canonical_polygon(first, orient), canonical_polygon(second, orient)
@@ -1154,9 +1149,9 @@ def convex_polygon_intersection(first: list[Point], second: list[Point]) -> list
         return poly[: k + 1], [poly[0]] + poly[: k - 1 : -1]
 
     left, right = chains(a), chains(b)
-    runs = [_inside_chain(chain, *right) for chain in left]
-    runs.extend(_inside_chain(chain, *left) for chain in right)
-    runs.extend(_chain_crossings(u, v) for u in left for v in right)
+    runs = [inside_chain(chain, *right) for chain in left]
+    runs.extend(inside_chain(chain, *left) for chain in right)
+    runs.extend(chain_crossings(u, v) for u in left for v in right)
     # A constant number of sorted runs. The hull pass drops duplicate
     # contacts and all intermediate points on shared edges.
     points = list(merge(*runs))
@@ -1170,24 +1165,6 @@ def convex_polygon_intersection(first: list[Point], second: list[Point]) -> list
                     result[1:] = result[:0:-1]
                 break
     return result
-
-
-def _upper_envelope(lines: list[tuple[Rational, Rational]]) -> list[tuple[Rational, Rational, Rational]]:
-    # Entries are (left endpoint, slope, intercept) of max(m*x + b).
-    stack: list[tuple[Rational, Rational, Rational]] = []
-    for m, b in sorted(lines):
-        if stack and stack[-1][1] == m:
-            stack.pop()  # equal slopes arrive in increasing intercept order
-        while stack:
-            start, prev, offset = stack[-1]
-            x = (offset - b) / (m - prev)
-            if x > start:
-                break
-            stack.pop()
-        else:
-            x = Rational(-1, 0)
-        stack.append((x, m, b))
-    return stack
 
 
 def half_plane_intersection(lines: list[Line]) -> list[Point] | None:
@@ -1209,6 +1186,24 @@ def half_plane_intersection(lines: list[Line]) -> list[Point] | None:
         >>> len(region)
         3
     """
+
+    def upper_envelope(lines: list[tuple[Rational, Rational]]) -> list[tuple[Rational, Rational, Rational]]:
+        # Entries are (left endpoint, slope, intercept) of max(m*x + b).
+        stack: list[tuple[Rational, Rational, Rational]] = []
+        for m, b in sorted(lines):
+            if stack and stack[-1][1] == m:
+                stack.pop()  # equal slopes arrive in increasing intercept order
+            while stack:
+                start, prev, offset = stack[-1]
+                x = (offset - b) / (m - prev)
+                if x > start:
+                    break
+                stack.pop()
+            else:
+                x = Rational(-1, 0)
+            stack.append((x, m, b))
+        return stack
+
     lo, hi = Rational(-1, 0), Rational(1, 0)
     lower: list[tuple[Rational, Rational]] = []
     negative_upper: list[tuple[Rational, Rational]] = []
@@ -1233,7 +1228,7 @@ def half_plane_intersection(lines: list[Line]) -> list[Point] | None:
     if not lower or not negative_upper:
         return None
 
-    bottom, top = _upper_envelope(lower), _upper_envelope(negative_upper)
+    bottom, top = upper_envelope(lower), upper_envelope(negative_upper)
     # Feasible x satisfy max(lower) + max(-upper) <= 0. The sum is the
     # maximum of the affine pieces visited in this merge, globally.
     i = j = 0

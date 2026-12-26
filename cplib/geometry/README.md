@@ -87,6 +87,10 @@ coordinates to exact fractions and rounds the output.
 
 ## Integer point sets and floating disks
 
+- [point_pairs_within_distance](docs/integer.md#point_pairs_within_distance)
+  yields all index pairs within an inclusive Euclidean distance.
+  [ABC234 Ex](../../test/atcoder/abc234ex/point_pairs_within_distance.py)
+  sorts them for lexicographic output.
 - `integer.delaunay_triangles(points)` returns counterclockwise index triples.
   `integer.voronoi_diagram(points)` returns exact vertices, edges and unordered
   incident edge indices per site. Each edge begins at `origin` and follows
@@ -192,6 +196,7 @@ assert dynamic.hull() == vertices
 | --- | --- | --- |
 | [`Point`](docs/integer.md#point) | class | 2D point with integer coordinates. |
 | [`argsort`](docs/integer.md#argsort) | function | Sort points by angle around the origin. |
+| [`point_pairs_within_distance`](docs/integer.md#point_pairs_within_distance) | function | Enumerate index pairs at Euclidean distance at most radius. |
 | [`closest_points`](docs/integer.md#closest_points) | function | Find the pair of points with minimum Euclidean distance. |
 | [`convex_hull`](docs/integer.md#convex_hull) | function | Return CCW hull indices from the lexicographic minimum. |
 | [`convex_layers`](docs/integer.md#convex_layers) | function | Compute onion-decomposition layers of distinct integer points. |

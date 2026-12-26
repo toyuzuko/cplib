@@ -91,6 +91,20 @@ def integer_circle(circle: gi.Circle) -> Circle:
 
 
 class ExactGeometryContractsTest(unittest.TestCase):
+    def test_point_pairs_within_distance(self) -> None:
+        rng = Random(234)
+        for n in (0, 1, 10, 100):
+            points = [gi.Point(rng.randrange(-7, 8), rng.randrange(-7, 8)) for _ in range(n)]
+            for radius in (0, 1, 2, 5, 10**30):
+                expected = [(i, j) for i, j in combinations(range(n), 2)
+                            if gi.Point.squared_distance(points[i], points[j]) <= radius**2]
+                self.assertEqual(sorted(gi.point_pairs_within_distance(points, radius)), expected)
+        points = [gi.Point(-1, -1), gi.Point(-1, -1), gi.Point(2, 3)]
+        self.assertEqual(list(gi.point_pairs_within_distance(points, 0)), [(0, 1)])
+        self.assertEqual(sorted(gi.point_pairs_within_distance(points, 5)), [(0, 1), (0, 2), (1, 2)])
+        with self.assertRaises(ValueError):
+            list(gi.point_pairs_within_distance([], -1))
+
     def test_point_arithmetic_hash_and_angles(self) -> None:
         rng = Random(0)
         for _ in range(400):

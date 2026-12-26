@@ -6,11 +6,11 @@
 
 [パッケージガイド](../README.ja.md) · [ソース](../integer.py)
 
-[`Point`](#point) · [`argsort`](#argsort) · [`closest_points`](#closest_points) · [`convex_hull`](#convex_hull) · [`convex_layers`](#convex_layers) · [`furthest_points`](#furthest_points) · [`minimum_enclosing_circle`](#minimum_enclosing_circle) · [`AffineTransform`](#affinetransform) · [`Line`](#line) · [`Segment`](#segment) · [`count_manhattan_intersections`](#count_manhattan_intersections) · [`Circle`](#circle) · [`manhattan_mst`](#manhattan_mst) · [`euclidean_mst`](#euclidean_mst) · [`delaunay_edges`](#delaunay_edges) · [`orient`](#orient) · [`ccw`](#ccw) · [`is_parallel`](#is_parallel) · [`is_orthogonal`](#is_orthogonal) · [`is_convex_polygon`](#is_convex_polygon) · [`contains_point_in_polygon`](#contains_point_in_polygon) · [`contains_point_in_convex_polygon`](#contains_point_in_convex_polygon) · [`polygon_signed_area2`](#polygon_signed_area2) · [`polygon_area2`](#polygon_area2) · [`primitive_direction`](#primitive_direction) · [`line_coefficients`](#line_coefficients) · [`lattice_points_on_segment`](#lattice_points_on_segment) · [`polygon_boundary_lattice_points`](#polygon_boundary_lattice_points) · [`polygon_interior_lattice_points`](#polygon_interior_lattice_points) · [`circle_relation`](#circle_relation) · [`manhattan_distance`](#manhattan_distance) · [`chebyshev_distance`](#chebyshev_distance) · [`manhattan_furthest_points`](#manhattan_furthest_points) · [`convex_polygon_diameter`](#convex_polygon_diameter) · [`minkowski_sum`](#minkowski_sum) · [`half_plane_intersection`](#half_plane_intersection) · [`squared_convex_polygon_distance`](#squared_convex_polygon_distance) · [`ConvexPolygon`](#convexpolygon) · [`squared_convex_polygon_width`](#squared_convex_polygon_width) · [`minimum_bounding_rectangle`](#minimum_bounding_rectangle) · [`delaunay_triangles`](#delaunay_triangles) · [`VoronoiEdge`](#voronoiedge) · [`VoronoiDiagram`](#voronoidiagram) · [`voronoi_diagram`](#voronoi_diagram) · [`DynamicConvexHull`](#dynamicconvexhull)
+[`Point`](#point) · [`argsort`](#argsort) · [`point_pairs_within_distance`](#point_pairs_within_distance) · [`closest_points`](#closest_points) · [`convex_hull`](#convex_hull) · [`convex_layers`](#convex_layers) · [`furthest_points`](#furthest_points) · [`minimum_enclosing_circle`](#minimum_enclosing_circle) · [`AffineTransform`](#affinetransform) · [`Line`](#line) · [`Segment`](#segment) · [`count_manhattan_intersections`](#count_manhattan_intersections) · [`Circle`](#circle) · [`manhattan_mst`](#manhattan_mst) · [`euclidean_mst`](#euclidean_mst) · [`delaunay_edges`](#delaunay_edges) · [`orient`](#orient) · [`ccw`](#ccw) · [`is_parallel`](#is_parallel) · [`is_orthogonal`](#is_orthogonal) · [`is_convex_polygon`](#is_convex_polygon) · [`contains_point_in_polygon`](#contains_point_in_polygon) · [`contains_point_in_convex_polygon`](#contains_point_in_convex_polygon) · [`polygon_signed_area2`](#polygon_signed_area2) · [`polygon_area2`](#polygon_area2) · [`primitive_direction`](#primitive_direction) · [`line_coefficients`](#line_coefficients) · [`lattice_points_on_segment`](#lattice_points_on_segment) · [`polygon_boundary_lattice_points`](#polygon_boundary_lattice_points) · [`polygon_interior_lattice_points`](#polygon_interior_lattice_points) · [`circle_relation`](#circle_relation) · [`manhattan_distance`](#manhattan_distance) · [`chebyshev_distance`](#chebyshev_distance) · [`manhattan_furthest_points`](#manhattan_furthest_points) · [`convex_polygon_diameter`](#convex_polygon_diameter) · [`minkowski_sum`](#minkowski_sum) · [`half_plane_intersection`](#half_plane_intersection) · [`squared_convex_polygon_distance`](#squared_convex_polygon_distance) · [`ConvexPolygon`](#convexpolygon) · [`squared_convex_polygon_width`](#squared_convex_polygon_width) · [`minimum_bounding_rectangle`](#minimum_bounding_rectangle) · [`delaunay_triangles`](#delaunay_triangles) · [`VoronoiEdge`](#voronoiedge) · [`VoronoiDiagram`](#voronoidiagram) · [`voronoi_diagram`](#voronoi_diagram) · [`DynamicConvexHull`](#dynamicconvexhull)
 
 ## `Point`
 
-[メソッド](#point-メソッド) · [ソース](../integer.py#L47)
+[メソッド](#point-メソッド) · [ソース](../integer.py#L48)
 
 整数座標を持つ 2 次元点。
 
@@ -95,7 +95,7 @@ p + q, p * q, p @ q  # Sum, dot product and cross product  => (Point(4, 6), 11, 
 
 ### `Point.scale`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L90)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L91)
 
 ```python
 scale(k: int) -> Point
@@ -105,7 +105,7 @@ scale(k: int) -> Point
 
 ### `Point.norm2`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L94)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L95)
 
 ```python
 norm2() -> int
@@ -115,7 +115,7 @@ norm2() -> int
 
 ### `Point.is_zero`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L98)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L99)
 
 ```python
 is_zero() -> bool
@@ -125,7 +125,7 @@ is_zero() -> bool
 
 ### `Point.rotate90`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L102)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L103)
 
 ```python
 rotate90() -> Point
@@ -135,7 +135,7 @@ rotate90() -> Point
 
 ### `Point.sgn`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L183)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L184)
 
 ```python
 sgn() -> int
@@ -159,7 +159,7 @@ Point(2, 0).sgn()  # => 0
 
 ### `Point.dot`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L213)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L214)
 
 ```python
 Point.dot(p1: 'Point', p2: 'Point') -> int
@@ -186,7 +186,7 @@ Point.dot(Point(1, 2), Point(3, 4))  # => 11
 
 ### `Point.cross`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L234)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L235)
 
 ```python
 Point.cross(p1: 'Point', p2: 'Point') -> int
@@ -213,7 +213,7 @@ Point.cross(Point(1, 0), Point(0, 1))  # => 1
 
 ### `Point.squared_distance`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L255)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L256)
 
 ```python
 Point.squared_distance(p1: 'Point', p2: 'Point') -> int
@@ -240,7 +240,7 @@ Point.squared_distance(Point(0, 0), Point(3, 4))  # => 25
 
 ### `Point.__repr__`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L106)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L107)
 
 ```python
 __repr__() -> str
@@ -248,7 +248,7 @@ __repr__() -> str
 
 ### `Point.__add__`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L109)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L110)
 
 ```python
 __add__(other: 'Point') -> 'Point'
@@ -264,7 +264,7 @@ __add__(other: 'Point') -> 'Point'
 
 ### `Point.__sub__`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L120)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L121)
 
 ```python
 __sub__(other: 'Point') -> 'Point'
@@ -280,7 +280,7 @@ __sub__(other: 'Point') -> 'Point'
 
 ### `Point.__neg__`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L131)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L132)
 
 ```python
 __neg__() -> 'Point'
@@ -292,7 +292,7 @@ __neg__() -> 'Point'
 
 ### `Point.__eq__`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L139)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L140)
 
 ```python
 __eq__(other: object) -> bool
@@ -308,7 +308,7 @@ __eq__(other: object) -> bool
 
 ### `Point.__mul__`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L152)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L153)
 
 ```python
 __mul__(other: 'Point') -> int
@@ -324,7 +324,7 @@ __mul__(other: 'Point') -> int
 
 ### `Point.__matmul__`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L163)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L164)
 
 ```python
 __matmul__(other: 'Point') -> int
@@ -344,7 +344,7 @@ __matmul__(other: 'Point') -> int
 
 ### `Point.__lt__`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L178)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L179)
 
 ```python
 __lt__(other: 'Point') -> bool
@@ -352,7 +352,7 @@ __lt__(other: 'Point') -> bool
 
 ### `Point.__hash__`
 
-[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L206)
+[Point のメソッド](#point-メソッド) · [ソース](../integer.py#L207)
 
 ```python
 __hash__() -> int
@@ -360,7 +360,7 @@ __hash__() -> int
 
 ## `argsort`
 
-[ソース](../integer.py#L278) · [Library Checker · sort_points_by_argument](../../../test/library_checker/sort_points_by_argument.test.py)
+[ソース](../integer.py#L279) · [Library Checker · sort_points_by_argument](../../../test/library_checker/sort_points_by_argument.test.py)
 
 原点を中心とした角度で点をソートします。
 
@@ -391,9 +391,46 @@ ordered = argsort([Point(0, 1), Point(1, 0), Point(-1, 0)])
 [(p.x, p.y) for p in ordered]  # => [(1, 0), (0, 1), (-1, 0)]
 ```
 
+## `point_pairs_within_distance`
+
+[ソース](../integer.py#L318)
+
+ユークリッド距離が radius 以下の点の添字ペアを列挙します。
+
+```python
+point_pairs_within_distance(points: Sequence[Point], radius: int) -> Iterator[tuple[int, int]]
+```
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `points` | `Sequence[Point]` | 整数座標の点列。同じ座標の点を複数含んでも構いません。 |
+| `radius` | `int` | 距離の上限を表す非負整数。 |
+
+**生成する値**
+
+``i < j`` となる各組 ``(i, j)`` を順不同で 1 回ずつ返します。半径 0 では座標が一致する組だけを返します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | 半径が負の場合。 |
+
+**時間計算量** — 列挙する組数を p として期待 O(n + p)。
+
+**空間計算量** — O(n)
+
+**使用例**
+
+```python
+from cplib.geometry.integer import Point, point_pairs_within_distance
+
+points = [Point(0, 0), Point(3, 4), Point(0, 0)]
+sorted(point_pairs_within_distance(points, 5))  # => [(0, 1), (0, 2), (1, 2)]
+list(point_pairs_within_distance(points, 0))  # => [(0, 2)]
+```
+
 ## `closest_points`
 
-[ソース](../integer.py#L317) · [Library Checker · closest_pair](../../../test/library_checker/closest_pair.test.py)
+[ソース](../integer.py#L364) · [Library Checker · closest_pair](../../../test/library_checker/closest_pair.test.py)
 
 最小のユークリッド距離を持つ点のペアを求めます。
 
@@ -430,7 +467,7 @@ closest_points(pts)  # => (0, 2)
 
 ## `convex_hull`
 
-[ソース](../integer.py#L428) · [AOJ · CGL_4_A](../../../test/aoj/CGL_4_A.test.py) · [Library Checker · static_convex_hull](../../../test/library_checker/static_convex_hull.test.py)
+[ソース](../integer.py#L475) · [AOJ · CGL_4_A](../../../test/aoj/CGL_4_A.test.py) · [Library Checker · static_convex_hull](../../../test/library_checker/static_convex_hull.test.py)
 
 辞書順最小の点から反時計回りに、凸包の頂点の添字を返します。
 
@@ -455,7 +492,7 @@ convex_hull(points)  # => [0, 2, 3]
 
 ## `convex_layers`
 
-[ソース](../integer.py#L550) · [Library Checker · convex_layers](../../../test/library_checker/convex_layers.test.py)
+[ソース](../integer.py#L495) · [Library Checker · convex_layers](../../../test/library_checker/convex_layers.test.py)
 
 異なる整数点からなるオニオン分解層を計算します。
 
@@ -490,7 +527,7 @@ convex_layers(triangle + [Point(1, 1)])  # => [1, 1, 1, 2]
 
 ## `furthest_points`
 
-[ソース](../integer.py#L611) · [Library Checker · furthest_pair](../../../test/library_checker/furthest_pair.test.py)
+[ソース](../integer.py#L658) · [Library Checker · furthest_pair](../../../test/library_checker/furthest_pair.test.py)
 
 ユークリッド距離が最大となる点のペアを求めます。
 
@@ -529,7 +566,7 @@ Point.squared_distance(points[i], points[j])  # => 25
 
 ## `minimum_enclosing_circle`
 
-[ソース](../integer.py#L654) · [Library Checker · minimum_enclosing_circle.int](../../../test/library_checker/minimum_enclosing_circle.int.test.py)
+[ソース](../integer.py#L701) · [Library Checker · minimum_enclosing_circle.int](../../../test/library_checker/minimum_enclosing_circle.int.test.py)
 
 空でない点集合を覆う最小の円を厳密に求めて返します。
 
@@ -554,7 +591,7 @@ circle.center == Point(2, 0) and circle.on_circle(Point(4, 0))  # => True
 
 ## `AffineTransform`
 
-[メソッド](#affinetransform-メソッド) · [ソース](../integer.py#L676)
+[メソッド](#affinetransform-メソッド) · [ソース](../integer.py#L723)
 
 座標 (x, y) を (a*x + b*y + tx, c*x + d*y + ty) に写すアフィン変換です。
 
@@ -599,7 +636,7 @@ move(Point(2, 1)) == Point(2, 3)  # => True
 
 ### `AffineTransform.apply_vector`
 
-[AffineTransform のメソッド](#affinetransform-メソッド) · [ソース](../integer.py#L700)
+[AffineTransform のメソッド](#affinetransform-メソッド) · [ソース](../integer.py#L747)
 
 ```python
 apply_vector(v: Coordinates[int]) -> Point
@@ -609,7 +646,7 @@ apply_vector(v: Coordinates[int]) -> Point
 
 ### `AffineTransform.inverse`
 
-[AffineTransform のメソッド](#affinetransform-メソッド) · [ソース](../integer.py#L704)
+[AffineTransform のメソッド](#affinetransform-メソッド) · [ソース](../integer.py#L751)
 
 ```python
 inverse() -> RationalTransform
@@ -659,7 +696,7 @@ determinant() -> int
 
 ### `AffineTransform.__call__`
 
-[AffineTransform のメソッド](#affinetransform-メソッド) · [ソース](../integer.py#L696)
+[AffineTransform のメソッド](#affinetransform-メソッド) · [ソース](../integer.py#L743)
 
 ```python
 __call__(p: Coordinates[int]) -> Point
@@ -679,7 +716,7 @@ __matmul__(other: Self) -> Self
 
 ## `Line`
 
-[メソッド](#line-メソッド) · [ソース](../integer.py#L709) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
+[メソッド](#line-メソッド) · [ソース](../integer.py#L756) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
 
 異なる 2 点を通る有向直線。
 
@@ -705,7 +742,7 @@ Line(Point(0, 0), Point(2, 0)).direction()  # => Point(2, 0)
 
 ### `Line.direction`
 
-[Line のメソッド](#line-メソッド) · [ソース](../integer.py#L727)
+[Line のメソッド](#line-メソッド) · [ソース](../integer.py#L774)
 
 ```python
 direction() -> Point
@@ -715,7 +752,7 @@ direction() -> Point
 
 ## `Segment`
 
-[メソッド](#segment-メソッド) · [ソース](../integer.py#L732) · [AOJ · CGL_6_A](../../../test/aoj/CGL_6_A.test.py)
+[メソッド](#segment-メソッド) · [ソース](../integer.py#L779) · [AOJ · CGL_6_A](../../../test/aoj/CGL_6_A.test.py)
 
 2 つの端点によって定義される線分。
 
@@ -770,7 +807,7 @@ s1.intersects(s2)  # True, they intersect at (1, 1)  => True
 
 ### `Segment.direction`
 
-[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L751)
+[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L798)
 
 ```python
 direction() -> Point
@@ -780,7 +817,7 @@ direction() -> Point
 
 ### `Segment.length`
 
-[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L791)
+[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L838)
 
 ```python
 length() -> float
@@ -802,7 +839,7 @@ Segment(Point(0, 0), Point(3, 4)).length()  # => 5.0
 
 ### `Segment.contains`
 
-[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L807)
+[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L854)
 
 ```python
 contains(point: Point) -> bool
@@ -828,7 +865,7 @@ Segment(Point(0, 0), Point(2, 2)).contains(Point(1, 1))  # => True
 
 ### `Segment.intersects`
 
-[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L826)
+[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L873)
 
 ```python
 intersects(other: 'Segment') -> bool
@@ -856,7 +893,7 @@ s1.intersects(s2)  # => True
 
 ### `Segment.__eq__`
 
-[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L776)
+[Segment のメソッド](#segment-メソッド) · [ソース](../integer.py#L823)
 
 ```python
 __eq__(other: object) -> bool
@@ -874,7 +911,7 @@ __eq__(other: object) -> bool
 
 ## `count_manhattan_intersections`
 
-[ソース](../integer.py#L848) · [AOJ · CGL_6_A](../../../test/aoj/CGL_6_A.test.py)
+[ソース](../integer.py#L900) · [AOJ · CGL_6_A](../../../test/aoj/CGL_6_A.test.py)
 
 水平線分と垂直線分の交点をカウントします。
 
@@ -910,7 +947,7 @@ count_manhattan_intersections([base, vertical])  # => 1
 
 ## `Circle`
 
-[メソッド](#circle-メソッド) · [ソース](../integer.py#L919)
+[メソッド](#circle-メソッド) · [ソース](../integer.py#L971)
 
 中心座標を共通の分母と整数の分子で表して厳密に扱う円。
 
@@ -972,7 +1009,7 @@ c1.intersects(c2)  # True
 
 ### `Circle.from_diameter`
 
-[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L990)
+[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1042)
 
 ```python
 Circle.from_diameter(p1: Point, p2: Point) -> 'Circle'
@@ -1002,7 +1039,7 @@ c = Circle.from_diameter(Point(0, 0), Point(1, 1))
 
 ### `Circle.from_three_points`
 
-[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1021)
+[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1073)
 
 ```python
 Circle.from_three_points(p1: Point, p2: Point, p3: Point) -> 'Circle'
@@ -1037,7 +1074,7 @@ c = Circle.from_three_points(Point(0, 0), Point(2, 0), Point(0, 2))
 
 ### `Circle.center`
 
-[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1074)
+[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1126)
 
 ```python
 center: Point
@@ -1064,7 +1101,7 @@ c = Circle(Point(0, 0), 3)
 
 ### `Circle.radius`
 
-[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1097)
+[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1149)
 
 ```python
 radius: int
@@ -1090,7 +1127,7 @@ Circle(Point(0, 0), 3).radius  # => 3
 
 ### `Circle.contains`
 
-[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1138)
+[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1190)
 
 ```python
 contains(point: Point) -> bool
@@ -1116,7 +1153,7 @@ Circle(Point(0, 0), 5).contains(Point(3, 4))  # => True
 
 ### `Circle.on_circle`
 
-[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1159)
+[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1211)
 
 ```python
 on_circle(point: Point) -> bool
@@ -1142,7 +1179,7 @@ Circle.from_diameter(Point(0, 0), Point(2, 0)).on_circle(Point(0, 0))  # => True
 
 ### `Circle.intersects`
 
-[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1180)
+[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1232)
 
 ```python
 intersects(other: 'Circle') -> bool
@@ -1170,7 +1207,7 @@ Circle(Point(0, 0), 5).intersects(Circle(Point(8, 0), 3))  # => True
 
 ### `Circle.__eq__`
 
-[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1121)
+[Circle のメソッド](#circle-メソッド) · [ソース](../integer.py#L1173)
 
 ```python
 __eq__(other: object) -> bool
@@ -1186,7 +1223,7 @@ __eq__(other: object) -> bool
 
 ## `manhattan_mst`
 
-[ソース](../integer.py#L1209) · [Library Checker · manhattanmst](../../../test/library_checker/manhattanmst.test.py)
+[ソース](../integer.py#L1261) · [Library Checker · manhattanmst](../../../test/library_checker/manhattanmst.test.py)
 
 マンハッタン距離を基準とした最小全域木を計算します。
 
@@ -1216,7 +1253,7 @@ manhattan_mst([Point(0, 0), Point(1, 0), Point(0, 1)])[1]  # => 2
 
 ## `euclidean_mst`
 
-[ソース](../integer.py#L1285) · [Library Checker · euclidean_mst](../../../test/library_checker/euclidean_mst.test.py)
+[ソース](../integer.py#L1337) · [Library Checker · euclidean_mst](../../../test/library_checker/euclidean_mst.test.py)
 
 ユークリッド距離を基準とした最小全域木を計算します。
 
@@ -1250,7 +1287,7 @@ euclidean_mst([Point(0, 0), Point(1, 0), Point(0, 1)])  # => [(0, 1), (0, 2)]
 
 ## `delaunay_edges`
 
-[ソース](../integer.py#L1336)
+[ソース](../integer.py#L1388)
 
 ドロネー三角形分割の辺と、重複する点同士を結ぶ辺を返します。
 
@@ -1284,7 +1321,7 @@ sorted(tuple(sorted(edge)) for edge in delaunay_edges([Point(0, 0), Point(1, 0),
 
 ## `orient`
 
-[ソース](../integer.py#L1658)
+[ソース](../integer.py#L1710)
 
 左方向の場合は+1、右方向の場合は-1、直線上の場合は 0 を返します。
 
@@ -1304,7 +1341,7 @@ orient(Point(0, 0), Point(2, 0), Point(0, 2))  # => 1
 
 ## `ccw`
 
-[ソース](../integer.py#L1672)
+[ソース](../integer.py#L1724)
 
 a から b に向かって左折か右折かを判定します。同一直線上の場合は a の手前、線分上、b の先のいずれかに分類します。
 
@@ -1324,7 +1361,7 @@ ccw(Point(0, 0), Point(2, 0), Point(3, 0)) == ONLINE_FRONT  # => True
 
 ## `is_parallel`
 
-[ソース](../integer.py#L1691)
+[ソース](../integer.py#L1743)
 
 方向ベクトルの外積がゼロかどうかをテストします。
 
@@ -1345,7 +1382,7 @@ is_parallel(axis, Line(Point(0, 2), Point(3, 2)))  # => True
 
 ## `is_orthogonal`
 
-[ソース](../integer.py#L1705)
+[ソース](../integer.py#L1757)
 
 方向ベクトルの内積がゼロかどうかを判定します。
 
@@ -1366,7 +1403,7 @@ is_orthogonal(axis, Line(Point(1, 0), Point(1, 2)))  # => True
 
 ## `is_convex_polygon`
 
-[ソース](../integer.py#L1734)
+[ソース](../integer.py#L1777)
 
 任意の向きで単純な閉多角形が凸多角形かどうかをテストします。
 
@@ -1393,7 +1430,7 @@ is_convex_polygon([Point(0, 0), Point(2, 0), Point(0, 2)])  # => True
 
 ## `contains_point_in_polygon`
 
-[ソース](../integer.py#L1752)
+[ソース](../integer.py#L1795)
 
 点を外部（0）、境界上（1）、内部（2）に分類します。
 
@@ -1414,7 +1451,7 @@ contains_point_in_polygon(triangle, Point(1, 1)) == POINT_INSIDE_POLYGON  # => T
 
 ## `contains_point_in_convex_polygon`
 
-[ソース](../integer.py#L1774)
+[ソース](../integer.py#L1817)
 
 点を外部（0）、境界上（1）、内部（2）に分類します。
 
@@ -1437,7 +1474,7 @@ contains_point_in_convex_polygon(triangle, Point(2, 0)) == POINT_ON_POLYGON  # =
 
 ## `polygon_signed_area2`
 
-[ソース](../integer.py#L1791)
+[ソース](../integer.py#L1834)
 
 符号付き面積の 2 倍を返します。反時計回りの場合が正です。
 
@@ -1458,7 +1495,7 @@ polygon_signed_area2(triangle[::-1])  # => -12
 
 ## `polygon_area2`
 
-[ソース](../integer.py#L1805)
+[ソース](../integer.py#L1848)
 
 単純多角形の面積の絶対値の 2 倍を返します。
 
@@ -1479,7 +1516,7 @@ polygon_area2(triangle)  # => 12
 
 ## `primitive_direction`
 
-[ソース](../integer.py#L1819)
+[ソース](../integer.py#L1862)
 
 零ベクトルでないベクトルの各座標を、符号を保ったまま座標の最大公約数で割ります。
 
@@ -1499,7 +1536,7 @@ primitive_direction(Point(6, -4))  # => Point(3, -2)
 
 ## `line_coefficients`
 
-[ソース](../integer.py#L1835)
+[ソース](../integer.py#L1878)
 
 ax+by+c=0 の係数を、最大公約数が 1 で、最初の 0 でない係数が正になるように正規化し、(a,b,c) として返します。
 
@@ -1519,7 +1556,7 @@ line_coefficients(Line(Point(0, 2), Point(3, 2)))  # => (0, 1, -2)
 
 ## `lattice_points_on_segment`
 
-[ソース](../integer.py#L1851)
+[ソース](../integer.py#L1894)
 
 両端点を含む格子点の数を数え、単一点は 1 回としてカウントします。
 
@@ -1539,7 +1576,7 @@ lattice_points_on_segment(Segment(Point(0, 0), Point(4, 2)))  # => 3
 
 ## `polygon_boundary_lattice_points`
 
-[ソース](../integer.py#L1865)
+[ソース](../integer.py#L1908)
 
 単純な格子多角形の境界上にある格子点の数をカウントします。
 
@@ -1560,7 +1597,7 @@ polygon_boundary_lattice_points(triangle)  # => 8
 
 ## `polygon_interior_lattice_points`
 
-[ソース](../integer.py#L1879)
+[ソース](../integer.py#L1922)
 
 穴がなく面積が正の単純格子多角形にピックの定理を適用します。
 
@@ -1581,7 +1618,7 @@ polygon_interior_lattice_points(triangle)  # => 3
 
 ## `circle_relation`
 
-[ソース](../integer.py#L1896)
+[ソース](../integer.py#L1939)
 
 2 円の位置関係を包含 (0)、内接 (1)、交差 (2)、外接 (3)、分離 (4) に分類します。
 
@@ -1604,7 +1641,7 @@ circle_relation(circle, Circle(Point(2, 0), 1))  # External tangency  => 3
 
 ## `manhattan_distance`
 
-[ソース](../integer.py#L1923)
+[ソース](../integer.py#L1966)
 
 L1 距離を返します。
 
@@ -1624,7 +1661,7 @@ manhattan_distance(Point(0, 0), Point(3, -4))  # => 7
 
 ## `chebyshev_distance`
 
-[ソース](../integer.py#L1936)
+[ソース](../integer.py#L1979)
 
 L∞距離を返します。
 
@@ -1644,7 +1681,7 @@ chebyshev_distance(Point(0, 0), Point(3, -4))  # => 4
 
 ## `manhattan_furthest_points`
 
-[ソース](../integer.py#L1949)
+[ソース](../integer.py#L1992)
 
 マンハッタン距離を最大にする相異なる添字の組を返します。
 
@@ -1665,7 +1702,7 @@ sorted(manhattan_furthest_points(triangle))  # => [1, 2]
 
 ## `convex_polygon_diameter`
 
-[ソース](../integer.py#L1972)
+[ソース](../integer.py#L2015)
 
 空でない凸多角形について、2 つの元の添字とその二乗距離を返します。
 
@@ -1691,7 +1728,7 @@ sorted((i, j)), distance2  # => ([1, 2], 25)
 
 ## `minkowski_sum`
 
-[ソース](../integer.py#L2009)
+[ソース](../integer.py#L2052)
 
 凸集合のミンコフスキー和を、辞書順最小の頂点から反時計回りに返します。
 
@@ -1717,7 +1754,7 @@ len(hull), Point(8, 0) in hull  # => (3, True)
 
 ## `half_plane_intersection`
 
-[ソース](../integer.py#L2030) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
+[ソース](../integer.py#L2073) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
 
 各有向直線の左側の閉半平面の共通部分を求め、有理数座標の頂点を反時計回りに返します。
 
@@ -1743,7 +1780,7 @@ len(region)  # => 3
 
 ## `squared_convex_polygon_distance`
 
-[ソース](../integer.py#L2055)
+[ソース](../integer.py#L2098)
 
 2 つの閉じた凸多角形間の正確な二乗最小距離を返します。
 
@@ -1769,7 +1806,7 @@ squared_convex_polygon_distance(triangle, other)  # => Rational(4, 1)
 
 ## `ConvexPolygon`
 
-[メソッド](#convexpolygon-メソッド) · [ソース](../integer.py#L2091)
+[メソッド](#convexpolygon-メソッド) · [ソース](../integer.py#L2134)
 
 接線と最大内積のクエリを処理できるように、辺の途中の点を含まない凸多角形を前処理します。
 
@@ -1802,7 +1839,7 @@ polygon.max_dot(Point(1, 1))  # => 4
 
 ### `ConvexPolygon.max_dot_index`
 
-[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../integer.py#L2113)
+[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../integer.py#L2156)
 
 ```python
 max_dot_index(direction: Point) -> int
@@ -1812,7 +1849,7 @@ max_dot_index(direction: Point) -> int
 
 ### `ConvexPolygon.max_dot`
 
-[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../integer.py#L2117)
+[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../integer.py#L2160)
 
 ```python
 max_dot(direction: Point) -> int
@@ -1822,7 +1859,7 @@ max_dot(direction: Point) -> int
 
 ### `ConvexPolygon.line_intersection`
 
-[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../integer.py#L2121)
+[ConvexPolygon のメソッド](#convexpolygon-メソッド) · [ソース](../integer.py#L2164)
 
 ```python
 line_intersection(line: Line) -> list[RationalPoint]
@@ -1850,7 +1887,7 @@ tangents(point: Point) -> tuple[int, int]
 
 ## `squared_convex_polygon_width`
 
-[ソース](../integer.py#L2143)
+[ソース](../integer.py#L2186)
 
 循環順序で非空の凸多角形の最小二乗幅を返します。
 
@@ -1873,7 +1910,7 @@ squared_convex_polygon_width(triangle)  # => Rational(144, 25)
 
 ## `minimum_bounding_rectangle`
 
-[ソース](../integer.py#L2167)
+[ソース](../integer.py#L2210)
 
 凸多角形を囲む最小面積の長方形の反時計回りの角を返します。
 
@@ -1898,7 +1935,7 @@ len(minimum_bounding_rectangle(triangle))  # => 4
 
 ## `delaunay_triangles`
 
-[ソース](../integer.py#L2218)
+[ソース](../integer.py#L2261)
 
 delaunay_edges で使用される三角形分割の反時計回り面を列挙します。
 
@@ -1924,7 +1961,7 @@ faces = delaunay_triangles(triangle)
 
 ## `VoronoiEdge`
 
-[ソース](../integer.py#L2239)
+[ソース](../integer.py#L2282)
 
 2 つの母点を結ぶドロネー辺に対応するボロノイ辺。`origin + t * direction` で表します。
 
@@ -1954,7 +1991,7 @@ edge.is_line, edge.end is None  # => (True, True)
 
 ## `VoronoiDiagram`
 
-[ソース](../integer.py#L2262)
+[ソース](../integer.py#L2305)
 
 有限のボロノイ頂点、垂直二等分線上のボロノイ辺、各母点の領域を囲む辺の添字を保持します。
 
@@ -1978,7 +2015,7 @@ diagram = voronoi_diagram(triangle)
 
 ## `voronoi_diagram`
 
-[ソース](../integer.py#L2283)
+[ソース](../integer.py#L2326)
 
 頂点を有理数で厳密に表す最近点ボロノイ図を構築します。
 
@@ -2004,7 +2041,7 @@ len(diagram.vertices), len(diagram.edges)  # => (1, 3)
 
 ## `DynamicConvexHull`
 
-[メソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2421) · [Library Checker · static_convex_hull.dynamic](../../../test/library_checker/static_convex_hull.dynamic.test.py)
+[メソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2378) · [Library Checker · static_convex_hull.dynamic](../../../test/library_checker/static_convex_hull.dynamic.test.py)
 
 挿入と削除を任意の順で行える整数座標の点の多重集合です。
 
@@ -2045,7 +2082,7 @@ hull.hull()  # => [Point(0, 0), Point(2, 0)]
 
 ### `DynamicConvexHull.count`
 
-[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2468)
+[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2515)
 
 ```python
 count(p: Point) -> int
@@ -2055,7 +2092,7 @@ p の登録数を返します。
 
 ### `DynamicConvexHull.add`
 
-[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2472)
+[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2519)
 
 ```python
 add(p: Point) -> None
@@ -2065,7 +2102,7 @@ p を 1 つ挿入します。
 
 ### `DynamicConvexHull.discard`
 
-[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2480)
+[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2527)
 
 ```python
 discard(p: Point) -> bool
@@ -2075,7 +2112,7 @@ p が存在すれば 1 つ削除し、成功したかどうかを返します。
 
 ### `DynamicConvexHull.max_dot_point`
 
-[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2494)
+[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2541)
 
 ```python
 max_dot_point(direction: Point) -> Point
@@ -2085,7 +2122,7 @@ max_dot_point(direction: Point) -> Point
 
 ### `DynamicConvexHull.max_dot`
 
-[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2507)
+[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2554)
 
 ```python
 max_dot(direction: Point) -> int
@@ -2095,7 +2132,7 @@ max_dot(direction: Point) -> int
 
 ### `DynamicConvexHull.locate`
 
-[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2511)
+[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2558)
 
 ```python
 locate(p: Point) -> int
@@ -2105,7 +2142,7 @@ contains_point_in_polygon と同じ外側/境界/内側コードを返します�
 
 ### `DynamicConvexHull.hull`
 
-[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2536)
+[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2583)
 
 ```python
 hull() -> list[Point]
@@ -2117,7 +2154,7 @@ hull() -> list[Point]
 
 ### `DynamicConvexHull.__len__`
 
-[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2465)
+[DynamicConvexHull のメソッド](#dynamicconvexhull-メソッド) · [ソース](../integer.py#L2512)
 
 ```python
 __len__() -> int

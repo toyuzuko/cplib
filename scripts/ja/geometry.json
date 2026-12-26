@@ -507,5 +507,11 @@
   "Return 0 for containment, 1/3 for internal/external touch, 2 for crossing, 4 for separation.": "包含なら 0、内接・外接ならそれぞれ 1・3、交差なら 2、離れていれば 4 を返します。",
   "Supply cyclic vertices in either orientation. Points, segments, empty sets and repeated closing vertices are valid. Return the strict boundary from the lexicographic minimum in the first polygon's orientation.": "頂点を時計回りまたは反時計回りに指定してください。点、線分、空集合、末尾に始点を重ねた頂点列も扱えます。共線点を除いた境界を、辞書順最小の頂点から最初の多角形と同じ向きに返します。",
   "Intersect closed left half-planes of directed lines.": "各有向直線の左側の閉半平面の共通部分を求めます。",
-  "Return strict CCW vertices from the lexicographic minimum, [] for empty, one or two points for a point or segment, and None for an unbounded set. To clip to a box, include its four CCW sides.": "辞書順最小の頂点から反時計回りに、辺の途中の点を除いた頂点列を返します。共通部分が空なら []、点なら 1 点、線分なら両端の 2 点、非有界なら None を返します。長方形の内部に制限するには、その 4 辺を反時計回りに追加します。"
+  "Return strict CCW vertices from the lexicographic minimum, [] for empty, one or two points for a point or segment, and None for an unbounded set. To clip to a box, include its four CCW sides.": "辞書順最小の頂点から反時計回りに、辺の途中の点を除いた頂点列を返します。共通部分が空なら []、点なら 1 点、線分なら両端の 2 点、非有界なら None を返します。長方形の内部に制限するには、その 4 辺を反時計回りに追加します。",
+  "[point_pairs_within_distance](docs/integer.md#point_pairs_within_distance) yields all index pairs within an inclusive Euclidean distance. [ABC234 Ex](../../test/atcoder/abc234ex/point_pairs_within_distance.py) sorts them for lexicographic output.": "[point_pairs_within_distance](docs/integer.md#point_pairs_within_distance) はユークリッド距離が指定値以下の点の添字ペアをすべて列挙します。[ABC234 Ex](../../test/atcoder/abc234ex/point_pairs_within_distance.py) では列挙結果を辞書順にソートして出力します。",
+  "Enumerate index pairs at Euclidean distance at most radius.": "ユークリッド距離が radius 以下の点の添字ペアを列挙します。",
+  "Integer points, possibly with repeated coordinates.": "整数座標の点列。同じ座標の点を複数含んでも構いません。",
+  "Nonnegative integer distance limit.": "距離の上限を表す非負整数。",
+  "Each pair ``(i, j)`` with ``i < j`` once, in unspecified order. Radius zero matches exactly the pairs at coincident coordinates.": "``i < j`` となる各組 ``(i, j)`` を順不同で 1 回ずつ返します。半径 0 では座標が一致する組だけを返します。",
+  "Expected O(n + p) for p reported pairs.": "列挙する組数を p として期待 O(n + p)。"
 }

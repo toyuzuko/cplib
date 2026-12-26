@@ -824,7 +824,7 @@ Return whether two closed segments intersect.
 
 ## `orient`
 
-[Source](../rational.py#L646)
+[Source](../rational.py#L651)
 
 Return +1 for left, -1 for right, 0 for collinear.
 
@@ -844,7 +844,7 @@ orient(Point(0, 0), Point(2, 0), Point(0, 2))  # => 1
 
 ## `ccw`
 
-[Source](../rational.py#L668)
+[Source](../rational.py#L673)
 
 Classify a turn or a collinear point behind, on, or beyond a-b.
 
@@ -864,7 +864,7 @@ ccw(Point(0, 0), Point(2, 0), Point(3, 0)) == ONLINE_FRONT  # => True
 
 ## `is_parallel`
 
-[Source](../rational.py#L687)
+[Source](../rational.py#L692)
 
 Test whether the direction vectors have zero cross product.
 
@@ -885,7 +885,7 @@ is_parallel(axis, Line(Point(0, 2), Point(3, 2)))  # => True
 
 ## `is_orthogonal`
 
-[Source](../rational.py#L701)
+[Source](../rational.py#L706)
 
 Test whether the direction vectors have zero dot product.
 
@@ -906,7 +906,7 @@ is_orthogonal(axis, Line(Point(1, 0), Point(1, 2)))  # => True
 
 ## `is_convex_polygon`
 
-[Source](../rational.py#L730)
+[Source](../rational.py#L726)
 
 Test a simple cyclic polygon for convexity in either orientation.
 
@@ -935,7 +935,7 @@ is_convex_polygon([Point(0, 0), Point(2, 0), Point(0, 2)])  # => True
 
 ## `contains_point_in_polygon`
 
-[Source](../rational.py#L748)
+[Source](../rational.py#L744)
 
 Classify a point as outside (0), boundary (1), or inside (2).
 
@@ -956,7 +956,7 @@ contains_point_in_polygon(triangle, Point(1, 1)) == POINT_INSIDE_POLYGON  # => T
 
 ## `contains_point_in_convex_polygon`
 
-[Source](../rational.py#L770)
+[Source](../rational.py#L766)
 
 Classify a point as outside (0), boundary (1), or inside (2).
 
@@ -980,7 +980,7 @@ contains_point_in_convex_polygon(triangle, Point(2, 0)) == POINT_ON_POLYGON  # =
 
 ## `cross_point`
 
-[Source](../rational.py#L787)
+[Source](../rational.py#L783)
 
 Return the unique intersection of two supporting lines.
 
@@ -1002,7 +1002,7 @@ cross_point(axis, vertical) == Point(2, 0)  # => True
 
 ## `segment_intersection`
 
-[Source](../rational.py#L806)
+[Source](../rational.py#L802)
 
 Return a single point, a closed overlap in lexical order, or None.
 
@@ -1024,7 +1024,7 @@ segment_intersection(base, vertical) == Point(1, 0)  # => True
 
 ## `projection`
 
-[Source](../rational.py#L828)
+[Source](../rational.py#L824)
 
 Project onto a nondegenerate supporting line.
 
@@ -1045,7 +1045,7 @@ projection(axis, Point(2, 3)) == Point(2, 0)  # => True
 
 ## `reflection`
 
-[Source](../rational.py#L845)
+[Source](../rational.py#L841)
 
 Reflect a point across a supporting line.
 
@@ -1066,7 +1066,7 @@ reflection(axis, Point(2, 3)) == Point(2, -3)  # => True
 
 ## `squared_distance_lp`
 
-[Source](../rational.py#L859)
+[Source](../rational.py#L855)
 
 Return the squared distance from a point to a supporting line.
 
@@ -1087,7 +1087,7 @@ squared_distance_lp(axis, Point(1, 3))  # => Rational(9, 1)
 
 ## `squared_distance_sp`
 
-[Source](../rational.py#L877)
+[Source](../rational.py#L873)
 
 Return the squared distance from a point to a closed segment.
 
@@ -1108,7 +1108,7 @@ squared_distance_sp(base, Point(5, 4))  # => Rational(25, 1)
 
 ## `squared_distance_ss`
 
-[Source](../rational.py#L896)
+[Source](../rational.py#L892)
 
 Return the squared distance between two closed segments.
 
@@ -1129,7 +1129,7 @@ squared_distance_ss(base, Segment(Point(0, 2), Point(2, 2)))  # => Rational(4, 1
 
 ## `polygon_signed_area`
 
-[Source](../rational.py#L913)
+[Source](../rational.py#L909)
 
 Return the signed area, positive for CCW order.
 
@@ -1150,7 +1150,7 @@ polygon_signed_area(triangle[::-1])  # => Rational(-6, 1)
 
 ## `polygon_area`
 
-[Source](../rational.py#L930) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
+[Source](../rational.py#L926) · [AOJ · CGL_4_C.half_plane](../../../test/aoj/CGL_4_C.half_plane.test.py)
 
 Return the area of a simple polygon.
 
@@ -1171,7 +1171,7 @@ polygon_area(triangle)  # => Rational(6, 1)
 
 ## `polygon_centroid`
 
-[Source](../rational.py#L944)
+[Source](../rational.py#L940)
 
 Return the area centroid of a simple polygon of nonzero area.
 
@@ -1192,7 +1192,7 @@ polygon_centroid(points) == Point(1, 2)  # => True
 
 ## `convex_cut`
 
-[Source](../rational.py#L967)
+[Source](../rational.py#L963)
 
 Clip a convex polygon to the closed left half-plane of a directed line.
 
@@ -1214,7 +1214,7 @@ polygon_area(convex_cut(triangle, line))  # => Rational(3, 2)
 
 ## `circle_relation`
 
-[Source](../rational.py#L1000)
+[Source](../rational.py#L996)
 
 Return 0 for containment, 1/3 for internal/external touch, 2 for crossing, 4 for separation.
 
@@ -1237,7 +1237,7 @@ circle_relation(circle, Circle(Point(2, 0), 1))  # External tangency  => 3
 
 ## `convex_polygon_diameter`
 
-[Source](../rational.py#L1026)
+[Source](../rational.py#L1022)
 
 Return two original indices and their squared distance on a nonempty convex polygon.
 
@@ -1263,7 +1263,7 @@ sorted((i, j)), distance2  # => ([1, 2], Rational(25, 1))
 
 ## `minkowski_sum`
 
-[Source](../rational.py#L1063)
+[Source](../rational.py#L1059)
 
 Return the convex Minkowski sum in CCW order from its lexicographic minimum.
 
@@ -1290,7 +1290,7 @@ len(hull), Point(8, 0) in hull  # => (3, True)
 
 ## `convex_polygon_intersection`
 
-[Source](../rational.py#L1125)
+[Source](../rational.py#L1080)
 
 Intersect two closed convex polygons in linear time.
 
@@ -1318,7 +1318,7 @@ polygon_area(convex_polygon_intersection(triangle, inner))  # => Rational(1, 1)
 
 ## `half_plane_intersection`
 
-[Source](../rational.py#L1193)
+[Source](../rational.py#L1170)
 
 Intersect closed left half-planes of directed lines.
 
@@ -1346,7 +1346,7 @@ len(region)  # => 3
 
 ## `squared_convex_polygon_distance`
 
-[Source](../rational.py#L1272)
+[Source](../rational.py#L1267)
 
 Return the exact squared minimum distance between two closed convex polygons.
 
@@ -1373,7 +1373,7 @@ squared_convex_polygon_distance(triangle, other)  # => Rational(4, 1)
 
 ## `ConvexPolygon`
 
-[Methods](#convexpolygon-methods) · [Source](../rational.py#L1299)
+[Methods](#convexpolygon-methods) · [Source](../rational.py#L1294)
 
 Index a strict convex polygon for tangent and maximum dot product queries.
 
@@ -1407,7 +1407,7 @@ polygon.max_dot(Point(1, 1))  # => Rational(4, 1)
 
 ### `ConvexPolygon.max_dot_index`
 
-[ConvexPolygon methods](#convexpolygon-methods) · [Source](../rational.py#L1321)
+[ConvexPolygon methods](#convexpolygon-methods) · [Source](../rational.py#L1316)
 
 ```python
 max_dot_index(direction: Point) -> int
@@ -1417,7 +1417,7 @@ Return one index maximizing the dot product with direction.
 
 ### `ConvexPolygon.max_dot`
 
-[ConvexPolygon methods](#convexpolygon-methods) · [Source](../rational.py#L1325)
+[ConvexPolygon methods](#convexpolygon-methods) · [Source](../rational.py#L1320)
 
 ```python
 max_dot(direction: Point) -> Rational
@@ -1427,7 +1427,7 @@ Return the maximum dot product with direction.
 
 ### `ConvexPolygon.line_intersection`
 
-[ConvexPolygon methods](#convexpolygon-methods) · [Source](../rational.py#L1329)
+[ConvexPolygon methods](#convexpolygon-methods) · [Source](../rational.py#L1324)
 
 ```python
 line_intersection(line: Line) -> list[Point]
@@ -1458,7 +1458,7 @@ Interior or boundary points raise ValueError.
 
 ## `squared_convex_polygon_width`
 
-[Source](../rational.py#L1343)
+[Source](../rational.py#L1338)
 
 Return the minimum squared width of a nonempty convex polygon in cyclic order.
 
@@ -1481,7 +1481,7 @@ squared_convex_polygon_width(triangle)  # => Rational(144, 25)
 
 ## `minimum_bounding_rectangle`
 
-[Source](../rational.py#L1366)
+[Source](../rational.py#L1361)
 
 Return the CCW corners of a minimum-area rectangle enclosing a convex polygon.
 
