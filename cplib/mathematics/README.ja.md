@@ -267,6 +267,12 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`fillupper`](docs/bit.ja.md#fillupper) | function | 下位 32 ビットのうち、最も下位にある 1 から最上位ビットまでをすべて 1 にします。 |
 | [`XorBasis`](docs/bit.ja.md#xorbasis) | class | 非負整数の XOR で生成される線形空間を管理します。 |
 
+### [`coding.py`](docs/coding.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`ReedSolomon`](docs/coding.ja.md#reedsolomon) | class | 二元拡大体上の多項式の評価値を使う Reed–Solomon 符号です。 |
+
 ### [`combinatorics.py`](docs/combinatorics.ja.md)
 
 | API | 種類 | 概要 |
@@ -292,10 +298,12 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | API | 種類 | 概要 |
 | --- | --- | --- |
 | [`ConvolutionMod`](docs/convolution.ja.md#convolutionmod) | class | NTT 形式の FFT を用いて、素数を法とする畳み込みを計算します。 |
+| [`RelaxedConvolutionMod`](docs/convolution.ja.md#relaxedconvolutionmod) | class | 係数を 1 組ずつ受け取り、素数を法とする畳み込みをオンラインで計算します。 |
+| [`SemiRelaxedConvolutionMod`](docs/convolution.ja.md#semirelaxedconvolutionmod) | class | 素数を法として、逐次入力される係数と固定列の畳み込みを計算します。 |
 | [`set_convolution_mod`](docs/convolution.ja.md#set_convolution_mod) | function | 素数法から原始根を求めて ConvolutionMod を設定します。 |
 | [`ConvolutionLargeIntegers`](docs/convolution.ja.md#convolutionlargeintegers) | class | 複数の法による CRT 再構成を用いた大きな整数の畳み込み。 |
 | [`Convolution64bit`](docs/convolution.ja.md#convolution64bit) | class | Garner 法による復元を使う、``2**64`` を法とする畳み込み。 |
-| [`BinaryField64`](docs/convolution.ja.md#binaryfield64) | class | ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)`` 上の演算。 |
+| [`AdditiveFFT`](docs/convolution.ja.md#additivefft) | class | 評価点の個数が 2 の冪である場合に使える、再利用可能な加法 FFT です。 |
 | [`ConvolutionBinaryField64`](docs/convolution.ja.md#convolutionbinaryfield64) | class | ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)`` 上の畳み込み。 |
 | [`CorrelationScores`](docs/convolution.ja.md#correlationscores) | class | 開始位置順の正確な得点列と、選んだ手法および内積列の計算回数。 |
 | [`cross_correlation`](docs/convolution.ja.md#cross_correlation) | function | ハッシュ可能な記号列で、パターン全体が収まる各位置 i の score(text[i+j], pattern[j]) を j について合計します。 |
@@ -333,6 +341,18 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`squarefree_part`](docs/factorization.ja.md#squarefree_part) | function | 非負整数 n から平方因子をすべて取り除いた値を返します。0 には 0 を返します。 |
 | [`radical`](docs/factorization.ja.md#radical) | function | 正の整数 n の相異なる素因数の積を返します。 |
 | [`valuation`](docs/factorization.ja.md#valuation) | function | 2 以上の整数 p と 0 でない整数 n に対し、p**e が n を割り切る最大の e を返します。 |
+
+### [`finite_field.py`](docs/finite_field.ja.md)
+
+| API | 種類 | 概要 |
+| --- | --- | --- |
+| [`PrimeField`](docs/finite_field.ja.md#primefield) | class | 整数の剰余を使って素体 GF(p) 上の演算を行います。 |
+| [`BinaryExtensionField`](docs/finite_field.ja.md#binaryextensionfield) | class | 2 元体上の既約多項式を指定して GF(2^degree) 上の演算を行います。 |
+| [`BinaryField8`](docs/finite_field.ja.md#binaryfield8) | class | 法を 0x11D とし、バイト単位の積の表を使う GF(2^8) です。 |
+| [`BinaryField16`](docs/finite_field.ja.md#binaryfield16) | class | 法を 0x1100B とし、対数表を使う GF(2^16) です。 |
+| [`BinaryField64`](docs/finite_field.ja.md#binaryfield64) | class | ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)`` 上の演算。 |
+| [`frobenius_orbit`](docs/finite_field.ja.md#frobenius_orbit) | function | a の標準表現から始めて、相異なる共役元を順に返します。 |
+| [`field_minimal_polynomial`](docs/finite_field.ja.md#field_minimal_polynomial) | function | 素体上の a のモニック最小多項式の係数を低次から順に返します。 |
 
 ### [`floating.py`](docs/floating.ja.md)
 
@@ -430,9 +450,10 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`polynomial_mul_naive`](docs/polynomial.ja.md#polynomial_mul_naive) | function | 二次時間のアルゴリズムで、低次から高次の係数順の多項式を乗算します。 |
 | [`polynomial_divmod_naive`](docs/polynomial.ja.md#polynomial_divmod_naive) | function | 二次時間のアルゴリズムで、低次から高次の係数順の多項式を割ります。 |
 | [`polynomial_is_zero`](docs/polynomial.ja.md#polynomial_is_zero) | function | ``mod`` を法としてすべての係数が 0 であるかどうかを判定します。 |
+| [`FormalPowerSeriesBinaryField`](docs/polynomial.ja.md#formalpowerseriesbinaryfield) | class | 二元拡大体上の多項式と打ち切り形式的冪級数です。係数は低次から並べます。 |
 | [`FormalPowerSeriesMod`](docs/polynomial.ja.md#formalpowerseriesmod) | class | 法演算を行う形式的冪級数。 |
 | [`polynomial_product`](docs/polynomial.ja.md#polynomial_product) | function | 複数の多項式の積を効率的に計算します。 |
-| [`coefficient_of_rational_polynomial`](docs/polynomial.ja.md#coefficient_of_rational_polynomial) | function | 有理関数 P(x)/Q(x) の k 次係数を求めます。 |
+| [`coefficient_of_rational_polynomial`](docs/polynomial.ja.md#coefficient_of_rational_polynomial) | function | P(x)/Q(x) の係数を 1 個求めるか、指定したビットを変えて得られる添字の係数を合計します。 |
 | [`multipoint_evaluation`](docs/polynomial.ja.md#multipoint_evaluation) | function | 多項式を複数の点で評価します。 |
 | [`polynomial_interpolation`](docs/polynomial.ja.md#polynomial_interpolation) | function | 与えられた点を通る多項式を求めます。 |
 | [`polynomial_shift_sampling`](docs/polynomial.ja.md#polynomial_shift_sampling) | function | 与えたサンプルを使い、ずらした位置から連続する点で多項式を評価します。 |
@@ -478,6 +499,9 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`berlekamp_massey`](docs/recurrence.ja.md#berlekamp_massey) | function | Berlekamp–Massey 法で、与えられた整数列が満たす線形漸化式のうち、階数が最小のものの係数を求めます。`FormalPowerSeriesMod._mod`（既定値は 998244353）を法とする有限体上で計算します。 |
 | [`extrapolate_linear_recurrence`](docs/recurrence.ja.md#extrapolate_linear_recurrence) | function | 与えた先頭の項や、DP の結果を順に生成するジェネレータから、添字 k の項を求めます。 |
 | [`find_linear_recurrence`](docs/recurrence.ja.md#find_linear_recurrence) | function | 与えられた数列から、線形漸化式を直接評価する係数を求めます。 |
+| [`berlekamp_massey_binary`](docs/recurrence.ja.md#berlekamp_massey_binary) | function | 二元拡大体上で最短の線形漸化式を求め、[1, c1, ..., cd] を返します。 |
+| [`evaluate_linear_recurrence_binary`](docs/recurrence.ja.md#evaluate_linear_recurrence_binary) | function | 直前の項から順に並べた係数と初期値を使って第 k 項を返します。 |
+| [`extrapolate_linear_recurrence_binary`](docs/recurrence.ja.md#extrapolate_linear_recurrence_binary) | function | 二元拡大体上の数列の先頭部分から第 k 項を予測します。 |
 
 ### [`sieve.py`](docs/sieve.ja.md)
 
@@ -521,7 +545,7 @@ P の x と F に関する次数を (h,m)、漸化式の階数を d、係数の�
 | [`BitwiseOrConvolution`](docs/subset.ja.md#bitwiseorconvolution) | class | ゼータ変換とメビウス変換によるビット単位 OR 畳み込み。 |
 | [`BitwiseXorConvolution`](docs/subset.ja.md#bitwisexorconvolution) | class | ウォルシュ・アダマール変換によるビット単位 XOR 畳み込み。 |
 | [`enumerate_subsets_descending`](docs/subset.ja.md#enumerate_subsets_descending) | function | ビットマスクの部分集合を整数値の降順に列挙します。 |
-| [`SubsetConvolution`](docs/subset.ja.md#subsetconvolution) | class | 要素数別のゼータ変換とメビウス変換による部分集合畳み込み。 |
+| [`SubsetConvolution`](docs/subset.ja.md#subsetconvolution) | class | 部分集合畳み込みと集合冪級数の指数関数・対数関数を計算します。 |
 
 ### [`summatory.py`](docs/summatory.ja.md)
 

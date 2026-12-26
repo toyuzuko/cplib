@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../recurrence.py)
 
-[`evaluate_linear_recurrence`](#evaluate_linear_recurrence) · [`enumerate_linear_recurrence`](#enumerate_linear_recurrence) · [`berlekamp_massey`](#berlekamp_massey) · [`extrapolate_linear_recurrence`](#extrapolate_linear_recurrence) · [`find_linear_recurrence`](#find_linear_recurrence)
+[`evaluate_linear_recurrence`](#evaluate_linear_recurrence) · [`enumerate_linear_recurrence`](#enumerate_linear_recurrence) · [`berlekamp_massey`](#berlekamp_massey) · [`extrapolate_linear_recurrence`](#extrapolate_linear_recurrence) · [`find_linear_recurrence`](#find_linear_recurrence) · [`berlekamp_massey_binary`](#berlekamp_massey_binary) · [`evaluate_linear_recurrence_binary`](#evaluate_linear_recurrence_binary) · [`extrapolate_linear_recurrence_binary`](#extrapolate_linear_recurrence_binary)
 
 ## `evaluate_linear_recurrence`
 
-[Source](../recurrence.py#L8) · [Library Checker · kth_term_of_linearly_recurrent_sequence](../../../test/library_checker/kth_term_of_linearly_recurrent_sequence.test.py)
+[Source](../recurrence.py#L9) · [Library Checker · kth_term_of_linearly_recurrent_sequence](../../../test/library_checker/kth_term_of_linearly_recurrent_sequence.test.py)
 
 Compute the k-th term of a linear recurrence using formal power series (Bostan–Mori).
 
@@ -63,7 +63,7 @@ otherwise polynomial multiplication uses a quadratic fallback.
 
 ## `enumerate_linear_recurrence`
 
-[Source](../recurrence.py#L63) · [Library Checker · consecutive_terms_of_linear_recurrent_sequence](../../../test/library_checker/consecutive_terms_of_linear_recurrent_sequence.test.py)
+[Source](../recurrence.py#L64) · [Library Checker · consecutive_terms_of_linear_recurrent_sequence](../../../test/library_checker/consecutive_terms_of_linear_recurrent_sequence.test.py)
 
 Enumerate consecutive terms of a linear recurrence.
 
@@ -122,7 +122,7 @@ retained until the reconstruction pass.
 
 ## `berlekamp_massey`
 
-[Source](../recurrence.py#L152)
+[Source](../recurrence.py#L153)
 
 Compute minimal linear recurrence coefficients for a given integer sequence
 using the Berlekamp–Massey algorithm over the finite field defined by
@@ -173,7 +173,7 @@ print(coeffs)  # => [1, 998244351, 998244350]
 
 ## `extrapolate_linear_recurrence`
 
-[Source](../recurrence.py#L236)
+[Source](../recurrence.py#L237)
 
 Compute term k directly from a prefix or a lazy DP generator.
 
@@ -223,7 +223,7 @@ extrapolate_linear_recurrence((i*i for i in range(100)), 1000, order_bound=3)  #
 
 ## `find_linear_recurrence`
 
-[Source](../recurrence.py#L287) · [Library Checker · find_linear_recurrence](../../../test/library_checker/find_linear_recurrence.test.py)
+[Source](../recurrence.py#L288) · [Library Checker · find_linear_recurrence](../../../test/library_checker/find_linear_recurrence.test.py)
 
 Derive coefficients for direct evaluation of a linear recurrence from a given sequence.
 
@@ -269,3 +269,91 @@ find_linear_recurrence(seq)  # => [2, 3]
 **Space** — ``O(n)``
 
 **Complexity Notation** — ``n = len(sequence)``.
+
+## `berlekamp_massey_binary`
+
+[Source](../recurrence.py#L333)
+
+Find a shortest binary-field recurrence, returning [1, c1, ..., cd].
+
+A term is the XOR of the products of cj with the term j positions
+earlier. A final zero coefficient can encode a transient and is kept.
+
+```python
+berlekamp_massey_binary(
+    sequence: Iterable[int],
+    *,
+    field: BinaryField = BinaryField64,
+) -> list[int]
+```
+
+**Time** — O(n²) field operations for n input terms.
+
+**Space** — O(n)
+
+**Examples**
+
+```python
+from cplib.mathematics import berlekamp_massey_binary
+
+berlekamp_massey_binary([1, 2, 5, 8, 21, 34])  # => [1, 2, 1]
+```
+
+## `evaluate_linear_recurrence_binary`
+
+[Source](../recurrence.py#L374)
+
+Return term k given coefficients in increasing lag order and initial terms.
+
+Supply the coefficients after the leading one of berlekamp_massey_binary.
+An empty recurrence gives the zero sequence.
+
+```python
+evaluate_linear_recurrence_binary(
+    coef: Sequence[int],
+    init: Sequence[int],
+    k: int,
+    *,
+    field: BinaryField = BinaryField64,
+) -> int
+```
+
+**Time** — O(M(d) log(k+2)) for order d and polynomial multiplication cost M.
+
+**Examples**
+
+```python
+from cplib.mathematics import evaluate_linear_recurrence_binary
+
+evaluate_linear_recurrence_binary([2, 1], [1, 2], 5)  # => 34
+```
+
+## `extrapolate_linear_recurrence_binary`
+
+[Source](../recurrence.py#L401)
+
+Predict term k from a prefix over a binary field.
+
+With a proven order bound D, an iterator supplies at most 2D terms.
+Sequences are checked in full when extrapolating. Without a bound the
+input must be finite and prediction beyond the prefix is heuristic.
+
+```python
+extrapolate_linear_recurrence_binary(
+    sequence: Iterable[int],
+    k: int,
+    *,
+    order_bound: int | None = None,
+    field: BinaryField = BinaryField64,
+) -> int
+```
+
+**Time** — O(n² + M(d) log(k+2)) for n consumed terms and fitted order d.
+
+**Examples**
+
+```python
+from cplib.mathematics import extrapolate_linear_recurrence_binary
+
+extrapolate_linear_recurrence_binary([1, 2, 5, 8], 5, order_bound=2)  # => 34
+```

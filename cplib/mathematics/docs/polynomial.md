@@ -6,11 +6,11 @@
 
 [Package guide](../README.md) · [Source](../polynomial.py)
 
-[`polynomial_trim`](#polynomial_trim) · [`polynomial_normalize_monic`](#polynomial_normalize_monic) · [`polynomial_add`](#polynomial_add) · [`polynomial_sub`](#polynomial_sub) · [`polynomial_mul_naive`](#polynomial_mul_naive) · [`polynomial_divmod_naive`](#polynomial_divmod_naive) · [`polynomial_is_zero`](#polynomial_is_zero) · [`FormalPowerSeriesMod`](#formalpowerseriesmod) · [`polynomial_product`](#polynomial_product) · [`coefficient_of_rational_polynomial`](#coefficient_of_rational_polynomial) · [`multipoint_evaluation`](#multipoint_evaluation) · [`polynomial_interpolation`](#polynomial_interpolation) · [`polynomial_shift_sampling`](#polynomial_shift_sampling) · [`sum_of_exponential_times_polynomial`](#sum_of_exponential_times_polynomial) · [`polynomial_shift`](#polynomial_shift) · [`polynomial_roots`](#polynomial_roots)
+[`polynomial_trim`](#polynomial_trim) · [`polynomial_normalize_monic`](#polynomial_normalize_monic) · [`polynomial_add`](#polynomial_add) · [`polynomial_sub`](#polynomial_sub) · [`polynomial_mul_naive`](#polynomial_mul_naive) · [`polynomial_divmod_naive`](#polynomial_divmod_naive) · [`polynomial_is_zero`](#polynomial_is_zero) · [`FormalPowerSeriesBinaryField`](#formalpowerseriesbinaryfield) · [`FormalPowerSeriesMod`](#formalpowerseriesmod) · [`polynomial_product`](#polynomial_product) · [`coefficient_of_rational_polynomial`](#coefficient_of_rational_polynomial) · [`multipoint_evaluation`](#multipoint_evaluation) · [`polynomial_interpolation`](#polynomial_interpolation) · [`polynomial_shift_sampling`](#polynomial_shift_sampling) · [`sum_of_exponential_times_polynomial`](#sum_of_exponential_times_polynomial) · [`polynomial_shift`](#polynomial_shift) · [`polynomial_roots`](#polynomial_roots)
 
 ## `polynomial_trim`
 
-[Source](../polynomial.py#L26)
+[Source](../polynomial.py#L27)
 
 Normalize a low-to-high polynomial coefficient list by reducing modulo
 ``mod`` and removing trailing zeros.
@@ -44,7 +44,7 @@ polynomial_trim([1, 2, 0], 7)  # => [1, 2]
 
 ## `polynomial_normalize_monic`
 
-[Source](../polynomial.py#L64)
+[Source](../polynomial.py#L65)
 
 Normalize a non-zero polynomial to monic form.
 
@@ -80,7 +80,7 @@ polynomial_normalize_monic([2, 4], 7)  # => [4, 1]
 
 ## `polynomial_add`
 
-[Source](../polynomial.py#L102)
+[Source](../polynomial.py#L103)
 
 Add two low-to-high polynomials.
 
@@ -114,7 +114,7 @@ polynomial_add([1, 2], [3, 4], 7)  # => [4, 6]
 
 ## `polynomial_sub`
 
-[Source](../polynomial.py#L148)
+[Source](../polynomial.py#L149)
 
 Subtract two low-to-high polynomials.
 
@@ -148,7 +148,7 @@ polynomial_sub([1, 2], [3, 4], 7)  # => [5, 5]
 
 ## `polynomial_mul_naive`
 
-[Source](../polynomial.py#L194)
+[Source](../polynomial.py#L195)
 
 Multiply two low-to-high polynomials by the quadratic algorithm.
 
@@ -186,7 +186,7 @@ polynomial_mul_naive([1, 2], [3, 4], 7)  # => [3, 3, 1]
 
 ## `polynomial_divmod_naive`
 
-[Source](../polynomial.py#L240)
+[Source](../polynomial.py#L241)
 
 Divide low-to-high polynomials by the quadratic algorithm.
 
@@ -225,7 +225,7 @@ polynomial_divmod_naive([1, 3, 2], [1, 1], 7)  # => ([1, 2], [0])
 
 ## `polynomial_is_zero`
 
-[Source](../polynomial.py#L295)
+[Source](../polynomial.py#L296)
 
 Return whether all coefficients are zero modulo ``mod``.
 
@@ -256,9 +256,228 @@ from cplib.mathematics import polynomial_is_zero
 polynomial_is_zero([0, 7], 7)  # => True
 ```
 
+## `FormalPowerSeriesBinaryField`
+
+[Methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L328)
+
+Polynomials and truncated series over a binary field, low coefficient first.
+
+The default field is BinaryField64. Products retain their full length.
+Polynomial division, gcd and interpolation trim trailing zeros and use
+the empty list for zero. M(n) denotes the cost of a length-n product.
+
+```python
+FormalPowerSeriesBinaryField(coef: Iterable[int], *, field: BinaryField = BinaryField64)
+```
+
+**Space** — O(n) for n coefficients.
+
+**Examples**
+
+```python
+from cplib.mathematics import FormalPowerSeriesBinaryField
+
+f = FormalPowerSeriesBinaryField([1, 2])
+(f * f).coef  # => [1, 0, 4]
+(f * f.inv(5)).coef[:5]  # => [1, 0, 0, 0, 0]
+```
+
+### `FormalPowerSeriesBinaryField` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`inv`](#formalpowerseriesbinaryfieldinv) | Invert modulo X**size, defaulting to the input length. | O(M(n)) for precision n with regular multiplication costs. |
+| [`divmod_poly`](#formalpowerseriesbinaryfielddivmod_poly) | Return quotient and remainder. | O(M(n)) for input lengths at most n. |
+| [`gcd`](#formalpowerseriesbinaryfieldgcd) | Return the monic polynomial gcd, or zero for two zero inputs. | O(n²) field operations with classical division. |
+| [`evaluate`](#formalpowerseriesbinaryfieldevaluate) | Evaluate at one point by Horner's rule. | O(n) field operations. |
+| [`multipoint_evaluation`](#formalpowerseriesbinaryfieldmultipoint_evaluation) | Evaluate at arbitrary points in order, allowing repetitions. | O(M(n+m) log(m+2)) for n coefficients and m points. |
+| [`interpolate`](#formalpowerseriesbinaryfieldinterpolate) | Interpolate the unique polynomial of degree below the number of distinct points. | O(M(n) log(n+2)) for n points. |
+| [`rational_coefficient`](#formalpowerseriesbinaryfieldrational_coefficient) | Extract coefficient k of self / denominator using Bostan–Mori. | O(M(n) log(k+2)) for polynomials of length at most n. |
+| [`__len__`](#formalpowerseriesbinaryfield__len__) | — | — |
+| [`__getitem__`](#formalpowerseriesbinaryfield__getitem__) | — | — |
+| [`__add__`](#formalpowerseriesbinaryfield__add__) | — | — |
+| [`__mul__`](#formalpowerseriesbinaryfield__mul__) | — | — |
+| [`__pow__`](#formalpowerseriesbinaryfield__pow__) | Return the full polynomial raised to a nonnegative power. | O(log(k+2)) polynomial products. |
+| [`__divmod__`](#formalpowerseriesbinaryfield__divmod__) | — | — |
+| [`__floordiv__`](#formalpowerseriesbinaryfield__floordiv__) | — | — |
+| [`__mod__`](#formalpowerseriesbinaryfield__mod__) | — | — |
+
+### `FormalPowerSeriesBinaryField.inv`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L420)
+
+```python
+inv(size: int | None = None) -> FormalPowerSeriesBinaryField
+```
+
+Invert modulo X**size, defaulting to the input length.
+
+A positive precision requires a nonzero constant term.
+
+**Time** — O(M(n)) for precision n with regular multiplication costs.
+
+### `FormalPowerSeriesBinaryField.divmod_poly`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L444)
+
+```python
+divmod_poly(
+    other: FormalPowerSeriesBinaryField,
+) -> tuple[FormalPowerSeriesBinaryField, FormalPowerSeriesBinaryField]
+```
+
+Return quotient and remainder. A zero divisor raises ZeroDivisionError.
+
+**Time** — O(M(n)) for input lengths at most n.
+
+### `FormalPowerSeriesBinaryField.gcd`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L484)
+
+```python
+gcd(other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
+Return the monic polynomial gcd, or zero for two zero inputs.
+
+**Time** — O(n²) field operations with classical division.
+
+### `FormalPowerSeriesBinaryField.evaluate`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L496)
+
+```python
+evaluate(x: int) -> int
+```
+
+Evaluate at one point by Horner's rule.
+
+**Time** — O(n) field operations.
+
+### `FormalPowerSeriesBinaryField.multipoint_evaluation`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L521)
+
+```python
+multipoint_evaluation(xs: Sequence[int]) -> list[int]
+```
+
+Evaluate at arbitrary points in order, allowing repetitions.
+
+**Time** — O(M(n+m) log(m+2)) for n coefficients and m points.
+
+### `FormalPowerSeriesBinaryField.interpolate`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L532)
+
+```python
+FormalPowerSeriesBinaryField.interpolate(
+    xs: Sequence[int],
+    ys: Sequence[int],
+    *,
+    field: BinaryField = BinaryField64,
+) -> FormalPowerSeriesBinaryField
+```
+
+Interpolate the unique polynomial of degree below the number of distinct points.
+
+Equal points after masking or unequal input lengths raise ValueError.
+
+**Time** — O(M(n) log(n+2)) for n points.
+
+**Examples**
+
+```python
+from cplib.mathematics import FormalPowerSeriesBinaryField
+
+FormalPowerSeriesBinaryField.interpolate([2, 3], [17, 26]).coef  # => [7, 11]
+```
+
+### `FormalPowerSeriesBinaryField.rational_coefficient`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L560)
+
+```python
+rational_coefficient(denominator: FormalPowerSeriesBinaryField, k: int) -> int
+```
+
+Extract coefficient k of self / denominator using Bostan–Mori.
+
+**Time** — O(M(n) log(k+2)) for polynomials of length at most n.
+
+### `FormalPowerSeriesBinaryField.__len__`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L350)
+
+```python
+__len__() -> int
+```
+
+### `FormalPowerSeriesBinaryField.__getitem__`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L353)
+
+```python
+__getitem__(i: int) -> int
+```
+
+### `FormalPowerSeriesBinaryField.__add__`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L368)
+
+```python
+__add__(other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
+### `FormalPowerSeriesBinaryField.__mul__`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L374)
+
+```python
+__mul__(other: int | FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
+### `FormalPowerSeriesBinaryField.__pow__`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L402)
+
+```python
+__pow__(k: int) -> FormalPowerSeriesBinaryField
+```
+
+Return the full polynomial raised to a nonnegative power.
+
+**Time** — O(log(k+2)) polynomial products.
+
+### `FormalPowerSeriesBinaryField.__divmod__`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L474)
+
+```python
+__divmod__(
+    other: FormalPowerSeriesBinaryField,
+) -> tuple[FormalPowerSeriesBinaryField, FormalPowerSeriesBinaryField]
+```
+
+### `FormalPowerSeriesBinaryField.__floordiv__`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L478)
+
+```python
+__floordiv__(other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
+### `FormalPowerSeriesBinaryField.__mod__`
+
+[FormalPowerSeriesBinaryField methods](#formalpowerseriesbinaryfield-methods) · [Source](../polynomial.py#L481)
+
+```python
+__mod__(other: FormalPowerSeriesBinaryField) -> FormalPowerSeriesBinaryField
+```
+
 ## `FormalPowerSeriesMod`
 
-[Methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L327)
+[Methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L583)
 
 Formal power series with modular arithmetic.
 
@@ -405,7 +624,7 @@ f.inv().coef  # 1 / (1 - x) modulo x**4  => [1, 1, 1, 1]
 
 ### `FormalPowerSeriesMod.set_mod`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L404)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L660)
 
 ```python
 FormalPowerSeriesMod.set_mod(mod: int) -> None
@@ -436,7 +655,7 @@ setup on a change of prime transform modulus. O(1) if unchanged.
 
 ### `FormalPowerSeriesMod.get_mod`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L437)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L693)
 
 ```python
 FormalPowerSeriesMod.get_mod() -> int
@@ -450,7 +669,7 @@ Get current modulus.
 
 ### `FormalPowerSeriesMod.get_prime_mod`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L450)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L706)
 
 ```python
 FormalPowerSeriesMod.get_prime_mod() -> int
@@ -460,7 +679,7 @@ Return the current modulus for algorithms that require a field.
 
 ### `FormalPowerSeriesMod.set_sparse_threshold`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L457)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L713)
 
 ```python
 FormalPowerSeriesMod.set_sparse_threshold(threshold: int | None) -> None
@@ -482,7 +701,7 @@ Set threshold for sparse algorithm usage.
 
 ### `FormalPowerSeriesMod.nzcount`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L503)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L759)
 
 ```python
 nzcount() -> int
@@ -496,7 +715,7 @@ Count non-zero coefficients.
 
 ### `FormalPowerSeriesMod.shrink`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L515)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L771)
 
 ```python
 shrink() -> None
@@ -510,7 +729,7 @@ Remove trailing coefficients that are zero modulo get_mod(), in-place.
 
 ### `FormalPowerSeriesMod.resize`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L528)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L784)
 
 ```python
 resize(n: int) -> FPS
@@ -535,7 +754,7 @@ are retained as supplied, without reducing them modulo the modulus.
 
 ### `FormalPowerSeriesMod.is_sparse`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L575)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L831)
 
 ```python
 is_sparse() -> bool
@@ -555,7 +774,7 @@ coefficients are counted; otherwise ``O(1)``.
 
 ### `FormalPowerSeriesMod.inv`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L744)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1000)
 
 ```python
 inv() -> FPS
@@ -569,7 +788,7 @@ Alias for multiplicative inverse.
 
 ### `FormalPowerSeriesMod.derivative`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L815)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1071)
 
 ```python
 derivative() -> FPS
@@ -591,7 +810,7 @@ FormalPowerSeriesMod: Derivative f'(x) where (x^n)' = n*x^(n-1)
 
 ### `FormalPowerSeriesMod.integral`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L835)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1091)
 
 ```python
 integral() -> FPS
@@ -619,7 +838,7 @@ FormalPowerSeriesMod: Integral ∫f(x)dx where ∫x^n dx = x^(n+1)/(n+1)
 
 ### `FormalPowerSeriesMod.log`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L866)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1122)
 
 ```python
 log() -> FPS
@@ -647,7 +866,7 @@ FormalPowerSeriesMod: log(f(x)) as formal power series
 
 ### `FormalPowerSeriesMod.exp`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L896)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1152)
 
 ```python
 exp() -> FPS
@@ -678,7 +897,7 @@ FormalPowerSeriesMod: exp(f(x)) as formal power series
 
 ### `FormalPowerSeriesMod.trimmed`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1171)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1427)
 
 ```python
 trimmed() -> FPS
@@ -692,7 +911,7 @@ Return a copy with trailing zero residues removed.
 
 ### `FormalPowerSeriesMod.degree`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1185)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1441)
 
 ```python
 degree() -> int
@@ -706,7 +925,7 @@ Return the degree after ignoring trailing zero residues.
 
 ### `FormalPowerSeriesMod.is_zero`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1200)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1456)
 
 ```python
 is_zero() -> bool
@@ -720,7 +939,7 @@ Return whether all coefficients are zero modulo get_mod().
 
 ### `FormalPowerSeriesMod.div_xk`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1212)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1468)
 
 ```python
 div_xk(k: int) -> FPS
@@ -742,7 +961,7 @@ Divide by x^k and discard negative-degree terms.
 
 ### `FormalPowerSeriesMod.divmod_poly`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1236)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1492)
 
 ```python
 divmod_poly(other: FPS) -> tuple[FPS, FPS]
@@ -768,7 +987,7 @@ polynomial is represented by an empty coefficient list.
 
 ### `FormalPowerSeriesMod.gcd_transform`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1305)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1561)
 
 ```python
 FormalPowerSeriesMod.gcd_transform(left: FPS, right: FPS) -> tuple[FPS, tuple[FPS, FPS, FPS, FPS]]
@@ -799,7 +1018,7 @@ otherwise O(n**2).
 
 ### `FormalPowerSeriesMod.gcd`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1342)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1598)
 
 ```python
 gcd(other: FPS) -> FPS
@@ -825,7 +1044,7 @@ is the multiplication cost, up to O(n**2) without NTT capacity.
 
 ### `FormalPowerSeriesMod.pow_mod`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1372)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1628)
 
 ```python
 pow_mod(exponent: int, mod_poly: FPS) -> FPS
@@ -862,7 +1081,7 @@ require only scanning the modulus.
 
 ### `FormalPowerSeriesMod.inv_mod_poly`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1420)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1676)
 
 ```python
 inv_mod_poly(mod_poly: FPS) -> FPS | None
@@ -900,7 +1119,7 @@ is the multiplication cost, up to O(n**2) without NTT capacity.
 
 ### `FormalPowerSeriesMod.compose`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1610)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1866)
 
 ```python
 compose(other: FPS) -> FPS
@@ -934,7 +1153,7 @@ up to O(n**3), where M(n) is the cost of polynomial multiplication.
 
 ### `FormalPowerSeriesMod.compositional_inverse`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1646)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1902)
 
 ```python
 compositional_inverse() -> FPS
@@ -968,7 +1187,7 @@ characteristic. Its divisor has constant term self[1].
 
 ### `FormalPowerSeriesMod.sqrt`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1691)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1947)
 
 ```python
 sqrt() -> FPS
@@ -1003,7 +1222,7 @@ O(n) in characteristic two.
 
 ### `FormalPowerSeriesMod.__len__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L397)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L653)
 
 ```python
 __len__() -> int
@@ -1011,7 +1230,7 @@ __len__() -> int
 
 ### `FormalPowerSeriesMod.__str__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L400)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L656)
 
 ```python
 __str__() -> str
@@ -1019,7 +1238,7 @@ __str__() -> str
 
 ### `FormalPowerSeriesMod.__getitem__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L487)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L743)
 
 ```python
 __getitem__(key: int | slice) -> int | FPS
@@ -1027,7 +1246,7 @@ __getitem__(key: int | slice) -> int | FPS
 
 ### `FormalPowerSeriesMod.__setitem__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L496)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L752)
 
 ```python
 __setitem__(key: int, value: int) -> None
@@ -1035,7 +1254,7 @@ __setitem__(key: int, value: int) -> None
 
 ### `FormalPowerSeriesMod.__pos__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L553)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L809)
 
 ```python
 __pos__() -> FPS
@@ -1043,7 +1262,7 @@ __pos__() -> FPS
 
 ### `FormalPowerSeriesMod.__neg__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L556)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L812)
 
 ```python
 __neg__() -> FPS
@@ -1051,7 +1270,7 @@ __neg__() -> FPS
 
 ### `FormalPowerSeriesMod.__add__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L559)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L815)
 
 ```python
 __add__(other: int | FPS) -> FPS
@@ -1059,7 +1278,7 @@ __add__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__radd__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L564)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L820)
 
 ```python
 __radd__(other: int | FPS) -> FPS
@@ -1067,7 +1286,7 @@ __radd__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__sub__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L567)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L823)
 
 ```python
 __sub__(other: int | FPS) -> FPS
@@ -1075,7 +1294,7 @@ __sub__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__rsub__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L572)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L828)
 
 ```python
 __rsub__(other: int | FPS) -> FPS
@@ -1083,7 +1302,7 @@ __rsub__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__mul__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L589)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L845)
 
 ```python
 __mul__(other: int | FPS) -> FPS
@@ -1120,7 +1339,7 @@ FormalPowerSeriesMod: Product of self and other
 
 ### `FormalPowerSeriesMod.__rmul__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L634)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L890)
 
 ```python
 __rmul__(other: int | FPS) -> FPS
@@ -1128,7 +1347,7 @@ __rmul__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__invert__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L647)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L903)
 
 ```python
 __invert__() -> FPS
@@ -1160,7 +1379,7 @@ FormalPowerSeriesMod: Inverse g such that f * g ≡ 1 (mod x^n)
 
 ### `FormalPowerSeriesMod.__truediv__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L756)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1012)
 
 ```python
 __truediv__(other: int | FPS) -> FPS
@@ -1196,7 +1415,7 @@ FormalPowerSeriesMod: Quotient f/g
 
 ### `FormalPowerSeriesMod.__rtruediv__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L807)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1063)
 
 ```python
 __rtruediv__(other: int | FPS) -> FPS
@@ -1204,7 +1423,7 @@ __rtruediv__(other: int | FPS) -> FPS
 
 ### `FormalPowerSeriesMod.__pow__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L963)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1219)
 
 ```python
 __pow__(k: int) -> FPS
@@ -1243,7 +1462,7 @@ FormalPowerSeriesMod: f(x)^k as formal power series
 
 ### `FormalPowerSeriesMod.__floordiv__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1073)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1329)
 
 ```python
 __floordiv__(other: int | FPS) -> FPS
@@ -1280,7 +1499,7 @@ FormalPowerSeriesMod: Quotient q where f = q*g + r and deg(r) < deg(g)
 
 ### `FormalPowerSeriesMod.__rfloordiv__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1136)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1392)
 
 ```python
 __rfloordiv__(other: int) -> FPS
@@ -1288,7 +1507,7 @@ __rfloordiv__(other: int) -> FPS
 
 ### `FormalPowerSeriesMod.__mod__`
 
-[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1139)
+[FormalPowerSeriesMod methods](#formalpowerseriesmod-methods) · [Source](../polynomial.py#L1395)
 
 ```python
 __mod__(other: int | FPS) -> FPS
@@ -1324,7 +1543,7 @@ FormalPowerSeriesMod: Remainder r where f = q*g + r and deg(r) < deg(g)
 
 ## `polynomial_product`
 
-[Source](../polynomial.py#L1777) · [Library Checker · product_of_polynomial_sequence](../../../test/library_checker/product_of_polynomial_sequence.test.py)
+[Source](../polynomial.py#L2033) · [Library Checker · product_of_polynomial_sequence](../../../test/library_checker/product_of_polynomial_sequence.test.py)
 
 Compute product of multiple polynomials efficiently.
 
@@ -1371,33 +1590,34 @@ polynomial_product([FormalPowerSeriesMod([1, 1]), FormalPowerSeriesMod([1, 1])])
 
 ## `coefficient_of_rational_polynomial`
 
-[Source](../polynomial.py#L1837)
+[Source](../polynomial.py#L2093)
 
-Find k-th coefficient of rational function P(x)/Q(x).
+Find a coefficient of P(x)/Q(x) or sum coefficients over optional bits.
 
 ```python
-coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int) -> int
+coefficient_of_rational_polynomial(numer: FPS, denom: FPS, k: int, *, free_bits: int = 0) -> int
 ```
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `numer` | `FPS` | Numerator polynomial P(x) |
 | `denom` | `FPS` | Denominator polynomial Q(x) with invertible constant term. |
-| `k` | `int` | Non-negative index of coefficient to find |
+| `k` | `int` | Largest nonnegative index to include. |
+| `free_bits` | `int` | Submask of k. Each marked bit may independently be cleared. |
 
 **Returns**
 
-int: Coefficient of x^k in P(x)/Q(x), reduced modulo
-FormalPowerSeriesMod.get_mod().
+Sum modulo FormalPowerSeriesMod.get_mod(). By default only index k
+contributes. With ``free_bits=k``, every submask of k contributes.
 
 | Exception | Description |
 | --- | --- |
-| `ValueError` | If k is negative or Q(0) is not invertible modulo the modulus. |
+| `ValueError` | If k is negative, free_bits is not a submask of k or Q(0) is not invertible. |
 
 **Notes**
 
 - Uses Bostan-Mori algorithm for efficient computation
-- Does not compute the full power series, only the k-th coefficient
+- Each optional bit adds the even and odd subsequences in one step.
 - Requires Q(0) to be invertible; it need not equal one.
 - Uses the configured prime modulus; polynomial products fall back to
   quadratic multiplication if NTT capacity is insufficient.
@@ -1415,11 +1635,13 @@ where d = max(len(numer), len(denom)).
 from cplib.mathematics import FormalPowerSeriesMod, coefficient_of_rational_polynomial
 
 coefficient_of_rational_polynomial(FormalPowerSeriesMod([1]), FormalPowerSeriesMod([1, -1]), 4)  # => 1
+# 1/(1-x)^2 has coefficient i+1. The submasks of 5 are 0, 1, 4, 5.
+coefficient_of_rational_polynomial(FormalPowerSeriesMod([1]), FormalPowerSeriesMod([1, -2, 1]), 5, free_bits=5)  # => 14
 ```
 
 ## `multipoint_evaluation`
 
-[Source](../polynomial.py#L1892) · [Library Checker · multipoint_evaluation](../../../test/library_checker/multipoint_evaluation.test.py)
+[Source](../polynomial.py#L2157) · [Library Checker · multipoint_evaluation](../../../test/library_checker/multipoint_evaluation.test.py)
 
 Evaluate polynomial at multiple points.
 
@@ -1457,7 +1679,7 @@ multipoint_evaluation(FormalPowerSeriesMod([1, 2]), [0, 1, 2])  # => [1, 3, 5]
 
 ## `polynomial_interpolation`
 
-[Source](../polynomial.py#L1935) · [Library Checker · polynomial_interpolation](../../../test/library_checker/polynomial_interpolation.test.py)
+[Source](../polynomial.py#L2200) · [Library Checker · polynomial_interpolation](../../../test/library_checker/polynomial_interpolation.test.py)
 
 Find polynomial through given points.
 
@@ -1499,7 +1721,7 @@ polynomial_interpolation([0, 1, 2], [1, 2, 5]).coef  # => [1, 0, 1]
 
 ## `polynomial_shift_sampling`
 
-[Source](../polynomial.py#L1991) · [Library Checker · shift_of_sampling_points_of_polynomial](../../../test/library_checker/shift_of_sampling_points_of_polynomial.test.py)
+[Source](../polynomial.py#L2256) · [Library Checker · shift_of_sampling_points_of_polynomial](../../../test/library_checker/shift_of_sampling_points_of_polynomial.test.py)
 
 Evaluate polynomial at shifted consecutive points using sampling.
 
@@ -1562,7 +1784,7 @@ polynomial_shift_sampling(5, 2, [1, 2, 5, 10, 17], 2)  # => [5, 10]
 
 ## `sum_of_exponential_times_polynomial`
 
-[Source](../polynomial.py#L2223) · [Library Checker · sum_of_exponential_times_polynomial](../../../test/library_checker/sum_of_exponential_times_polynomial.test.py) · [Library Checker · sum_of_exponential_times_polynomial_limit](../../../test/library_checker/sum_of_exponential_times_polynomial_limit.test.py)
+[Source](../polynomial.py#L2372) · [Library Checker · sum_of_exponential_times_polynomial](../../../test/library_checker/sum_of_exponential_times_polynomial.test.py) · [Library Checker · sum_of_exponential_times_polynomial_limit](../../../test/library_checker/sum_of_exponential_times_polynomial_limit.test.py)
 
 Compute a finite exponential-polynomial sum or its generating function.
 
@@ -1614,7 +1836,7 @@ sum_of_exponential_times_polynomial(r=2, d=1, n=4)  # 0 + 2 + 8 + 24  => 34
 
 ## `polynomial_shift`
 
-[Source](../polynomial.py#L2287) · [Library Checker · polynomial_taylor_shift](../../../test/library_checker/polynomial_taylor_shift.test.py)
+[Source](../polynomial.py#L2551) · [Library Checker · polynomial_taylor_shift](../../../test/library_checker/polynomial_taylor_shift.test.py)
 
 Compute Taylor shift P(x+c).
 
@@ -1657,7 +1879,7 @@ polynomial_shift(FormalPowerSeriesMod([1, 2]), 3).coef  # => [7, 2]
 
 ## `polynomial_roots`
 
-[Source](../polynomial.py#L2349) · [Library Checker · polynomial_root_finding](../../../test/library_checker/polynomial_root_finding.test.py)
+[Source](../polynomial.py#L2613) · [Library Checker · polynomial_root_finding](../../../test/library_checker/polynomial_root_finding.test.py)
 
 Find all roots of a polynomial over F_p.
 

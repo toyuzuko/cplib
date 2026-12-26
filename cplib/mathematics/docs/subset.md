@@ -10,7 +10,7 @@
 
 ## `bitmask_from_indices`
 
-[Source](../subset.py#L21) · [AOJ · ITP2_10_D](../../../test/aoj/ITP2_10_D.test.py) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py)
+[Source](../subset.py#L19) · [AOJ · ITP2_10_D](../../../test/aoj/ITP2_10_D.test.py) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py)
 
 Build a bit mask whose listed bit positions are set.
 
@@ -42,7 +42,7 @@ bitmask_from_indices([0, 2, 4])  # => 21
 
 ## `bitmask_indices`
 
-[Source](../subset.py#L52) · [AOJ · ITP2_11_A](../../../test/aoj/ITP2_11_A.test.py) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py) · [AOJ · ITP2_11_D](../../../test/aoj/ITP2_11_D.test.py)
+[Source](../subset.py#L50) · [AOJ · ITP2_11_A](../../../test/aoj/ITP2_11_A.test.py) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py) · [AOJ · ITP2_11_D](../../../test/aoj/ITP2_11_D.test.py)
 
 Enumerate set bit positions in ascending order.
 
@@ -74,7 +74,7 @@ list(bitmask_indices(21))  # => [0, 2, 4]
 
 ## `format_bitmask`
 
-[Source](../subset.py#L83) · [AOJ · ITP2_10_A](../../../test/aoj/ITP2_10_A.test.py) · [AOJ · ITP2_10_B](../../../test/aoj/ITP2_10_B.test.py)
+[Source](../subset.py#L81) · [AOJ · ITP2_10_A](../../../test/aoj/ITP2_10_A.test.py) · [AOJ · ITP2_10_B](../../../test/aoj/ITP2_10_B.test.py)
 
 Format the low ``width`` bits of ``value`` as a fixed-width binary string.
 
@@ -110,7 +110,7 @@ format_bitmask(5, 4)  # => '0101'
 
 ## `enumerate_bitmasks`
 
-[Source](../subset.py#L112) · [AOJ · ITP2_11_A](../../../test/aoj/ITP2_11_A.test.py)
+[Source](../subset.py#L110) · [AOJ · ITP2_11_A](../../../test/aoj/ITP2_11_A.test.py)
 
 Enumerate all masks on ``width`` bits in ascending integer order.
 
@@ -142,7 +142,7 @@ list(enumerate_bitmasks(2))  # => [0, 1, 2, 3]
 
 ## `enumerate_subsets_ascending`
 
-[Source](../subset.py#L141) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py)
+[Source](../subset.py#L139) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py)
 
 Enumerate all subsets of a bit mask in ascending integer order.
 
@@ -174,7 +174,7 @@ list(enumerate_subsets_ascending(5))  # => [0, 1, 4, 5]
 
 ## `enumerate_supersets`
 
-[Source](../subset.py#L174) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py)
+[Source](../subset.py#L172) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py)
 
 Enumerate all supersets of ``mask`` within ``width`` bits in ascending order.
 
@@ -210,7 +210,7 @@ list(enumerate_supersets(1, 2))  # => [1, 3]
 
 ## `enumerate_combinations`
 
-[Source](../subset.py#L208) · [AOJ · ITP2_11_D](../../../test/aoj/ITP2_11_D.test.py)
+[Source](../subset.py#L206) · [AOJ · ITP2_11_D](../../../test/aoj/ITP2_11_D.test.py)
 
 Enumerate ``size``-element combinations as masks in ascending integer order.
 
@@ -246,7 +246,7 @@ list(enumerate_combinations(4, 2))  # => [3, 5, 6, 9, 10, 12]
 
 ## `BitFlagSet`
 
-[Methods](#bitflagset-methods) · [Source](../subset.py#L249) · [AOJ · ITP2_10_A](../../../test/aoj/ITP2_10_A.test.py) · [AOJ · ITP2_10_C](../../../test/aoj/ITP2_10_C.test.py) · [AOJ · ITP2_10_D](../../../test/aoj/ITP2_10_D.test.py)
+[Methods](#bitflagset-methods) · [Source](../subset.py#L247) · [AOJ · ITP2_10_A](../../../test/aoj/ITP2_10_A.test.py) · [AOJ · ITP2_10_C](../../../test/aoj/ITP2_10_C.test.py) · [AOJ · ITP2_10_D](../../../test/aoj/ITP2_10_D.test.py)
 
 Mutable fixed-width bit flag set backed by one Python integer.
 
@@ -313,7 +313,7 @@ flags.test(2), flags.value  # => (True, 4)
 
 ### `BitFlagSet.test`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L306)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L304)
 
 ```python
 test(index: int) -> bool
@@ -331,7 +331,7 @@ Return whether a bit is set.
 
 ### `BitFlagSet.set_bit`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L322)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L320)
 
 ```python
 set_bit(index: int) -> None
@@ -353,7 +353,7 @@ Set one bit.
 
 ### `BitFlagSet.clear_bit`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L341)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L339)
 
 ```python
 clear_bit(index: int) -> None
@@ -375,7 +375,7 @@ Clear one bit.
 
 ### `BitFlagSet.flip_bit`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L360)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L358)
 
 ```python
 flip_bit(index: int) -> None
@@ -397,7 +397,7 @@ Flip one bit.
 
 ### `BitFlagSet.set_mask`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L379)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L377)
 
 ```python
 set_mask(mask: int) -> None
@@ -419,7 +419,7 @@ Set all bits contained in ``mask``.
 
 ### `BitFlagSet.clear_mask`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L398)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L396)
 
 ```python
 clear_mask(mask: int) -> None
@@ -441,7 +441,7 @@ Clear all bits contained in ``mask``.
 
 ### `BitFlagSet.flip_mask`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L417)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L415)
 
 ```python
 flip_mask(mask: int) -> None
@@ -463,7 +463,7 @@ Flip all bits contained in ``mask``.
 
 ### `BitFlagSet.all`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L436)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L434)
 
 ```python
 all(mask: int | None = None) -> bool
@@ -481,7 +481,7 @@ Return whether all selected bits are set.
 
 ### `BitFlagSet.any`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L454)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L452)
 
 ```python
 any(mask: int | None = None) -> bool
@@ -499,7 +499,7 @@ Return whether any selected bit is set.
 
 ### `BitFlagSet.none`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L472)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L470)
 
 ```python
 none(mask: int | None = None) -> bool
@@ -517,7 +517,7 @@ Return whether no selected bit is set.
 
 ### `BitFlagSet.count`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L490)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L488)
 
 ```python
 count(mask: int | None = None) -> int
@@ -535,7 +535,7 @@ Count set bits among selected bits.
 
 ### `BitFlagSet.val`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L508)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L506)
 
 ```python
 val(mask: int | None = None) -> int
@@ -553,7 +553,7 @@ Return the integer value of selected bits.
 
 ### `BitFlagSet.complement_value`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L526)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L524)
 
 ```python
 complement_value() -> int
@@ -567,7 +567,7 @@ Return the bitwise complement within the fixed width.
 
 ### `BitFlagSet.logical_left_shift_value`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L538)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L536)
 
 ```python
 logical_left_shift_value(shift: int = 1) -> int
@@ -589,7 +589,7 @@ Return the fixed-width logical left shift result.
 
 ### `BitFlagSet.logical_right_shift_value`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L560)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L558)
 
 ```python
 logical_right_shift_value(shift: int = 1) -> int
@@ -611,7 +611,7 @@ Return the logical right shift result.
 
 ### `BitFlagSet.to_binary`
 
-[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L580)
+[BitFlagSet methods](#bitflagset-methods) · [Source](../subset.py#L578)
 
 ```python
 to_binary() -> str
@@ -627,7 +627,7 @@ Return the current state as a fixed-width binary string.
 
 ## `BitwiseAndConvolution`
 
-[Methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L596)
+[Methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L594)
 
 Bitwise AND convolution using zeta/mobius transforms.
 
@@ -669,7 +669,7 @@ BitwiseAndConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])  # => [4, 6, 0,
 
 ### `BitwiseAndConvolution.set_mod`
 
-[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L620)
+[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L618)
 
 ```python
 BitwiseAndConvolution.set_mod(mod: int) -> None
@@ -691,7 +691,7 @@ Set modulus for all subset convolution operations.
 
 ### `BitwiseAndConvolution.get_mod`
 
-[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L641)
+[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L639)
 
 ```python
 BitwiseAndConvolution.get_mod() -> int
@@ -705,7 +705,7 @@ Get current modulus.
 
 ### `BitwiseAndConvolution.zeta`
 
-[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L654)
+[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L652)
 
 ```python
 BitwiseAndConvolution.zeta(n: int, arr: list[int]) -> list[int]
@@ -744,7 +744,7 @@ BitwiseAndConvolution.zeta(2, [1, 2, 3, 4])  # => [10, 6, 7, 4]
 
 ### `BitwiseAndConvolution.mobius`
 
-[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L696)
+[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L694)
 
 ```python
 BitwiseAndConvolution.mobius(n: int, arr: list[int]) -> list[int]
@@ -780,7 +780,7 @@ BitwiseAndConvolution.mobius(2, [10, 6, 7, 4])  # => [1, 2, 3, 4]
 
 ### `BitwiseAndConvolution.convolution`
 
-[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L735)
+[BitwiseAndConvolution methods](#bitwiseandconvolution-methods) · [Source](../subset.py#L733)
 
 ```python
 BitwiseAndConvolution.convolution(n: int, arr1: list[int], arr2: list[int]) -> list[int]
@@ -823,7 +823,7 @@ BitwiseAndConvolution.convolution(2, [1, 2, 3, 4], [5, 6, 7, 8])  # => [103, 52,
 
 ## `BitwiseOrConvolution`
 
-[Methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L776)
+[Methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L774)
 
 Bitwise OR convolution using zeta/mobius transforms.
 
@@ -865,7 +865,7 @@ BitwiseOrConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])  # => [0, 3, 0, 
 
 ### `BitwiseOrConvolution.set_mod`
 
-[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L800)
+[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L798)
 
 ```python
 BitwiseOrConvolution.set_mod(mod: int) -> None
@@ -887,7 +887,7 @@ Set modulus for all subset convolution operations.
 
 ### `BitwiseOrConvolution.get_mod`
 
-[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L821)
+[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L819)
 
 ```python
 BitwiseOrConvolution.get_mod() -> int
@@ -901,7 +901,7 @@ Get current modulus.
 
 ### `BitwiseOrConvolution.zeta`
 
-[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L834)
+[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L832)
 
 ```python
 BitwiseOrConvolution.zeta(n: int, arr: list[int]) -> list[int]
@@ -940,7 +940,7 @@ BitwiseOrConvolution.zeta(2, [1, 2, 3, 4])  # => [1, 3, 4, 10]
 
 ### `BitwiseOrConvolution.mobius`
 
-[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L876)
+[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L874)
 
 ```python
 BitwiseOrConvolution.mobius(n: int, arr: list[int]) -> list[int]
@@ -979,7 +979,7 @@ BitwiseOrConvolution.mobius(2, [1, 3, 4, 10])  # => [1, 2, 3, 4]
 
 ### `BitwiseOrConvolution.convolution`
 
-[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L918)
+[BitwiseOrConvolution methods](#bitwiseorconvolution-methods) · [Source](../subset.py#L916)
 
 ```python
 BitwiseOrConvolution.convolution(n: int, arr1: list[int], arr2: list[int]) -> list[int]
@@ -1022,7 +1022,7 @@ BitwiseOrConvolution.convolution(2, [1, 2, 3, 4], [5, 6, 7, 8])  # => [5, 28, 43
 
 ## `BitwiseXorConvolution`
 
-[Methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L959) · [Library Checker · bitwise_xor_convolution](../../../test/library_checker/bitwise_xor_convolution.test.py)
+[Methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L957) · [Library Checker · bitwise_xor_convolution](../../../test/library_checker/bitwise_xor_convolution.test.py)
 
 Bitwise XOR convolution using Walsh-Hadamard transform.
 
@@ -1063,7 +1063,7 @@ BitwiseXorConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])  # => [2, 1, 4,
 
 ### `BitwiseXorConvolution.set_mod`
 
-[BitwiseXorConvolution methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L983)
+[BitwiseXorConvolution methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L981)
 
 ```python
 BitwiseXorConvolution.set_mod(mod: int) -> None
@@ -1085,7 +1085,7 @@ Set modulus for all subset convolution operations.
 
 ### `BitwiseXorConvolution.get_mod`
 
-[BitwiseXorConvolution methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L1004)
+[BitwiseXorConvolution methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L1002)
 
 ```python
 BitwiseXorConvolution.get_mod() -> int
@@ -1099,10 +1099,10 @@ Get current modulus.
 
 ### `BitwiseXorConvolution.hadamard`
 
-[BitwiseXorConvolution methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L1017)
+[BitwiseXorConvolution methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L1015)
 
 ```python
-BitwiseXorConvolution.hadamard(n: int, arr: list[int]) -> list[int]
+BitwiseXorConvolution.hadamard(n: int, arr: list[int], *, mod: int | None = None) -> list[int]
 ```
 
 Compute Walsh-Hadamard transform.
@@ -1111,8 +1111,9 @@ Compute Walsh-Hadamard transform.
 | --- | --- | --- |
 | `n` | `int` | Number of bits. |
 | `arr` | `list[int]` | Input array of length 2^n. |
+| `mod` | `int \| None` | Optional positive modulus for this call only. |
 
-**Returns** — Walsh-Hadamard transform of the input array, reduced modulo get_mod().
+**Returns** — Walsh-Hadamard transform reduced modulo mod, defaulting to get_mod().
 
 **Notes**
 
@@ -1123,7 +1124,7 @@ H_n = [[H_{n-1}, H_{n-1}], [H_{n-1}, -H_{n-1}]]
 
 | Exception | Description |
 | --- | --- |
-| `ValueError` | If n is negative or an input length differs from 2**n. |
+| `ValueError` | If n is negative, the length differs from 2**n or mod is not positive. |
 
 **Examples**
 
@@ -1139,7 +1140,7 @@ BitwiseXorConvolution.hadamard(2, [1, 2, 3, 4])  # => [10, 998244351, 998244349,
 
 ### `BitwiseXorConvolution.convolution`
 
-[BitwiseXorConvolution methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L1058)
+[BitwiseXorConvolution methods](#bitwisexorconvolution-methods) · [Source](../subset.py#L1060)
 
 ```python
 BitwiseXorConvolution.convolution(n: int, arr1: list[int], arr2: list[int]) -> list[int]
@@ -1182,7 +1183,7 @@ BitwiseXorConvolution.convolution(2, [1, 2, 3, 4], [5, 6, 7, 8])  # => [70, 68, 
 
 ## `enumerate_subsets_descending`
 
-[Source](../subset.py#L1105)
+[Source](../subset.py#L1107)
 
 Enumerate all subsets of a bit mask in descending integer order.
 
@@ -1217,9 +1218,9 @@ list(enumerate_subsets_descending(5))  # 5 = 0b101  => [5, 4, 1, 0]
 
 ## `SubsetConvolution`
 
-[Methods](#subsetconvolution-methods) · [Source](../subset.py#L1141) · [Library Checker · subset_convolution](../../../test/library_checker/subset_convolution.test.py)
+[Methods](#subsetconvolution-methods) · [Source](../subset.py#L1143) · [Library Checker · exp_of_set_power_series](../../../test/library_checker/exp_of_set_power_series.test.py) · [Library Checker · log_of_set_power_series](../../../test/library_checker/log_of_set_power_series.test.py) · [Library Checker · subset_convolution](../../../test/library_checker/subset_convolution.test.py)
 
-Subset convolution using ranked zeta/mobius transforms.
+Subset convolution and set power series exponential and logarithm.
 
 Computes convolution over disjoint union operation:
 result[i] = sum over all j,k where (j ∩ k = ∅ and j ∪ k = i) of arr1[j] * arr2[k]
@@ -1254,10 +1255,12 @@ SubsetConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])  # => [0, 1, 0, 3]
 | [`set_mod`](#subsetconvolutionset_mod) | Set modulus for all subset convolution operations. | O(1) |
 | [`get_mod`](#subsetconvolutionget_mod) | Get current modulus. | O(1) |
 | [`convolution`](#subsetconvolutionconvolution) | Compute subset convolution of two arrays. | ``O(n^2 2^n)`` |
+| [`exp`](#subsetconvolutionexp) | Sum products of block weights over all partitions of each mask. | O((n + 1)^2 2^n) |
+| [`log`](#subsetconvolutionlog) | Recover block weights from partition sums by inverting exp. | O((n + 1)^2 2^n) |
 
 ### `SubsetConvolution.set_mod`
 
-[SubsetConvolution methods](#subsetconvolution-methods) · [Source](../subset.py#L1165)
+[SubsetConvolution methods](#subsetconvolution-methods) · [Source](../subset.py#L1167)
 
 ```python
 SubsetConvolution.set_mod(mod: int) -> None
@@ -1279,7 +1282,7 @@ Set modulus for all subset convolution operations.
 
 ### `SubsetConvolution.get_mod`
 
-[SubsetConvolution methods](#subsetconvolution-methods) · [Source](../subset.py#L1186)
+[SubsetConvolution methods](#subsetconvolution-methods) · [Source](../subset.py#L1188)
 
 ```python
 SubsetConvolution.get_mod() -> int
@@ -1293,7 +1296,7 @@ Get current modulus.
 
 ### `SubsetConvolution.convolution`
 
-[SubsetConvolution methods](#subsetconvolution-methods) · [Source](../subset.py#L1251)
+[SubsetConvolution methods](#subsetconvolution-methods) · [Source](../subset.py#L1264)
 
 ```python
 SubsetConvolution.convolution(n: int, arr1: list[int], arr2: list[int]) -> list[int]
@@ -1333,3 +1336,73 @@ SubsetConvolution.convolution(2, [1, 2, 3, 4], [5, 6, 7, 8])  # => [5, 16, 22, 6
 **Time** — ``O(n^2 2^n)``
 
 **Space** — O((n + 1) 2^n)
+
+### `SubsetConvolution.exp`
+
+[SubsetConvolution methods](#subsetconvolution-methods) · [Source](../subset.py#L1303)
+
+```python
+SubsetConvolution.exp(n: int, arr: list[int]) -> list[int]
+```
+
+Sum products of block weights over all partitions of each mask.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n` | `int` | Number of bits. |
+| `arr` | `list[int]` | Block weights indexed by mask, with zero empty coefficient. |
+
+**Returns** — Set power series exponential modulo get_mod(). The empty partition contributes one.
+
+**Notes** — No factorial inverses are needed, even for composite moduli.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n is negative, the length differs from 2**n or arr[0] is nonzero modulo get_mod(). |
+
+**Time** — O((n + 1)^2 2^n)
+
+**Space** — O((n + 1) 2^n)
+
+**Examples**
+
+```python
+from cplib.mathematics import SubsetConvolution
+
+SubsetConvolution.exp(2, [0, 2, 3, 5])  # => [1, 2, 3, 11]
+```
+
+### `SubsetConvolution.log`
+
+[SubsetConvolution methods](#subsetconvolution-methods) · [Source](../subset.py#L1340)
+
+```python
+SubsetConvolution.log(n: int, arr: list[int]) -> list[int]
+```
+
+Recover block weights from partition sums by inverting exp.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `n` | `int` | Number of bits. |
+| `arr` | `list[int]` | Partition sums indexed by mask, with empty coefficient one. |
+
+**Returns** — Set power series logarithm modulo get_mod(), with empty coefficient zero.
+
+**Notes** — No factorial inverses are needed, even for composite moduli.
+
+| Exception | Description |
+| --- | --- |
+| `ValueError` | If n is negative, the length differs from 2**n or arr[0] is not one modulo get_mod(). |
+
+**Time** — O((n + 1)^2 2^n)
+
+**Space** — O((n + 1) 2^n)
+
+**Examples**
+
+```python
+from cplib.mathematics import SubsetConvolution
+
+SubsetConvolution.log(2, [1, 2, 3, 11])  # => [0, 2, 3, 5]
+```

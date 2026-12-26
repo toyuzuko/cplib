@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
-from array import array
 from collections.abc import Callable, Sequence
+from copy import copy
 from operator import index
 from typing import Any, TypeVar, overload
 
+from cplib.mathematics._binary_field import BinaryField64Ops
+from cplib.mathematics.finite_field import BinaryField, BinaryField64 as BinaryField64
 from cplib.mathematics.modular import chinese_remainder_theorem
+from cplib.mathematics.subset import BitwiseXorConvolution
 
 
 class ConvolutionMod:
@@ -109,6 +112,19 @@ class ConvolutionMod:
             O(1)
         """
         return cls._mod
+
+    @classmethod
+    def get_primitive_root(cls) -> int:
+        """Return the primitive root parameter used by the current transforms.
+
+        Returns:
+            The value to pass to ``set_mod`` with ``get_mod()`` to restore
+            the same frequency order.
+
+        Time Complexity:
+            O(1)
+        """
+        return cls._root
 
     @classmethod
     def _calculate_rates(cls, root: list[int], iroot: list[int], ofs: int) -> tuple[list[int], list[int]]:
@@ -388,6 +404,106 @@ class ConvolutionMod:
         return [flat[x * width:(x + 1) * width] for x in range(height)]
 
     @classmethod
+    def _xor_rows(cls, rows: list[list[int]]) -> list[list[int]]:
+        if not rows:
+            return []
+        width = len(rows[0])
+        if not width or width & (width - 1) or any(len(row) != width for row in rows):
+            raise ValueError('expected a rectangular array of power-of-two width')
+        if width > 1 and cls._mod == 2:
+            raise ValueError('XOR width must be invertible')
+        bits = width.bit_length() - 1
+        return [BitwiseXorConvolution.hadamard(bits, row, mod=cls._mod) for row in rows]
+
+    @classmethod
+    def convolution_add_xor(cls, left: list[list[int]], right: list[list[int]]) -> list[list[int]]:
+        """Convolve by adding row indices and XORing column indices.
+
+        The product of entries at (i, a) and (j, b) contributes to
+        ``result[i + j][a ^ b]``. Both arrays have the same power-of-two
+        width. An empty input gives an empty result.
+
+        Raises:
+            ValueError: If a shape is invalid, the width is not invertible or
+                the required NTT length is unsupported.
+
+        Time Complexity:
+            O(H W log(H W + 1)) for H output rows and W columns.
+
+        Space Complexity:
+            O(H W)
+
+        Examples:
+            >>> ConvolutionMod.convolution_add_xor([[1, 2], [3, 4]], [[0, 1]])
+            [[2, 1], [4, 3]]
+        """
+        a, b = cls._xor_rows(left), cls._xor_rows(right)
+        if not a or not b:
+            return []
+        width = len(a[0])
+        if len(b[0]) != width:
+            raise ValueError('XOR widths must agree')
+        inv = pow(width, -1, cls._mod)
+        columns = [cls.convolution(list(x), list(y)) for x, y in zip(zip(*a), zip(*b))]
+        rows = cls._xor_rows([list(row) for row in zip(*columns)])
+        return [[x * inv % cls._mod for x in row] for row in rows]
+
+    @classmethod
+    def power_add_xor_coefficient(cls, rows: list[list[int]], exponent: int, degree: int) -> list[int]:
+        """Return one row of a power under addition and XOR convolution.
+
+        Entry b sums products of exponent entries whose row indices sum to
+        degree and whose column indices XOR to b. Supply a nonempty array
+        of power-of-two width. The zeroth power has just one unit at (0, 0).
+
+        Raises:
+            ValueError: If exponent or degree is negative, the shape is invalid,
+                the width is not invertible or the required NTT length is unsupported.
+
+        Time Complexity:
+            O(H W log(W + 1) + W Z log(Z + exponent + 1)) for H rows, W
+            columns and padded transform length Z.
+
+        Space Complexity:
+            O(H W + Z)
+
+        Examples:
+            >>> ConvolutionMod.power_add_xor_coefficient([[1, 0], [0, 1]], 2, 1)
+            [0, 2]
+        """
+        if not rows or exponent < 0 or degree < 0:
+            raise ValueError('expected rows and nonnegative exponent and degree')
+        transformed = cls._xor_rows(rows)
+        width = len(rows[0])
+        mod = cls._mod
+        last = (len(rows) - 1) * exponent
+        if degree > last:
+            return [0] * width
+        if exponent == 0:
+            return [1] + [0] * (width - 1)
+        if exponent == 1:
+            return [x % mod for x in rows[degree]]
+        # Work modulo x^z - 1. Only the requested coefficient must be
+        # isolated, so neither degree - z nor degree + z may lie in [0, last].
+        z = 1 << max(degree, last - degree).bit_length()
+        if z > 1 << cls._rank2:
+            raise ValueError('unsupported transform length')
+        cache: dict[tuple[int, ...], int] = {}
+        values: list[int] = []
+        for column in zip(*transformed):
+            if column not in cache:
+                a = list(column) + [0] * (z - len(column))
+                cls.butterfly(a)
+                for i, x in enumerate(a):
+                    a[i] = pow(x, exponent, mod)
+                cls.butterfly_inv(a)
+                cache[column] = a[degree]
+            values.append(cache[column])
+        inv = pow(z * width, -1, mod)
+        result = BitwiseXorConvolution.hadamard(width.bit_length() - 1, values, mod=mod)
+        return [x * inv % mod for x in result]
+
+    @classmethod
     def middle_product(cls, left: list[int], right: list[int]) -> list[int]:
         """Return sliding dot products under the current modulus.
 
@@ -470,6 +586,249 @@ class ConvolutionMod:
             a[i] *= iz
             a[i] %= cls._mod
         return a[:length]
+
+
+class RelaxedConvolutionMod:
+    """Compute a modular convolution online, one coefficient pair at a time.
+
+    Start with two empty sequences. Each call to ``append`` returns the next
+    product coefficient, which can be used to choose the next input pair.
+    The final length need not be known in advance.
+
+    Notes:
+        Keep the modulus and primitive root of ``ConvolutionMod`` unchanged
+        while using the stream. The default modulus supports up to ``2**23`` pairs.
+
+    Time Complexity:
+        O(n log²(n + 1)) in total for n pairs.
+
+    Space Complexity:
+        O(n) for the inputs, pending sums and cached transforms.
+
+    Examples:
+        >>> rc = RelaxedConvolutionMod()
+        >>> [rc.append(a, b) for a, b in [(1, 4), (2, 5), (3, 6)]]
+        [4, 13, 28]
+    """
+
+    _BLOCK = 64
+
+    def __init__(self) -> None:
+        self._mod = ConvolutionMod.get_mod()
+        self._root = ConvolutionMod.get_primitive_root()
+        self._a: list[int] = []
+        self._b: list[int] = []
+        self._pending: list[int] = []
+        self._prefix: dict[int, tuple[list[int], list[int]]] = {}
+
+    def append(self, a: int, b: int) -> int:
+        """Append two coefficients and return the product coefficient at their index.
+
+        Args:
+            a: Next coefficient of the first sequence.
+            b: Next coefficient of the second sequence.
+
+        Returns:
+            ``sum(a[i] * b[n-i] for i in range(n+1)) % mod`` at zero-based index n.
+
+        Raises:
+            ValueError: If the modulus or primitive root changed, or a required
+                transform exceeds the supported length. The pair is not added.
+
+        Time Complexity:
+            O(log²(n + 2)) amortized, O((n + 1) log(n + 2)) worst case.
+        """
+        mod = self._mod
+        if mod != ConvolutionMod.get_mod() or self._root != ConvolutionMod.get_primitive_root():
+            raise ValueError('the convolution modulus and primitive root must match the initial settings')
+        a, b = a % mod, b % mod
+        left, right = self._a, self._b
+        n = len(left)
+        offset = n % self._BLOCK
+        if n and offset == 0:
+            self._accumulate(n)
+        left.append(a)
+        right.append(b)
+
+        if n < self._BLOCK:
+            total = 0
+            for i in range(n + 1):
+                total = (total + left[i] * right[n - i]) % mod
+            return total
+
+        # Only pairs with one index in the current short block remain.
+        # The two orientations are disjoint after the first block.
+        total = self._pending[n - len(self._pending)]
+        for i in range(offset + 1):
+            total = (total + left[i] * right[n - i] + right[i] * left[n - i]) % mod
+        return total
+
+    def _accumulate(self, n: int) -> None:
+        # At the midpoint n of [n-k, n+k), account for all pairs with
+        # max(i, j) in the left half and i+j in the right half. Each pair
+        # crossing a block boundary has exactly one such dyadic split.
+        k = n & -n
+        size = 2 * k
+        mod = self._mod
+        x = self._a[n - k:] + [0] * k
+        y = self._b[n - k:] + [0] * k
+        ConvolutionMod.butterfly(x)
+        ConvolutionMod.butterfly(y)
+        if n == k:
+            # Both indices are in [0, k). In bit-reversed order the first
+            # k frequencies are exactly the length-k NTT of that prefix.
+            self._prefix[k] = x[:k], y[:k]
+            self._pending = [0] * k  # Covers product coefficients [k, 2k).
+            for i in range(size):
+                x[i] = x[i] * y[i] % mod
+        else:
+            # n >= 3k, so the other index is in [0, 2k), disjoint from
+            # [n-k, n). Combine both orientations before the inverse NTT.
+            a, b = self._prefix[size]
+            for i in range(size):
+                x[i] = (x[i] * b[i] + y[i] * a[i]) % mod
+        ConvolutionMod.butterfly_inv(x)
+        # Terms that wrap modulo X^(2k) - 1 land in the unused lower half.
+        scale = pow(size, -1, mod)
+        pending = self._pending
+        start = n - len(pending)
+        for i in range(k):
+            pending[start + i] += x[k + i] * scale % mod
+
+
+class SemiRelaxedConvolutionMod:
+    """Convolve a stream of coefficients with a fixed sequence modulo a prime.
+
+    Pass the known sequence as ``kernel``, then call ``append`` once per
+    coefficient of the other sequence. The kernel is zero outside its range.
+    Use ``new_stream()`` to reuse its transforms with independent inputs.
+
+    Notes:
+        Keep the modulus and primitive root of ``ConvolutionMod`` fixed.
+        Kernels of length at most 64 use direct sums. Longer kernels need
+        transforms of at most twice the next power of two covering m - 1,
+        where m is the kernel length.
+
+    Time Complexity:
+        O(m + n log²(min(m, n) + 2)) for a kernel of length m and n inputs.
+
+    Space Complexity:
+        O(m + 1) even if the stream is longer than the kernel.
+
+    Examples:
+        >>> rc = SemiRelaxedConvolutionMod([2, 3])
+        >>> [rc.append(x) for x in (1, 4, 5, 0)]
+        [2, 11, 22, 15]
+        >>> rc.new_stream().append(7)
+        14
+    """
+
+    _BLOCK = 64
+
+    def __init__(self, kernel: Sequence[int]) -> None:
+        """
+        Args:
+            kernel: Fixed coefficients starting at degree zero. Copied on
+                construction. An empty kernel gives zero for every input.
+
+        Time Complexity:
+            O(m + 1).
+        """
+        self._mod = ConvolutionMod.get_mod()
+        self._root = ConvolutionMod.get_primitive_root()
+        self._kernel = [x % self._mod for x in kernel]
+        self._spectra: dict[int, list[int]] = {}
+        self._values: list[int] = []
+        # One window covers every possible positive lag of the kernel.
+        m = len(self._kernel)
+        width = 1 << (m - 2).bit_length() if m > self._BLOCK else 0
+        self._pending = [0] * width
+
+    def new_stream(self) -> SemiRelaxedConvolutionMod:
+        """Start an independent stream sharing the kernel and its cached transforms.
+
+        Returns:
+            An empty stream with the same kernel and transform settings.
+
+        Time Complexity:
+            O(m + 1).
+        """
+        other = copy(self)
+        other._values = []
+        other._pending = [0] * len(self._pending)
+        return other
+
+    def append(self, value: int) -> int:
+        """Append one input coefficient and return the next product coefficient.
+
+        Args:
+            value: Next coefficient of the input sequence x.
+
+        Returns:
+            The sum of ``kernel[j] * x[n-j]`` over valid indices j, modulo
+            the initial prime, at zero-based input index n.
+
+        Raises:
+            ValueError: If the modulus or primitive root changed, or a required
+                transform exceeds the supported length. The input is not added.
+
+        Time Complexity:
+            O(log²(m + 2)) amortized, O((m + 1) log(m + 2)) worst case.
+        """
+        mod = self._mod
+        if mod != ConvolutionMod.get_mod() or self._root != ConvolutionMod.get_primitive_root():
+            raise ValueError('the convolution modulus and primitive root must match the initial settings')
+        value %= mod
+        kernel, values, pending = self._kernel, self._values, self._pending
+        if not pending:
+            values.append(value)
+            if len(values) > len(kernel):
+                values.pop(0)
+            count = len(values)
+            total = 0
+        else:
+            n = len(values)
+            if n and n % self._BLOCK == 0:
+                self._accumulate(n)
+                if n == len(pending):
+                    # All contributions to the next window are now in pending.
+                    values.clear()
+                    n = 0
+            values.append(value)
+            total = pending[n]
+            pending[n] = 0
+            count = n % self._BLOCK + 1
+        for j in range(count):
+            total = (total + kernel[j] * values[-1 - j]) % mod
+        return total
+
+    def _accumulate(self, n: int) -> None:
+        # Transfer inputs [n-k, n) to outputs [n, n+k) once, at the
+        # midpoint of their dyadic interval. Only lags below 2k occur.
+        k = n & -n
+        size = 2 * k
+        mod = self._mod
+        spectrum = self._spectra.get(size)
+        if spectrum is None:
+            spectrum = self._kernel[:size]
+            spectrum.extend([0] * (size - len(spectrum)))
+            ConvolutionMod.butterfly(spectrum)
+            scale = pow(size, -1, mod)
+            for i in range(size):
+                spectrum[i] = spectrum[i] * scale % mod
+            self._spectra[size] = spectrum
+
+        x = self._values[n - k:] + [0] * k
+        ConvolutionMod.butterfly(x)
+        for i in range(size):
+            x[i] = x[i] * spectrum[i] % mod
+        ConvolutionMod.butterfly_inv(x)
+        # The upper half is free of cyclic wraparound. At a full window
+        # boundary the next window reuses the slots already consumed.
+        pending = self._pending
+        start = n % len(pending)
+        for i in range(k):
+            pending[start + i] += x[k + i]
 
 
 def set_convolution_mod(mod: int) -> None:
@@ -915,186 +1274,236 @@ class Convolution64bit:
         return final_result
 
 
-_BF64_SUBTABLES: list[array[int]] = []
+class AdditiveFFT(BinaryField64Ops):
+    """Reusable additive FFT for a power-of-two number of evaluation points.
 
-
-def _bf64_mul(a: int, b: int) -> int:
-    """
-    Multiply two ``F_{2^64}`` elements held in signed two's-complement form.
-
-    Operands and result use the signed reinterpretation that keeps 64-bit
-    values unboxed in PyPy. ``_bf64_prepare`` must have run first.
-    This module-level kernel is the convolution hot path.
-
-    Time Complexity:
-        ``O(64)`` table lookups.
+    The size must be positive and at most the field size. The public API
+    uses ordinary low-to-high coefficients. Use points for the exact order.
+    BinaryField64 uses a Cantor basis. Other fields use polynomial basis bits.
 
     Space Complexity:
-        ``O(1)``.
-    """
-    sub = _BF64_SUBTABLES
-    av = (
-        (a & 255) << 8, ((a >> 8) & 255) << 8, ((a >> 16) & 255) << 8, ((a >> 24) & 255) << 8,
-        ((a >> 32) & 255) << 8, ((a >> 40) & 255) << 8, ((a >> 48) & 255) << 8, ((a >> 56) & 255) << 8,
-    )
-    bv = (
-        b & 255, (b >> 8) & 255, (b >> 16) & 255, (b >> 24) & 255,
-        (b >> 32) & 255, (b >> 40) & 255, (b >> 48) & 255, (b >> 56) & 255,
-    )
-    res = 0
-    idx = 0
-    for e in range(8):
-        ae = av[e]
-        for f in range(8):
-            res ^= sub[idx][ae | bv[f]]
-            idx += 1
-    return res
-
-
-_BF64_MOD = (1 << 64) | 0b11011
-
-
-def _bf64_prepare() -> None:
-    """
-    Build the byte-pair multiplication tables once.
-
-    Tables are stored as signed 64-bit (``array('q')``) holding the
-    two's-complement reinterpretation of each field element. PyPy keeps signed
-    machine-word ints unboxed, while values >= 2^63 stored as unsigned would
-    fall back to slow bignums. XOR is closed under this reinterpretation, so the
-    field arithmetic stays bit-for-bit correct.
-    """
-    if _BF64_SUBTABLES:
-        return
-    sign = 1 << 63
-    full = 1 << 64
-    subtables: list[array[int]] = []
-    for e in range(8):
-        for f in range(8):
-            table = array('q', [0]) * 65536
-            shift = (e + f) * 8
-            for x in range(1, 256):
-                lsb = x & -x
-                prev = (x ^ lsb) << 8
-                cur = x << 8
-                # The removed bit is a monomial, so multiplying by it is a shift.
-                degree = shift + lsb.bit_length() - 1
-                for y in range(256):
-                    r = y << degree
-                    while r.bit_length() > 64:
-                        r ^= _BF64_MOD << (r.bit_length() - 65)
-                    table[cur | y] = table[prev | y] ^ (r - full if r >= sign else r)
-            subtables.append(table)
-    _BF64_SUBTABLES.extend(subtables)
-
-
-class BinaryField64:
-    """
-    Arithmetic in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``.
-
-    Field elements are 64-bit. The convolution routines operate on the signed
-    two's-complement reinterpretation so values stay unboxed in PyPy, while the
-    public methods reduce integer operands to their low 64 bits and return
-    unsigned values in ``[0, 2^64)``.
-
-    Space Complexity:
-        O(1) per value, plus fixed-size module tables after initialization.
+        O(n) field elements for n evaluation points.
 
     Examples:
-        >>> BinaryField64.add(5, 3)
-        6
+        >>> from cplib.mathematics import BinaryField8
+        >>> plan = AdditiveFFT(4, field=BinaryField8)
+        >>> plan.forward([7, 11])
+        [7, 12, 17, 26]
+        >>> plan.inverse([7, 12, 17, 26])
+        [7, 11, 0, 0]
     """
 
-    _mask = (1 << 64) - 1
+    def __init__(self, n: int, *, field: BinaryField = BinaryField64) -> None:
+        n = index(n)
+        if n < 1 or n & (n-1) or n > field.mask+1:
+            raise ValueError('expected a power of two in [1, field size]')
+        self.n = n
+        self.field = field
+        self._lg = n.bit_length()-1
+        self._fast = field is BinaryField64 or isinstance(field, BinaryField64)
+        self._steps: list[tuple[int, int]] = []
+        self._weights: list[int] = []
+        self._levels: list[tuple[list[tuple[int, int]], list[int], int, int]] = []
+        if self._fast:
+            self._prepare_products()
+            self._steps = self._basis_steps(self._lg)
+            self._weights = self._twiddles(n)
+        else:
+            self._prepare_levels()
 
-    @classmethod
-    def add(cls, a: int, b: int) -> int:
-        """
-        Add two field elements.
-
-        Args:
-            a: First field element.
-            b: Second field element.
-
-        Returns:
-            ``a + b`` in the field.
-
-        Time Complexity:
-            ``O(1)``.
-        """
-        return (a ^ b) & cls._mask
-
-    @classmethod
-    def multiply(cls, a: int, b: int) -> int:
-        """
-        Multiply two field elements.
-
-        Args:
-            a: First field element.
-            b: Second field element.
-
-        Returns:
-            ``a * b`` in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)`` as an unsigned
-            value in ``[0, 2^64)``.
+    @property
+    def points(self) -> list[int]:
+        """Return the distinct evaluation points in transform order.
 
         Time Complexity:
-            ``O(64)`` after table initialization.
+            O(n)
         """
-        _bf64_prepare()
-        return _bf64_mul(a, b) & cls._mask
+        if not self._fast or self.n == 1:
+            return list(range(self.n))
+        return [(self._weights[i >> 1] ^ (i & 1)) & self._mask for i in range(self.n)]
+
+    def _prepare_levels(self) -> None:
+        # S_i vanishes on the span of the first i bits. Store its
+        # coefficients at degrees 1,2,4,... and its value on each basis bit.
+        field = self.field
+        mul = field.multiply
+        poly = [1]
+        images = [1 << i for i in range(self._lg)]
+        for i in range(self._lg):
+            c = images[i]
+            terms = [((1 << i)-(1 << j), x) for j, x in enumerate(poly[:-1]) if x]
+            weights = [0]
+            for v in images[i+1:]:
+                weights += [w ^ v for w in weights]
+            self._levels.append((terms, weights, c, field.inv(c)))
+            # S_{i+1} = S_i^2 + S_i(beta_i) S_i.
+            images = [mul(x, x ^ c) for x in images]
+            nxt = [0] + [field.square(x) for x in poly]
+            for j, x in enumerate(poly):
+                nxt[j] ^= mul(c, x)
+            poly = nxt
+
+    def _generic_transform(self, a: list[int], inverse: bool) -> None:
+        mul = self.field.multiply
+        for i in (range(self._lg) if inverse else range(self._lg-1, -1, -1)):
+            terms, weights, c, reciprocal = self._levels[i]
+            h = 1 << i
+            for block, w in enumerate(weights):
+                lo = block * (2*h)
+                if inverse:
+                    for j in range(lo, lo+h):
+                        q = mul(a[j] ^ a[j+h], reciprocal)
+                        a[j] ^= mul(w, q)
+                        a[j+h] = q
+                    for j in range(lo+h, lo+2*h):
+                        for gap, coef in terms:
+                            a[j-gap] ^= mul(coef, a[j])
+                else:
+                    # Split P=R+S_i Q by monic polynomial division, then
+                    # evaluate on the two cosets where S_i equals w and w+c.
+                    for j in range(lo+2*h-1, lo+h-1, -1):
+                        for gap, coef in terms:
+                            a[j-gap] ^= mul(coef, a[j])
+                    for j in range(lo, lo+h):
+                        a[j] ^= mul(w, a[j+h])
+                        a[j+h] = a[j] ^ mul(c, a[j+h])
 
     @classmethod
-    def pow(cls, a: int, n: int) -> int:
-        """
-        Return ``a ** n`` in the field.
+    def _twiddles(cls, n: int) -> list[int]:
+        # A Cantor basis satisfies beta[0] = 1, beta[j]^2 + beta[j] = beta[j-1].
+        # For this modulus X^61 has trace one, so iterating z -> z^2 + z
+        # 63 times gives 1. Build the chain backwards in signed form.
+        cls._prepare_squares()
+        beta = [0] * 64
+        beta[63] = 1 << 61
+        for j in range(63, 0, -1):
+            beta[j-1] = cls._square(beta[j]) ^ beta[j]
+        assert beta[0] == 1
+        # At every level the same block number selects the same scalar:
+        # t[b] is the XOR of beta[j+1] for all set bits j of b.
+        t = [0] * (n // 2)
+        width = 1
+        while width < len(t):
+            value = beta[width.bit_length()]
+            for j in range(width):
+                t[width+j] = value ^ t[j]
+            width *= 2
+        return t
 
-        Args:
-            a: Base field element.
-            n: Non-negative exponent.
+    @staticmethod
+    def _basis_steps(lg: int) -> list[tuple[int, int]]:
+        # Let S_0(X)=X and S_{i+1}=S_i^2+S_i. Basis element j is the
+        # product of S_i over the set bits i of j. For a power of two d,
+        # S_d(X)=X^(2^d)+X and S_{d+i}(X)=S_i(S_d(X)).
+        # Split the index bits at d, expand in powers of S_d by long
+        # division, then convert the low and high index bits separately.
+        steps: list[tuple[int, int]] = []
 
-        Returns:
-            Power of ``a``. The zeroth power is one, including for zero.
+        def split(start: int, bits: int) -> None:
+            if bits <= 1:
+                return
+            d = 1 << ((bits-1).bit_length()-1)
+            for k in range(start+bits-1, start+d-1, -1):
+                # The divisor has two terms, in positions 2^k and 2^(k-d).
+                steps.append((1 << k, (1 << k) - (1 << (k-d))))
+            split(start, d)
+            split(start+d, bits-d)
 
-        Raises:
-            ValueError: If n is negative.
+        split(0, lg)
+        return steps
 
-        Time Complexity:
-            ``O(log n)`` field multiplications.
-        """
-        if n < 0:
-            raise ValueError('n must be non-negative')
-        res = 1
-        while n:
-            if n & 1:
-                res = cls.multiply(res, a)
-            a = cls.multiply(a, a)
-            n >>= 1
-        return res
+    @staticmethod
+    def _convert(a: list[int], steps: list[tuple[int, int]], inverse: bool) -> None:
+        # Each XOR undoes itself. Reverse both loops for interpolation.
+        for half, gap in (reversed(steps) if inverse else steps):
+            for base in range(0, len(a), 2*half):
+                lo, hi = base+half, base+2*half
+                for p in (range(lo, hi) if inverse else range(hi-1, lo-1, -1)):
+                    a[p-gap] ^= a[p]
 
     @classmethod
-    def inv(cls, a: int) -> int:
-        """
-        Return the multiplicative inverse of ``a``.
+    def _transform(cls, a: list[int], t: list[int], lg: int, inverse: bool) -> None:
+        # On the two halves of a block S_i takes the values w and w+1.
+        # Thus (x, y) -> (x + w*y, x + w*y + y). Block zero has w = 0.
+        mul = cls._mul
+        for i in (range(lg) if inverse else range(lg-1, -1, -1)):
+            half = 1 << i
+            for j in range(half):
+                a[j+half] ^= a[j]
+            for base in range(2*half, len(a), 2*half):
+                w = t[base >> (i+1)]
+                if inverse:
+                    for p in range(base, base+half):
+                        y = a[p+half] ^ a[p]
+                        a[p] ^= mul(w, y)
+                        a[p+half] = y
+                else:
+                    for p in range(base, base+half):
+                        x = a[p] ^ mul(w, a[p+half])
+                        a[p+half] ^= x
+                        a[p] = x
 
-        Args:
-            a: Nonzero field element.
+    def _forward(self, coefficients: Sequence[int]) -> list[int]:
+        if len(coefficients) > self.n:
+            raise ValueError('too many coefficients')
+        if self._fast:
+            a = [self._signed(x) for x in coefficients]
+            a.extend([0] * (self.n-len(a)))
+            self._convert(a, self._steps, False)
+            self._transform(a, self._weights, self._lg, False)
+        else:
+            a = [x & self.field.mask for x in coefficients]
+            a.extend([0] * (self.n-len(a)))
+            self._generic_transform(a, False)
+        return a
 
-        Returns:
-            ``a^-1`` in the field.
+    def _inverse(self, a: list[int]) -> None:
+        if self._fast:
+            self._transform(a, self._weights, self._lg, True)
+            self._convert(a, self._steps, True)
+        else:
+            self._generic_transform(a, True)
 
-        Raises:
-            ZeroDivisionError: If the low 64 bits of a are zero.
+    def forward(self, coefficients: Sequence[int]) -> list[int]:
+        """Evaluate up to n coefficients at all n points, padding with zeros.
 
         Time Complexity:
-            ``O(log 2^64)`` field multiplications.
+            O(n log n log log n) for BinaryField64, O(n log² n) otherwise.
         """
-        a &= cls._mask
-        if a == 0:
-            raise ZeroDivisionError('zero has no multiplicative inverse')
-        return cls.pow(a, (1 << 64) - 2)
+        return [x & self.field.mask for x in self._forward(coefficients)]
+
+    def inverse(self, values: Sequence[int]) -> list[int]:
+        """Interpolate exactly n values and return n coefficients.
+
+        Time Complexity:
+            Same as forward.
+        """
+        if len(values) != self.n:
+            raise ValueError('expected one value per evaluation point')
+        a = [self._signed(x) for x in values] if self._fast else [x & self.field.mask for x in values]
+        self._inverse(a)
+        return [x & self.field.mask for x in a]
+
+    def convolution(self, a: Sequence[int], b: Sequence[int]) -> list[int]:
+        """Multiply two coefficient sequences whose product fits in n slots.
+
+        Time Complexity:
+            Two forward transforms, n multiplications and one inverse transform.
+        """
+        if not a or not b:
+            return []
+        size = len(a)+len(b)-1
+        if size > self.n:
+            raise ValueError('product exceeds transform size')
+        f, g = self._forward(a), self._forward(b)
+        mul = self._mul if self._fast else self.field.multiply
+        for i in range(self.n):
+            f[i] = mul(f[i], g[i])
+        self._inverse(f)
+        return [f[i] & self.field.mask for i in range(size)]
 
 
-class ConvolutionBinaryField64:
+class ConvolutionBinaryField64(BinaryField64Ops):
     """
     Convolution over ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``.
 
@@ -1106,169 +1515,8 @@ class ConvolutionBinaryField64:
         [3, 2, 8]
     """
 
-    _pow3 = (1, 3, 9, 27, 81, 243, 729, 2187, 6561, 19683, 59049, 177147, 531441, 1594323)
-
-    @staticmethod
-    def _mul_w(z: tuple[int, int]) -> tuple[int, int]:
-        return z[1], z[0] ^ z[1]
-
-    @staticmethod
-    def _mul_w2(z: tuple[int, int]) -> tuple[int, int]:
-        return z[0] ^ z[1], z[0]
-
-    @staticmethod
-    def _conj(z: tuple[int, int]) -> tuple[int, int]:
-        return z[0] ^ z[1], z[1]
-
-    @staticmethod
-    def _add(a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
-        return a[0] ^ b[0], a[1] ^ b[1]
-
-    @classmethod
-    def _mul_pair(cls, a: tuple[int, int], b: tuple[int, int]) -> tuple[int, int]:
-        xx = _bf64_mul(a[0], b[0])
-        yy = _bf64_mul(a[1], b[1])
-        xy_yx = _bf64_mul(a[0] ^ a[1], b[0] ^ b[1]) ^ xx ^ yy
-        return xx ^ yy, xy_yx ^ yy
-
-    @classmethod
-    def _rotate_right(cls, a: list[tuple[int, int]], l: int, n: int, k: int) -> None:
-        if k:
-            a[l:l + n] = a[l + n - k:l + n] + a[l:l + n - k]
-
-    @classmethod
-    def _rotate_left(cls, a: list[tuple[int, int]], l: int, n: int, k: int) -> None:
-        if k:
-            a[l:l + n] = a[l + k:l + n] + a[l:l + k]
-
-    @classmethod
-    def _mul_range_w(cls, a: list[tuple[int, int]], l: int, n: int, w: int) -> None:
-        if w == 0:
-            return
-        op = cls._mul_w if w == 1 else cls._mul_w2
-        for i in range(l, l + n):
-            a[i] = op(a[i])
-
-    @classmethod
-    def _butterfly_x3(cls, a: list[tuple[int, int]], la: int, lb: int, lc: int, n: int, w: int, inverse: bool) -> None:
-        sh1 = w % n
-        tw1 = w // n
-        sh2 = (2 * w) % n
-        tw2 = (2 * w) // n % 3
-
-        if not inverse:
-            cls._rotate_right(a, lb, n, sh1)
-            cls._rotate_right(a, lc, n, sh2)
-
-            cls._mul_range_w(a, lb, sh1, (1 + tw1) % 3)
-            cls._mul_range_w(a, lc, sh2, (1 + tw2) % 3)
-            cls._mul_range_w(a, lb + sh1, n - sh1, tw1)
-            cls._mul_range_w(a, lc + sh2, n - sh2, tw2)
-
-            for i in range(n):
-                x = a[la + i]
-                y = a[lb + i]
-                z = a[lc + i]
-                yw = cls._mul_w(y)
-                yw2 = cls._mul_w2(y)
-                zw = cls._mul_w(z)
-                zw2 = cls._mul_w2(z)
-                a[la + i] = (x[0] ^ y[0] ^ z[0], x[1] ^ y[1] ^ z[1])
-                a[lb + i] = (x[0] ^ yw[0] ^ zw2[0], x[1] ^ yw[1] ^ zw2[1])
-                a[lc + i] = (x[0] ^ yw2[0] ^ zw[0], x[1] ^ yw2[1] ^ zw[1])
-        else:
-            for i in range(n):
-                x = a[la + i]
-                y = a[lb + i]
-                z = a[lc + i]
-                yw = cls._mul_w(y)
-                yw2 = cls._mul_w2(y)
-                zw = cls._mul_w(z)
-                zw2 = cls._mul_w2(z)
-                a[la + i] = (x[0] ^ y[0] ^ z[0], x[1] ^ y[1] ^ z[1])
-                a[lb + i] = (x[0] ^ yw2[0] ^ zw[0], x[1] ^ yw2[1] ^ zw[1])
-                a[lc + i] = (x[0] ^ yw[0] ^ zw2[0], x[1] ^ yw[1] ^ zw2[1])
-
-            cls._mul_range_w(a, lb, sh1, (5 - tw1) % 3)
-            cls._mul_range_w(a, lc, sh2, (5 - tw2) % 3)
-            cls._mul_range_w(a, lb + sh1, n - sh1, (3 - tw1) % 3)
-            cls._mul_range_w(a, lc + sh2, n - sh2, (3 - tw2) % 3)
-
-            cls._rotate_left(a, lb, n, sh1)
-            cls._rotate_left(a, lc, n, sh2)
-
-    @classmethod
-    def _aux_transform(cls, a: list[tuple[int, int]], lg: int, lg2: int, inverse: bool, conj: bool = False) -> None:
-        m = cls._pow3[lg2]
-        mod = cls._pow3[lg2 + 1]
-
-        def rec(k: int, offset: int, w: int) -> None:
-            n = cls._pow3[k]
-            if inverse and k >= lg2 + 1:
-                for jj in range(3):
-                    rec(k - 1, offset + n * jj, (w // 3 + m * jj) % mod)
-            for j in range(0, n, m):
-                cls._butterfly_x3(a, offset + j, offset + j + n, offset + j + n * 2, m, w // 3, inverse)
-            if not inverse and k >= lg2 + 1:
-                for jj in range(3):
-                    rec(k - 1, offset + n * jj, (w // 3 + m * jj) % mod)
-
-        rec(lg - 1, 0, (1 + int(conj)) * m)
-
-    @classmethod
-    def _convolve_cyclic_naive(cls, a: list[tuple[int, int]], b: list[tuple[int, int]]) -> list[tuple[int, int]]:
-        n = len(a)
-        res = [(0, 0)] * n
-        for i in range(n):
-            ai = a[i]
-            for j in range(n):
-                p = cls._mul_pair(ai, b[j])
-                k = i + j
-                if k >= n:
-                    k -= n
-                    p = cls._mul_w(p)
-                res[k] = (res[k][0] ^ p[0], res[k][1] ^ p[1])
-        return res
-
-    @classmethod
-    def _convolve_aux(cls, a: list[tuple[int, int]], b: list[tuple[int, int]], lg: int) -> list[tuple[int, int]]:
-        n = cls._pow3[lg]
-        if lg <= 3:
-            return cls._convolve_cyclic_naive(a, b)
-
-        lg2 = (lg + 1) // 2
-        m = cls._pow3[lg2]
-
-        xa = a[:]
-        xb = b[:]
-        ya = [cls._conj(z) for z in a]
-        yb = [cls._conj(z) for z in b]
-
-        cls._aux_transform(xa, lg, lg2, False)
-        cls._aux_transform(xb, lg, lg2, False)
-        cls._aux_transform(ya, lg, lg2, False, True)
-        cls._aux_transform(yb, lg, lg2, False, True)
-
-        for i in range(0, n, m):
-            xb[i:i + m] = cls._convolve_aux(xb[i:i + m], xa[i:i + m], lg2)
-            yb[i:i + m] = cls._convolve_aux(yb[i:i + m], ya[i:i + m], lg2)
-
-        cls._aux_transform(xb, lg, lg2, True)
-        cls._aux_transform(yb, lg, lg2, True, True)
-        yb = [cls._conj(z) for z in yb]
-
-        res = [(0, 0)] * n
-        for i in range(0, n, m):
-            for j in range(m):
-                x1 = cls._add(cls._mul_w2(xb[i + j]), cls._mul_w(yb[i + j]))
-                x2 = cls._add(xb[i + j], yb[i + j])
-                res[i + j] = cls._add(res[i + j], x1)
-                k = i + j + m
-                if k < n:
-                    res[k] = cls._add(res[k], x2)
-                else:
-                    res[k - n] = cls._add(res[k - n], cls._mul_w(x2))
-        return res
+    # Retain the original result length limit, independent of FFT padding.
+    _max_length = 2 * 3**13
 
     @classmethod
     def convolution(cls, a: list[int], b: list[int]) -> list[int]:
@@ -1284,15 +1532,13 @@ class ConvolutionBinaryField64:
             Neither input is modified.
 
         Raises:
-            ValueError: If the recursive transform is needed and the result
-                length exceeds 2 * 3**13.
+            ValueError: If the inputs differ and the result length exceeds 2 * 3**13.
 
         Time Complexity:
-            O(len(a)) field multiplications if a == b, since cross terms cancel;
-            O(len(a) * len(b)) field multiplications for small inputs otherwise;
-            O(N log N log log N) field operations for the recursive transform,
-            where N is the smallest power of three with 2N >= len(a)+len(b)-1.
-            Each field multiplication uses 64 byte-table lookups.
+            O(n) for equal inputs, O(nm) for direct multiplication on small
+            or very short inputs. Otherwise the additive FFT uses O(N log N)
+            field multiplications and O(N log N log log N) XORs including
+            basis conversion. N is the next power of two at least n+m-1.
 
         Space Complexity:
             O(len(a) + len(b)), in addition to the fixed field tables.
@@ -1301,44 +1547,23 @@ class ConvolutionBinaryField64:
             return []
         if a is b or a == b:
             return cls.autoconvolution(a)
-        recursive = len(a) * len(b) > 20000
-        if recursive and len(a) + len(b) - 1 > 2 * cls._pow3[-1]:
+        size = len(a) + len(b) - 1
+        if size > cls._max_length:
             raise ValueError('result length exceeds the transform capacity')
-        _bf64_prepare()
-        # Work in the signed two's-complement reinterpretation throughout so
-        # 64-bit values stay unboxed in PyPy; convert back to unsigned on output.
-        sign = 1 << 63
-        full = 1 << 64
-        mask = (1 << 64) - 1
-        if recursive:
-            lg = 0
-            while 2 * cls._pow3[lg] < len(a) + len(b) - 1:
-                lg += 1
-            n = cls._pow3[lg]
-            f = [(0, 0)] * n
-            g = [(0, 0)] * n
-            for i, x in enumerate(a):
-                x &= mask
-                xs = x - full if x >= sign else x
-                if i < n:
-                    f[i] = (xs, 0)
-                else:
-                    f[i - n] = (f[i - n][0], xs)
-            for i, x in enumerate(b):
-                x &= mask
-                xs = x - full if x >= sign else x
-                if i < n:
-                    g[i] = (xs, 0)
-                else:
-                    g[i - n] = (g[i - n][0], xs)
-            h = cls._convolve_aux(f, g, lg)
-            size = len(a) + len(b) - 1
-            return [(h[i][0] if i < n else h[i - n][1]) & mask for i in range(size)]
-        res = [0] * (len(a) + len(b) - 1)
-        for i, x in enumerate(a):
-            for j, y in enumerate(b):
-                res[i + j] ^= _bf64_mul(x, y)
-        return [r & mask for r in res]
+        if min(len(a), len(b)) > 8 and len(a) * len(b) > 1024:
+            return AdditiveFFT(1 << (size-1).bit_length()).convolution(a, b)
+        cls._prepare_products()
+        f = [cls._signed(x) for x in a]
+        g = [cls._signed(x) for x in b]
+        mul = cls._mul
+        if len(f) > len(g):
+            f, g = g, f
+        out = [0] * size
+        for i, x in enumerate(f):
+            if x:
+                for j, y in enumerate(g):
+                    out[i+j] ^= mul(x, y)
+        return [x & cls._mask for x in out]
 
     @classmethod
     def autoconvolution(cls, a: list[int]) -> list[int]:
@@ -1353,17 +1578,17 @@ class ConvolutionBinaryField64:
             coefficients are zero in characteristic two.
 
         Time Complexity:
-            O(len(a)) field multiplications after table initialization.
+            O(len(a)) with eight square-table lookups per coefficient.
 
         Space Complexity:
             O(len(a)).
         """
         if not a:
             return []
-        _bf64_prepare()
+        cls._prepare_squares()
         result = [0] * (2 * len(a) - 1)
         for i, value in enumerate(a):
-            result[2 * i] = _bf64_mul(value, value) & ((1 << 64) - 1)
+            result[2 * i] = cls._square(value) & cls._mask
         return result
 
 

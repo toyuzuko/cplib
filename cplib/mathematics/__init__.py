@@ -41,6 +41,7 @@ from cplib.mathematics.bit import (
     sum_of_all_pairs_of_xor,
     tzcount,
 )
+from cplib.mathematics.coding import ReedSolomon
 from cplib.mathematics.combinatorics import (
     TwelvefoldWay,
     bracelet_count,
@@ -59,12 +60,14 @@ from cplib.mathematics.combinatorics import (
     restricted_partition,
 )
 from cplib.mathematics.convolution import (
-    BinaryField64,
+    AdditiveFFT,
     Convolution64bit,
     ConvolutionBinaryField64,
     ConvolutionLargeIntegers,
     ConvolutionMod,
     CorrelationScores,
+    RelaxedConvolutionMod,
+    SemiRelaxedConvolutionMod,
     cross_correlation,
     set_convolution_mod,
 )
@@ -96,6 +99,10 @@ from cplib.mathematics.factorization import (
     squarefree_part,
     valuation,
 )
+from cplib.mathematics.finite_field import (
+    BinaryExtensionField, BinaryField, BinaryField8, BinaryField16, BinaryField64, FiniteField, PrimeField,
+    field_minimal_polynomial, frobenius_orbit,
+)
 from cplib.mathematics.floating import FloatDouble
 from cplib.mathematics.interval import interval_intersection, interval_union, range_mod
 from cplib.mathematics.modular import (
@@ -114,6 +121,8 @@ from cplib.mathematics.modular import (
 from cplib.mathematics.pair_sums import PairSumPlan, compile_pair_sum, pair_sum
 from cplib.mathematics.polynomial import (
     FormalPowerSeriesMod,
+    FormalPowerSeriesBinaryField,
+    FormalPowerSeriesBinaryField64,
     coefficient_of_rational_polynomial,
     multipoint_evaluation,
     polynomial_add,
@@ -132,9 +141,12 @@ from cplib.mathematics.polynomial import (
 )
 from cplib.mathematics.recurrence import (
     berlekamp_massey,
+    berlekamp_massey_binary,
     enumerate_linear_recurrence,
     evaluate_linear_recurrence,
+    evaluate_linear_recurrence_binary,
     extrapolate_linear_recurrence,
+    extrapolate_linear_recurrence_binary,
     find_linear_recurrence,
 )
 from cplib.mathematics.power_sum import (
@@ -266,9 +278,14 @@ from cplib.mathematics.utility import (
 )
 
 __all__ = [
+    'AdditiveFFT',
     'AffineCycle',
     'BigInt',
     'BigIntHex',
+    'BinaryExtensionField',
+    'BinaryField',
+    'BinaryField8',
+    'BinaryField16',
     'BinaryField64',
     'BinaryQuadraticForm',
     'BinomialCoefficient',
@@ -291,8 +308,11 @@ __all__ = [
     'FPSAutomaton',
     'FactorialMod',
     'QFactorialMod',
+    'FiniteField',
     'FloatDouble',
     'FormalPowerSeriesMod',
+    'FormalPowerSeriesBinaryField',
+    'FormalPowerSeriesBinaryField64',
     'FrobeniusCyclicForm',
     'FrobeniusForm',
     'GaussianInteger',
@@ -319,8 +339,12 @@ __all__ = [
     'PolynomialTransition',
     'PowMod',
     'PrimeFactor',
+    'PrimeField',
     'Quasipolynomial',
     'Rational',
+    'ReedSolomon',
+    'RelaxedConvolutionMod',
+    'SemiRelaxedConvolutionMod',
     'SternBrocotTree',
     'SubsetConvolution',
     'Summatory',
@@ -335,6 +359,7 @@ __all__ = [
     'batch_inverse_mod',
     'beatty_sum',
     'berlekamp_massey',
+    'berlekamp_massey_binary',
     'best_lower_approximation',
     'best_upper_approximation',
     'binomial_factorization',
@@ -387,10 +412,12 @@ __all__ = [
     'enumerate_subsets_descending',
     'enumerate_supersets',
     'evaluate_linear_recurrence',
+    'evaluate_linear_recurrence_binary',
     'evaluate_newton',
     'evaluate_polynomial_recurrence',
     'extended_gcd',
     'extrapolate_linear_recurrence',
+    'extrapolate_linear_recurrence_binary',
     'factorial_trailing_zeros',
     'factorial_unit_part',
     'factorial_valuation',
@@ -399,6 +426,7 @@ __all__ = [
     'farey_select',
     'farey_sequence',
     'farey_successor',
+    'field_minimal_polynomial',
     'filllower',
     'XorBasis',
     'fillupper',
@@ -421,6 +449,7 @@ __all__ = [
     'find_weighted_fps_automaton',
     'format_bitmask',
     'floor_sum',
+    'frobenius_orbit',
     'generate_quotient',
     'integer_nth_root',
     'integer_outer_products',

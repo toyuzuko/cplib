@@ -10,7 +10,7 @@
 
 ## `bitmask_from_indices`
 
-[ソース](../subset.py#L21) · [AOJ · ITP2_10_D](../../../test/aoj/ITP2_10_D.test.py) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py)
+[ソース](../subset.py#L19) · [AOJ · ITP2_10_D](../../../test/aoj/ITP2_10_D.test.py) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py)
 
 指定されたビット位置を立てたビットマスクを作ります。
 
@@ -42,7 +42,7 @@ bitmask_from_indices([0, 2, 4])  # => 21
 
 ## `bitmask_indices`
 
-[ソース](../subset.py#L52) · [AOJ · ITP2_11_A](../../../test/aoj/ITP2_11_A.test.py) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py) · [AOJ · ITP2_11_D](../../../test/aoj/ITP2_11_D.test.py)
+[ソース](../subset.py#L50) · [AOJ · ITP2_11_A](../../../test/aoj/ITP2_11_A.test.py) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py) · [AOJ · ITP2_11_D](../../../test/aoj/ITP2_11_D.test.py)
 
 立っているビットの位置を昇順で列挙します。
 
@@ -74,7 +74,7 @@ list(bitmask_indices(21))  # => [0, 2, 4]
 
 ## `format_bitmask`
 
-[ソース](../subset.py#L83) · [AOJ · ITP2_10_A](../../../test/aoj/ITP2_10_A.test.py) · [AOJ · ITP2_10_B](../../../test/aoj/ITP2_10_B.test.py)
+[ソース](../subset.py#L81) · [AOJ · ITP2_10_A](../../../test/aoj/ITP2_10_A.test.py) · [AOJ · ITP2_10_B](../../../test/aoj/ITP2_10_B.test.py)
 
 ``value`` の下位 ``width`` ビットを固定幅のバイナリ文字列としてフォーマットします。
 
@@ -109,7 +109,7 @@ format_bitmask(5, 4)  # => '0101'
 
 ## `enumerate_bitmasks`
 
-[ソース](../subset.py#L112) · [AOJ · ITP2_11_A](../../../test/aoj/ITP2_11_A.test.py)
+[ソース](../subset.py#L110) · [AOJ · ITP2_11_A](../../../test/aoj/ITP2_11_A.test.py)
 
 ``width`` ビットのすべてのマスクを整数値の昇順に列挙します。
 
@@ -141,7 +141,7 @@ list(enumerate_bitmasks(2))  # => [0, 1, 2, 3]
 
 ## `enumerate_subsets_ascending`
 
-[ソース](../subset.py#L141) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py)
+[ソース](../subset.py#L139) · [AOJ · ITP2_11_C](../../../test/aoj/ITP2_11_C.test.py)
 
 ビットマスクの部分集合を整数値の昇順にすべて列挙します。
 
@@ -173,7 +173,7 @@ list(enumerate_subsets_ascending(5))  # => [0, 1, 4, 5]
 
 ## `enumerate_supersets`
 
-[ソース](../subset.py#L174) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py)
+[ソース](../subset.py#L172) · [AOJ · ITP2_11_B](../../../test/aoj/ITP2_11_B.test.py)
 
 ``width`` ビットの範囲で ``mask`` のすべての上位集合を昇順に列挙します。
 
@@ -208,7 +208,7 @@ list(enumerate_supersets(1, 2))  # => [1, 3]
 
 ## `enumerate_combinations`
 
-[ソース](../subset.py#L208) · [AOJ · ITP2_11_D](../../../test/aoj/ITP2_11_D.test.py)
+[ソース](../subset.py#L206) · [AOJ · ITP2_11_D](../../../test/aoj/ITP2_11_D.test.py)
 
 要素数が ``size`` の組合せをビットマスクで表し、整数値の昇順に列挙します。
 
@@ -243,7 +243,7 @@ list(enumerate_combinations(4, 2))  # => [3, 5, 6, 9, 10, 12]
 
 ## `BitFlagSet`
 
-[メソッド](#bitflagset-メソッド) · [ソース](../subset.py#L249) · [AOJ · ITP2_10_A](../../../test/aoj/ITP2_10_A.test.py) · [AOJ · ITP2_10_C](../../../test/aoj/ITP2_10_C.test.py) · [AOJ · ITP2_10_D](../../../test/aoj/ITP2_10_D.test.py)
+[メソッド](#bitflagset-メソッド) · [ソース](../subset.py#L247) · [AOJ · ITP2_10_A](../../../test/aoj/ITP2_10_A.test.py) · [AOJ · ITP2_10_C](../../../test/aoj/ITP2_10_C.test.py) · [AOJ · ITP2_10_D](../../../test/aoj/ITP2_10_D.test.py)
 
 1 個の Python 整数を内部表現に使う、可変の固定幅ビットフラグ集合。
 
@@ -308,7 +308,7 @@ flags.test(2), flags.value  # => (True, 4)
 
 ### `BitFlagSet.test`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L306)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L304)
 
 ```python
 test(index: int) -> bool
@@ -326,7 +326,7 @@ test(index: int) -> bool
 
 ### `BitFlagSet.set_bit`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L322)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L320)
 
 ```python
 set_bit(index: int) -> None
@@ -348,7 +348,7 @@ set_bit(index: int) -> None
 
 ### `BitFlagSet.clear_bit`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L341)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L339)
 
 ```python
 clear_bit(index: int) -> None
@@ -370,7 +370,7 @@ clear_bit(index: int) -> None
 
 ### `BitFlagSet.flip_bit`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L360)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L358)
 
 ```python
 flip_bit(index: int) -> None
@@ -392,7 +392,7 @@ flip_bit(index: int) -> None
 
 ### `BitFlagSet.set_mask`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L379)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L377)
 
 ```python
 set_mask(mask: int) -> None
@@ -414,7 +414,7 @@ set_mask(mask: int) -> None
 
 ### `BitFlagSet.clear_mask`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L398)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L396)
 
 ```python
 clear_mask(mask: int) -> None
@@ -436,7 +436,7 @@ clear_mask(mask: int) -> None
 
 ### `BitFlagSet.flip_mask`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L417)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L415)
 
 ```python
 flip_mask(mask: int) -> None
@@ -458,7 +458,7 @@ flip_mask(mask: int) -> None
 
 ### `BitFlagSet.all`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L436)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L434)
 
 ```python
 all(mask: int | None = None) -> bool
@@ -476,7 +476,7 @@ all(mask: int | None = None) -> bool
 
 ### `BitFlagSet.any`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L454)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L452)
 
 ```python
 any(mask: int | None = None) -> bool
@@ -494,7 +494,7 @@ any(mask: int | None = None) -> bool
 
 ### `BitFlagSet.none`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L472)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L470)
 
 ```python
 none(mask: int | None = None) -> bool
@@ -512,7 +512,7 @@ none(mask: int | None = None) -> bool
 
 ### `BitFlagSet.count`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L490)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L488)
 
 ```python
 count(mask: int | None = None) -> int
@@ -530,7 +530,7 @@ count(mask: int | None = None) -> int
 
 ### `BitFlagSet.val`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L508)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L506)
 
 ```python
 val(mask: int | None = None) -> int
@@ -548,7 +548,7 @@ val(mask: int | None = None) -> int
 
 ### `BitFlagSet.complement_value`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L526)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L524)
 
 ```python
 complement_value() -> int
@@ -562,7 +562,7 @@ complement_value() -> int
 
 ### `BitFlagSet.logical_left_shift_value`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L538)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L536)
 
 ```python
 logical_left_shift_value(shift: int = 1) -> int
@@ -584,7 +584,7 @@ logical_left_shift_value(shift: int = 1) -> int
 
 ### `BitFlagSet.logical_right_shift_value`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L560)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L558)
 
 ```python
 logical_right_shift_value(shift: int = 1) -> int
@@ -606,7 +606,7 @@ logical_right_shift_value(shift: int = 1) -> int
 
 ### `BitFlagSet.to_binary`
 
-[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L580)
+[BitFlagSet のメソッド](#bitflagset-メソッド) · [ソース](../subset.py#L578)
 
 ```python
 to_binary() -> str
@@ -622,7 +622,7 @@ to_binary() -> str
 
 ## `BitwiseAndConvolution`
 
-[メソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L596)
+[メソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L594)
 
 ゼータ変換とメビウス変換によるビット単位 AND 畳み込み。
 
@@ -662,7 +662,7 @@ BitwiseAndConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])  # => [4, 6, 0,
 
 ### `BitwiseAndConvolution.set_mod`
 
-[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L620)
+[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L618)
 
 ```python
 BitwiseAndConvolution.set_mod(mod: int) -> None
@@ -684,7 +684,7 @@ BitwiseAndConvolution.set_mod(mod: int) -> None
 
 ### `BitwiseAndConvolution.get_mod`
 
-[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L641)
+[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L639)
 
 ```python
 BitwiseAndConvolution.get_mod() -> int
@@ -698,7 +698,7 @@ BitwiseAndConvolution.get_mod() -> int
 
 ### `BitwiseAndConvolution.zeta`
 
-[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L654)
+[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L652)
 
 ```python
 BitwiseAndConvolution.zeta(n: int, arr: list[int]) -> list[int]
@@ -737,7 +737,7 @@ BitwiseAndConvolution.zeta(2, [1, 2, 3, 4])  # => [10, 6, 7, 4]
 
 ### `BitwiseAndConvolution.mobius`
 
-[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L696)
+[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L694)
 
 ```python
 BitwiseAndConvolution.mobius(n: int, arr: list[int]) -> list[int]
@@ -773,7 +773,7 @@ BitwiseAndConvolution.mobius(2, [10, 6, 7, 4])  # => [1, 2, 3, 4]
 
 ### `BitwiseAndConvolution.convolution`
 
-[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L735)
+[BitwiseAndConvolution のメソッド](#bitwiseandconvolution-メソッド) · [ソース](../subset.py#L733)
 
 ```python
 BitwiseAndConvolution.convolution(n: int, arr1: list[int], arr2: list[int]) -> list[int]
@@ -816,7 +816,7 @@ BitwiseAndConvolution.convolution(2, [1, 2, 3, 4], [5, 6, 7, 8])  # => [103, 52,
 
 ## `BitwiseOrConvolution`
 
-[メソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L776)
+[メソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L774)
 
 ゼータ変換とメビウス変換によるビット単位 OR 畳み込み。
 
@@ -856,7 +856,7 @@ BitwiseOrConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])  # => [0, 3, 0, 
 
 ### `BitwiseOrConvolution.set_mod`
 
-[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L800)
+[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L798)
 
 ```python
 BitwiseOrConvolution.set_mod(mod: int) -> None
@@ -878,7 +878,7 @@ BitwiseOrConvolution.set_mod(mod: int) -> None
 
 ### `BitwiseOrConvolution.get_mod`
 
-[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L821)
+[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L819)
 
 ```python
 BitwiseOrConvolution.get_mod() -> int
@@ -892,7 +892,7 @@ BitwiseOrConvolution.get_mod() -> int
 
 ### `BitwiseOrConvolution.zeta`
 
-[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L834)
+[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L832)
 
 ```python
 BitwiseOrConvolution.zeta(n: int, arr: list[int]) -> list[int]
@@ -931,7 +931,7 @@ BitwiseOrConvolution.zeta(2, [1, 2, 3, 4])  # => [1, 3, 4, 10]
 
 ### `BitwiseOrConvolution.mobius`
 
-[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L876)
+[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L874)
 
 ```python
 BitwiseOrConvolution.mobius(n: int, arr: list[int]) -> list[int]
@@ -970,7 +970,7 @@ BitwiseOrConvolution.mobius(2, [1, 3, 4, 10])  # => [1, 2, 3, 4]
 
 ### `BitwiseOrConvolution.convolution`
 
-[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L918)
+[BitwiseOrConvolution のメソッド](#bitwiseorconvolution-メソッド) · [ソース](../subset.py#L916)
 
 ```python
 BitwiseOrConvolution.convolution(n: int, arr1: list[int], arr2: list[int]) -> list[int]
@@ -1013,7 +1013,7 @@ BitwiseOrConvolution.convolution(2, [1, 2, 3, 4], [5, 6, 7, 8])  # => [5, 28, 43
 
 ## `BitwiseXorConvolution`
 
-[メソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L959) · [Library Checker · bitwise_xor_convolution](../../../test/library_checker/bitwise_xor_convolution.test.py)
+[メソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L957) · [Library Checker · bitwise_xor_convolution](../../../test/library_checker/bitwise_xor_convolution.test.py)
 
 ウォルシュ・アダマール変換によるビット単位 XOR 畳み込み。
 
@@ -1052,7 +1052,7 @@ BitwiseXorConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])  # => [2, 1, 4,
 
 ### `BitwiseXorConvolution.set_mod`
 
-[BitwiseXorConvolution のメソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L983)
+[BitwiseXorConvolution のメソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L981)
 
 ```python
 BitwiseXorConvolution.set_mod(mod: int) -> None
@@ -1074,7 +1074,7 @@ BitwiseXorConvolution.set_mod(mod: int) -> None
 
 ### `BitwiseXorConvolution.get_mod`
 
-[BitwiseXorConvolution のメソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L1004)
+[BitwiseXorConvolution のメソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L1002)
 
 ```python
 BitwiseXorConvolution.get_mod() -> int
@@ -1088,10 +1088,10 @@ BitwiseXorConvolution.get_mod() -> int
 
 ### `BitwiseXorConvolution.hadamard`
 
-[BitwiseXorConvolution のメソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L1017)
+[BitwiseXorConvolution のメソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L1015)
 
 ```python
-BitwiseXorConvolution.hadamard(n: int, arr: list[int]) -> list[int]
+BitwiseXorConvolution.hadamard(n: int, arr: list[int], *, mod: int | None = None) -> list[int]
 ```
 
 ウォルシュ・アダマール変換を計算します。
@@ -1100,8 +1100,9 @@ BitwiseXorConvolution.hadamard(n: int, arr: list[int]) -> list[int]
 | --- | --- | --- |
 | `n` | `int` | ビット数。 |
 | `arr` | `list[int]` | 長さ 2^n の配列を入力します。 |
+| `mod` | `int \| None` | この呼び出しだけで使う正の法。省略可能です。 |
 
-**戻り値** — 入力配列にウォルシュ・アダマール変換を適用した結果を get_mod() で割った余り。
+**戻り値** — mod を法とするウォルシュ・アダマール変換の結果。既定の法は get_mod() です。
 
 **注意点**
 
@@ -1109,7 +1110,7 @@ BitwiseXorConvolution.hadamard(n: int, arr: list[int]) -> list[int]
 
 | 例外 | 説明 |
 | --- | --- |
-| `ValueError` | n が負、または入力の長さが 2**n と異なる場合。 |
+| `ValueError` | n が負の場合、長さが 2**n と異なる場合、または mod が正でない場合。 |
 
 **使用例**
 
@@ -1125,7 +1126,7 @@ BitwiseXorConvolution.hadamard(2, [1, 2, 3, 4])  # => [10, 998244351, 998244349,
 
 ### `BitwiseXorConvolution.convolution`
 
-[BitwiseXorConvolution のメソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L1058)
+[BitwiseXorConvolution のメソッド](#bitwisexorconvolution-メソッド) · [ソース](../subset.py#L1060)
 
 ```python
 BitwiseXorConvolution.convolution(n: int, arr1: list[int], arr2: list[int]) -> list[int]
@@ -1168,7 +1169,7 @@ BitwiseXorConvolution.convolution(2, [1, 2, 3, 4], [5, 6, 7, 8])  # => [70, 68, 
 
 ## `enumerate_subsets_descending`
 
-[ソース](../subset.py#L1105)
+[ソース](../subset.py#L1107)
 
 ビットマスクの部分集合を整数値の降順に列挙します。
 
@@ -1203,9 +1204,9 @@ list(enumerate_subsets_descending(5))  # 5 = 0b101  => [5, 4, 1, 0]
 
 ## `SubsetConvolution`
 
-[メソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1141) · [Library Checker · subset_convolution](../../../test/library_checker/subset_convolution.test.py)
+[メソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1143) · [Library Checker · exp_of_set_power_series](../../../test/library_checker/exp_of_set_power_series.test.py) · [Library Checker · log_of_set_power_series](../../../test/library_checker/log_of_set_power_series.test.py) · [Library Checker · subset_convolution](../../../test/library_checker/subset_convolution.test.py)
 
-要素数別のゼータ変換とメビウス変換による部分集合畳み込み。
+部分集合畳み込みと集合冪級数の指数関数・対数関数を計算します。
 
 互いに素な集合の和集合に関する畳み込みを計算します。result[i] は、j ∩ k = ∅ かつ j ∪ k = i を満たすすべての組 (j, k) について arr1[j] * arr2[k] を合計した値です。
 
@@ -1238,10 +1239,12 @@ SubsetConvolution.convolution(2, [1, 2, 3, 4], [0, 1, 0, 0])  # => [0, 1, 0, 3]
 | [`set_mod`](#subsetconvolutionset_mod) | すべての部分集合畳み込み演算で使う法を設定します。 | O(1) |
 | [`get_mod`](#subsetconvolutionget_mod) | 現在の法を返します。 | O(1) |
 | [`convolution`](#subsetconvolutionconvolution) | 2 つの配列の部分集合畳み込みを計算します。 | ``O(n^2 2^n)`` |
+| [`exp`](#subsetconvolutionexp) | 各マスクが表す集合のすべての分割について、ブロックの重みの積を合計します。 | O((n + 1)^2 2^n) |
+| [`log`](#subsetconvolutionlog) | exp の逆変換で、分割の重みの総和からブロックの重みを復元します。 | O((n + 1)^2 2^n) |
 
 ### `SubsetConvolution.set_mod`
 
-[SubsetConvolution のメソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1165)
+[SubsetConvolution のメソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1167)
 
 ```python
 SubsetConvolution.set_mod(mod: int) -> None
@@ -1263,7 +1266,7 @@ SubsetConvolution.set_mod(mod: int) -> None
 
 ### `SubsetConvolution.get_mod`
 
-[SubsetConvolution のメソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1186)
+[SubsetConvolution のメソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1188)
 
 ```python
 SubsetConvolution.get_mod() -> int
@@ -1277,7 +1280,7 @@ SubsetConvolution.get_mod() -> int
 
 ### `SubsetConvolution.convolution`
 
-[SubsetConvolution のメソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1251)
+[SubsetConvolution のメソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1264)
 
 ```python
 SubsetConvolution.convolution(n: int, arr1: list[int], arr2: list[int]) -> list[int]
@@ -1317,3 +1320,73 @@ SubsetConvolution.convolution(2, [1, 2, 3, 4], [5, 6, 7, 8])  # => [5, 16, 22, 6
 **時間計算量** — ``O(n^2 2^n)``
 
 **空間計算量** — O((n + 1) 2^n)
+
+### `SubsetConvolution.exp`
+
+[SubsetConvolution のメソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1303)
+
+```python
+SubsetConvolution.exp(n: int, arr: list[int]) -> list[int]
+```
+
+各マスクが表す集合のすべての分割について、ブロックの重みの積を合計します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `n` | `int` | ビット数。 |
+| `arr` | `list[int]` | マスクを添字とし、空集合の係数が 0 のブロックの重み。 |
+
+**戻り値** — get_mod() を法とする集合冪級数の指数関数。空分割の寄与は 1 です。
+
+**注意点** — 階乗の逆元を使わず、合成数を法とする場合にも対応します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | n が負、長さが 2**n と異なる、または get_mod() を法として arr[0] が 0 でない場合。 |
+
+**時間計算量** — O((n + 1)^2 2^n)
+
+**空間計算量** — O((n + 1) 2^n)
+
+**使用例**
+
+```python
+from cplib.mathematics import SubsetConvolution
+
+SubsetConvolution.exp(2, [0, 2, 3, 5])  # => [1, 2, 3, 11]
+```
+
+### `SubsetConvolution.log`
+
+[SubsetConvolution のメソッド](#subsetconvolution-メソッド) · [ソース](../subset.py#L1340)
+
+```python
+SubsetConvolution.log(n: int, arr: list[int]) -> list[int]
+```
+
+exp の逆変換で、分割の重みの総和からブロックの重みを復元します。
+
+| 引数 | 型 | 説明 |
+| --- | --- | --- |
+| `n` | `int` | ビット数。 |
+| `arr` | `list[int]` | マスクを添字とし、空集合の係数が 1 の分割の重みの総和。 |
+
+**戻り値** — get_mod() を法とする集合冪級数の対数関数。空集合の係数は 0 です。
+
+**注意点** — 階乗の逆元を使わず、合成数を法とする場合にも対応します。
+
+| 例外 | 説明 |
+| --- | --- |
+| `ValueError` | n が負、長さが 2**n と異なる、または get_mod() を法として arr[0] が 1 でない場合。 |
+
+**時間計算量** — O((n + 1)^2 2^n)
+
+**空間計算量** — O((n + 1) 2^n)
+
+**使用例**
+
+```python
+from cplib.mathematics import SubsetConvolution
+
+SubsetConvolution.log(2, [1, 2, 3, 11])  # => [0, 2, 3, 5]
+```

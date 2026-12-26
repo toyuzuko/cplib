@@ -3,10 +3,13 @@ from random import Random
 import unittest
 from unittest.mock import patch
 
-from cplib.mathematics.convolution import BinaryField64, Convolution64bit, ConvolutionBinaryField64, ConvolutionMod, set_convolution_mod
+from cplib.mathematics import RelaxedConvolutionMod, SemiRelaxedConvolutionMod
+from cplib.mathematics.finite_field import BinaryField64
+from cplib.mathematics.convolution import AdditiveFFT, Convolution64bit, ConvolutionBinaryField64, ConvolutionMod, set_convolution_mod
 from cplib.mathematics.factorization import PrimeFactor
 from cplib.mathematics.polynomial import FormalPowerSeriesMod as FPS, polynomial_shift_sampling, sum_of_exponential_times_polynomial
 from cplib.mathematics.recurrence import evaluate_linear_recurrence, enumerate_linear_recurrence
+from cplib.mathematics.subset import BitwiseXorConvolution
 
 
 def multiply(a: list[int], b: list[int], mod: int) -> list[int]:
@@ -44,6 +47,45 @@ class ConvolutionContractsTest(unittest.TestCase):
         if ConvolutionMod.get_mod() != self.mod:
             set_convolution_mod(self.mod)
         FPS.set_sparse_threshold(self.threshold)
+
+    def test_add_xor_against_direct_products(self) -> None:
+        rng = Random(265)
+        self.addCleanup(BitwiseXorConvolution.set_mod, BitwiseXorConvolution.get_mod())
+        BitwiseXorConvolution.set_mod(8)
+        self.assertEqual(BitwiseXorConvolution.hadamard(1, [1, 2], mod=7), [3, 6])
+        with self.assertRaises(ValueError):
+            BitwiseXorConvolution.hadamard(1, [1, 2], mod=0)
+        for mod in (97, 998244353):
+            set_convolution_mod(mod)
+            for width in (1, 2, 4, 8):
+                for height in (1, 2, 4):
+                    a = [[rng.randrange(-5, 6) for _ in range(width)] for _ in range(height)]
+                    power = [[1] + [0] * (width - 1)]
+                    for e in range(5):
+                        for i, row in enumerate(power + [[0] * width]):
+                            self.assertEqual(ConvolutionMod.power_add_xor_coefficient(a, e, i), row)
+                        expected = [[0] * width for _ in range(height + len(power) - 1)]
+                        for i, left in enumerate(a):
+                            for j, right in enumerate(power):
+                                for x, v in enumerate(left):
+                                    for y, w in enumerate(right):
+                                        expected[i + j][x ^ y] += v * w
+                        expected = [[v % mod for v in row] for row in expected]
+                        self.assertEqual(ConvolutionMod.convolution_add_xor(a, power), expected)
+                        power = expected
+        self.assertEqual(BitwiseXorConvolution.get_mod(), 8)
+        self.assertEqual(ConvolutionMod.convolution_add_xor([], [[1]]), [])
+        for a in ([[1], [2, 3]], [[1, 2, 3]], [[]], [[1, 2]]):
+            with self.assertRaises(ValueError):
+                ConvolutionMod.convolution_add_xor(a, [[1]])
+        for e, i in ((-1, 0), (2, -1)):
+            with self.assertRaises(ValueError):
+                ConvolutionMod.power_add_xor_coefficient([[1]], e, i)
+        set_convolution_mod(2)
+        with self.assertRaises(ValueError):
+            ConvolutionMod.power_add_xor_coefficient([[1, 2]], 2, 0)
+        with self.assertRaises(ValueError):
+            ConvolutionMod.power_add_xor_coefficient([[1], [1]], 2, 1)
 
     def test_ntt_against_dft(self) -> None:
         rng = Random(0)
@@ -222,9 +264,24 @@ class ConvolutionContractsTest(unittest.TestCase):
         with self.assertRaises(ValueError): BinaryField64.pow(2, -1)
         self.assertEqual(BinaryField64.pow(0, 0), 1)
 
+    def test_binary_field_basis_and_squaring(self) -> None:
+        # Every monomial product, including all degrees that need reduction.
+        for i in range(64):
+            a = 1 << i
+            for j in range(64):
+                self.assertEqual(BinaryField64.multiply(a, 1 << j), binary_multiply(a, 1 << j))
+        for a in (0, 1, -1, 1 << 63, (1 << 121) - 37, -(1 << 98) + 123):
+            x = a & ((1 << 64) - 1)
+            self.assertEqual(BinaryField64.pow(a, 2), binary_multiply(a, a))
+            self.assertEqual(BinaryField64.pow(a, 1 << 64), x)
+            if x:
+                self.assertEqual(BinaryField64.inv(a), BinaryField64.pow(x, (1 << 64) - 2))
+
     def test_binary_field_convolution(self) -> None:
         rng = Random(4)
-        for n, m in ((0, 3), (3, 0), (1, 1), (10, 7), (140, 140), (141, 143), (280, 75), (81, 249)):
+        for n, m in ((0, 3), (3, 0), (1, 1), (10, 7), (32, 32), (32, 33), (33, 33),
+                     (8, 333), (333, 8), (9, 248), (249, 9), (140, 140), (141, 143),
+                     (280, 75), (81, 249)):
             a = [rng.randrange(-(1 << 70), 1 << 70) for _ in range(n)]
             b = [rng.randrange(-(1 << 70), 1 << 70) for _ in range(m)]
             original = a[:], b[:]
@@ -236,24 +293,120 @@ class ConvolutionContractsTest(unittest.TestCase):
             for i, x in enumerate(a): square[2*i] = binary_multiply(x, x)
             self.assertEqual(ConvolutionBinaryField64.autoconvolution(a), square)
             self.assertEqual((a, b), original)
-        with patch.object(ConvolutionBinaryField64, '_pow3', (1, 3, 9)):
+        with patch.object(ConvolutionBinaryField64, '_max_length', 18):
             with self.assertRaises(ValueError): ConvolutionBinaryField64.convolution([1] * 150, [2] * 150)
-        with patch.object(ConvolutionBinaryField64, '_convolve_aux', side_effect=AssertionError('unnecessary transform for equal operands')):
+        with patch.object(AdditiveFFT, '_transform', side_effect=AssertionError('unnecessary transform for equal operands')):
             a = [rng.getrandbits(64) for _ in range(150)]
             square = [0] * (2 * len(a) - 1)
             for i, x in enumerate(a): square[2*i] = binary_multiply(x, x)
             self.assertEqual(ConvolutionBinaryField64.convolution(a, a), square)
             self.assertEqual(ConvolutionBinaryField64.convolution(a, a[:]), square)
-        # Cross a second recursive transform level with an independent sparse product.
-        a, b = [0] * 900, [0] * 950
-        for i in rng.sample(range(len(a)), 15): a[i] = rng.getrandbits(64)
-        for j in rng.sample(range(len(b)), 15): b[j] = rng.getrandbits(64)
-        expected = [0] * (len(a) + len(b) - 1)
-        for i, x in enumerate(a):
-            if x:
-                for j, y in enumerate(b):
-                    if y: expected[i+j] ^= binary_multiply(x, y)
-        self.assertEqual(ConvolutionBinaryField64.convolution(a, b), expected)
+
+    def test_binary_field_transform_boundaries(self) -> None:
+        rng = Random(64)
+        # Check the whole result against sparse multiplication, with nonzero
+        # leading coefficients to catch wraparound at a padding boundary.
+        for size in (511, 512, 513, 1849, 4096, 4097, 65537):
+            n = size // 2
+            m = size + 1 - n
+            a, b = [0] * n, [0] * m
+            left = rng.sample(range(n-1), 15) + [n-1]
+            right = rng.sample(range(m-1), 15) + [m-1]
+            for i in left:
+                a[i] = rng.getrandbits(64)
+            for j in right:
+                b[j] = rng.getrandbits(64)
+            expected = [0] * size
+            for i in left:
+                for j in right:
+                    expected[i+j] ^= binary_multiply(a[i], b[j])
+            self.assertEqual(ConvolutionBinaryField64.convolution(a, b), expected)
+
+
+class RelaxedConvolutionTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.addCleanup(ConvolutionMod.set_mod, ConvolutionMod.get_mod(), ConvolutionMod.get_primitive_root())
+        set_convolution_mod(998244353)
+
+    def test_every_coefficient_against_direct_sum(self) -> None:
+        rng = Random(315)
+        for mod in (998244353, 12289):
+            set_convolution_mod(mod)
+            rc = RelaxedConvolutionMod()
+            a = [rng.randrange(-2 * mod, 2 * mod) for _ in range(1057)]
+            b = [rng.randrange(-2 * mod, 2 * mod) for _ in range(1057)]
+            a[64], b[511] = 1 << 100, -(1 << 100)
+            for n in range(len(a)):
+                expected = sum(a[i] * b[n - i] for i in range(n + 1)) % mod
+                self.assertEqual(rc.append(a[n], b[n]), expected, (mod, n))
+
+    def test_feedback_and_independent_streams(self) -> None:
+        mod = ConvolutionMod.get_mod()
+        catalan = RelaxedConvolutionMod()
+        impulse = RelaxedConvolutionMod()
+        value = 1
+        for n in range(2049):
+            expected = value * (4 * n + 2) * pow(n + 2, -1, mod) % mod
+            value = catalan.append(value, value)
+            self.assertEqual(value, expected, n)
+            self.assertEqual(impulse.append(n + 1, int(n == 127)), max(0, n - 126), n)
+
+    def test_transform_settings_and_capacity(self) -> None:
+        ConvolutionMod.set_mod(257, 3)
+        rc = RelaxedConvolutionMod()
+        for i in range(192):
+            self.assertEqual(rc.append(1, 1), i + 1)
+        for mod, root in ((998244353, 3), (257, 5)):
+            ConvolutionMod.set_mod(mod, root)
+            self.assertEqual(ConvolutionMod.get_primitive_root(), root)
+            with self.assertRaises(ValueError):
+                rc.append(2, 3)
+        ConvolutionMod.set_mod(257, 3)
+        for i in range(192, 256):
+            self.assertEqual(rc.append(1, 1), i + 1)
+        for _ in range(2):
+            with self.assertRaises(ValueError):
+                rc.append(1, 1)
+
+    def test_fixed_kernel_across_windows(self) -> None:
+        rng = Random(213)
+        for mod in (998244353, 12289):
+            set_convolution_mod(mod)
+            for m in (0, 1, 3, 63, 64, 65, 66, 127, 128, 129, 130, 255, 257, 513):
+                kernel = [rng.randrange(-mod, 2 * mod) for _ in range(m)]
+                rc = SemiRelaxedConvolutionMod(kernel)
+                values = [rng.randrange(-mod, 2 * mod) for _ in range(3 * m + 71)]
+                values[0] = -(1 << 100)
+                for n, value in enumerate(values):
+                    expected = sum(kernel[j] * values[n - j] for j in range(min(m, n + 1)))
+                    self.assertEqual(rc.append(value), expected % mod, (mod, m, n))
+
+    def test_new_stream_starts_empty_and_uses_original_kernel(self) -> None:
+        kernel = [1] * 170
+        forward = SemiRelaxedConvolutionMod(kernel)
+        kernel.clear()
+        for i in range(150):
+            self.assertEqual(forward.append(1), i + 1)
+        backward = forward.new_stream()
+        for i in range(600):
+            self.assertEqual(forward.append(1), min(i + 151, 170))
+            self.assertEqual(backward.append(2), 2 * min(i + 1, 170))
+
+    def test_fixed_kernel_settings_and_capacity(self) -> None:
+        ConvolutionMod.set_mod(257, 3)
+        rc = SemiRelaxedConvolutionMod([1] * 257)
+        for i in range(192):
+            self.assertEqual(rc.append(1), i + 1)
+        for mod, root in ((998244353, 3), (257, 5)):
+            ConvolutionMod.set_mod(mod, root)
+            with self.assertRaises(ValueError):
+                rc.append(9)
+        ConvolutionMod.set_mod(257, 3)
+        for i in range(192, 256):
+            self.assertEqual(rc.append(1), i + 1)
+        for _ in range(2):
+            with self.assertRaises(ValueError):
+                rc.append(1)
 
 
 if __name__ == '__main__':

@@ -9,8 +9,6 @@ of words in the mask; an O(1) mask count does not mean O(1) bits of storage.
 
 from collections.abc import Iterable, Iterator
 
-from cplib.mathematics.bit import popcount
-
 
 def _low_mask(width: int) -> int:
     if width < 0:
@@ -1014,16 +1012,17 @@ class BitwiseXorConvolution:
         return cls._mod
 
     @classmethod
-    def hadamard(cls, n: int, arr: list[int]) -> list[int]:
+    def hadamard(cls, n: int, arr: list[int], *, mod: int | None = None) -> list[int]:
         """
         Compute Walsh-Hadamard transform.
 
         Args:
             n: Number of bits.
             arr: Input array of length 2^n.
+            mod: Optional positive modulus for this call only.
 
         Returns:
-            Walsh-Hadamard transform of the input array, reduced modulo get_mod().
+            Walsh-Hadamard transform reduced modulo mod, defaulting to get_mod().
 
         Notes:
             The transform matrix H_n is recursively defined as:
@@ -1032,7 +1031,7 @@ class BitwiseXorConvolution:
             H_n = [[H_{n-1}, H_{n-1}], [H_{n-1}, -H_{n-1}]]
 
         Raises:
-            ValueError: If n is negative or an input length differs from 2**n.
+            ValueError: If n is negative, the length differs from 2**n or mod is not positive.
 
         Examples:
             >>> BitwiseXorConvolution.hadamard(2, [1, 2, 3, 4])
@@ -1046,12 +1045,15 @@ class BitwiseXorConvolution:
         """
         if n < 0 or len(arr) != 1 << n:
             raise ValueError('n must be non-negative and len(arr) must equal 2**n')
-        res = [x % cls._mod for x in arr]
+        mod = cls._mod if mod is None else mod
+        if mod <= 0:
+            raise ValueError('mod must be positive')
+        res = [x % mod for x in arr]
         for k in range(n):
             i = 1 << k
             for j in range(1 << n):
                 if not i & j:
-                    res[j], res[i | j] = (res[j] + res[i | j]) % cls._mod, (res[j] - res[i | j]) % cls._mod
+                    res[j], res[i | j] = (res[j] + res[i | j]) % mod, (res[j] - res[i | j]) % mod
         return res
 
     @classmethod
@@ -1140,7 +1142,7 @@ def enumerate_subsets_descending(bit: int) -> Iterator[int]:
 
 class SubsetConvolution:
     """
-    Subset convolution using ranked zeta/mobius transforms.
+    Subset convolution and set power series exponential and logarithm.
 
     Computes convolution over disjoint union operation:
     result[i] = sum over all j,k where (j ∩ k = ∅ and j ∪ k = i) of arr1[j] * arr2[k]
@@ -1196,56 +1198,67 @@ class SubsetConvolution:
         return cls._mod
 
     @classmethod
-    def _ranked_zeta(cls, n: int, ranked: list[int]) -> None:
-        """Apply ranked zeta transform in-place.
-
-        Applies zeta transform independently for each popcount rank.
-        Modifies the input array in-place.
-
-        Args:
-            n: Number of bits.
-            ranked: Ranked array of length 2^n * (n+1) to be transformed in-place.
-
-        Time Complexity:
-            ``O(n^2 2^n)``
-        """
-
-        assert len(ranked) == (1 << n) * (n + 1)
-
-        for k in range(n):
-            for i in range(1 << n):
-                if (i & (1 << k)): continue
-                prv = (i * (n + 1))
-                nxt = (i | (1 << k)) * (n + 1)
-                for j in range(n + 1):
-                    ranked[nxt + j] += ranked[prv + j]
-                    ranked[nxt + j] %= cls._mod
+    def _ranked_zeta(cls, n: int, arr: list[int]) -> list[int]:
+        """Build the row of subset sums by cardinality for each mask."""
+        width = n + 1
+        size = 1 << n
+        mod = cls._mod
+        ranked = [0] * (size * width)
+        for mask, value in enumerate(arr):
+            ranked[mask * width + mask.bit_count()] = value % mod
+        # Before processing a bit, every source row vanishes above its
+        # cardinality. Delay modular reduction until the transform is done.
+        for bit in range(n):
+            half = 1 << bit
+            step = half * width
+            for block in range(0, size, 2 * half):
+                for mask in range(block, block + half):
+                    base = mask * width
+                    for i in range(base, base + mask.bit_count() + 1):
+                        ranked[i + step] += ranked[i]
+        for i in range(len(ranked)):
+            ranked[i] %= mod
+        return ranked
 
     @classmethod
-    def _ranked_mobius(cls, n: int, ranked: list[int]) -> None:
-        """Apply ranked mobius transform in-place (inverse of ranked zeta).
-
-        Applies mobius transform independently for each popcount rank.
-        Modifies the input array in-place.
-
-        Args:
-            n: Number of bits.
-            ranked: Ranked array of length 2^n * (n+1) to be transformed in-place.
-
-        Time Complexity:
-            ``O(n^2 2^n)``
-        """
-
-        assert len(ranked) == (1 << n) * (n + 1)
-
-        for k in range(n):
-            for i in range(1 << n):
-                if (i & (1 << k)): continue
-                prv = (i * (n + 1))
-                nxt = (i | (1 << k)) * (n + 1)
-                for j in range(n + 1):
-                    ranked[nxt + j] -= ranked[prv + j]
-                    ranked[nxt + j] %= cls._mod
+    def _combine(cls, n: int, a: list[int], b: list[int], *, divide: bool) -> list[int]:
+        """Compute a subset product, or a quotient when b[0] is one."""
+        width = n + 1
+        size = 1 << n
+        mod = cls._mod
+        x = cls._ranked_zeta(n, a)
+        y = cls._ranked_zeta(n, b)
+        for mask in range(size):
+            base = mask * width
+            rank = mask.bit_count()
+            if divide:
+                # Solve y * q = x from low degrees up, reusing x for q.
+                # Every y row has constant term one. Overlapping terms
+                # cancel in the diagonal after Mobius inversion.
+                for d in range(1, width):
+                    total = x[base + d]
+                    for j in range(1, min(d, rank) + 1):
+                        total -= y[base + j] * x[base + d - j]
+                    x[base + d] = total % mod
+            else:
+                # Descending order preserves the unread terms of x.
+                for d in range(min(n, 2 * rank), rank - 1, -1):
+                    total = 0
+                    for j in range(d - rank, rank + 1):
+                        total += x[base + j] * y[base + d - j]
+                    x[base + d] = total % mod
+        del y
+        # Only degrees >= |mask| can contribute to a diagonal entry of
+        # this mask or a superset. Lower degrees need no Mobius updates.
+        for bit in range(n):
+            half = 1 << bit
+            step = half * width
+            for block in range(half, size, 2 * half):
+                for mask in range(block, block + half):
+                    base = mask * width
+                    for i in range(base + mask.bit_count(), base + width):
+                        x[i] -= x[i - step]
+        return [x[mask * width + mask.bit_count()] % mod for mask in range(size)]
 
     @classmethod
     def convolution(cls, n: int, arr1: list[int], arr2: list[int]) -> list[int]:
@@ -1284,36 +1297,77 @@ class SubsetConvolution:
         if n < 0 or len(arr1) != 1 << n or len(arr2) != 1 << n:
             raise ValueError('n must be non-negative and both lengths must equal 2**n')
 
-        size = (1 << n) * (n + 1)
+        return cls._combine(n, arr1, arr2, divide=False)
 
-        # Create ranked arrays and distribute values by popcount
-        ranked1 = [0] * size
-        ranked2 = [0] * size
+    @classmethod
+    def exp(cls, n: int, arr: list[int]) -> list[int]:
+        """Sum products of block weights over all partitions of each mask.
 
-        for i, val in enumerate(arr1):
-            ranked1[i * (n + 1) + popcount(i)] = val
+        Args:
+            n: Number of bits.
+            arr: Block weights indexed by mask, with zero empty coefficient.
 
-        for i, val in enumerate(arr2):
-            ranked2[i * (n + 1) + popcount(i)] = val
+        Returns:
+            Set power series exponential modulo get_mod(). The empty partition contributes one.
 
-        # Apply ranked zeta transforms in-place
-        cls._ranked_zeta(n, ranked1)
-        cls._ranked_zeta(n, ranked2)
+        Notes:
+            No factorial inverses are needed, even for composite moduli.
 
-        # Reuse ranked1 as the product buffer to reduce peak memory.
-        for i in range(1 << n):
-            ofs = i * (n + 1)
-            row = [0] * (n + 1)
-            for d in range(n + 1):
-                total = 0
-                for j in range(d + 1):
-                    total += ranked1[ofs + j] * ranked2[ofs + (d - j)]
-                row[d] = total % cls._mod
-            ranked1[ofs:ofs + n + 1] = row
+        Raises:
+            ValueError: If n is negative, the length differs from 2**n or arr[0] is nonzero modulo get_mod().
 
-        # Apply ranked mobius transform in-place
-        cls._ranked_mobius(n, ranked1)
+        Time Complexity:
+            O((n + 1)^2 2^n)
 
-        # Extract result from diagonal (where popcount matches)
-        result = [ranked1[i * (n + 1) + popcount(i)] for i in range(1 << n)]
+        Space Complexity:
+            O((n + 1) 2^n)
+
+        Examples:
+            >>> SubsetConvolution.exp(2, [0, 2, 3, 5])
+            [1, 2, 3, 11]
+        """
+        if n < 0 or len(arr) != 1 << n or arr[0] % cls._mod:
+            raise ValueError('expected 2**n coefficients with constant term zero')
+        result = [1 % cls._mod]
+        for bit in range(n):
+            size = 1 << bit
+            # The block containing the new element is unique. Its complement
+            # can be partitioned using the already computed lower half.
+            result.extend(cls._combine(bit, arr[size:2 * size], result, divide=False))
+        return result
+
+    @classmethod
+    def log(cls, n: int, arr: list[int]) -> list[int]:
+        """Recover block weights from partition sums by inverting exp.
+
+        Args:
+            n: Number of bits.
+            arr: Partition sums indexed by mask, with empty coefficient one.
+
+        Returns:
+            Set power series logarithm modulo get_mod(), with empty coefficient zero.
+
+        Notes:
+            No factorial inverses are needed, even for composite moduli.
+
+        Raises:
+            ValueError: If n is negative, the length differs from 2**n or arr[0] is not one modulo get_mod().
+
+        Time Complexity:
+            O((n + 1)^2 2^n)
+
+        Space Complexity:
+            O((n + 1) 2^n)
+
+        Examples:
+            >>> SubsetConvolution.log(2, [1, 2, 3, 11])
+            [0, 2, 3, 5]
+        """
+        if n < 0 or len(arr) != 1 << n or (arr[0] - 1) % cls._mod:
+            raise ValueError('expected 2**n coefficients with constant term one')
+        result = [0]
+        for bit in range(n):
+            size = 1 << bit
+            # Invert the same product using the original partition sums.
+            result.extend(cls._combine(bit, arr[size:2 * size], arr[:size], divide=True))
         return result

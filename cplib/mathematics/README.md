@@ -421,6 +421,12 @@ require a prime modulus.
 | [`fillupper`](docs/bit.md#fillupper) | function | Set all low-32-bit positions at or above the rightmost set bit. |
 | [`XorBasis`](docs/bit.md#xorbasis) | class | Maintain the span of nonnegative integers under XOR. |
 
+### [`coding.py`](docs/coding.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`ReedSolomon`](docs/coding.md#reedsolomon) | class | Evaluation-form Reed–Solomon code over a binary field. |
+
 ### [`combinatorics.py`](docs/combinatorics.md)
 
 | API | Kind | Purpose |
@@ -446,10 +452,12 @@ require a prime modulus.
 | API | Kind | Purpose |
 | --- | --- | --- |
 | [`ConvolutionMod`](docs/convolution.md#convolutionmod) | class | Convolution over a prime modulus using an NTT-style FFT. |
+| [`RelaxedConvolutionMod`](docs/convolution.md#relaxedconvolutionmod) | class | Compute a modular convolution online, one coefficient pair at a time. |
+| [`SemiRelaxedConvolutionMod`](docs/convolution.md#semirelaxedconvolutionmod) | class | Convolve a stream of coefficients with a fixed sequence modulo a prime. |
 | [`set_convolution_mod`](docs/convolution.md#set_convolution_mod) | function | Configure ConvolutionMod from a prime modulus, finding its primitive root. |
 | [`ConvolutionLargeIntegers`](docs/convolution.md#convolutionlargeintegers) | class | Convolution for large integers via multi-modulus CRT reconstruction. |
 | [`Convolution64bit`](docs/convolution.md#convolution64bit) | class | Convolution modulo ``2**64`` using Garner-style reconstruction. |
-| [`BinaryField64`](docs/convolution.md#binaryfield64) | class | Arithmetic in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. |
+| [`AdditiveFFT`](docs/convolution.md#additivefft) | class | Reusable additive FFT for a power-of-two number of evaluation points. |
 | [`ConvolutionBinaryField64`](docs/convolution.md#convolutionbinaryfield64) | class | Convolution over ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. |
 | [`CorrelationScores`](docs/convolution.md#correlationscores) | class | Exact scores in alignment order, with the chosen method and product count. |
 | [`cross_correlation`](docs/convolution.md#cross_correlation) | function | Sum score(text[i+j], pattern[j]) at each full alignment of hashable symbols. |
@@ -487,6 +495,18 @@ require a prime modulus.
 | [`squarefree_part`](docs/factorization.md#squarefree_part) | function | Return the square-free part of nonnegative n, with zero mapped to zero. |
 | [`radical`](docs/factorization.md#radical) | function | Return the product of the distinct prime divisors of positive n. |
 | [`valuation`](docs/factorization.md#valuation) | function | Return the largest e with p**e dividing nonzero n, for any base p >= 2. |
+
+### [`finite_field.py`](docs/finite_field.md)
+
+| API | Kind | Purpose |
+| --- | --- | --- |
+| [`PrimeField`](docs/finite_field.md#primefield) | class | Arithmetic in the prime field GF(p) using integer residues. |
+| [`BinaryExtensionField`](docs/finite_field.md#binaryextensionfield) | class | Arithmetic in GF(2^degree) with an explicit irreducible binary polynomial. |
+| [`BinaryField8`](docs/finite_field.md#binaryfield8) | class | GF(2^8) with modulus 0x11D and a byte-product table. |
+| [`BinaryField16`](docs/finite_field.md#binaryfield16) | class | GF(2^16) with modulus 0x1100B and logarithm tables. |
+| [`BinaryField64`](docs/finite_field.md#binaryfield64) | class | Arithmetic in ``F_2[x] / (x^64 + x^4 + x^3 + x + 1)``. |
+| [`frobenius_orbit`](docs/finite_field.md#frobenius_orbit) | function | Return the distinct conjugates of a, starting at its canonical representative. |
+| [`field_minimal_polynomial`](docs/finite_field.md#field_minimal_polynomial) | function | Return the monic minimal polynomial of a over the prime field, low degree first. |
 
 ### [`floating.py`](docs/floating.md)
 
@@ -584,9 +604,10 @@ require a prime modulus.
 | [`polynomial_mul_naive`](docs/polynomial.md#polynomial_mul_naive) | function | Multiply two low-to-high polynomials by the quadratic algorithm. |
 | [`polynomial_divmod_naive`](docs/polynomial.md#polynomial_divmod_naive) | function | Divide low-to-high polynomials by the quadratic algorithm. |
 | [`polynomial_is_zero`](docs/polynomial.md#polynomial_is_zero) | function | Return whether all coefficients are zero modulo ``mod``. |
+| [`FormalPowerSeriesBinaryField`](docs/polynomial.md#formalpowerseriesbinaryfield) | class | Polynomials and truncated series over a binary field, low coefficient first. |
 | [`FormalPowerSeriesMod`](docs/polynomial.md#formalpowerseriesmod) | class | Formal power series with modular arithmetic. |
 | [`polynomial_product`](docs/polynomial.md#polynomial_product) | function | Compute product of multiple polynomials efficiently. |
-| [`coefficient_of_rational_polynomial`](docs/polynomial.md#coefficient_of_rational_polynomial) | function | Find k-th coefficient of rational function P(x)/Q(x). |
+| [`coefficient_of_rational_polynomial`](docs/polynomial.md#coefficient_of_rational_polynomial) | function | Find a coefficient of P(x)/Q(x) or sum coefficients over optional bits. |
 | [`multipoint_evaluation`](docs/polynomial.md#multipoint_evaluation) | function | Evaluate polynomial at multiple points. |
 | [`polynomial_interpolation`](docs/polynomial.md#polynomial_interpolation) | function | Find polynomial through given points. |
 | [`polynomial_shift_sampling`](docs/polynomial.md#polynomial_shift_sampling) | function | Evaluate polynomial at shifted consecutive points using sampling. |
@@ -632,6 +653,9 @@ require a prime modulus.
 | [`berlekamp_massey`](docs/recurrence.md#berlekamp_massey) | function | Compute minimal linear recurrence coefficients for a given integer sequence using the Berlekamp–Massey algorithm over the finite field defined by FormalPowerSeriesMod._mod (default = 998244353). |
 | [`extrapolate_linear_recurrence`](docs/recurrence.md#extrapolate_linear_recurrence) | function | Compute term k directly from a prefix or a lazy DP generator. |
 | [`find_linear_recurrence`](docs/recurrence.md#find_linear_recurrence) | function | Derive coefficients for direct evaluation of a linear recurrence from a given sequence. |
+| [`berlekamp_massey_binary`](docs/recurrence.md#berlekamp_massey_binary) | function | Find a shortest binary-field recurrence, returning [1, c1, ..., cd]. |
+| [`evaluate_linear_recurrence_binary`](docs/recurrence.md#evaluate_linear_recurrence_binary) | function | Return term k given coefficients in increasing lag order and initial terms. |
+| [`extrapolate_linear_recurrence_binary`](docs/recurrence.md#extrapolate_linear_recurrence_binary) | function | Predict term k from a prefix over a binary field. |
 
 ### [`sieve.py`](docs/sieve.md)
 
@@ -675,7 +699,7 @@ require a prime modulus.
 | [`BitwiseOrConvolution`](docs/subset.md#bitwiseorconvolution) | class | Bitwise OR convolution using zeta/mobius transforms. |
 | [`BitwiseXorConvolution`](docs/subset.md#bitwisexorconvolution) | class | Bitwise XOR convolution using Walsh-Hadamard transform. |
 | [`enumerate_subsets_descending`](docs/subset.md#enumerate_subsets_descending) | function | Enumerate all subsets of a bit mask in descending integer order. |
-| [`SubsetConvolution`](docs/subset.md#subsetconvolution) | class | Subset convolution using ranked zeta/mobius transforms. |
+| [`SubsetConvolution`](docs/subset.md#subsetconvolution) | class | Subset convolution and set power series exponential and logarithm. |
 
 ### [`summatory.py`](docs/summatory.md)
 

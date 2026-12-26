@@ -2,7 +2,8 @@
 
 from collections.abc import Iterable, Sequence
 
-from cplib.mathematics.polynomial import FormalPowerSeriesMod, coefficient_of_rational_polynomial
+from cplib.mathematics.finite_field import BinaryField, BinaryField64
+from cplib.mathematics.polynomial import FormalPowerSeriesBinaryField, FormalPowerSeriesMod, coefficient_of_rational_polynomial
 
 
 def evaluate_linear_recurrence(coef: list[int], init: list[int], k: int) -> int:
@@ -327,3 +328,106 @@ def find_linear_recurrence(sequence: list[int]) -> list[int]:
     mod = FormalPowerSeriesMod.get_mod()
     b = [-bm[i] % mod for i in range(1, len(bm))]
     return b
+
+
+def berlekamp_massey_binary(sequence: Iterable[int], *, field: BinaryField = BinaryField64) -> list[int]:
+    """Find a shortest binary-field recurrence, returning [1, c1, ..., cd].
+
+    A term is the XOR of the products of cj with the term j positions
+    earlier. A final zero coefficient can encode a transient and is kept.
+
+    Time Complexity:
+        O(n²) field operations for n input terms.
+
+    Space Complexity:
+        O(n)
+
+    Examples:
+        >>> berlekamp_massey_binary([1, 2, 5, 8, 21, 34])
+        [1, 2, 1]
+    """
+    mul = field.multiply
+    terms: list[int] = []
+    current = [1]
+    previous = [1]
+    last = 1
+    shift = 1
+    for i, value in enumerate(sequence):
+        terms.append(value & field.mask)
+        delta = terms[i]
+        degree = len(current)-1
+        for j in range(1, degree+1):
+            delta ^= mul(current[j], terms[i-j])
+        if delta:
+            scale = field.divide(delta, last)
+            saved = current.copy() if 2*degree <= i else None
+            if saved is not None:
+                current.extend([0]*(i+1-2*degree))
+            for j, c in enumerate(previous):
+                current[j+shift] ^= mul(scale, c)
+            if saved is not None:
+                previous, last, shift = saved, delta, 0
+        shift += 1
+    return current
+
+
+def evaluate_linear_recurrence_binary(coef: Sequence[int], init: Sequence[int], k: int, *,
+                                      field: BinaryField = BinaryField64) -> int:
+    """Return term k given coefficients in increasing lag order and initial terms.
+
+    Supply the coefficients after the leading one of berlekamp_massey_binary.
+    An empty recurrence gives the zero sequence.
+
+    Time Complexity:
+        O(M(d) log(k+2)) for order d and polynomial multiplication cost M.
+
+    Examples:
+        >>> evaluate_linear_recurrence_binary([2, 1], [1, 2], 5)
+        34
+    """
+    d = len(coef)
+    if k < 0 or len(init) != d:
+        raise ValueError('expected matching lengths and a nonnegative index')
+    if not d:
+        return 0
+    if k < d:
+        return init[k] & field.mask
+    q = FormalPowerSeriesBinaryField([1, *coef], field=field)
+    p = FormalPowerSeriesBinaryField(init, field=field) * q
+    del p.coef[d:]
+    return p.rational_coefficient(q, k)
+
+
+def extrapolate_linear_recurrence_binary(sequence: Iterable[int], k: int, *,
+                                         order_bound: int | None = None,
+                                         field: BinaryField = BinaryField64) -> int:
+    """Predict term k from a prefix over a binary field.
+
+    With a proven order bound D, an iterator supplies at most 2D terms.
+    Sequences are checked in full when extrapolating. Without a bound the
+    input must be finite and prediction beyond the prefix is heuristic.
+
+    Time Complexity:
+        O(n² + M(d) log(k+2)) for n consumed terms and fitted order d.
+
+    Examples:
+        >>> extrapolate_linear_recurrence_binary([1, 2, 5, 8], 5, order_bound=2)
+        34
+    """
+    if k < 0 or (order_bound is not None and order_bound <= 0):
+        raise ValueError('expected nonnegative k and a positive bound')
+    if isinstance(sequence, Sequence) and k < len(sequence):
+        return sequence[k] & field.mask
+    prefix: list[int] = []
+    for i, x in enumerate(sequence):
+        if i == k:
+            return x & field.mask
+        prefix.append(x)
+        if order_bound is not None and not isinstance(sequence, Sequence) and len(prefix) == 2*order_bound:
+            break
+    coef = berlekamp_massey_binary(prefix, field=field)[1:]
+    d = len(coef)
+    bound = d if order_bound is None else order_bound
+    if d > bound or not prefix or len(prefix) < d+bound:
+        raise ValueError('insufficient or inconsistent prefix')
+    return evaluate_linear_recurrence_binary(coef, prefix[:d], k, field=field)
