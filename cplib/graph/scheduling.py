@@ -311,4 +311,4 @@ def optimal_scheduling_on_dag(g: Graph, proc_time: list[int], weight: list[int])
     return opt_cost, order
 
 
-__all__ = ['optimal_scheduling_on_tree', 'optimal_scheduling_on_dag']
+__all__ = ['constrained_topological_sort', 'optimal_scheduling_on_tree', 'optimal_scheduling_on_dag']

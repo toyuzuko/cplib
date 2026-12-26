@@ -92,6 +92,7 @@ def integer_circle(circle: gi.Circle) -> Circle:
 
 class ExactGeometryContractsTest(unittest.TestCase):
     def test_point_pairs_within_distance(self) -> None:
+        self.assertIn('point_pairs_within_distance', gi.__all__)
         rng = Random(234)
         for n in (0, 1, 10, 100):
             points = [gi.Point(rng.randrange(-7, 8), rng.randrange(-7, 8)) for _ in range(n)]

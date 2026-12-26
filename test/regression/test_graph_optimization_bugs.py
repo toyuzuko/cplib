@@ -9,7 +9,7 @@ from cplib.graph.core import Graph, Tree
 from cplib.graph.flow import MinimumCostBFlow
 from cplib.graph.matching import BipartiteMaximumWeightMatching, BipartiteMinimumWeightMaximumMatching, MatchingSuccess
 from cplib.graph.optimization import minimum_steiner_tree
-from cplib.graph.scheduling import optimal_scheduling_on_dag
+from cplib.graph.scheduling import __all__ as scheduling_exports, optimal_scheduling_on_dag
 from cplib.graph.spanning import minimum_diameter_spanning_tree
 from cplib.graph.treedp import rerooting_dp
 
@@ -44,6 +44,7 @@ class GraphOptimizationBugsTest(unittest.TestCase):
             minimum_weight_bipartite_edge_cover(1, 2, [(1, 0, 1)])
 
     def test_constrained_topological_sort(self) -> None:
+        self.assertIn('constrained_topological_sort', scheduling_exports)
         rng = random.Random(304)
         for n in range(7):
             for _ in range(45):

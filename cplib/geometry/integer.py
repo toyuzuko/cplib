@@ -2661,6 +2661,7 @@ __all__ = [
     'minimum_enclosing_circle',
     'minkowski_sum',
     'orient',
+    'point_pairs_within_distance',
     'polygon_area2',
     'polygon_boundary_lattice_points',
     'polygon_interior_lattice_points',
