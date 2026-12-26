@@ -14,14 +14,14 @@ class BenchmarkTest(unittest.TestCase):
         targets = [BenchmarkTarget(), BenchmarkTarget("other.py", "pypy3")]
         calls = []
 
-        def measure(target, path, index, timeout):
-            calls.append((target, path, index))
-            if target == targets[1] or index == 2:
-                return Measurement(path, index, Result.TLE if path == inputs[0] else Result.RE)
-            value = (1, 2, 3, 6)[inputs.index(path) * 2 + index]
-            return Measurement(path, index, Result.UNCHECKED, value, 100 * value)
+        def measure(target, path, *, repeat_id, timeout):
+            calls.append((target, path, repeat_id))
+            if target == targets[1] or repeat_id == 2:
+                return Measurement(path, repeat_id, Result.TLE if path == inputs[0] else Result.RE)
+            value = (1, 2, 3, 6)[inputs.index(path) * 2 + repeat_id]
+            return Measurement(path, repeat_id, Result.UNCHECKED, value, 100 * value)
 
-        with patch("cplib.tools.benchmark._measure", measure):
+        with patch.object(BenchmarkTarget, "measure", measure):
             report, failed = benchmark(targets, iter(inputs), repeat=3, percentiles=(0, 50, 75, 100))
         self.assertEqual(calls, [(t, p, i) for t in targets for p in inputs for i in range(3)])
         self.assertEqual(report.successes, 4)
@@ -40,6 +40,11 @@ class BenchmarkTest(unittest.TestCase):
             data.write_text("ok\n")
             (report,) = benchmark([BenchmarkTarget(str(script), sys.executable)], [data], timeout=timeout)
             return report.trials[0]
+
+    def test_measure_rejects_invalid_timeout(self):
+        for timeout in (0, -1, float("inf"), float("nan")):
+            with self.assertRaises(ValueError):
+                BenchmarkTarget().measure(__file__, timeout=timeout)
 
     def test_success(self):
         trial = self.trial("assert input() == 'ok'", 3)

@@ -10,7 +10,7 @@
 
 ## `BenchmarkTarget`
 
-[Source](../benchmark.py#L21)
+[Methods](#benchmarktarget-methods) · [Source](../benchmark.py#L21)
 
 One solution and interpreter pair.
 
@@ -20,9 +20,35 @@ BenchmarkTarget(solution: str = 'main.py', python_executable: str = sys.executab
 
 **Space** — O(1) excluding paths.
 
+### `BenchmarkTarget` methods
+
+| Member | Purpose | Time |
+| --- | --- | --- |
+| [`measure`](#benchmarktargetmeasure) | Run one trial on a fixed input file and discard the output. | One process execution including interpreter startup. |
+
+### `BenchmarkTarget.measure`
+
+[BenchmarkTarget methods](#benchmarktarget-methods) · [Source](../benchmark.py#L31)
+
+```python
+measure(path: str | Path, *, repeat_id: int = 0, timeout: float = 2.0) -> Measurement
+```
+
+Run one trial on a fixed input file and discard the output.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` | `str \| Path` | Input file. |
+| `repeat_id` | `int` | Trial index recorded in the measurement. |
+| `timeout` | `float` | Positive wall-clock seconds per trial including interpreter startup. |
+
+**Returns** — A measurement with verdict UNCHECKED on success, TLE on timeout or RE on failure.
+
+**Time** — One process execution including interpreter startup.
+
 ## `Measurement`
 
-[Source](../benchmark.py#L33)
+[Source](../benchmark.py#L95)
 
 One trial. A successful execution has verdict UNCHECKED.
 
@@ -41,7 +67,7 @@ Measurement(
 
 ## `BenchmarkReport`
 
-[Source](../benchmark.py#L49)
+[Source](../benchmark.py#L111)
 
 Measurements and successful-trial statistics in seconds and bytes.
 
@@ -63,7 +89,7 @@ BenchmarkReport(
 
 ## `benchmark`
 
-[Source](../benchmark.py#L141)
+[Source](../benchmark.py#L129)
 
 Run targets sequentially on the same unmodified files.
 

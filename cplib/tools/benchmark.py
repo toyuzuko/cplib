@@ -28,6 +28,68 @@ class BenchmarkTarget:
     solution: str = 'main.py'
     python_executable: str = sys.executable
 
+    def measure(self, path: str | Path, *, repeat_id: int = 0, timeout: float = 2.0) -> Measurement:
+        """Run one trial on a fixed input file and discard the output.
+
+        Args:
+            path: Input file.
+            repeat_id: Trial index recorded in the measurement.
+            timeout: Positive wall-clock seconds per trial including interpreter startup.
+
+        Returns:
+            A measurement with verdict UNCHECKED on success, TLE on timeout or RE on failure.
+
+        Time Complexity:
+            One process execution including interpreter startup.
+        """
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError('timeout must be positive and finite')
+        path = Path(path)
+
+        def wait(proc: subprocess.Popen[bytes]) -> tuple[float, int | None]:
+            # Only this thread reaps the process. RUSAGE_CHILDREN would also include
+            # previously measured solutions and cannot provide an independent peak.
+            if sys.platform in ('darwin', 'linux') and hasattr(os, 'wait4'):
+                _, status, usage = os.wait4(proc.pid, 0)
+                proc.returncode = os.waitstatus_to_exitcode(status)
+                rss = usage.ru_maxrss * (1 if sys.platform == 'darwin' else 1024)
+                return time.perf_counter(), rss
+            proc.wait()
+            return time.perf_counter(), None
+
+        with path.open('rb') as source, ThreadPoolExecutor(max_workers=1) as waiter:
+            start = time.perf_counter()
+            try:
+                proc = subprocess.Popen(
+                    [self.python_executable, '--', self.solution],
+                    stdin=source,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    start_new_session=os.name == 'posix',
+                )
+            except OSError as exc:
+                return Measurement(path, repeat_id, Result.RE, diagnostic=str(exc))
+            future = waiter.submit(wait, proc)
+            try:
+                end, rss = future.result(timeout=max(0.0, timeout - (time.perf_counter() - start)))
+            except BaseException as exc:
+                try:
+                    if os.name == 'posix':
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    else:
+                        proc.kill()
+                except ProcessLookupError:
+                    pass
+                future.result()
+                if isinstance(exc, TimeoutError):
+                    return Measurement(path, repeat_id, Result.TLE)
+                raise
+            if end - start > timeout:
+                return Measurement(path, repeat_id, Result.TLE)
+            if proc.returncode:
+                return Measurement(path, repeat_id, Result.RE, diagnostic=f'exit {proc.returncode}')
+            return Measurement(path, repeat_id, Result.UNCHECKED, end - start, rss)
+
 
 @dataclass(frozen=True)
 class Measurement:
@@ -62,80 +124,6 @@ class BenchmarkReport:
     median: float | None
     percentiles: dict[float, float | None]
     peak_rss_bytes: int | None
-
-
-def _percentile(times: list[float], p: float) -> float | None:
-    if not times:
-        return None
-    index = (len(times) - 1) * (p / 100)
-    lower = int(index)
-    return times[lower] + (index - lower) * (times[math.ceil(index)] - times[lower])
-
-
-def _summarize(
-    target: BenchmarkTarget, trials: list[Measurement], points: tuple[float, ...]
-) -> BenchmarkReport:
-    good = [t for t in trials if t.verdict == Result.UNCHECKED]
-    times = sorted(t.elapsed for t in good if t.elapsed is not None)
-    memory = (t.peak_rss_bytes for t in good if t.peak_rss_bytes is not None)
-    return BenchmarkReport(
-        target,
-        trials,
-        len(good),
-        min(times, default=None),
-        max(times, default=None),
-        statistics.fmean(times) if times else None,
-        statistics.median(times) if times else None,
-        {p: _percentile(times, p) for p in points},
-        max(memory, default=None),
-    )
-
-
-def _wait(proc: subprocess.Popen[bytes]) -> tuple[float, int | None]:
-    # Only this thread reaps the process. RUSAGE_CHILDREN would also include
-    # previously measured solutions and cannot provide an independent peak.
-    if sys.platform in ('darwin', 'linux') and hasattr(os, 'wait4'):
-        _, status, usage = os.wait4(proc.pid, 0)
-        proc.returncode = os.waitstatus_to_exitcode(status)
-        rss = usage.ru_maxrss * (1 if sys.platform == 'darwin' else 1024)
-        return time.perf_counter(), rss
-    proc.wait()
-    return time.perf_counter(), None
-
-
-def _measure(target: BenchmarkTarget, path: Path, repeat_id: int, timeout: float) -> Measurement:
-    with path.open('rb') as source, ThreadPoolExecutor(max_workers=1) as waiter:
-        start = time.perf_counter()
-        try:
-            proc = subprocess.Popen(
-                [target.python_executable, '--', target.solution],
-                stdin=source,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                start_new_session=os.name == 'posix',
-            )
-        except OSError as exc:
-            return Measurement(path, repeat_id, Result.RE, diagnostic=str(exc))
-        future = waiter.submit(_wait, proc)
-        try:
-            end, rss = future.result(timeout=max(0.0, timeout - (time.perf_counter() - start)))
-        except BaseException as exc:
-            try:
-                if os.name == 'posix':
-                    os.killpg(proc.pid, signal.SIGKILL)
-                else:
-                    proc.kill()
-            except ProcessLookupError:
-                pass
-            future.result()
-            if isinstance(exc, TimeoutError):
-                return Measurement(path, repeat_id, Result.TLE)
-            raise
-        if end - start > timeout:
-            return Measurement(path, repeat_id, Result.TLE)
-        if proc.returncode:
-            return Measurement(path, repeat_id, Result.RE, diagnostic=f'exit {proc.returncode}')
-        return Measurement(path, repeat_id, Result.UNCHECKED, end - start, rss)
 
 
 def benchmark(
@@ -174,8 +162,36 @@ def benchmark(
     paths = tuple(Path(name) for name in inputs)
     if not paths or not all(path.is_file() for path in paths):
         raise ValueError('provide one or more input files')
+
+    def summarize(target: BenchmarkTarget, trials: list[Measurement]) -> BenchmarkReport:
+        good = [t for t in trials if t.verdict == Result.UNCHECKED]
+        times = sorted(t.elapsed for t in good if t.elapsed is not None)
+        memory = (t.peak_rss_bytes for t in good if t.peak_rss_bytes is not None)
+
+        def percentile(p: float) -> float | None:
+            if not times:
+                return None
+            index = (len(times) - 1) * (p / 100)
+            lower = int(index)
+            return times[lower] + (index - lower) * (times[math.ceil(index)] - times[lower])
+
+        return BenchmarkReport(
+            target,
+            trials,
+            len(good),
+            min(times, default=None),
+            max(times, default=None),
+            statistics.fmean(times) if times else None,
+            statistics.median(times) if times else None,
+            {p: percentile(p) for p in points},
+            max(memory, default=None),
+        )
+
     reports: list[BenchmarkReport] = []
     for target in targets:
-        trials = [_measure(target, path, index, timeout) for path in paths for index in range(repeat)]
-        reports.append(_summarize(target, trials, points))
+        trials = [
+            target.measure(path, repeat_id=index, timeout=timeout)
+            for path in paths for index in range(repeat)
+        ]
+        reports.append(summarize(target, trials))
     return reports

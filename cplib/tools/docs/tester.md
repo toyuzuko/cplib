@@ -10,7 +10,7 @@
 
 ## `Result`
 
-[Source](../tester.py#L81)
+[Source](../tester.py#L74)
 
 Outcome of one testcase executed by ``Tester``.
 
@@ -34,7 +34,7 @@ Result.TLE.name  # => 'TLE'
 
 ## `OutputType`
 
-[Source](../tester.py#L108)
+[Source](../tester.py#L101)
 
 Type of a log fragment captured during testcase execution.
 
@@ -60,7 +60,7 @@ entry.type is OutputType.error  # => True
 
 ## `Output`
 
-[Source](../tester.py#L133)
+[Source](../tester.py#L126)
 
 One typed log fragment collected during testcase execution.
 
@@ -89,7 +89,7 @@ entry.type.name, entry.value  # => ('output', '42')
 
 ## `CaseData`
 
-[Source](../tester.py#L158)
+[Source](../tester.py#L151)
 
 One non-interactive testcase input and optional expected output.
 
@@ -118,7 +118,7 @@ case.expected  # => '5'
 
 ## `MainRun`
 
-[Source](../tester.py#L182)
+[Source](../tester.py#L175)
 
 Result of one solution subprocess execution.
 
@@ -155,7 +155,7 @@ run.res is Result.AC and run.out.strip() == '5'  # => True
 
 ## `CaseResult`
 
-[Methods](#caseresult-methods) · [Source](../tester.py#L214)
+[Methods](#caseresult-methods) · [Source](../tester.py#L207)
 
 One case with its verdict, captured text and optional measurements.
 
@@ -198,7 +198,7 @@ CaseResult(
 
 ### `CaseResult.passed`
 
-[CaseResult methods](#caseresult-methods) · [Source](../tester.py#L247)
+[CaseResult methods](#caseresult-methods) · [Source](../tester.py#L240)
 
 ```python
 passed: bool
@@ -210,7 +210,7 @@ Whether execution succeeded, including unchecked stress cases.
 
 ## `RunReport`
 
-[Methods](#runreport-methods) · [Source](../tester.py#L257)
+[Methods](#runreport-methods) · [Source](../tester.py#L250)
 
 Aggregate statistics and retained cases, in execution order.
 
@@ -247,7 +247,7 @@ RunReport(
 
 ### `RunReport.failures`
 
-[RunReport methods](#runreport-methods) · [Source](../tester.py#L282)
+[RunReport methods](#runreport-methods) · [Source](../tester.py#L275)
 
 ```python
 failures: list[CaseResult]
@@ -259,7 +259,7 @@ Return the retained failures.
 
 ### `RunReport.passed`
 
-[RunReport methods](#runreport-methods) · [Source](../tester.py#L291)
+[RunReport methods](#runreport-methods) · [Source](../tester.py#L284)
 
 ```python
 passed: bool
@@ -271,7 +271,7 @@ Return the same success flag as Tester.run().
 
 ### `RunReport.add`
 
-[RunReport methods](#runreport-methods) · [Source](../tester.py#L302)
+[RunReport methods](#runreport-methods) · [Source](../tester.py#L295)
 
 ```python
 add(case: CaseResult, retain: str) -> None
@@ -283,7 +283,7 @@ Accumulate one completed case.
 
 ## `TesterError`
 
-[Source](../tester.py#L324)
+[Source](../tester.py#L317)
 
 A failed helper call with its verdict, stage and timeout flag.
 
@@ -295,7 +295,7 @@ TesterError(verdict: Result, stage: str, cause: BaseException)
 
 ## `Tester`
 
-[Methods](#tester-methods) · [Source](../tester.py#L378)
+[Methods](#tester-methods) · [Source](../tester.py#L349)
 
 Run generated, fixed, or interactive local testcases.
 
@@ -401,7 +401,7 @@ Run from a directory containing main.py, judge.py and cases/*.in.
 
 ### `Tester.run`
 
-[Tester methods](#tester-methods) · [Source](../tester.py#L507)
+[Tester methods](#tester-methods) · [Source](../tester.py#L478)
 
 ```python
 run() -> bool
@@ -413,7 +413,7 @@ Run all cases and print the results. Unchecked runs count as successful.
 
 ### `Tester.run_report`
 
-[Tester methods](#tester-methods) · [Source](../tester.py#L525)
+[Tester methods](#tester-methods) · [Source](../tester.py#L496)
 
 ```python
 run_report(
@@ -441,7 +441,7 @@ Run the suite and collect results without printing a summary.
 
 ### `Tester.run_case`
 
-[Tester methods](#tester-methods) · [Source](../tester.py#L578)
+[Tester methods](#tester-methods) · [Source](../tester.py#L549)
 
 ```python
 run_case(case_id: int = 0, *, case_seed: int | None = None) -> CaseResult
@@ -458,7 +458,7 @@ Replay one generated or fixed case without logging or running earlier cases.
 
 ### `Tester.run_input`
 
-[Tester methods](#tester-methods) · [Source](../tester.py#L599)
+[Tester methods](#tester-methods) · [Source](../tester.py#L570)
 
 ```python
 run_input(input_data: str, *, expected_output: str | None = None) -> CaseResult
@@ -475,7 +475,7 @@ Judge a saved batch input without generation, reference execution or logging.
 
 ### `Tester.run_reference`
 
-[Tester methods](#tester-methods) · [Source](../tester.py#L614)
+[Tester methods](#tester-methods) · [Source](../tester.py#L585)
 
 ```python
 run_reference(input_data: str) -> str
@@ -487,7 +487,7 @@ Return the reference output or raise TesterError on helper failure.
 
 ### `Tester.validate_input`
 
-[Tester methods](#tester-methods) · [Source](../tester.py#L623)
+[Tester methods](#tester-methods) · [Source](../tester.py#L594)
 
 ```python
 validate_input(input_data: str) -> bool | None
@@ -499,7 +499,7 @@ Call generator.is_valid_input, returning None if the hook is absent.
 
 ### `Tester.check_output`
 
-[Tester methods](#tester-methods) · [Source](../tester.py#L632)
+[Tester methods](#tester-methods) · [Source](../tester.py#L603)
 
 ```python
 check_output(input_data: str, output: str, expected_output: str | None = None) -> bool | None
@@ -511,7 +511,7 @@ Check supplied output. Return None for unchecked output or raise TesterError on 
 
 ## `run_tester`
 
-[Source](../tester.py#L645)
+[Source](../tester.py#L711)
 
 Run `Tester` with keyword arguments.
 
@@ -540,7 +540,7 @@ Run in a directory containing main.py, generator.py, naive.py and judge.py.
 
 ## `record_cases`
 
-[Source](../tester.py#L669)
+[Source](../tester.py#L735)
 
 Generate fixed input/output files for ``cases`` mode.
 

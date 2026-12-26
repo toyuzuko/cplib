@@ -68,14 +68,7 @@ from typing import Any, Callable, List, Literal, Optional
 from cplib.tools._tester_worker import Helper, Worker
 from cplib.tools._tester_worker import load_module as _load_module
 
-# ------------------------- (1) tiny helpers --------------------------
-
-
-def _prep_logdir(path: str = "log") -> None:
-    os.makedirs(path, exist_ok=True)
-
-
-# ------------------------- (2) enums / dataclass --------------------
+# ------------------------- (1) enums / dataclass --------------------
 
 
 class Result(Enum):
@@ -344,35 +337,13 @@ def _case_seed(base: int, index: int) -> int:
     return int.from_bytes(hashlib.sha256(data).digest()[:8], 'big') >> 11
 
 
-def _compare(out: str, exp: str, mode: Comparison, abs_tol: float, rel_tol: float) -> bool:
-    if mode == 'exact':
-        return out == exp
-    if mode == 'unordered_lines':
-        return Counter(out.splitlines()) == Counter(exp.splitlines())
-    actual, expected = out.split(), exp.split()
-    if len(actual) != len(expected):
-        return False
-    if mode == 'tokens':
-        return actual == expected
-    if mode == 'unordered_tokens':
-        return Counter(actual) == Counter(expected)
-    try:
-        for a, b in zip(actual, expected):
-            x, y = float(a), float(b)
-            if not isfinite(x) or not isfinite(y) or abs(x - y) > max(abs_tol, rel_tol * abs(y)):
-                return False
-    except ValueError:
-        return False
-    return True
-
-
 Scope = Literal['all', 'failures', 'none']
 
 
 Mode = Literal['random', 'stress', 'cases']
 RecordWith = Literal['naive', 'main']
 
-# ------------------------- (3) engine (OO) --------------------------
+# ------------------------- (2) engine (OO) --------------------------
 
 
 class Tester:
@@ -510,7 +481,7 @@ class Tester:
         Time Complexity:
             Sum of case execution and judging costs.
         """
-        report = self.run_report(retain='none', on_case=lambda c: _print_case(c, self.verbose))
+        report = self.run_report(retain='none', on_case=self._print_case)
         print("\n--- Summary ---")
         for verdict, count in report.counts.items():
             print(f"{verdict.name:4}: {count}")
@@ -544,14 +515,14 @@ class Tester:
             raise ValueError('unknown retention scope')
         start = time.perf_counter()
         fixed = self.mode == 'cases' and not self.interactive
-        paths = _fixed_paths(self.cases_dir) if fixed else None
+        paths = self._fixed_paths() if fixed else None
         report = RunReport(len(paths) if paths is not None else self.num_of_cases)
         random.seed(self.random_seed)
         with _Session(self) as session:
             session.prepare()
             random.seed(self.random_seed)
             if self.log_scope != 'none':
-                _prep_logdir(str(self.log_dir))
+                self.log_dir.mkdir(parents=True, exist_ok=True)
                 if self.log_format != 'text':
                     report.json_dir = mkdtemp(prefix='run-', dir=self.log_dir)
             try:
@@ -559,7 +530,7 @@ class Tester:
                     case = session.execute(index, path=paths[index] if paths is not None else None)
                     report.add(case, retain)
                     if self.log_scope == 'all' or (self.log_scope == 'failures' and not case.passed):
-                        _dump(case, report, self)
+                        self._dump(case, report)
                     if on_case is not None:
                         on_case(case)
                     if self.stop_on_failure and not case.passed:
@@ -572,7 +543,7 @@ class Tester:
             finally:
                 report.elapsed = time.perf_counter() - start
                 if report.json_dir:
-                    _summary(report, self)
+                    self._summary(report)
         return report
 
     def run_case(self, case_id: int = 0, *, case_seed: int | None = None) -> CaseResult:
@@ -590,7 +561,7 @@ class Tester:
         fixed = not self.interactive and self.mode == 'cases'
         if not fixed and case_seed is None and not self.independent_case_seeds:
             raise ValueError('provide case_seed or enable independent_case_seeds')
-        path = _fixed_paths(self.cases_dir)[case_id] if fixed else None
+        path = self._fixed_paths()[case_id] if fixed else None
         random.seed(self.random_seed)
         with _Session(self) as session:
             session.prepare()
@@ -638,8 +609,103 @@ class Tester:
         with _Session(self) as session:
             return session.check(input_data, output, expected_output)
 
+    def _fixed_paths(self) -> list[pathlib.Path]:
+        path = pathlib.Path(self.cases_dir)
+        if not path.is_dir():
+            raise FileNotFoundError(f'cases_dir not found: {path}')
+        inputs = sorted(p for p in path.glob('*.in') if p.is_file())
+        if not inputs:
+            raise ValueError(f'No *.in files found in {path}')
+        return inputs
 
-# ------------------------- (4) public functional API ----------------
+    @staticmethod
+    def _fragments(case: CaseResult) -> list[Output]:
+        parts: list[Output] = []
+        if case.mode == 'interactive':
+            for sender, text in case.dialogue:
+                parts.append(Output(OutputType.output if sender == 'solution' else OutputType.input, text))
+        else:
+            for kind, value in (
+                (OutputType.input, case.input_data),
+                (OutputType.expected, case.expected_output),
+                (OutputType.output, case.output),
+            ):
+                if value is not None:
+                    parts.append(Output(kind, value))
+        if case.stderr:
+            parts.append(Output(OutputType.error, case.stderr))
+        if case.diagnostic:
+            parts.append(Output(OutputType.error, case.diagnostic + '\n'))
+        return parts
+
+    def _print_case(self, case: CaseResult) -> None:
+        print(f"Case #{case.case_id} [judge]: {case.verdict.name}")
+        if self.verbose or not case.passed:
+            print(f"Solution: {case.python_executable!r} {case.solution!r}")
+            for segment in self._fragments(case):
+                print(f"[{segment.type.name}]\n{segment.value}", end="")
+
+    def _summary(self, report: RunReport) -> None:
+        assert report.json_dir
+        _json(
+            pathlib.Path(report.json_dir) / 'summary.json',
+            planned=report.planned,
+            executed=report.executed,
+            stop_reason=report.stop_reason,
+            passed=report.passed,
+            elapsed=report.elapsed,
+            counts={k.name: v for k, v in report.counts.items()},
+            query_cases=report.query_cases,
+            query_min=report.query_min,
+            query_max=report.query_max,
+            query_mean=report.query_mean,
+            settings=dict(
+                solution=self.solution,
+                python_executable=self.python_executable,
+                timeout=self.timeout,
+                mode=self.mode,
+                interactive=self.interactive,
+                judge=self.judge_path,
+                naive=self.naive_path,
+                naive_script=self.naive_script,
+                generator=self.generator_path,
+                cases_dir=self.cases_dir,
+                comparison=self.comparison,
+                abs_tol=self.abs_tol,
+                rel_tol=self.rel_tol,
+                judge_timeout=self.judge_timeout,
+                reference_timeout=self.reference_timeout,
+                generator_timeout=self.generator_timeout,
+                independent_case_seeds=self.independent_case_seeds,
+                random_seed=self.random_seed,
+                num_of_cases=self.num_of_cases,
+                stop_on_failure=self.stop_on_failure,
+            ),
+        )
+
+    def _dump(self, case: CaseResult, report: RunReport) -> None:
+        stem = f"case_{case.case_id:0{len(str(report.planned - 1))}d}"
+        if report.json_dir:
+            payload = asdict(case)
+            payload['verdict'] = case.verdict.name
+            payload['dialogue'] = [dict(sender=sender, text=text) for sender, text in case.dialogue]
+            _json(pathlib.Path(report.json_dir) / (stem + '.json'), **payload)
+        if self.log_format != 'json':
+            elapsed = case.elapsed if case.elapsed is not None else float('nan')
+            header = (
+                f"Case #{case.case_id}\nExecution time: {elapsed:.3f} s\nResult: {case.verdict.name}\n"
+                f"Solution: {case.python_executable!r} {case.solution!r}\n"
+                f"Seed: {case.random_seed} Case seed: {case.case_seed}\n"
+            )
+            if case.query_count is not None:
+                header += f"Queries: {case.query_count} Limit: {case.query_limit}\n"
+            if case.stage:
+                header += f"Stage: {case.stage}\n"
+            body = ''.join(f"[{seg.type.name}]\n{seg.value}" for seg in self._fragments(case))
+            _save(self.log_dir / (stem + '.log'), header + body + '\n')
+
+
+# ------------------------- (3) public functional API ----------------
 
 
 def run_tester(**kwargs: Any) -> bool:
@@ -738,6 +804,14 @@ def record_cases(
         >>> record_cases(num_of_cases=10, cases_dir='samples')  # doctest: +SKIP
         >>> passed = run_tester(mode='cases', cases_dir='samples')  # doctest: +SKIP
     """
+
+    def generate_stress_input(gen_mod: ModuleType) -> str:
+        if hasattr(gen_mod, 'generate_max_testcase'):
+            return gen_mod.generate_max_testcase()
+        if not hasattr(gen_mod, 'generate_testcase'):
+            raise AttributeError('generate_testcase not found in generator.py')
+        return gen_mod.generate_testcase()
+
     if record_with not in ('naive', 'main'):
         raise ValueError(f'Unknown trusted solver: {record_with}')
     if num_of_cases < 0:
@@ -782,7 +856,7 @@ def record_cases(
         for case in range(num_of_cases):
             if independent_case_seeds:
                 random.seed(_case_seed(random_seed, case))
-            inp = _generate_stress_input(gen_mod) if gen_mod else session.generate(True)
+            inp = generate_stress_input(gen_mod) if gen_mod else session.generate(True)
             if record_with == 'main':
                 run = _run_main(inp, timeout, solution, python_executable)
                 if run.res is not Result.AC:
@@ -827,7 +901,7 @@ def record_cases(
             shutil.rmtree(temporary)
 
 
-# ------------------------- (5) internal engine ----------------------
+# ------------------------- (4) internal engine ----------------------
 
 
 class _Session:
@@ -941,7 +1015,7 @@ class _Session:
         if exp is None:
             return self._call('judge', 'is_valid', inp, out)
         if self.args.comparison != 'auto':
-            return _compare(out, exp, self.args.comparison, self.args.abs_tol, self.args.rel_tol)
+            return self._compare(out, exp)
         return self._call('judge', 'is_accepted', inp, out, exp)
 
     def execute(
@@ -963,11 +1037,11 @@ class _Session:
                 random.seed(seed)
         try:
             if args.interactive:
-                run = _run_interactive(self, args.timeout, args.solution, args.python_executable, case)
+                run = self._run_interactive(case)
             else:
                 if path is not None:
                     case.filename = path.name
-                    data = _read_fixed(path)
+                    data = self._read_fixed(path)
                 if data is not None:
                     case.input_data, case.expected_output = data.inp, data.expected
                 else:
@@ -994,230 +1068,214 @@ class _Session:
             case.timed_out = exc.timed_out
         return case
 
+    def _compare(self, out: str, exp: str) -> bool:
+        mode = self.args.comparison
+        if mode == 'exact':
+            return out == exp
+        if mode == 'unordered_lines':
+            return Counter(out.splitlines()) == Counter(exp.splitlines())
+        actual, expected = out.split(), exp.split()
+        if len(actual) != len(expected):
+            return False
+        if mode == 'tokens':
+            return actual == expected
+        if mode == 'unordered_tokens':
+            return Counter(actual) == Counter(expected)
+        try:
+            for a, b in zip(actual, expected):
+                x, y = float(a), float(b)
+                if not isfinite(x) or not isfinite(y) or abs(x - y) > max(self.args.abs_tol, self.args.rel_tol * abs(y)):
+                    return False
+        except ValueError:
+            return False
+        return True
 
-def _fixed_paths(cases_dir: str) -> list[pathlib.Path]:
-    path = pathlib.Path(cases_dir)
-    if not path.is_dir():
-        raise FileNotFoundError(f'cases_dir not found: {path}')
-    inputs = sorted(p for p in path.glob('*.in') if p.is_file())
-    if not inputs:
-        raise ValueError(f'No *.in files found in {path}')
-    return inputs
-
-
-def _read_fixed(path: pathlib.Path) -> CaseData:
-    out = path.with_suffix('.out')
-    return CaseData(
-        path.read_text(encoding='utf-8'), out.read_text(encoding='utf-8') if out.is_file() else None
-    )
-
-
-def _load_fixed_cases(cases_dir: str) -> list[CaseData]:  # pyright: ignore[reportUnusedFunction]
-    return [_read_fixed(path) for path in _fixed_paths(cases_dir)]
-
-
-def _run_interactive(
-    session: _Session, timeout: float, solution: str, python_executable: str, case: CaseResult
-) -> MainRun:
-    """Run one line-based dialogue, with concurrent pipe I/O and a deadline.
-
-    Isolated judge calls also observe the remaining dialogue budget.
-    """
-    logs: list[Output] = []
-    errors: list[str] = []
-    diagnostic = None
-    events: Queue[tuple[str, str]] = Queue()
-    replies: Queue[str | None] = Queue()
-    threads: list[Thread] = []
-    proc: subprocess.Popen[str] | None = None
-    start = time.perf_counter()
-    deadline = start + timeout
-    result = Result.RE
-    elapsed = float('nan')
-    try:
-        state = session.interact(case, deadline)
-        initial = state['message']
-        logs.append(Output(OutputType.input, initial))
-        proc = subprocess.Popen(
-            _command(solution, python_executable),
-            text=True,
-            encoding='utf-8',
-            bufsize=1,
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            start_new_session=os.name == 'posix',
+    @staticmethod
+    def _read_fixed(path: pathlib.Path) -> CaseData:
+        out = path.with_suffix('.out')
+        return CaseData(
+            path.read_text(encoding='utf-8'), out.read_text(encoding='utf-8') if out.is_file() else None
         )
-        assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
-        stdin, stdout, stderr = proc.stdin, proc.stdout, proc.stderr
 
-        def read_output() -> None:
-            try:
-                for line in stdout:
-                    events.put(('line', line))
-            except Exception as exc:
-                events.put(('error', f'Stdout read failed: {exc}\n'))
-            finally:
-                events.put(('stdout_eof', ''))
+    def _run_interactive(self, case: CaseResult) -> MainRun:
+        """Run one line-based dialogue, with concurrent pipe I/O and a deadline.
 
-        def read_errors() -> None:
-            try:
-                while True:
-                    text = stderr.read(65536)
-                    if not text:
-                        break
-                    events.put(('stderr', text))
-            except Exception as exc:
-                events.put(('error', f'Stderr read failed: {exc}\n'))
-            finally:
-                events.put(('stderr_eof', ''))
+        Isolated judge calls also observe the remaining dialogue budget.
+        """
+        timeout = self.args.timeout
+        solution = self.args.solution
+        logs: list[Output] = []
+        errors: list[str] = []
+        diagnostic = None
+        events: Queue[tuple[str, str]] = Queue()
+        replies: Queue[str | None] = Queue()
+        threads: list[Thread] = []
+        proc: subprocess.Popen[str] | None = None
+        start = time.perf_counter()
+        deadline = start + timeout
+        result = Result.RE
+        elapsed = float('nan')
+        try:
+            state = self.interact(case, deadline)
+            initial = state['message']
+            logs.append(Output(OutputType.input, initial))
+            proc = subprocess.Popen(
+                _command(solution, self.args.python_executable),
+                text=True,
+                encoding='utf-8',
+                bufsize=1,
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                start_new_session=os.name == 'posix',
+            )
+            assert proc.stdin is not None and proc.stdout is not None and proc.stderr is not None
+            stdin, stdout, stderr = proc.stdin, proc.stdout, proc.stderr
 
-        def write_input() -> None:
-            try:
-                while True:
-                    reply = replies.get()
-                    if reply is None:
-                        break
-                    stdin.write(reply)
-                    stdin.flush()
-            except BrokenPipeError:
-                # A solver may finish without consuming the final response.
-                pass
-            except Exception as exc:
-                events.put(('error', f'Stdin write failed: {exc}\n'))
-            finally:
+            def read_output() -> None:
                 try:
-                    stdin.close()
-                except BrokenPipeError:
-                    pass
+                    for line in stdout:
+                        events.put(('line', line))
+                except Exception as exc:
+                    events.put(('error', f'Stdout read failed: {exc}\n'))
+                finally:
+                    events.put(('stdout_eof', ''))
 
-        threads = [Thread(target=target, daemon=True) for target in (read_output, read_errors, write_input)]
-        for thread in threads:
-            thread.start()
-        replies.put(initial)
-        if state['finished']:
-            replies.put(None)
-        open_readers = 2
-        while open_readers:
+            def read_errors() -> None:
+                try:
+                    while True:
+                        text = stderr.read(65536)
+                        if not text:
+                            break
+                        events.put(('stderr', text))
+                except Exception as exc:
+                    events.put(('error', f'Stderr read failed: {exc}\n'))
+                finally:
+                    events.put(('stderr_eof', ''))
+
+            def write_input() -> None:
+                try:
+                    while True:
+                        reply = replies.get()
+                        if reply is None:
+                            break
+                        stdin.write(reply)
+                        stdin.flush()
+                except BrokenPipeError:
+                    # A solver may finish without consuming the final response.
+                    pass
+                except Exception as exc:
+                    events.put(('error', f'Stdin write failed: {exc}\n'))
+                finally:
+                    try:
+                        stdin.close()
+                    except BrokenPipeError:
+                        pass
+
+            threads = [Thread(target=target, daemon=True) for target in (read_output, read_errors, write_input)]
+            for thread in threads:
+                thread.start()
+            replies.put(initial)
+            if state['finished']:
+                replies.put(None)
+            open_readers = 2
+            while open_readers:
+                remaining = deadline - time.perf_counter()
+                if remaining <= 0:
+                    raise subprocess.TimeoutExpired(proc.args, timeout)
+                try:
+                    kind, text = events.get(timeout=remaining)
+                except Empty:
+                    raise subprocess.TimeoutExpired(proc.args, timeout) from None
+                if kind == 'line':
+                    logs.append(Output(OutputType.output, text))
+                    if not state['finished']:
+                        state = self.interact(case, deadline, text)
+                        reply = state['message']
+                        if time.perf_counter() >= deadline:
+                            raise subprocess.TimeoutExpired(proc.args, timeout)
+                        logs.append(Output(OutputType.input, reply))
+                        replies.put(reply)
+                        if state['finished']:
+                            replies.put(None)
+                elif kind == 'stderr':
+                    errors.append(text)
+                    logs.append(Output(OutputType.error, text))
+                elif kind == 'error':
+                    raise RuntimeError(text)
+                else:
+                    open_readers -= 1
+                    if kind == 'stdout_eof':
+                        replies.put(None)
             remaining = deadline - time.perf_counter()
             if remaining <= 0:
                 raise subprocess.TimeoutExpired(proc.args, timeout)
-            try:
-                kind, text = events.get(timeout=remaining)
-            except Empty:
-                raise subprocess.TimeoutExpired(proc.args, timeout) from None
-            if kind == 'line':
-                logs.append(Output(OutputType.output, text))
-                if not state['finished']:
-                    state = session.interact(case, deadline, text)
-                    reply = state['message']
-                    if time.perf_counter() >= deadline:
-                        raise subprocess.TimeoutExpired(proc.args, timeout)
-                    logs.append(Output(OutputType.input, reply))
-                    replies.put(reply)
-                    if state['finished']:
-                        replies.put(None)
-            elif kind == 'stderr':
-                errors.append(text)
-                logs.append(Output(OutputType.error, text))
-            elif kind == 'error':
-                raise RuntimeError(text)
-            else:
-                open_readers -= 1
-                if kind == 'stdout_eof':
-                    replies.put(None)
-        remaining = deadline - time.perf_counter()
-        if remaining <= 0:
-            raise subprocess.TimeoutExpired(proc.args, timeout)
-        returncode = proc.wait(timeout=remaining)
-        elapsed = time.perf_counter() - start
-        if elapsed >= timeout:
-            raise subprocess.TimeoutExpired(proc.args, timeout)
-        if returncode:
-            diagnostic = f'{solution} exited with status {returncode}'
-            result, elapsed = Result.RE, float('nan')
-        else:
-            result = Result.AC if state['finished'] and state['accepted'] else Result.WA
-    except subprocess.TimeoutExpired:
-        result, elapsed = Result.TLE, timeout
-        diagnostic = 'Execution timed out'
-    except TesterError as exc:
-        case.stage = exc.stage
-        case.timed_out = exc.timed_out
-        result, diagnostic = exc.verdict, str(exc)
-        if result in (Result.WA, Result.QLE):
+            returncode = proc.wait(timeout=remaining)
             elapsed = time.perf_counter() - start
-    except Exception as exc:
-        result = Result.RE
-        case.stage = 'solution'
-        elapsed = float('nan')
-        diagnostic = f'{case.stage}: {type(exc).__name__}: {exc}'
-    finally:
-        if proc is not None:
-            # The POSIX session belongs only to this testcase, including any
-            # descendants that inherited its pipes. Never leave a timed-out
-            # solver behind or wait indefinitely for those pipes to close.
-            readers_alive = any(thread.is_alive() for thread in threads[:2])
-            if os.name == 'posix' and (proc.poll() is None or readers_alive):
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-            elif proc.poll() is None:
-                proc.kill()
-            proc.wait()
-            replies.put(None)
-            for thread in threads:
-                thread.join(timeout=1.0)
-            if all(not thread.is_alive() for thread in threads):
-                for stream in (proc.stdin, proc.stdout, proc.stderr):
-                    if stream is not None:
-                        stream.close()
-            # Preserve diagnostics emitted while the process was being stopped.
-            while True:
-                try:
-                    kind, text = events.get_nowait()
-                except Empty:
-                    break
-                if kind in ('stderr', 'error'):
-                    logs.append(Output(OutputType.error, text))
-                    if kind == 'stderr':
-                        errors.append(text)
-                    elif result is Result.AC:
-                        diagnostic = text
-                        result, elapsed = Result.RE, float('nan')
-                elif kind == 'line':
-                    logs.append(Output(OutputType.output, text))
-    out = ''.join(item.value for item in logs if item.type is OutputType.output)
-    case.dialogue = [
-        ('solution' if entry.type == OutputType.output else 'judge', entry.value)
-        for entry in logs
-        if entry.type != OutputType.error
-    ]
-    return MainRun(out, elapsed, result, logs, ''.join(errors), diagnostic)
-
-
-def _generate_stress_input(gen_mod: ModuleType) -> str:
-    """
-    Generate a stress input using the optional max-case convention.
-
-    Args:
-        gen_mod: Loaded generator module.
-
-    Returns:
-        Generated input text.
-
-    Time Complexity:
-        Depends on the selected generator function.
-
-    Space Complexity:
-        O(N), where N is the generated input length.
-    """
-    if hasattr(gen_mod, 'generate_max_testcase'):
-        return gen_mod.generate_max_testcase()
-    if not hasattr(gen_mod, 'generate_testcase'):
-        raise AttributeError('generate_testcase not found in generator.py')
-    return gen_mod.generate_testcase()
+            if elapsed >= timeout:
+                raise subprocess.TimeoutExpired(proc.args, timeout)
+            if returncode:
+                diagnostic = f'{solution} exited with status {returncode}'
+                result, elapsed = Result.RE, float('nan')
+            else:
+                result = Result.AC if state['finished'] and state['accepted'] else Result.WA
+        except subprocess.TimeoutExpired:
+            result, elapsed = Result.TLE, timeout
+            diagnostic = 'Execution timed out'
+        except TesterError as exc:
+            case.stage = exc.stage
+            case.timed_out = exc.timed_out
+            result, diagnostic = exc.verdict, str(exc)
+            if result in (Result.WA, Result.QLE):
+                elapsed = time.perf_counter() - start
+        except Exception as exc:
+            result = Result.RE
+            case.stage = 'solution'
+            elapsed = float('nan')
+            diagnostic = f'{case.stage}: {type(exc).__name__}: {exc}'
+        finally:
+            if proc is not None:
+                # The POSIX session belongs only to this testcase, including any
+                # descendants that inherited its pipes. Never leave a timed-out
+                # solver behind or wait indefinitely for those pipes to close.
+                readers_alive = any(thread.is_alive() for thread in threads[:2])
+                if os.name == 'posix' and (proc.poll() is None or readers_alive):
+                    try:
+                        os.killpg(proc.pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                elif proc.poll() is None:
+                    proc.kill()
+                proc.wait()
+                replies.put(None)
+                for thread in threads:
+                    thread.join(timeout=1.0)
+                if all(not thread.is_alive() for thread in threads):
+                    for stream in (proc.stdin, proc.stdout, proc.stderr):
+                        if stream is not None:
+                            stream.close()
+                # Preserve diagnostics emitted while the process was being stopped.
+                while True:
+                    try:
+                        kind, text = events.get_nowait()
+                    except Empty:
+                        break
+                    if kind in ('stderr', 'error'):
+                        logs.append(Output(OutputType.error, text))
+                        if kind == 'stderr':
+                            errors.append(text)
+                        elif result is Result.AC:
+                            diagnostic = text
+                            result, elapsed = Result.RE, float('nan')
+                    elif kind == 'line':
+                        logs.append(Output(OutputType.output, text))
+        out = ''.join(item.value for item in logs if item.type is OutputType.output)
+        case.dialogue = [
+            ('solution' if entry.type == OutputType.output else 'judge', entry.value)
+            for entry in logs
+            if entry.type != OutputType.error
+        ]
+        return MainRun(out, elapsed, result, logs, ''.join(errors), diagnostic)
 
 
 def _run_main(
@@ -1334,34 +1392,6 @@ def _run_script(
         return subprocess.CompletedProcess(proc.args, proc.wait(), out, err)
 
 
-def _fragments(case: CaseResult) -> list[Output]:
-    parts: list[Output] = []
-    if case.mode == 'interactive':
-        for sender, text in case.dialogue:
-            parts.append(Output(OutputType.output if sender == 'solution' else OutputType.input, text))
-    else:
-        for kind, value in (
-            (OutputType.input, case.input_data),
-            (OutputType.expected, case.expected_output),
-            (OutputType.output, case.output),
-        ):
-            if value is not None:
-                parts.append(Output(kind, value))
-    if case.stderr:
-        parts.append(Output(OutputType.error, case.stderr))
-    if case.diagnostic:
-        parts.append(Output(OutputType.error, case.diagnostic + '\n'))
-    return parts
-
-
-def _print_case(case: CaseResult, verbose: bool) -> None:
-    print(f"Case #{case.case_id} [judge]: {case.verdict.name}")
-    if verbose or not case.passed:
-        print(f"Solution: {case.python_executable!r} {case.solution!r}")
-        for segment in _fragments(case):
-            print(f"[{segment.type.name}]\n{segment.value}", end="")
-
-
 def _save(path: pathlib.Path, content: str) -> None:
     with NamedTemporaryFile('w', encoding='utf-8', dir=path.parent, delete=False) as fh:
         temporary = pathlib.Path(fh.name)
@@ -1377,71 +1407,10 @@ def _json(path: pathlib.Path, **data: Any) -> None:
     _save(path, json.dumps(dict(version=1, **data), ensure_ascii=False, allow_nan=False) + '\n')
 
 
-def _summary(report: RunReport, args: Tester) -> None:
-    assert report.json_dir
-    _json(
-        pathlib.Path(report.json_dir) / 'summary.json',
-        planned=report.planned,
-        executed=report.executed,
-        stop_reason=report.stop_reason,
-        passed=report.passed,
-        elapsed=report.elapsed,
-        counts={k.name: v for k, v in report.counts.items()},
-        query_cases=report.query_cases,
-        query_min=report.query_min,
-        query_max=report.query_max,
-        query_mean=report.query_mean,
-        settings=dict(
-            solution=args.solution,
-            python_executable=args.python_executable,
-            timeout=args.timeout,
-            mode=args.mode,
-            interactive=args.interactive,
-            judge=args.judge_path,
-            naive=args.naive_path,
-            naive_script=args.naive_script,
-            generator=args.generator_path,
-            cases_dir=args.cases_dir,
-            comparison=args.comparison,
-            abs_tol=args.abs_tol,
-            rel_tol=args.rel_tol,
-            judge_timeout=args.judge_timeout,
-            reference_timeout=args.reference_timeout,
-            generator_timeout=args.generator_timeout,
-            independent_case_seeds=args.independent_case_seeds,
-            random_seed=args.random_seed,
-            num_of_cases=args.num_of_cases,
-            stop_on_failure=args.stop_on_failure,
-        ),
-    )
+# -------------------- (5) CLI wrapper --------------------------------
 
 
-def _dump(case: CaseResult, report: RunReport, args: Tester) -> None:
-    stem = f"case_{case.case_id:0{len(str(report.planned - 1))}d}"
-    if report.json_dir:
-        payload = asdict(case)
-        payload['verdict'] = case.verdict.name
-        payload['dialogue'] = [dict(sender=sender, text=text) for sender, text in case.dialogue]
-        _json(pathlib.Path(report.json_dir) / (stem + '.json'), **payload)
-    if args.log_format != 'json':
-        elapsed = case.elapsed if case.elapsed is not None else float('nan')
-        header = (
-            f"Case #{case.case_id}\nExecution time: {elapsed:.3f} s\nResult: {case.verdict.name}\n"
-            f"Solution: {case.python_executable!r} {case.solution!r}\n"
-            f"Seed: {case.random_seed} Case seed: {case.case_seed}\n"
-        )
-        if case.query_count is not None:
-            header += f"Queries: {case.query_count} Limit: {case.query_limit}\n"
-        if case.stage:
-            header += f"Stage: {case.stage}\n"
-        body = ''.join(f"[{seg.type.name}]\n{seg.value}" for seg in _fragments(case))
-        _save(args.log_dir / (stem + '.log'), header + body + '\n')
-
-
-# -------------------- (6) CLI wrapper --------------------------------
-
-
-def _build_parser() -> argparse.ArgumentParser:
+if __name__ == "__main__":
     p = argparse.ArgumentParser(description="Run the CP tester as CLI.")
     p.add_argument("-n", "--num-of-cases", type=int, default=100)
     p.add_argument("-t", "--timeout", type=float, default=2.0)
@@ -1470,11 +1439,7 @@ def _build_parser() -> argparse.ArgumentParser:
     p.add_argument("--record", action="store_true")
     p.add_argument("--record-with", choices=("naive", "main"), default="naive")
     p.add_argument("--overwrite", action="store_true")
-    return p
-
-
-def _cli_main() -> None:
-    ns = _build_parser().parse_args()
+    ns = p.parse_args()
     options = vars(ns).copy()
     for key in ('record', 'record_with', 'overwrite'):
         options.pop(key)
@@ -1499,11 +1464,5 @@ def _cli_main() -> None:
         except FileExistsError as exc:
             print(f'Recording aborted: {exc}', file=sys.stderr)
             raise SystemExit(1) from exc
-        return
-    succeeded = run_tester(**options)
-    if not succeeded:
+    elif not run_tester(**options):
         raise SystemExit(1)
-
-
-if __name__ == "__main__":
-    _cli_main()

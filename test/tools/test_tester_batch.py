@@ -10,7 +10,7 @@ import time
 import unittest
 from unittest.mock import patch
 
-from cplib.tools.tester import OutputType, Result, _load_fixed_cases, _run_main, record_cases
+from cplib.tools.tester import OutputType, Result, Tester, _run_main, record_cases
 
 ROOT = Path(__file__).resolve().parents[2]
 GENERATOR = 'import random\ndef generate_testcase():\n    return f"{random.randrange(10000)}\\n"\n'
@@ -94,13 +94,15 @@ class TesterBatchContractsTest(unittest.TestCase):
             result = cli(root, '--mode', 'cases', '--cases-dir', 'fixed', '-n', '99')
             self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
             self.assertIn('AC  : 2', result.stdout)
-            self.assertEqual([case.inp for case in _load_fixed_cases(str(cases))], ['1 2 3\n', '4 5\n'])
+            tester = Tester(mode='cases', cases_dir=str(cases), solution=str(root/'main.py'),
+                            judge=str(root/'judge.py'), log_scope='none')
+            self.assertEqual([case.input_data for case in tester.run_report().cases], ['1 2 3\n', '4 5\n'])
             (cases/'10.in').unlink()
             (cases/'2.in').unlink()
             with self.assertRaises(ValueError):
-                _load_fixed_cases(str(cases))
+                tester.run_case()
             with self.assertRaises(FileNotFoundError):
-                _load_fixed_cases(str(root/'missing'))
+                Tester(mode='cases', cases_dir=str(root/'missing')).run_case()
 
     def test_recording_modes_and_overwrite(self) -> None:
         with tempfile.TemporaryDirectory() as tmp, chdir(tmp), redirect_stdout(StringIO()):
